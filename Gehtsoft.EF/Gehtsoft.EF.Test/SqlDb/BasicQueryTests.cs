@@ -16,6 +16,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.SqlDb
 {
     [TestCaseOrderer(typeof(TestOrderAttributeOrderer))]
+    [TestMethodOrderer(typeof(TestOrderAttributeOrderer))]
     public class BasicQueryTests : IClassFixture<BasicQueryTests.Fixture>
     {
         #region entities

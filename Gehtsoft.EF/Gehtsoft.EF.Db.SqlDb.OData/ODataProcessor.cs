@@ -465,10 +465,8 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                     query.BindParam(pair.Key, dateTimeValue);
                 else if (pair.Value is DateTimeOffset dateTimeOffsetValue)
                     query.BindParam(pair.Key, dateTimeOffsetValue.LocalDateTime);
-#pragma warning disable CS0618 // Edm.Date is still delivered by the current OData lib version; handle it until ODL 9
-                else if (pair.Value is Microsoft.OData.Edm.Date dateValue)
-                    query.BindParam(pair.Key, new DateTime(dateValue.Year, dateValue.Month, dateValue.Day, 0, 0, 0, DateTimeKind.Unspecified));
-#pragma warning restore CS0618
+                else if (pair.Value is DateOnly dateValue)  // ODL 9 delivers Edm.Date literals as System.DateOnly
+                    query.BindParam(pair.Key, dateValue.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified));
                 else
                     query.BindParam(pair.Key, pair.Value.ToString());
             }

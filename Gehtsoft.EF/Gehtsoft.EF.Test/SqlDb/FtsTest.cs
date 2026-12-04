@@ -14,6 +14,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.SqlDb
 {
     [TestCaseOrderer(typeof(TestOrderAttributeOrderer))]
+    [TestMethodOrderer(typeof(TestOrderAttributeOrderer))]
     public class FtsTest : IClassFixture<FtsTest.Fixture>
     {
         private readonly Fixture mFixture;

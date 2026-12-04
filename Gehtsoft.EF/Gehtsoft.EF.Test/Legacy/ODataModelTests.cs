@@ -51,7 +51,7 @@ namespace Gehtsoft.EF.Test.Legacy
             {
                 using (var writer = XmlWriter.Create(stringWriter))
                 {
-                    CsdlWriter.TryWriteCsdl(model, writer, CsdlTarget.OData, out IEnumerable<EdmError> _);
+                    CsdlWriter.TryWriteCsdl(model, writer, out IEnumerable<EdmError> _);
                 }
                 var csdl = stringWriter.ToString();
             }

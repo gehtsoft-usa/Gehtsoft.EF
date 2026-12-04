@@ -7,21 +7,28 @@ using Xunit.v3;
 
 namespace Gehtsoft.EF.Test.Utils
 {
-    public class TestOrderAttributeOrderer : ITestCaseOrderer
+    /// <summary>
+    /// Orders tests by [TestOrder]. Since xUnit v4 the order of test methods is decided by an
+    /// ITestMethodOrderer (apply with [TestMethodOrderer]); ITestCaseOrderer only orders the
+    /// cases (data rows) inside one method. Apply both attributes to keep step-by-step tests in order.
+    /// </summary>
+    public class TestOrderAttributeOrderer : ITestCaseOrderer, ITestMethodOrderer
     {
+        private static int GetOrder(MethodInfo method)
+            => method?.GetCustomAttribute<TestOrderAttribute>()?.Order ?? int.MaxValue;
+
         private static int GetOrder(ITestCase testCase)
-        {
-            var attribute = (testCase as IXunitTestCase)?.TestMethod.Method
-                .GetCustomAttribute<TestOrderAttribute>();
-            return attribute?.Order ?? int.MaxValue;
-        }
+            => GetOrder((testCase as IXunitTestCase)?.TestMethod.Method);
+
+        private static int GetOrder(ITestMethod testMethod)
+            => GetOrder((testMethod as IXunitTestMethod)?.Method);
 
         public IReadOnlyCollection<TTestCase> OrderTestCases<TTestCase>(IReadOnlyCollection<TTestCase> testCases)
             where TTestCase : notnull, ITestCase
-        {
-            var cases = testCases.ToArray();
-            Array.Sort(cases, (a, b) => GetOrder(a).CompareTo(GetOrder(b)));
-            return cases;
-        }
+            => testCases.OrderBy(c => GetOrder(c)).ToArray();
+
+        public IReadOnlyCollection<TTestMethod> OrderTestMethods<TTestMethod>(IReadOnlyCollection<TTestMethod> testMethods)
+            where TTestMethod : notnull, ITestMethod
+            => testMethods.OrderBy(m => GetOrder(m)).ToArray();
     }
 }

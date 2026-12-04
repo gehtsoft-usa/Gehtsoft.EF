@@ -14,6 +14,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.Legacy.Mongo
 {
     [TestCaseOrderer(typeof(TestOrderAttributeOrderer))]
+    [TestMethodOrderer(typeof(TestOrderAttributeOrderer))]
     public class MongoNoRefTests : IClassFixture<MongoNoRefTests.Fixture>
     {
         [Entity(Table = "datatest1", Scope = "mongo0")]

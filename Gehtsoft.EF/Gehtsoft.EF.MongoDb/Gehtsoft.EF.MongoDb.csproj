@@ -2,7 +2,7 @@
    <Import Project="$(MSBuildProjectDirectory)\..\version.proj" />
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Version>$(VersionMajor)</Version>
     <DocumentationFile>bin/doc.xml</DocumentationFile>
   </PropertyGroup>
@@ -15,12 +15,11 @@
 
   <ItemGroup>
     <PackageReference Include="MongoDB.Bson">
-      <Version>3.10.0</Version>
+      <Version>3.14.1</Version>
     </PackageReference>
     <PackageReference Include="MongoDB.Driver">
-      <Version>3.10.0</Version>
+      <Version>3.14.1</Version>
     </PackageReference>
-    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
   </ItemGroup>
 </Project>
 

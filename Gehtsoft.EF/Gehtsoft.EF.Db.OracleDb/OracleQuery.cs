@@ -36,8 +36,10 @@ namespace Gehtsoft.EF.Db.OracleDb
                 {
                     return mReader.GetDecimal(column);
                 }
-                catch (InvalidCastException)
+                catch (Exception e) when (e is InvalidCastException || e is OverflowException)
                 {
+                    // the value does not fit into System.Decimal (e.g. AVG result with 38+ digits);
+                    // older ODP.NET throws InvalidCastException, 23.26.4xx throws OverflowException
                     return mReader.GetDouble(column);
                 }
             }

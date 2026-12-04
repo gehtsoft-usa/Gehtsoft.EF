@@ -601,7 +601,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             }
             else if (node is CollectionConstantNode constantCollection)
             {
-                return constantCollection.LiteralText;
+                return constantCollection.LiteralText.ToString();
             }
             else if (node is ConvertNode convertNode)
             {

@@ -111,10 +111,10 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             }
             Model = model;
 
-            // add custom functions
+            // add custom functions (since ODL 9 custom URI functions are registered per model)
             try
             {
-                CustomUriFunctions.AddCustomUriFunction("trimleft", new FunctionSignatureWithReturnType(
+                CustomUriFunctions.AddCustomUriFunction(model, "trimleft", new FunctionSignatureWithReturnType(
                     EdmCoreModel.Instance.GetString(true), EdmCoreModel.Instance.GetString(true)));
             }
             catch { }

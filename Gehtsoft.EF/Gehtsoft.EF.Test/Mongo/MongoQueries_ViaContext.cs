@@ -15,6 +15,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.Mongo
 {
     [TestCaseOrderer(typeof(TestOrderAttributeOrderer))]
+    [TestMethodOrderer(typeof(TestOrderAttributeOrderer))]
     public class MongoQueries_ViaContext : IClassFixture<MongoQueries_ViaContext.Fixture>
     {
         [Entity(Scope = "MongoQueries", NamingPolicy = EntityNamingPolicy.LowerCase, Table = "queriestest4")]

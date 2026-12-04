@@ -16,6 +16,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.Northwind
 {
     [TestCaseOrderer(typeof(TestOrderAttributeOrderer))]
+    [TestMethodOrderer(typeof(TestOrderAttributeOrderer))]
     [Collection(nameof(NorthwindFixture))]
     public class TestNorthwind
     {

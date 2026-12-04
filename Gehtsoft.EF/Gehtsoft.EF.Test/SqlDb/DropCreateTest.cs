@@ -12,6 +12,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.SqlDb
 {
     [TestCaseOrderer(typeof(TestOrderAttributeOrderer))]
+    [TestMethodOrderer(typeof(TestOrderAttributeOrderer))]
     public class DropCreateTest : IClassFixture<DropCreateTest.Fixture>
     {
         #region fixture
