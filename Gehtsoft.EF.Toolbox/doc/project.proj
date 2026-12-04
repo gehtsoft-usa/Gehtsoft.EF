@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <DocgenVersion>0.1.34</DocgenVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Gehtsoft.Build.DocGen" Version="0.1.31" IncludeAssets="build" />
-    <PackageReference Include="Gehtsoft.Build.ContentDelivery" Version="0.1.10" IncludeAssets="build" />
+    <PackageReference Include="Gehtsoft.Build.DocGen" Version="$(DocgenVersion)" IncludeAssets="build" />
+    <PackageReference Include="Gehtsoft.Build.ContentDelivery" Version="0.1.11" IncludeAssets="build" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -28,10 +29,10 @@
   <MakeDir Directories="$(DocTargetDir)" />
   <DocGen Project="project.xml" />
   <Copy SourceFiles="@(CustomFile)" DestinationFolder="$(DocTargetDir)" />
-  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/res" Version="0.1.31" Destination="$(DocTargetDir)/res" />
-  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/highlighter" Version="0.1.31" Destination="$(DocTargetDir)/highlighter" />
-  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/menu" Version="0.1.31" Destination="$(DocTargetDir)/menu" />
-  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/pageImages" Version="0.1.31" Destination="$(DocTargetDir)/pageImages" />
+  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/res" Version="$(DocgenVersion)" Destination="$(DocTargetDir)/res" />
+  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/highlighter" Version="$(DocgenVersion)" Destination="$(DocTargetDir)/highlighter" />
+  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/menu" Version="$(DocgenVersion)" Destination="$(DocTargetDir)/menu" />
+  <ContentFromPackage Package="gehtsoft.build.docgen" Source="Content/template/html/pageImages" Version="$(DocgenVersion)" Destination="$(DocTargetDir)/pageImages" />
  </Target>
 
 </Project>

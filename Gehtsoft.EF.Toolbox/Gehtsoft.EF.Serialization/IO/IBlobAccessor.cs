@@ -42,15 +42,6 @@ namespace Gehtsoft.EF.Serialization.IO
             return fi.Name;
         }
 
-        public byte[] Load(string s)
-        {
-            using (FileStream fs = new FileStream(Path.Combine(mDirectory.FullName, s), FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
-                int l = (int)fs.Length;
-                byte[] b = new byte[l];
-                fs.Read(b, 0, l);
-                return b;
-            }
-        }
+        public byte[] Load(string s) => File.ReadAllBytes(Path.Combine(mDirectory.FullName, s));
     }
 }

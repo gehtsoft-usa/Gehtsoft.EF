@@ -2,6 +2,7 @@
 <nuget xmlns="http://www.gehtsoft.com/build/nuget">
  <!-- versions. the FIRST version is the current -->
  <versions>
+  <version id="1.5.0">- Targets netstandard and net 10.0, depends on Gehtsoft.EF 1.10.0, dependencies updated.</version>
   <version id="1.4.11">- Update dependencies, drop net4 support</version>
   <version id="1.4.10">- Update dependencies</version>
   <version id="1.4.9">- Update dependencies</version>
