@@ -1,0 +1,51 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Coordinating Updates Across Processes</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Coordinating Updates Across Processes</h1><p>When several processes share one database, a schema update must not run in two of them at once. The
+framework serializes such coarse critical sections with a database-instance-wide <b>advisory lock</b>. The
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html"><code>CatalogEntityController</code></a> takes this lock around every update automatically, and the same primitive is
+available for coordination of your own.</p>
+<p>The lock is obtained from the connection and represented by an <a href="Gehtsoft.EF.Db.SqlDb.InstanceLock.IDbInstanceLock.html"><code>IDbInstanceLock</code></a> handle. Because DDL
+auto-commits on some engines, the lock is session- or advisory-scoped rather than transaction-scoped, so
+it can safely span auto-committing statements. Hold the handle for the whole critical section and dispose
+it to release.</p>
+<p><b>Key Properties</b></p><ul class="main">
+  <li><p><b>Not reentrant</b> - acquiring a name the same connection already holds fails fast rather than
+deadlocking;</p></li>
+  <li><p><b>Crash-safe</b> - the portable fallback keeps a lease with an expiry, so a process that dies
+without releasing does not block others forever. The lease defaults to
+<code class="ctag">DefaultInstanceLockLease</code> and can be set per acquire;</p></li>
+  <li><p><b>Native where possible</b> - a driver may back the lock with the engine's own advisory lock,
+which auto-releases when the session drops; otherwise a portable table-backed lease is used.</p></li>
+</ul><p><b>Acquiring the Lock</b></p>
+<p><code class="ctag">AcquireInstanceLock(name, timeout, leaseDuration)</code> blocks until the lock is obtained or the timeout
+elapses, throwing on timeout. <code class="ctag">TryAcquireInstanceLock(name, timeout, out handle, leaseDuration)</code> has
+the same semantics but returns false instead of throwing.</p><div id="open43" style="display:none">
+  <p>Guarding a critical section&nbsp;<a href="javascript: showdiv('close43'); hidediv('open43');" onclick="javascript: showdiv('close43'); hidediv('open43');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close43" style="display:inline">
+  <p>Guarding a critical section&nbsp;<a href="javascript: showdiv('open43'); hidediv('close43');" onclick="javascript: showdiv('open43'); hidediv('close43');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example43"><code class="cs">// Blocks up to 30 seconds; throws on timeout. Dispose releases the lock.
+using (connection.AcquireInstanceLock(&quot;nightly-import&quot;, TimeSpan.FromSeconds(30)))
+{
+    // Only one process across the whole deployment runs this at a time.
+    RunNightlyImport(connection);
+}</code></pre>
+</div><div id="open44" style="display:none">
+  <p>Non-blocking attempt&nbsp;<a href="javascript: showdiv('close44'); hidediv('open44');" onclick="javascript: showdiv('close44'); hidediv('open44');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close44" style="display:inline">
+  <p>Non-blocking attempt&nbsp;<a href="javascript: showdiv('open44'); hidediv('close44');" onclick="javascript: showdiv('open44'); hidediv('close44');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example44"><code class="cs">if (connection.TryAcquireInstanceLock(&quot;nightly-import&quot;, TimeSpan.FromSeconds(5), out var handle))
+{
+    using (handle)
+        RunNightlyImport(connection);
+}
+else
+{
+    // Someone else holds it; skip this run.
+}</code></pre>
+</div><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

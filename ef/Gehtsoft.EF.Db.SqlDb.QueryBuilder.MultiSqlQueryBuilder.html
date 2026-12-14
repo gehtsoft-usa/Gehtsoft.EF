@@ -1,0 +1,44 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>MultiSqlQueryBuilder</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>class <b>MultiSqlQueryBuilder</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code><a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.AQueryBuilder.html">AQueryBuilder</a></code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>Combines several sub-queries into a single command so they run in one execution.</p>
+<h2>Details</h2><p>The statements are wrapped using the driver's block markers
+(
+<a href="Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics.PreBlock.BsG.html"><code>SqlDbLanguageSpecifics.PreBlock</code></a>             / <a href="Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics.PostBlock.kPF.html"><code>SqlDbLanguageSpecifics.PostBlock</code></a>            )</p><ul class="main">
+  <li><p>e.g. an engine that requires a <code class="ctag">BEGIN ... END;</code> block gets one, while engines that accept
+plain <code class="ctag">;</code>-separated statements get those - and each statement is terminated with the driver's
+<a href="Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics.StatementTerminator.h1A.html"><code>SqlDbLanguageSpecifics.StatementTerminator</code></a>             (a semicolon, which is the statement
+terminator on every supported engine, including inside a PL/SQL block).</p></li>
+</ul><p>This builder does NOT manage parameters: parameter names come from the sub-queries as-is, so
+repeated names across sub-queries refer to a single parameter (bound once). Ensuring names
+are unique where the values differ - and shared where they are the same - is the caller's job.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.MultiSqlQueryBuilder.Add.wl9.html">Add</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Adds a sub-query to be combined.</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

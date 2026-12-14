@@ -1,0 +1,42 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>SqlDbConnection.GetTableIndexes</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public method <b>SqlDbConnection.GetTableIndexes</b></code></h1><h2>Brief</h2>
+<p>Returns the indexes that exist on the specified table.</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.html">TableIndexInfo</a> []&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>GetTableIndexes</b> (string tableName) </code></td>
+  </tr>
+</table></td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parameters</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>tableName</code></td>
+    <td class="tmain" width="69%"><p>The name of the table to inspect.</p></td>
+  </tr>
+</table><h2>Details</h2><p>Every index is reported, including the indexes backing the primary key and unique
+constraints; use
+<a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsPrimary.RDB.html"><code>TableIndexInfo.IsPrimary</code></a>             / <a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsUnique.W09.html"><code>TableIndexInfo.IsUnique</code></a>
+to tell them apart from plain (
+<code class="ctag">CREATE INDEX</code>
+) indexes.</p>
+<p>A <code class="ctag">null</code> return value means the connection does not support index enumeration; automatic
+index reconciliation in <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntityController.UpdateTables.UQF.html"><code>CreateEntityController.UpdateTables</code></a>             is skipped for
+such a connection.</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.html">SqlDbConnection</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.SqlDbConnection');</script></body></html>

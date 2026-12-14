@@ -1,0 +1,150 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Querying by JSON Properties</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Querying by JSON Properties</h1><p>Besides reading and writing the whole document, individual values inside a
+<a href="tutorialen_jsonproperties.html">JSON property</a> can be used directly in a query: in the
+<code class="ctag">WHERE</code> condition, in the result set (including an aggregate), and in <code class="ctag">ORDER BY</code>,
+<code class="ctag">GROUP BY</code> and <code class="ctag">HAVING</code>. A value can be addressed either by a JSON path string (for
+example <code class="ctag">&quot;$.Address.State&quot;</code>) or, equivalently, by a member expression such as
+<code class="ctag">e =&gt; e.Profile.Address.State</code> - both forms are shown below.</p>
+<p>The examples below use this entity:</p><div id="open28" style="display:none">
+  <p>Entity&nbsp;<a href="javascript: showdiv('close28'); hidediv('open28');" onclick="javascript: showdiv('close28'); hidediv('open28');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close28" style="display:inline">
+  <p>Entity&nbsp;<a href="javascript: showdiv('open28'); hidediv('close28');" onclick="javascript: showdiv('open28'); hidediv('close28');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example28"><code class="cs">public class Address
+{
+    public string City { get; set; }
+    public string State { get; set; }
+}
+ 
+public class Profile
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+    public decimal Income { get; set; }
+    public DateTime DoB { get; set; }
+    public int[] Scores { get; set; }
+    public Address Address { get; set; }
+}
+ 
+[Entity(Table = &quot;person&quot;)]
+public class Person
+{
+    [EntityProperty(AutoId = true)]
+    public int ID { get; set; }
+ 
+    [JsonEntityProperty(Nullable = true)]
+    [JsonIndex(&quot;$.Age&quot;, DbType.Int32)]
+    [JsonIndex(&quot;$.Address.State&quot;, DbType.String)]
+    public Profile Profile { get; set; }
+}</code></pre>
+</div><p><b>Filtering</b></p>
+<p>In the <code class="ctag">Where</code> (or <code class="ctag">On</code>) condition of any entity query, start a JSON-value predicate with
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.JsonPropertyConditionBuilderExtension.JsonPropertyOf.html"><code>JsonPropertyOf&lt;T&gt;</code></a>,
+then apply the comparison. The value is addressed either by the property name, JSON path and value
+type, or by a member expression (from which the property, path and value type are inferred). A
+predicate composes with the ordinary <code class="ctag">And</code>/<code class="ctag">Or</code> and with normal column conditions, and it
+also works with the
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesCountQuery.html"><code>SelectEntitiesCountQuery</code></a>.</p><div id="open29" style="display:none">
+  <p>Example: filter by a JSON value (path form)&nbsp;<a href="javascript: showdiv('close29'); hidediv('open29');" onclick="javascript: showdiv('close29'); hidediv('open29');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close29" style="display:inline">
+  <p>Example: filter by a JSON value (path form)&nbsp;<a href="javascript: showdiv('open29'); hidediv('close29');" onclick="javascript: showdiv('open29'); hidediv('close29');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example29"><code class="cs">using (var query = connection.GetSelectEntitiesQuery&lt;Person&gt;())
+{
+    query.Where.JsonPropertyOf&lt;Person&gt;(&quot;Profile&quot;, &quot;$.Address.State&quot;, DbType.String).Eq().Value(&quot;CA&quot;)
+               .And().JsonPropertyOf&lt;Person&gt;(&quot;Profile&quot;, &quot;$.Age&quot;, DbType.Int32).Ge().Value(30);
+    var adults = query.ReadAll&lt;Person&gt;();
+}</code></pre>
+</div><p>The same predicate written with member expressions. The expression may descend into nested objects
+(<code class="ctag">e =&gt; e.Profile.Address.State</code>) and index an array element
+(<code class="ctag">e =&gt; e.Profile.Scores[0]</code>); the value type is taken from the member.</p><div id="open30" style="display:none">
+  <p>Example: filter by a JSON value (expression form)&nbsp;<a href="javascript: showdiv('close30'); hidediv('open30');" onclick="javascript: showdiv('close30'); hidediv('open30');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close30" style="display:inline">
+  <p>Example: filter by a JSON value (expression form)&nbsp;<a href="javascript: showdiv('open30'); hidediv('close30');" onclick="javascript: showdiv('open30'); hidediv('close30');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example30"><code class="cs">using (var query = connection.GetSelectEntitiesQuery&lt;Person&gt;())
+{
+    query.Where.JsonPropertyOf&lt;Person&gt;(e =&gt; e.Profile.Address.State).Eq().Value(&quot;CA&quot;)
+               .And().JsonPropertyOf&lt;Person&gt;(e =&gt; e.Profile.Age).Ge().Value(30);
+    var adults = query.ReadAll&lt;Person&gt;();
+}</code></pre>
+</div><p>A row whose JSON value is absent (or <code class="ctag">null</code>) simply does not match the predicate.</p>
+<p><b>Selecting, Ordering, Grouping and Aggregating</b></p>
+<p>To use a JSON value as a <i>selected</i>, <i>sortable</i>, <i>groupable</i> or <i>aggregatable</i>
+value, use the custom query surface,
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.html"><code>SelectEntitiesQueryBase</code></a>
+(obtained via <code class="ctag">connection.GetSelectEntitiesQueryBase&lt;T&gt;()</code>). Add the value to the result
+set with
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddJsonValueToResultset.html"><code>AddJsonValueToResultset&lt;T&gt;</code></a>;
+an overload wraps it in an aggregate function. The value is read back through the dynamic reader
+(<code class="ctag">ReadAllDynamic</code> / <code class="ctag">ReadOneDynamic</code>). Every method that takes a property name and path
+also has a member-expression overload.</p><div id="open31" style="display:none">
+  <p>Example: project and order by JSON values (path form)&nbsp;<a href="javascript: showdiv('close31'); hidediv('open31');" onclick="javascript: showdiv('close31'); hidediv('open31');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close31" style="display:inline">
+  <p>Example: project and order by JSON values (path form)&nbsp;<a href="javascript: showdiv('open31'); hidediv('close31');" onclick="javascript: showdiv('open31'); hidediv('close31');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example31"><code class="cs">using (var query = connection.GetSelectEntitiesQueryBase&lt;Person&gt;())
+{
+    query.AddToResultset(typeof(Person), nameof(Person.ID), &quot;id&quot;);
+    query.AddJsonValueToResultset&lt;Person&gt;(&quot;Profile&quot;, &quot;$.Address.City&quot;, DbType.String, &quot;city&quot;);
+    query.AddJsonValueToResultset&lt;Person&gt;(&quot;Profile&quot;, &quot;$.Income&quot;, DbType.Currency, &quot;income&quot;);
+    query.AddJsonValueToOrderBy&lt;Person&gt;(&quot;Profile&quot;, &quot;$.Income&quot;, DbType.Currency, SortDir.Desc);
+    foreach (dynamic row in query.ReadAllDynamic())
+    {
+        string city = row.city;      // null when the path is absent
+        decimal income = row.income;
+    }
+}</code></pre>
+</div><div id="open32" style="display:none">
+  <p>Example: the same projection with member expressions&nbsp;<a href="javascript: showdiv('close32'); hidediv('open32');" onclick="javascript: showdiv('close32'); hidediv('open32');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close32" style="display:inline">
+  <p>Example: the same projection with member expressions&nbsp;<a href="javascript: showdiv('open32'); hidediv('close32');" onclick="javascript: showdiv('open32'); hidediv('close32');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example32"><code class="cs">using (var query = connection.GetSelectEntitiesQueryBase&lt;Person&gt;())
+{
+    query.AddToResultset(typeof(Person), nameof(Person.ID), &quot;id&quot;);
+    query.AddJsonValueToResultset&lt;Person&gt;(e =&gt; e.Profile.Address.City, &quot;city&quot;);
+    query.AddJsonValueToResultset&lt;Person&gt;(e =&gt; e.Profile.Income, &quot;income&quot;);
+    query.AddJsonValueToOrderBy&lt;Person&gt;(e =&gt; e.Profile.Income, SortDir.Desc);
+    var rows = query.ReadAllDynamic();
+}</code></pre>
+</div><p>A JSON value can be added to <code class="ctag">GROUP BY</code>
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddJsonValueToGroupBy.html"><code>AddJsonValueToGroupBy&lt;T&gt;</code></a>)
+and to <code class="ctag">ORDER BY</code>
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddJsonValueToOrderBy.html"><code>AddJsonValueToOrderBy&lt;T&gt;</code></a>);
+an aggregate is added to the result set with the <code class="ctag">AggFn</code> overload of
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddJsonValueToResultset.html"><code>AddJsonValueToResultset&lt;T&gt;</code></a>.
+A <code class="ctag">HAVING</code> condition on an aggregated JSON value is started with <code class="ctag">JsonPropertyOf&lt;T&gt;</code> on
+the query's <code class="ctag">Having</code> builder and wrapped in the aggregate function.</p><div id="open33" style="display:none">
+  <p>Example: sum grouped by a JSON value with a filtered aggregate&nbsp;<a href="javascript: showdiv('close33'); hidediv('open33');" onclick="javascript: showdiv('close33'); hidediv('open33');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close33" style="display:inline">
+  <p>Example: sum grouped by a JSON value with a filtered aggregate&nbsp;<a href="javascript: showdiv('open33'); hidediv('close33');" onclick="javascript: showdiv('open33'); hidediv('close33');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example33"><code class="cs">using (var query = connection.GetSelectEntitiesQueryBase&lt;Person&gt;())
+{
+    query.AddJsonValueToResultset&lt;Person&gt;(e =&gt; e.Profile.Address.State, &quot;state&quot;);
+    query.AddJsonValueToResultset&lt;Person&gt;(AggFn.Sum, e =&gt; e.Profile.Income, &quot;total&quot;);
+    query.AddJsonValueToGroupBy&lt;Person&gt;(e =&gt; e.Profile.Address.State);
+    query.Having.JsonPropertyOf&lt;Person&gt;(e =&gt; e.Profile.Income).Sum().Gt().Value(1000000m);
+    query.AddJsonValueToOrderBy&lt;Person&gt;(e =&gt; e.Profile.Address.State);
+    var groups = query.ReadAllDynamic();
+}</code></pre>
+</div><p><b>Notes</b></p><ul class="main">
+  <li><p>The value type must be a primitive: string, an integer type, real/decimal, boolean or
+date/time. Whole nested objects and arrays cannot be extracted (but a single array element,
+such as <code class="ctag">&quot;$.Scores[0]&quot;</code> / <code class="ctag">e =&gt; e.Profile.Scores[0]</code>, can).</p></li>
+  <li><p>A <code class="ctag">DateTime</code> value is stored and indexed as an ISO-8601 string on all three databases,
+so filter and sort it as <code class="ctag">DbType.String</code> and compare against an ISO-8601 string
+(<code class="ctag">&quot;2000-01-31T00:00:00&quot;</code>); ISO-8601 text sorts chronologically. In the expression form,
+pass the type explicitly to override the one inferred from the member:
+<code class="ctag">JsonPropertyOf&lt;Person&gt;(e =&gt; e.Profile.DoB, DbType.String)</code>.</p></li>
+  <li><p>When a JSON path is indexed with <a href="Gehtsoft.EF.Entities.JsonIndexAttribute.html"><code>JsonIndex</code></a>,
+extracting or filtering that path with the <i>same</i> type lets the database use the index.</p></li>
+  <li><p>These expression overloads belong to the entity query surface; JSON values cannot yet be used
+inside <a href="tutorialen_linq.html">entity LINQ collection</a> lambdas.</p></li>
+</ul><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

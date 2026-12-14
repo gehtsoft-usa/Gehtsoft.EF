@@ -1,0 +1,94 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Geospatial (geometry) support for entities</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Geospatial (geometry) support for entities</h1>
+<h2>Brief</h2>
+<p>Declaring, storing and querying geometry properties on entities and in LINQ.</p>
+<h2>Details</h2><p>Entities can carry geometry properties that map onto the spatial column type described in the
+<a href="geosql.html">SQL-level article</a>. Spatial support must be enabled before the examples below will
+run - see the <a href="geosetup.html">setup article</a> (install the engine's spatial component and turn on
+the driver switch).</p>
+<p><b>Declaring a geometry property</b></p>
+<p>Mark the property with <a href="Gehtsoft.EF.Entities.GeometryEntityPropertyAttribute.html"><code>GeometryEntityProperty</code></a>
+instead of the ordinary entity-property attribute. The attribute carries the SRID (default 4326), the
+<a href="Gehtsoft.EF.Entities.Geometry.GeometrySubtype.html"><code>GeometrySubtype</code></a> (Point, Polygon,
+MultiLineString, ..., or the generic Geometry), the Z/M dimensionality and nullability. A repeatable
+<a href="Gehtsoft.EF.Entities.SpatialIndexAttribute.html"><code>SpatialIndex</code></a> attribute declares a spatial index
+(with an optional bounding box and tolerance).</p>
+<p>A geometry property may be declared in one of two ways:</p><ul class="main">
+  <li><p>As a <code class="ctag">byte[]</code> - the raw WKB. No geometry library is needed; the application works with WKB
+bytes directly.</p></li>
+  <li><p>As a geometry object (for example a NetTopologySuite geometry). This requires the optional
+geometry codec to be registered at start-up - see the <a href="geosetup.html">setup article</a>. The
+framework then converts the object to and from WKB transparently, so the core never depends on
+the geometry library.</p></li>
+</ul><div id="open99" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close99'); hidediv('open99');" onclick="javascript: showdiv('close99'); hidediv('open99');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close99" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open99'); hidediv('close99');" onclick="javascript: showdiv('open99'); hidediv('close99');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example99"><code class="csharp">[Entity(Table = &quot;city&quot;)]
+public class City
+{
+    [EntityProperty(Field = &quot;id&quot;, AutoId = true)] public int Id { get; set; }
+    [EntityProperty(Field = &quot;name&quot;)] public string Name { get; set; }
+
+    // raw WKB form
+    [GeometryEntityProperty(Field = &quot;shape&quot;, Subtype = GeometrySubtype.Point)]
+    public byte[] Shape { get; set; }
+}</code></pre>
+</div><p><b>Storing and reading</b></p>
+<p>Saving and updating an entity round-trips a geometry property with no extra code: the insert and update
+queries detect the geometry column and wrap the value in the dialect constructor automatically, and a
+<code class="ctag">null</code> geometry stores SQL NULL. Reading a whole entity back populates the property from the portable
+WKB output form, decoding it through the codec when the property is an object type.</p>
+<p><b>Filtering, ordering and grouping</b></p>
+<p>The entity condition builder gains geometry members that resolve the property, bind the operand and render
+the predicate for the engine:</p><ul class="main">
+  <li><p><code class="ctag">Where.GeoPredicateOf(name, op, operand, ...)</code> adds a complete topological or within-distance
+predicate; the operand is a WKB <code class="ctag">byte[]</code>, a native-geometry sub-query, or - through the NTS
+module - a geometry object.</p></li>
+  <li><p><code class="ctag">Where.GeoScalarOf(name, op, ...)</code> exposes a measurement or accessor as a comparison operand
+(for example, area greater than a threshold).</p></li>
+</ul><p>On the select side <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.html"><code>SelectEntitiesQueryBase</code></a>
+gains <code class="ctag">AddGeometryToResultset(...)</code> (choosing the Wkb or Native
+<a href="Gehtsoft.EF.Db.SqlDb.GeometryValueForm.html"><code>form</code></a>) and
+<code class="ctag">AddGeometryScalarToResultset / ToOrderBy / ToGroupBy(...)</code> for scalar projection, nearest-neighbour
+ordering and grouping. Whole-entity reads project a geometry column through the WKB output form
+automatically. A projection of a geometry scalar or aggregate returns a tuple, not the entity, so such a
+query is built on the free-form select rather than the whole-entity read.</p>
+<p>Mass delete by a spatial predicate is supported; mass update of a geometry field is not (see the
+limitations in the <a href="geosql.html">SQL-level article</a>).</p>
+<p><b>LINQ</b></p>
+<p>Geometry is available in LINQ through the <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.SqlSpatial.html"><code>SqlSpatial</code></a>
+marker methods, usable in <code class="ctag">Where</code>, <code class="ctag">OrderBy</code>, <code class="ctag">Select</code> and <code class="ctag">GroupBy</code>. The first
+argument is the geometry property; the operand is supplied as WKB <code class="ctag">byte[]</code> (encode a geometry object
+at the call site with the codec, <code class="ctag">codec.ToWkb(geometry, false)</code>), which keeps the query core free of
+any geometry-library dependency.</p><div id="open100" style="display:none">
+  <p>Example: entity query and the equivalent LINQ&nbsp;<a href="javascript: showdiv('close100'); hidediv('open100');" onclick="javascript: showdiv('close100'); hidediv('open100');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close100" style="display:inline">
+  <p>Example: entity query and the equivalent LINQ&nbsp;<a href="javascript: showdiv('open100'); hidediv('close100');" onclick="javascript: showdiv('open100'); hidediv('close100');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example100"><code class="cs">byte[] region = codec.ToWkb(regionPolygon, false);
+
+// entity query API
+using (var q = connection.GetSelectEntitiesQueryBase&lt;City&gt;())
+{
+    q.AddToResultset(&quot;Name&quot;, &quot;name&quot;);
+    q.Where.GeoPredicateOf&lt;City&gt;(&quot;Shape&quot;, SqlGeoPredicateId.Intersects, region);
+    q.ExecuteReader();
+    while (q.ReadNext())
+        names.Add(q.GetValue&lt;string&gt;(&quot;name&quot;));
+}
+
+// LINQ
+var names = connection.GetCollectionOf&lt;City&gt;()
+    .Where(c =&gt; SqlSpatial.Intersects(c.Shape, region))
+    .OrderBy(c =&gt; SqlSpatial.Distance(c.Shape, region))
+    .Select(c =&gt; c.Name)
+    .ToList();</code></pre>
+</div><p>LINQ ordering in this framework is ascending only, and the same limitations as the SQL layer apply
+(planar measurements, Oracle without Crosses / IsEmpty, MySQL two-dimensional only).</p><p>
+  <center><a href="tutorialsgeo.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

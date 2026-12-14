@@ -1,0 +1,83 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>TableIndexInfo</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>class <b>TableIndexInfo</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>object</code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>Describes one physical index found on a table.</p>
+<h2>Details</h2><p>Returned by
+<a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.GetTableIndexes.sU4.html"><code>SqlDbConnection.GetTableIndexes</code></a>            . Every index on the table
+is reported; primary-key and unique-constraint backing indexes are included but flagged via
+<a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsPrimary.RDB.html"><code>TableIndexInfo.IsPrimary</code></a>             / <a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsUnique.W09.html"><code>TableIndexInfo.IsUnique</code></a>             so callers can identify and ignore them.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Properties</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.Columns.8l1.html">Columns</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The ordered list of indexed column names (lower-cased). Empty when the index is over an</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsExpression.jz2.html">IsExpression</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p><code class="ctag">true</code> when at least one key part of the index is an expression rather than a plain</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsPrimary.RDB.html">IsPrimary</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p><code class="ctag">true</code> when the index backs the table's <code class="ctag">PRIMARY KEY</code>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.IsUnique.W09.html">IsUnique</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p><code class="ctag">true</code> when the index enforces uniqueness (including the index backing a <code class="ctag">UNIQUE</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo.Name.9D5.html">Name</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The physical (database) name of the index, e.g.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Constructors</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.TableIndexInfo..ctor.K64.html">TableIndexInfo</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Initializes a new instance of the</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

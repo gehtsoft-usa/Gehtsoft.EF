@@ -1,0 +1,74 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Two-side validation</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="highlighter/highlight.pack.js"></script><script type="text/javascript" src="highlighter/highlight.cshtml.js"></script><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Two-side validation</h1><p>A validator is defined once, in C#, and executed on the server. The very same validator can
+additionally be translated into a client-side JavaScript, so the same set of rules validates the
+data in the browser before the data is even submitted. This is what &quot;two-side validation&quot; means:
+one definition, two execution sides - the server and the client.</p>
+<p><b>Execution side of a rule</b></p>
+<p>Every rule has an execution side described by the <a href="Gehtsoft.Validator.RuleExecutionSide.html"><code>RuleExecutionSide</code></a>
+enumeration:</p><ul class="main">
+  <li><p><a href="Gehtsoft.Validator.RuleExecutionSide.html"><code>Both</code></a> - the rule is executed on the server and is also
+translated into a client-side script. This is the default.</p></li>
+  <li><p><a href="Gehtsoft.Validator.RuleExecutionSide.html"><code>Server</code></a> - the rule is executed on the server only and is
+never translated into a client-side script.</p></li>
+</ul><p>The side is derived from the predicates the rule uses. Every predicate declares its own
+<a href="Gehtsoft.Validator.IValidationPredicate.html"><code>Side</code></a>. The built-in value predicates (null, length, range,
+regular expression, enumeration-value and so on) are translatable and declare <code class="ctag">Both</code>. Predicates that cannot
+be expressed as a self-contained client script declare <code class="ctag">Server</code>. These are, in particular:</p><ul class="main">
+  <li><p>The predicates built from an arbitrary C# lambda or function.</p></li>
+  <li><p>The database predicates (a unique-value check, a foreign-key existence check), because they need a database
+connection.</p></li>
+</ul><p><b>Translating a validator into JavaScript</b></p>
+<p>To translate a validator use the <a href="Gehtsoft.Validator.JSConvertor.ConvertToJsExtension.GetJsRules.0.html"><code>GetJsRules()</code></a>
+extension method. It returns an array of <a href="Gehtsoft.Validator.JSConvertor.JsValidatorRule.html"><code>JsValidatorRule</code></a>
+descriptors, one per each rule that is executed on the client side. The server-only rules are simply omitted from the
+result.</p>
+<p>The C# expressions inside the rules are compiled into JavaScript by an expression compiler. Unless another type is
+passed, the <a href="Gehtsoft.Validator.JSConvertor.ValidationExpressionCompiler.html"><code>ValidationExpressionCompiler</code></a> is
+used. You may supply your own compiler type to support additional, application-specific functions or operations inside
+the expressions.</p><div id="open14" style="display:none">
+  <p>Example: translating a validator into JavaScript&nbsp;<a href="javascript: showdiv('close14'); hidediv('open14');" onclick="javascript: showdiv('close14'); hidediv('open14');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close14" style="display:inline">
+  <p>Example: translating a validator into JavaScript&nbsp;<a href="javascript: showdiv('open14'); hidediv('close14');" onclick="javascript: showdiv('open14'); hidediv('close14');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example14"><code class="csharp">public class TestEntityValidator : AbstractValidator&lt;TestEntity&gt;
+{
+    public TestEntityValidator()
+    {
+        RuleFor(e =&gt; e.Name).NotNullOrEmpty().WithMessage(&quot;The name is required&quot;);
+        RuleFor(e =&gt; e.Name).ShorterThan(64).WithMessage(&quot;The name is too long&quot;);
+    }
+}
+ 
+    .................
+ 
+    JsValidatorRule[] jsRules = new TestEntityValidator().GetJsRules();
+    // serialize jsRules and send them to the browser</code></pre>
+</div><p><b>Forcing a rule to the server side</b></p>
+<p>Sometimes a rule must not run on the client even though all of its predicates could be translated - for example, a
+business rule you do not want to expose to the browser. Use
+<a href="Gehtsoft.Validator.ValidationRuleBuilder.ServerOnly.0.html"><code>ServerOnly()</code></a> (a shorthand for
+<a href="Gehtsoft.Validator.ValidationRuleBuilder.SetSide.0.html"><code>SetSide</code></a>(<a href="Gehtsoft.Validator.RuleExecutionSide.html"><code>RuleExecutionSide.Server</code></a>))
+to keep such a rule on the server only. It is then executed by <code class="ctag">Validate()</code> but omitted from
+<code class="ctag">GetJsRules()</code>.</p><div id="open15" style="display:none">
+  <p>Example: a rule kept on the server only&nbsp;<a href="javascript: showdiv('close15'); hidediv('open15');" onclick="javascript: showdiv('close15'); hidediv('open15');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close15" style="display:inline">
+  <p>Example: a rule kept on the server only&nbsp;<a href="javascript: showdiv('open15'); hidediv('close15');" onclick="javascript: showdiv('open15'); hidediv('close15');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example15"><code class="csharp">RuleFor(e =&gt; e.Discount).Must(e =&gt; e.Discount &lt;= MaxAllowedDiscount(e.CustomerId))
+                        .WithMessage(&quot;The discount exceeds the allowed maximum&quot;)
+                        .ServerOnly();</code></pre>
+</div><p><b>Rules that cannot be translated</b></p>
+<p>A rule is <a href="Gehtsoft.Validator.RuleExecutionSide.html"><code>Both</code></a> by default. When such a rule contains a predicate
+that supports server-side execution only (for example, a database check or a rule built from a C# lambda), the rule
+cannot be translated into a client script.</p>
+<p>In that case the translation throws an <code class="ctag">InvalidOperationException</code> telling you which rule cannot be translated.
+The fix is to mark that rule with <a href="Gehtsoft.Validator.ValidationRuleBuilder.ServerOnly.0.html"><code>ServerOnly()</code></a> so
+it is deliberately excluded from the client-side script and executed on the server only.</p>
+<p>The database rules produced automatically by the EF entity and mapper-model validators (the unique-value and
+foreign-key-existence checks) are already declared server-only, so they are silently skipped during translation and do
+not require any additional action.</p><p>
+  <center><a href="validation.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

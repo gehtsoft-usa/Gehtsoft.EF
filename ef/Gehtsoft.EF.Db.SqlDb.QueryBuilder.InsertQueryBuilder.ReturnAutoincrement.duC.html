@@ -1,0 +1,29 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>InsertQueryBuilder.ReturnAutoincrement</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public property <b>InsertQueryBuilder.ReturnAutoincrement</b></code></h1><h2>Brief</h2>
+<p>Whether the statement reads the generated autoincrement value back (default <code class="ctag">true</code> - the</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code>bool&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>ReturnAutoincrement</b> public get; public set;</code></td>
+  </tr>
+</table></td>
+  </tr>
+</table>
+<h2>Details</h2><p>historical behavior). Set to <code class="ctag">false</code> to insert into an autoincrement table *without* the
+read-back: the database still generates the id, but the statement omits the driver's
+read-back tail (e.g. <code class="ctag">; SELECT LAST_INSERT_ID();</code>, <code class="ctag">RETURNING id INTO :id</code>). Used when the
+generated id is not needed and the read-back would break a combined multi-statement command.</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder.html">InsertQueryBuilder</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder');</script></body></html>

@@ -1,0 +1,35 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>CompositeIndex.ExcludeFor</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public property <b>CompositeIndex.ExcludeFor</b></code></h1><h2>Brief</h2>
+<p>The list of database drivers (by</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code>string[]&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>ExcludeFor</b> public get; public set;</code></td>
+  </tr>
+</table></td>
+  </tr>
+</table>
+<h2>Details</h2><p><a href="Gehtsoft.EF.Db.SqlDb.UniversalSqlDbFactory.html"><code>UniversalSqlDbFactory</code></a>             name, e.g.
+<a href="Gehtsoft.EF.Db.SqlDb.UniversalSqlDbFactory.MSSQL.uIB.html"><code>UniversalSqlDbFactory.MSSQL</code></a>            , <a href="Gehtsoft.EF.Db.SqlDb.UniversalSqlDbFactory.MYSQL.Xf1.html"><code>UniversalSqlDbFactory.MYSQL</code></a>            )
+for which this index must <b>not</b> be created.</p>
+<p>Use it to declare, explicitly and self-documenting, that an index is intentionally
+skipped on drivers that cannot build it � most notably a functional index on a driver
+where <a href="Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics.SupportFunctionsInIndexes.4Y.html"><code>SqlDbLanguageSpecifics.SupportFunctionsInIndexes</code></a>             is <code class="ctag">false</code>
+(MS SQL Server, MySQL). On an excluded driver the index is silently skipped; on any
+other driver that still cannot build it, an <a href="Gehtsoft.EF.Db.SqlDb.EfSqlException.html"><code>EfSqlException</code></a>
+(<a href="Gehtsoft.EF.Db.SqlDb.EfExceptionCode.FeatureNotSupported.t4A.html"><code>EfExceptionCode.FeatureNotSupported</code></a>            ) is thrown.</p>
+<p><code class="ctag">null</code> or empty means the index applies to every driver.</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.Metadata.CompositeIndex.html">CompositeIndex</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.Metadata.CompositeIndex.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.Metadata.CompositeIndex');</script></body></html>

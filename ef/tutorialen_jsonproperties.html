@@ -1,0 +1,44 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>JSON Properties</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>JSON Properties</h1><p><i>JSON properties are available starting from version 1.9.7.</i></p>
+<p>A property can be stored as a JSON document in a single column. Mark it with the
+<a href="Gehtsoft.EF.Entities.JsonEntityPropertyAttribute.html"><code>JsonEntityProperty</code></a> attribute instead
+of <code class="ctag">EntityProperty</code>. Its value — a primitive, an array of primitives, or an object annotated
+with <code class="ctag">System.Text.Json</code> — is serialized to a JSON string when the entity is saved and
+deserialized when it is loaded.</p>
+<p>JSON properties are supported on <b>SQLite, PostgreSQL and Oracle 12.2+</b> only. Creating a JSON
+column on Microsoft SQL Server or MySQL throws an &quot;unsupported&quot; error.</p>
+<p>Use the <code class="ctag">Nullable</code> property to allow a <code class="ctag">null</code> value (stored as SQL <code class="ctag">NULL</code>).</p>
+<p><b>Indexing values inside the document</b></p>
+<p>Individual primitive values inside the document can be indexed with the repeatable
+<a href="Gehtsoft.EF.Entities.JsonIndexAttribute.html"><code>JsonIndex</code></a>
+attribute. Each index targets one value path (which may reach a value inside a nested object) and
+its type. Supported value types are string, integer, real, boolean and date/time; arrays, binary
+data and whole nested objects are stored but cannot be indexed.</p><div id="open27" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close27'); hidediv('open27');" onclick="javascript: showdiv('close27'); hidediv('open27');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close27" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open27'); hidediv('close27');" onclick="javascript: showdiv('open27'); hidediv('close27');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example27"><code class="cs">public class Profile
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+}
+ 
+[Entity(Table = &quot;person&quot;)]
+public class Person
+{
+    [EntityProperty(AutoId = true)]
+    public int ID { get; set; }
+ 
+    [JsonEntityProperty(Nullable = true)]
+    [JsonIndex(&quot;$.Age&quot;, DbType.Int32)]
+    public Profile Profile { get; set; }
+}</code></pre>
+</div><p>The whole document is read and written automatically with the entity. Individual values inside the
+document can also be filtered, projected, sorted, grouped and aggregated in entity queries - see
+<a href="tutorialen_jsonquery.html">Querying by JSON Properties</a>.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

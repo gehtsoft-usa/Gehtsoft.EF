@@ -1,0 +1,50 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>CatalogEntityController.UpdateTables</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public method <b>CatalogEntityController.UpdateTables</b></code></h1><h2>Brief</h2>
+<p>Reconciles the scope to the declared model by diffing it against the catalogue, applying the difference, and recording the new state at the given version.</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code>void&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>UpdateTables</b> (<a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.html">SqlDbConnection</a> connection, string version, <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityUpdateMode.html">EntityUpdateMode</a> defaultUpdateMode, IDictionary&lt;Type,<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityUpdateMode.html">EntityUpdateMode</a>&gt; individualUpdateModes = null) </code></td>
+  </tr>
+</table></td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parameters</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>connection</code></td>
+    <td class="tmain" width="69%"><p>The connection.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>version</code></td>
+    <td class="tmain" width="69%"><p>The database version being applied.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>defaultUpdateMode</code></td>
+    <td class="tmain" width="69%"><p>The default update mode.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>individualUpdateModes</code></td>
+    <td class="tmain" width="69%"><p>Per-type update modes.</p></td>
+  </tr>
+</table><h2>Details</h2><p>Obsolete entities are dropped and tombstoned; <code class="ctag">Recreate</code> tables are dropped and
+recreated (guarded against breaking an active foreign key); views are dropped and recreated.
+<code class="ctag">Update</code> and <code class="ctag">CreateNew</code> behave identically (as in the obsolete CreateEntityController,
+where only <code class="ctag">Recreate</code> is a distinct mode). See the class description for the version
+guard.</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html">CatalogEntityController</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController');</script></body></html>

@@ -1,0 +1,195 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>CatalogEntityController</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>class <b>CatalogEntityController</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>object</code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>Creates, drops and updates database tables by diffing the entity model against an EF-owned schema catalogue instead of introspecting the live database.</p>
+<h2>Details</h2><p>The obsolete <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntityController.html"><code>CreateEntityController</code></a>
+is the introspection-based alternative; the catalogue-writing entry points take a database version
+string.</p>
+<p>Version semantics: the version passed to UpdateTables is the last version at which each table
+has its current shape. After a successful run every live table carries that version, so it is the
+database's single current version. A scope-level guard runs before any DDL: a version older than the
+applied one is refused as a regression; the same version with a changed model is refused (the model
+changed without a version bump); the same version with no change is a clean no-op; a newer version
+applies the difference.</p>
+<p>Version 1 is greenfield: the catalogue is born with the database, so first contact creates the
+whole schema. Onboarding an existing, pre-catalogue database is done explicitly with AdoptExistingScope.
+Coded patches (<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch.IEfPatch.html"><code>IEfPatch</code></a>)
+replay after the structure converges, but only on a real version transition of an already-catalogued
+database.</p>
+<p>A column definition change is refused and must be routed to a patch (there is deliberately no
+portable in-place column modify); a column drop is skipped, leaving the column in place, on drivers
+that cannot drop columns. The whole read-guard-diff-apply runs under an instance-wide lock so
+concurrent processes cannot race the catalogue.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Properties</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.DataLossPolicy.7L1.html">DataLossPolicy</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>How an update that would destroy data by an</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockLease.36B.html">LockLease</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The lease duration for the portable lock fallback (null = the connection's default).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockTimeout.VlA.html">LockTimeout</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>How long to wait for the instance lock before failing. Defaults to 30 seconds.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Constructors</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController..ctor.Tj1.html">CatalogEntityController</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Constructor to search entities in one assembly.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController..ctor.nY5.html">CatalogEntityController</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Constructor to search entities in multiple assemblies.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.AdoptExistingScope.eL2.html">AdoptExistingScope</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Onboards a pre-catalogue database (its tables exist but it has no catalogue) by recording the model as the initial state at the given version.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.AdoptExistingScopeAsync.WHA.html">AdoptExistingScopeAsync</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Adopts an existing scope (async version).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.CreateTables.hd1.html">CreateTables</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Creates all tables (and views) unconditionally and records them in the catalogue at the given version.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.CreateTablesAsync.Mj4.html">CreateTablesAsync</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Creates tables (async version).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.DropTables.3D3.html">DropTables</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Drops all discovered tables (including obsolete ones) in reverse dependency order and tombstones them in the catalogue.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.DropTablesAsync.A94.html">DropTablesAsync</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Drops tables (async version).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.EnsureCatalogInfrastructure.3lA.html">EnsureCatalogInfrastructure</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Creates the catalogue infrastructure (the <code class="ctag">ef_catalog</code> and <code class="ctag">ef_patch_history</code> tables) if it is not present yet.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.EnsureCatalogInfrastructureAsync.aVC.html">EnsureCatalogInfrastructureAsync</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Creates the catalogue infrastructure (async version).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.IsOrphanScopeExists.Do8.html">IsOrphanScopeExists</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>True when the scope has no catalogue yet but at least one of its non-view tables physically exists (a pre-catalogue database that must be adopted, not created or updated).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.UpdateTables.CQF.html">UpdateTables</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Reconciles the scope to the declared model by diffing it against the catalogue, applying the difference, and recording the new state at the given version.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.UpdateTablesAsync.cRG.html">UpdateTablesAsync</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Update tables (async version).</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Events</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.OnAction.mh1.html">OnAction</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The event raised when an action (create/drop/update) is performed on a table.</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

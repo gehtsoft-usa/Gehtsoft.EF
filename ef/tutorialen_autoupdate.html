@@ -1,0 +1,106 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Automatic Schema Update</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Automatic Schema Update</h1><p>As shown in the previous topic, the <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html"><code>CatalogEntityController</code></a> can bring an existing database in line
+with the current entity definitions without recreating it. This topic describes what the automatic update
+does, the version rules that govern it, and its limitations. For preparing the model - obsolete markers
+and update hooks - see the previous topic,
+<a href="tutorialen_entities5.html">Creating and Dropping Tables</a>.</p>
+<p><b>The Version Argument and the Update Guard</b></p>
+<p>Every call to <code class="ctag">UpdateTables</code> takes a database <b>version</b> string, parsed with the same
+<code class="ctag">major.minor.patch</code> scheme the coded patches use. The version recorded in the catalogue is the
+database's single current version. Before applying anything, the controller compares the version you pass
+with the recorded one:</p><ul class="main">
+  <li><p>a version older than the recorded one is refused as a regression (an older application running
+against a newer database);</p></li>
+  <li><p>the same version, but the model has changed, is refused - the model changed without a version
+bump;</p></li>
+  <li><p>the same version with no change does nothing (an idempotent re-run);</p></li>
+  <li><p>a newer version applies the difference.</p></li>
+</ul><p>The practical rule is: <b>every schema change requires a version bump</b>.</p>
+<p><b>What the Automatic Update Does</b></p>
+<p>When you call <code class="ctag">UpdateTables</code> against an existing database, it:</p><ul class="main">
+  <li><p>creates a table for an entity that does not exist yet;</p></li>
+  <li><p>adds a column for a newly added property (new properties must be nullable);</p></li>
+  <li><p>drops a table or a column marked obsolete (see the previous topic);</p></li>
+  <li><p>reconciles the table indexes with the entity definition (see below);</p></li>
+  <li><p>reconciles the dynamic-property side table when an entity gains or loses dynamic properties.</p></li>
+</ul><div id="open37" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close37'); hidediv('open37');" onclick="javascript: showdiv('close37'); hidediv('open37');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close37" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open37'); hidediv('close37');" onclick="javascript: showdiv('open37'); hidediv('close37');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example37"><code class="cs">var controller = new CatalogEntityController(typeof(Entity).Assembly);
+controller.EnsureCatalogInfrastructure(connection);
+controller.UpdateTables(connection, &quot;1.2.0&quot;, EntityUpdateMode.Update);</code></pre>
+</div><p><b>Index Reconciliation</b></p>
+<p>During the update the controller also keeps the table indexes in sync with the entity definition.
+For every existing table it:</p><ul class="main">
+  <li><p>creates an index that is declared on the entity but missing in the database;</p></li>
+  <li><p>drops an index it previously created whose declaration was removed from the entity;</p></li>
+  <li><p>drops and recreates an index whose set of columns has changed.</p></li>
+</ul><p>Two kinds of index are reconciled:</p><ul class="main">
+  <li><p>single-column indexes declared with <code class="ctag">EntityProperty(Sorted = true)</code> (and the
+automatic foreign-key indexes);</p></li>
+  <li><p>compound indexes declared through
+<a href="Gehtsoft.EF.Db.SqlDb.Metadata.ICompositeIndexMetadata.html"><code>ICompositeIndexMetadata</code></a>
+/ <a href="Gehtsoft.EF.Db.SqlDb.Metadata.CompositeIndex.html"><code>CompositeIndex</code></a>.</p></li>
+</ul><p><b>Limitations</b></p>
+<p>The automatic update is deliberately conservative. It will not:</p><ul class="main">
+  <li><p>change the type, size or other attributes of an existing column - or change a column's kind
+entirely (a plain, JSON or geometry column into another). Such a change is refused (there is no
+portable in-place modify, and the only automatic alternative would silently destroy the column's
+data) and must be routed through a coded patch (see
+<a href="tutorialen_patches.html">Handling Changes the Automatic Update Cannot</a>);</p></li>
+  <li><p>add or remove the primary key of an existing entity - recreate the table
+(<code class="ctag">EntityUpdateMode.Recreate</code>);</p></li>
+  <li><p>add, drop or change a <code class="ctag">UNIQUE</code> or <code class="ctag">PRIMARY KEY</code> constraint, because those are emitted as
+inline column constraints rather than as standalone indexes - recreate the table;</p></li>
+  <li><p>create a new non-nullable property - all newly introduced properties must be nullable.</p></li>
+</ul><p><b>Data-Loss Safety</b></p>
+<p>The controller never silently destroys data. A drop that loses data must be <i>intentional</i>: mark a
+property <code class="ctag">ObsoleteEntityProperty</code> or an entity <code class="ctag">ObsoleteEntity</code> to drop it (these are always
+honoured). If instead a property simply disappears from the model without a marker, or an entity stops
+being a dynamic-properties owner (which would drop the side table and all its values), the update
+<b>refuses</b> by default. Set the controller's <code class="ctag">DataLossPolicy</code> to <code class="ctag">Drop</code> to allow such
+implicit drops, or handle the change with a patch.</p>
+<p>On a database engine that cannot drop a column (such as SQLite), an obsolete column is left in place
+rather than dropped; this is harmless and matches the older controller.</p>
+<p><b>Greenfield and Coded Patches</b></p>
+<p>On <b>first contact</b> (a fresh database with no catalogue) the update creates the whole schema directly
+in its current shape and runs <b>no</b> patches - there is nothing to migrate. On a real version
+transition of an already-catalogued database, the coded patches
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch.IEfPatch.html"><code>IEfPatch</code></a>) whose version is
+newer than the recorded one replay after the structure has converged. A patch that is at or below the
+recorded version is considered already baked into the schema and does not run again.</p>
+<p><b>Excluding an Index on Specific Databases</b></p>
+<p>A functional (expression) index cannot be created directly on the engines that do not allow
+functions in indexes (Microsoft SQL Server and MySQL); by default such an index throws an
+exception there. To declare, explicitly, that an index must be skipped on a given engine, set the
+<code class="ctag">ExcludeFor</code> property of the
+<a href="Gehtsoft.EF.Db.SqlDb.Metadata.CompositeIndex.html"><code>CompositeIndex</code></a> to the list of driver
+names (see <a href="Gehtsoft.EF.Db.SqlDb.UniversalSqlDbFactory.html"><code>UniversalSqlDbFactory</code></a>).</p><div id="open38" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close38'); hidediv('open38');" onclick="javascript: showdiv('close38'); hidediv('open38');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close38" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open38'); hidediv('close38');" onclick="javascript: showdiv('open38'); hidediv('close38');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example38"><code class="cs">var index = new CompositeIndex(typeof(Document), &quot;byTitle&quot;)
+{
+    ExcludeFor = new[] { UniversalSqlDbFactory.MSSQL, UniversalSqlDbFactory.MYSQL }
+};
+index.Add(SqlFunctionId.Upper, nameof(Document.Title));</code></pre>
+</div><p>On an excluded engine the index is silently skipped and is created on all others. Adding an engine
+to <code class="ctag">ExcludeFor</code> for an index that already exists there causes the next update to drop it on
+that engine.</p>
+<p><b>Important: Do Not Reuse the Framework Index Naming</b></p>
+<p>The framework names every index it creates <i>table</i>_<i>index</i>, and it uses exactly that
+convention to recognise which indexes it owns. During reconciliation any index whose name starts
+with the table name followed by an underscore, and which is not part of the current entity
+definition, is treated as an orphaned framework index and is <b>dropped</b>.</p>
+<p>Therefore, when you create an index manually (outside the entity definition), <b>do not</b> name it
+using the <i>table</i>_<i>name</i> pattern - give it a distinct name (for example <code class="ctag">ix_manual_...</code>).
+Primary-key and unique-constraint indexes are never affected, because the database identifies them
+as unique or primary regardless of their name.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

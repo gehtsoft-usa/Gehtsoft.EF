@@ -1,0 +1,31 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>SelectEntitiesQuery.PreloadProperties</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public property <b>SelectEntitiesQuery.PreloadProperties</b></code></h1><h2>Brief</h2>
+<p>When set, the dynamic properties of every entity read are loaded from the side table and</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code>bool&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>PreloadProperties</b> public get; public set;</code></td>
+  </tr>
+</table></td>
+  </tr>
+</table>
+<h2>Details</h2><p>attached as a loaded bag. Loading is batched after the rows are read, so it is only
+available through
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery.ReadAll.DZD.html"><code>SelectEntitiesQuery.ReadAll</code></a>             (and its overloads): calling
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery.ReadOne.7R9.html"><code>SelectEntitiesQuery.ReadOne</code></a>             directly with this flag set throws, because the property load would
+need a second command while the main select's reader is still open. Ignored for a type that
+does not own dynamic properties.</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery.html">SelectEntitiesQuery</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery');</script></body></html>
