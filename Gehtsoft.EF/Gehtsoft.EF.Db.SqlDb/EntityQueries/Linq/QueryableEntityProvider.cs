@@ -87,7 +87,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             if (r != null && typeof(TResult).IsValueType)
             {
                 if (r.GetType() != typeof(TResult))
-                    r = Convert.ChangeType(r, typeof(TResult));
+                    r = TypeConverter.Convert(r, typeof(TResult), System.Globalization.CultureInfo.InvariantCulture);
             }
             return (TResult)r;
         }

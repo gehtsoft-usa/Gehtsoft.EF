@@ -83,7 +83,9 @@ namespace Gehtsoft.EF.Test.Utils
                 else if (value is int i)
                     return (decimal)i;
                 else if (value is double r)
-                    return (decimal)r;
+                    // parse the shortest round-trip text (the literal written in the test) instead of
+                    // casting: the double-to-decimal cast keeps the exact binary value on .NET 11+
+                    return decimal.Parse(r.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
             }
             else if (valueType == typeof(byte[]) && value is string sb)
                 return Convert.FromHexString(sb);

@@ -198,7 +198,18 @@ namespace Gehtsoft.EF.Db.SqlDb
                     d = x;
                 else
                     d = Convert.ToDecimal(value);
-                decimal m = (decimal)Math.Pow(10.0, size) - 1;
+
+                // a System.Decimal never has more than 29 integer digits and its maximum is below 10^29 - 1,
+                // so there is nothing to truncate for such sizes (10^29 itself would overflow)
+                if (size >= 29)
+                    return d;
+
+                // computed in decimal: (decimal)Math.Pow(10.0, size) is inexact above 10^22
+                decimal m = 1m;
+                for (int i = 0; i < size; i++)
+                    m *= 10m;
+                m -= 1m;
+
                 if (d > m)
                     return m;
                 else if (d < -m)

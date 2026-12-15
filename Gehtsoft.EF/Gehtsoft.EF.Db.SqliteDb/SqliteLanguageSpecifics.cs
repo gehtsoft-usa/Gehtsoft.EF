@@ -271,6 +271,8 @@ namespace Gehtsoft.EF.Db.SqliteDb
                 return TranslateValue(value, typeof(DateTime));
             }
             else
+                // decimals are stored as REAL (see ToDbValue); the base TypeConverter turns the double
+                // back into a decimal in a runtime-independent way
                 return base.TranslateValue(value, type);
         }
 

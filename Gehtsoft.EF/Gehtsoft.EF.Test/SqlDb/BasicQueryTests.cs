@@ -114,7 +114,8 @@ namespace Gehtsoft.EF.Test.SqlDb
                             Dict = dictContent[i % 5],
                             BoolV = i % 2 == 0,
                             DateV = DateTime.Now.AddMinutes(r.Next(5, 10000)),
-                            DecimalV = (decimal)(Math.Round(r.NextDouble() * 50_000_000_000_000.0) / 100),
+                            // divide in decimal: casting the fractional double is runtime-dependent (exact binary value on .NET 11+)
+                            DecimalV = (decimal)Math.Round(r.NextDouble() * 50_000_000_000_000.0) / 100m,
                             DoubleV = r.NextDouble() * maxd,
                             LongV = r.Next(),
                         };

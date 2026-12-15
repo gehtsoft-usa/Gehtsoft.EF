@@ -61,6 +61,13 @@ namespace Gehtsoft.EF.Test.Entity.Tools
 
         [InlineData(typeof(decimal), 1.23, typeof(double), 1.23)]
         [InlineData(typeof(double), 1.23, typeof(decimal), 1.23)]
+        [InlineData(typeof(double), 4.56, typeof(decimal), 4.56)]
+        [InlineData(typeof(double), -4.56, typeof(decimal), -4.56)]
+        [InlineData(typeof(double), 0.30000000000000004, typeof(decimal), 0.3)]
+        [InlineData(typeof(double), -0.0000042423, typeof(decimal), -0.0000042423)]
+        [InlineData(typeof(double), 1234567890123.45, typeof(decimal), 1234567890123.45)]
+        [InlineData(typeof(float), 1.23f, typeof(decimal), 1.23)]
+        [InlineData(typeof(float), 4.56f, typeof(decimal), 4.56)]
 
         [InlineData(typeof(int), 1, typeof(bool), true)]
         [InlineData(typeof(int), 0, typeof(bool), false)]
@@ -89,6 +96,33 @@ namespace Gehtsoft.EF.Test.Entity.Tools
 
             TypeConverter.Convert(src, dstType, culture)
                 .Should().Be(dst);
+        }
+
+        [Fact]
+        public void RealToDecimal_RepresentationAndNullable()
+        {
+            // no trailing zeros, no negative zero, no long binary tail - on any runtime
+            ((decimal)TypeConverter.Convert(100.0, typeof(decimal), CultureInfo.InvariantCulture))
+                .ToString(CultureInfo.InvariantCulture).Should().Be("100");
+            ((decimal)TypeConverter.Convert(-0.0, typeof(decimal), CultureInfo.InvariantCulture))
+                .ToString(CultureInfo.InvariantCulture).Should().Be("0");
+            ((decimal)TypeConverter.Convert(4.56, typeof(decimal), CultureInfo.InvariantCulture))
+                .ToString(CultureInfo.InvariantCulture).Should().Be("4.56");
+
+            TypeConverter.Convert(4.56, typeof(decimal?), CultureInfo.InvariantCulture).Should().Be(4.56m);
+            TypeConverter.Convert(4.56f, typeof(decimal?), CultureInfo.InvariantCulture).Should().Be(4.56m);
+        }
+
+        [Theory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
+        [InlineData(1e29)]
+        [InlineData(-1e29)]
+        public void RealToDecimal_Overflow(double value)
+        {
+            ((Action)(() => TypeConverter.Convert(value, typeof(decimal), CultureInfo.InvariantCulture)))
+                .Should().Throw<OverflowException>();
         }
 
         [Fact]

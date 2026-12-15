@@ -44,7 +44,7 @@ namespace Gehtsoft.EF.Test.SqlDb.Binders
 
                 Data = new DummyDbDataReaderColumnDataRows()
                 {
-                    { (short)1, (int)int.MinValue, (long)long.MaxValue, (double)1.23, (decimal)4.56, new DateTime(2020, 5, 22), new DateTime(2021, 7, 23, 11, 54, 12), new TimeSpan(1, 22, 33), "1", "c25f12a3-36fb-4263-be31-773f675d9aa9", new byte[] { 1, 2, 3 }, "abcd", (int)TestEnum.V1 },
+                    { (short)1, (int)int.MinValue, (long)long.MaxValue, (double)1.23, 4.56m, new DateTime(2020, 5, 22), new DateTime(2021, 7, 23, 11, 54, 12), new TimeSpan(1, 22, 33), "1", "c25f12a3-36fb-4263-be31-773f675d9aa9", new byte[] { 1, 2, 3 }, "abcd", (int)TestEnum.V1 },
                     { DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value },
                 }
             };
