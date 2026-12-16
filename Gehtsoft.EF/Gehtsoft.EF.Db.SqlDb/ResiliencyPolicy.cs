@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -133,6 +134,10 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         /// <summary>
         /// Sets the resiliency policy for all further connections with the specified connection string.
+        /// <para>
+        /// The connection strings are compared without the password and regardless of the case of the keys and of the
+        /// spaces around them: a driver removes the password from the connection string once the connection is open.
+        /// </para>
         /// </summary>
         /// <param name="connectionString"></param>
         /// <param name="policy"></param>
@@ -141,9 +146,10 @@ namespace Gehtsoft.EF.Db.SqlDb
         {
             if (mConnectionResiliencyPolicies == null)
                 mConnectionResiliencyPolicies = new ConcurrentDictionary<string, IResiliencyPolicy>();
-            if (mConnectionResiliencyPolicies.ContainsKey(connectionString) && !forceOverride)
+            string key = PolicyKey(connectionString);
+            if (mConnectionResiliencyPolicies.ContainsKey(key) && !forceOverride)
                 throw new InvalidOperationException("Resiliency policy is already set");
-            mConnectionResiliencyPolicies.AddOrUpdate(connectionString, policy, (key, value) => policy);
+            mConnectionResiliencyPolicies.AddOrUpdate(key, policy, (k, value) => policy);
         }
 
         /// <summary>
@@ -155,10 +161,30 @@ namespace Gehtsoft.EF.Db.SqlDb
         {
             if (mConnectionResiliencyPolicies != null)
             {
-                if (mConnectionResiliencyPolicies.TryGetValue(connectionString, out IResiliencyPolicy policy))
+                if (mConnectionResiliencyPolicies.TryGetValue(PolicyKey(connectionString), out IResiliencyPolicy policy))
                     return policy;
             }
             return mGlobalResiliencyPolicy;
+        }
+
+        private static readonly string[] gPasswordKeys = { "password", "pwd" };
+
+        // The connection string without the password, with the keys in one spelling.
+        internal static string PolicyKey(string connectionString)
+        {
+            if (string.IsNullOrEmpty(connectionString))
+                return connectionString ?? string.Empty;
+            try
+            {
+                var builder = new DbConnectionStringBuilder { ConnectionString = connectionString };
+                foreach (string key in gPasswordKeys)
+                    builder.Remove(key);
+                return builder.ConnectionString;
+            }
+            catch (ArgumentException)
+            {
+                return connectionString;
+            }
         }
     }
 }

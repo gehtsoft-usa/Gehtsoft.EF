@@ -274,7 +274,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
                 ConnectionString = connectionString
             };
             connection.Open();
-            return new MssqlDbConnection(connection);
+            return new MssqlDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connectionString) };
         }
 
         public static async Task<SqlDbConnection> CreateAsync(string connectionString, CancellationToken? token)
@@ -287,7 +287,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
                 await connection.OpenAsync();
             else
                 await connection.OpenAsync(token.Value);
-            return new MssqlDbConnection(connection);
+            return new MssqlDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connectionString) };
         }
     }
 }

@@ -619,12 +619,14 @@ namespace Gehtsoft.EF.Db.SqliteDb
 
         public static SqlDbConnection Create(string connectionString)
         {
+            // the policy is registered for the connection string as given
+            string originalConnectionString = connectionString;
             Microsoft.Data.Sqlite.SqliteConnection connection = new Microsoft.Data.Sqlite.SqliteConnection();
             if (IncludeVersion && !connectionString.Contains("Version="))
                 connectionString += ";Version=3;";
             connection.ConnectionString = connectionString;
             connection.Open();
-            return new SqliteDbConnection(connection);
+            return new SqliteDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(originalConnectionString) };
         }
 
         public static SqlDbConnection CreateMemory()
@@ -652,6 +654,8 @@ namespace Gehtsoft.EF.Db.SqliteDb
 
         public static async Task<SqlDbConnection> CreateAsync(string connectionString, CancellationToken? token)
         {
+            // the policy is registered for the connection string as given
+            string originalConnectionString = connectionString;
             Microsoft.Data.Sqlite.SqliteConnection connection = new Microsoft.Data.Sqlite.SqliteConnection();
             if (IncludeVersion && !connectionString.Contains("Version="))
                 connectionString += ";Version=3;";
@@ -660,7 +664,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
                 await connection.OpenAsync();
             else
                 await connection.OpenAsync(token.Value);
-            return new SqliteDbConnection(connection);
+            return new SqliteDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(originalConnectionString) };
         }
     }
 }

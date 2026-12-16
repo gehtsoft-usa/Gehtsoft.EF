@@ -74,7 +74,7 @@ namespace Gehtsoft.EF.Db.SqlDb
             mCommand = command;
             mReader = null;
             CanRead = false;
-            mResiliency = ResiliencyPolicyDictionary.Instance.GetPolicy(connection.Connection.ConnectionString);
+            mResiliency = connection.ResiliencyPolicy;
         }
 
         /// <summary>

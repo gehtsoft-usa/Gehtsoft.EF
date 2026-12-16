@@ -72,8 +72,10 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// The resiliency policy will be used for all executions.
         ///
         /// Use <see cref="ResiliencyPolicyDictionary"/> to set the resiliency policy.
+        /// The connection factories take the policy registered for the connection string they were given.
+        /// Set the property to use another policy for this connection; the queries created after that use it.
         /// </summary>
-        public IResiliencyPolicy ResiliencyPolicy { get; }
+        public IResiliencyPolicy ResiliencyPolicy { get; set; }
 
         protected SqlDbConnection(DbConnection connection)
         {

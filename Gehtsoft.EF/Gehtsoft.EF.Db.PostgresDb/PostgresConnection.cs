@@ -289,7 +289,7 @@ namespace Gehtsoft.EF.Db.PostgresDb
             connection.Open();
             if (EnableSpatial)
                 VerifyPostgis(connection);
-            return new PostgresDbConnection(connection);
+            return new PostgresDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connectionString) };
         }
 
         public static async Task<SqlDbConnection> CreateAsync(string connectionString, CancellationToken? token)
@@ -306,7 +306,7 @@ namespace Gehtsoft.EF.Db.PostgresDb
                 await connection.OpenAsync(token.Value);
             if (EnableSpatial)
                 VerifyPostgis(connection);
-            return new PostgresDbConnection(connection);
+            return new PostgresDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connectionString) };
         }
     }
 }

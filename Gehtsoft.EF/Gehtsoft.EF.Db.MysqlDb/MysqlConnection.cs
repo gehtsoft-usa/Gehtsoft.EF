@@ -243,7 +243,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
                 ConnectionString = connectionString
             };
             connection.Open();
-            return new MysqlDbConnection(connection);
+            return new MysqlDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connectionString) };
         }
 
         public static async Task<SqlDbConnection> CreateAsync(string connectionString, CancellationToken? token)
@@ -256,7 +256,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
                 await connection.OpenAsync();
             else
                 await connection.OpenAsync(token.Value);
-            return new MysqlDbConnection(connection);
+            return new MysqlDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connectionString) };
         }
     }
 }
