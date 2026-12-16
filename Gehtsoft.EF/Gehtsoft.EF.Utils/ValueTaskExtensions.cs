@@ -12,8 +12,12 @@ namespace Gehtsoft.EF.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void SyncOp(this ValueTask vt)
         {
+            if (vt.IsCompletedSuccessfully)
+                return;
             if (!vt.IsCompleted)
                 throw new ArgumentException("The task is expected to be completed", nameof(vt));
+            // completed but faulted or canceled: rethrow the original exception
+            vt.GetAwaiter().GetResult();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
