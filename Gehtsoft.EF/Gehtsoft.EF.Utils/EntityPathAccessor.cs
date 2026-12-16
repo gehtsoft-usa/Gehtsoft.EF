@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -60,7 +61,7 @@ namespace Gehtsoft.EF.Utils
             }
         }
 
-        private static readonly Dictionary<Tuple<Type, string>, IAccessor[]> gPathDictionary = new Dictionary<Tuple<Type, string>, IAccessor[]>();
+        private static readonly ConcurrentDictionary<Tuple<Type, string>, IAccessor[]> gPathDictionary = new ConcurrentDictionary<Tuple<Type, string>, IAccessor[]>();
         private static readonly Type gDictType = typeof(IDictionary<string, object>);
 
         private static IAccessor[] ParsePath(Type baseType, string path)
@@ -101,11 +102,7 @@ namespace Gehtsoft.EF.Utils
         private static IAccessor[] GetPath(Type baseType, string path)
         {
             Tuple<Type, string> key = new Tuple<Type, string>(baseType, path);
-            if (gPathDictionary.TryGetValue(key, out var result))
-                return result;
-            result = ParsePath(baseType, path);
-            gPathDictionary[key] = result;
-            return result;
+            return gPathDictionary.GetOrAdd(key, k => ParsePath(k.Item1, k.Item2));
         }
 
         /// <summary>

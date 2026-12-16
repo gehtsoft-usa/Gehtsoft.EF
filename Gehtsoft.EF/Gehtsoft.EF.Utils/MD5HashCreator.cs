@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,20 +14,22 @@ namespace Gehtsoft.EF.Utils
     /// </summary>
     public static class HashCreator
     {
-        private static ConcurrentDictionary<Type, HashAlgorithm> mHashAlgorithm = new ConcurrentDictionary<Type, HashAlgorithm>();
+        // A HashAlgorithm instance is not thread-safe, so only its Create method is cached and every
+        // hash is computed with a new instance.
+        private static readonly ConcurrentDictionary<Type, MethodInfo> gCreateMethods = new ConcurrentDictionary<Type, MethodInfo>();
 
         private static HashAlgorithm Create(Type type)
         {
-            if (!mHashAlgorithm.TryGetValue(type, out var algorithm))
+            var method = gCreateMethods.GetOrAdd(type, t =>
             {
-                var method = type.GetMethod(nameof(MD5.Create), new Type[] { });
-                if (method == null || !method.IsStatic || !typeof(HashAlgorithm).IsAssignableFrom(method.ReturnType))
+                var m = t.GetMethod(nameof(MD5.Create), Type.EmptyTypes);
+                if (m == null || !m.IsStatic || !typeof(HashAlgorithm).IsAssignableFrom(m.ReturnType))
                     throw new ArgumentException("The specified type does not contain a parameterless static method Create that returns a HashAlorithm", nameof(type));
-                algorithm = method.Invoke(null, Array.Empty<object>()) as HashAlgorithm;
-                if (mHashAlgorithm == null)
-                    throw new ArgumentException("The Create method returns null", nameof(type));
-                mHashAlgorithm.AddOrUpdate(type, algorithm, (a, b) => algorithm);
-            }
+                return m;
+            });
+
+            if (!(method.Invoke(null, Array.Empty<object>()) is HashAlgorithm algorithm))
+                throw new ArgumentException("The Create method returns null", nameof(type));
             return algorithm;
         }
 
@@ -41,9 +44,8 @@ namespace Gehtsoft.EF.Utils
             if (password == null)
                 throw new ArgumentNullException(nameof(password));
             byte[] encodedPassword = new UTF8Encoding().GetBytes(password);
-            HashAlgorithm algorithm = Create(type);
-            byte[] hash = algorithm.ComputeHash(encodedPassword);
-            return hash;
+            using (HashAlgorithm algorithm = Create(type))
+                return algorithm.ComputeHash(encodedPassword);
         }
 
         public static byte[] GetBytes<T>(string password)

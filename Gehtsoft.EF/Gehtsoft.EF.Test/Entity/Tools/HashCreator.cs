@@ -39,5 +39,34 @@ namespace Gehtsoft.EF.Test.Entity.Tools
             HashCreator.GetBase64String<SHA512>(data).Should().Be(hash);
         }
 
+        [Fact]
+        public void Parallel_HashesAreCorrect()
+        {
+            const int count = 20000;
+            var expected = new string[count];
+            using (var sha = SHA512.Create())
+                for (int i = 0; i < count; i++)
+                    expected[i] = Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes($"password{i}")));
+
+            var actual = new string[count];
+            Parallel.For(0, count, i => actual[i] = HashCreator.GetBase64String<SHA512>($"password{i}"));
+
+            actual.Should().Equal(expected);
+        }
+
+        public class NullHash : HashAlgorithm
+        {
+            public static new HashAlgorithm Create() => null;
+            public override void Initialize() { }
+            protected override void HashCore(byte[] array, int ibStart, int cbSize) { }
+            protected override byte[] HashFinal() => Array.Empty<byte>();
+        }
+
+        [Fact]
+        public void CreateReturnsNull_Throws()
+        {
+            ((Action)(() => HashCreator.GetBytes<NullHash>("test")))
+                .Should().Throw<ArgumentException>();
+        }
     }
 }

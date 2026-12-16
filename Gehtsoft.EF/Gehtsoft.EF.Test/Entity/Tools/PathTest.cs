@@ -75,5 +75,20 @@ namespace Gehtsoft.EF.Test.Entity.Tools
             EntityPathAccessor.PreparePath(typeof(CA), "CA2.CB2.CC1.Day");
             EntityPathAccessor.IsPathCached(typeof(CA), "CA2.CB2.CC1.Day").Should().BeTrue();
         }
+
+        [Fact]
+        public void ReadData_Parallel_NewPaths()
+        {
+            const int count = 20000;
+            var data = new Dictionary<string, object>();
+            for (int i = 0; i < count; i++)
+                data[$"parallel{i}"] = i;
+
+            var actual = new object[count];
+            Parallel.For(0, count, i => actual[i] = EntityPathAccessor.ReadData(data, $"parallel{i}"));
+
+            for (int i = 0; i < count; i++)
+                actual[i].Should().Be(i);
+        }
     }
 }
