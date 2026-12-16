@@ -171,13 +171,54 @@ namespace Gehtsoft.EF.Test.SqlDb.Patch
 
             connection.Schema().Should().Contain(t => t.Name == "ef_patch_history");
 
+            // The baseline 0.0.0 is recorded, so the patches added later are applied.
             using (var query = connection.GetSelectEntitiesQuery<EfPatchHistoryRecord>())
             {
                 var c = query.ReadAll<EfPatchHistoryRecord>();
-                c.Should().HaveCount(0);
+                c.Should().HaveCount(1);
+                c[0].Scope.Should().Be("patchtest1");
+                c[0].MajorVersion.Should().Be(0);
+                c[0].MinorVersion.Should().Be(0);
+                c[0].PatchVersion.Should().Be(0);
             }
 
             gInvocations.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void NewPatchTable_PatchesNotExist_PatchesAddedLaterAreApplied()
+        {
+            ClearInvokations();
+
+            using var connection = SqliteDbConnectionFactory.CreateMemory();
+            connection.ApplyPatches(new List<EfPatchProcessor.EfPatchInstance>(), "patchtest1");
+
+            var patches = EfPatchProcessor.FindAllPatches(new Assembly[] { this.GetType().Assembly }, "patchtest1");
+            connection.ApplyPatches(patches, "patchtest1");
+
+            Count<Patch111>().Should().Be(1);
+            Count<Patch321>().Should().Be(1);
+            gInvocations.Should().HaveCount(8);
+        }
+
+        [Fact]
+        public void NewScope_InExistingPatchTable_IsStampedNotPatched()
+        {
+            ClearInvokations();
+            var patches = EfPatchProcessor.FindAllPatches(new Assembly[] { this.GetType().Assembly }, "patchtest1");
+
+            using var connection = SqliteDbConnectionFactory.CreateMemory();
+            // Another scope has already created the shared history table.
+            connection.ApplyPatches(new List<EfPatchProcessor.EfPatchInstance>(), "patchtest_other");
+
+            connection.ApplyPatches(patches, "patchtest1");
+
+            gInvocations.Should().BeEmpty();
+            var last = connection.GetLastAppliedPatch("patchtest1");
+            last.Should().NotBeNull();
+            last.MajorVersion.Should().Be(3);
+            last.MinorVersion.Should().Be(2);
+            last.PatchVersion.Should().Be(1);
         }
 
         private static void Match<T>(EntityCollection<EfPatchHistoryRecord> collection, int index)

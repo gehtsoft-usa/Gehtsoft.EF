@@ -137,11 +137,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
         public static Task<EfPatchHistoryRecord> GetLastAppliedPatchAsync(this SqlDbConnection connection, string scope)
             => GetLastAppliedPatchCore(connection, true, scope).AsTask();
 
-        private static async ValueTask<bool> SaveLastPatchCore(SqlDbConnection connection, bool @async, EfPatchInstance patch)
+        private static ValueTask<bool> SaveLastPatchCore(SqlDbConnection connection, bool @async, EfPatchInstance patch)
+            => SaveHistoryRecordCore(connection, @async, patch.Version.Scope, patch.Version.MajorVersion, patch.Version.MinorVersion, patch.Version.PatchVersion);
+
+        private static async ValueTask<bool> SaveHistoryRecordCore(SqlDbConnection connection, bool @async, string scope, int major, int minor, int patch)
         {
             using (var query = connection.GetInsertEntityQuery<EfPatchHistoryRecord>())
             {
-                var r = new EfPatchHistoryRecord(patch.Version.Scope, patch.Version.MajorVersion, patch.Version.MinorVersion, patch.Version.PatchVersion, DateTime.Now);
+                var r = new EfPatchHistoryRecord(scope, major, minor, patch, DateTime.Now);
                 if (@async)
                     await query.ExecuteAsync(r);
                 else
@@ -166,6 +169,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
             var patchEntityTable = AllEntities.Inst[typeof(EfPatchHistoryRecord)];
             var schema = @async ? (await connection.SchemaAsync()) : connection.Schema();
 
+            bool created = false;
             if (!schema.Any(t => t.Name.Equals(patchEntityTable.TableDescriptor.Name)))
             {
                 var createTableBuilder = connection.GetCreateTableBuilder(patchEntityTable.TableDescriptor);
@@ -176,51 +180,47 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
                     else
                         query.ExecuteNoData();
                 }
-
-                if (patches.Count > 0)
-                {
-                    if (@async)
-                        await SavePatchAsync(connection, patches[patches.Count - 1]);
-                    else
-                        SavePatch(connection, patches[patches.Count - 1]);
-                }
+                created = true;
             }
-            else
+
+            if (patches == null)
+                return;
+
+            var lastApplied = created ? null : (@async ? await connection.GetLastAppliedPatchAsync(scope) : connection.GetLastAppliedPatch(scope));
+
+            if (lastApplied == null)
             {
-                if (patches != null)
-                {
-                    var lastApplied = @async ? await connection.GetLastAppliedPatchAsync(scope) : connection.GetLastAppliedPatch(scope);
-                    int? startFrom = null;
-                    if (lastApplied != null)
-                    {
-                        long l = VersionKey(lastApplied.MajorVersion, lastApplied.MinorVersion, lastApplied.PatchVersion);
+                // A new database, or a scope seen for the first time (the history table is shared by all
+                // scopes): the structure was just created by the current model, so no patch is applied. The
+                // current state is recorded - the last patch, or the baseline 0.0.0 when there is no patch
+                // yet - so that every patch added later is applied. An empty history used to mean that no
+                // patch was ever applied again.
+                ValueTask<bool> save = patches.Count > 0
+                    ? SaveLastPatchCore(connection, @async, patches[patches.Count - 1])
+                    : SaveHistoryRecordCore(connection, @async, scope, 0, 0, 0);
+                if (@async)
+                    await save;
+                else
+                    save.SyncResult();
+                return;
+            }
 
-                        for (int i = 0; i < patches.Count && startFrom == null; i++)
-                        {
-                            long v = VersionKey(patches[i].Version.MajorVersion, patches[i].Version.MinorVersion, patches[i].Version.PatchVersion);
+            long l = VersionKey(lastApplied.MajorVersion, lastApplied.MinorVersion, lastApplied.PatchVersion);
+            for (int i = 0; i < patches.Count; i++)
+            {
+                if (VersionKey(patches[i].Version.MajorVersion, patches[i].Version.MinorVersion, patches[i].Version.PatchVersion) <= l)
+                    continue;
 
-                            if (v > l)
-                                startFrom = i;
-                        }
-                    }
+                var patch = patches[i].Create(serviceProvider);
+                if (async && patch is IEfPatchAsync asyncPath)
+                    await asyncPath.ApplyAsync(connection);
+                else
+                    (patch as IEfPatch).Apply(connection);
 
-                    if (startFrom != null)
-                    {
-                        for (int i = startFrom.Value; i < patches.Count; i++)
-                        {
-                            var patch = patches[i].Create(serviceProvider);
-                            if (async && patch is IEfPatchAsync asyncPath)
-                                await asyncPath.ApplyAsync(connection);
-                            else
-                                (patch as IEfPatch).Apply(connection);
-
-                            if (@async)
-                                await SavePatchAsync(connection, patches[i]);
-                            else
-                                SavePatch(connection, patches[i]);
-                        }
-                    }
-                }
+                if (@async)
+                    await SavePatchAsync(connection, patches[i]);
+                else
+                    SavePatch(connection, patches[i]);
             }
         }
 
