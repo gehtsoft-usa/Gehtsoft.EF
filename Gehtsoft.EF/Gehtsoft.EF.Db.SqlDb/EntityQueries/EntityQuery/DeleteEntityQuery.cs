@@ -27,18 +27,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         /// <summary>
         /// <para>Deletes the entity - first its dynamic property rows (if any), then the entity row.</para>
-        /// <para>The two deletes do not run in a transaction of their own. If the entity row cannot be deleted
-        /// (for example, another table still references it by a foreign key), its dynamic property rows are
-        /// already gone while the entity stays. Delete an entity with dynamic properties inside a transaction
-        /// and roll the transaction back when the delete fails.</para>
+        /// <para>For an entity with dynamic properties both deletes run in one transaction (nested in the
+        /// active transaction, if any), so when the entity row cannot be deleted (for example, another table
+        /// still references it by a foreign key) its dynamic property rows stay too.</para>
         /// </summary>
         /// <param name="entity"></param>
         public override void Execute(object entity)
         {
-            if (EntityQueryBuilder.Descriptor.HasDynamicProperties)
+            if (!EntityQueryBuilder.Descriptor.HasDynamicProperties)
+            {
+                base.Execute(entity);
+                return;
+            }
+
+            using (SqlDbTransaction transaction = mQuery.Connection.BeginTransaction())
+            {
                 using (SqlDbQuery query = BuildDeleteOwned(entity))
                     query.ExecuteNoData();
-            base.Execute(entity);
+                base.Execute(entity);
+                transaction.Commit();
+            }
         }
 
         /// <summary>
@@ -48,10 +56,19 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="token"></param>
         public override async Task ExecuteAsync(object entity, CancellationToken? token = null)
         {
-            if (EntityQueryBuilder.Descriptor.HasDynamicProperties)
+            if (!EntityQueryBuilder.Descriptor.HasDynamicProperties)
+            {
+                await base.ExecuteAsync(entity, token);
+                return;
+            }
+
+            using (SqlDbTransaction transaction = mQuery.Connection.BeginTransaction())
+            {
                 using (SqlDbQuery query = BuildDeleteOwned(entity))
                     await query.ExecuteNoDataAsync(token);
-            await base.ExecuteAsync(entity, token);
+                await base.ExecuteAsync(entity, token);
+                await transaction.CommitAsync();
+            }
         }
 
         // Builds "DELETE FROM <table>_props WHERE owner = @owner" for the entity's PK. Independent of
