@@ -29,6 +29,18 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
         private IOrderedEnumerable<Product> SnapshotProducts => mFixture.Snapshot.Products.OrderBy(p => p.ProductID);
 
+        // Order by
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void OrderBy_Expression_IsNotDropped(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID * -1).Take(5).Select(p => p.ProductID).ToList()
+                .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => p.ProductID * -1).Take(5).Select(p => p.ProductID));
+            Products(connectionName).OrderBy(p => new { Id = -p.ProductID }).Take(5).Select(p => p.ProductID).ToList()
+                .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => -p.ProductID).Take(5).Select(p => p.ProductID));
+        }
+
         // Skip and Take
 
         [Theory]

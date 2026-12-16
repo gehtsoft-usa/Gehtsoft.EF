@@ -133,24 +133,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     else
                         throw new ArgumentException("Only lambda functions are supported in order by", nameof(expression));
 
-                    // A Call body is a compiled expression (e.g. a dynamic property
-                    // e.DynamicProperties.Get<T>(...)); it is passed through to the ExpressionCompiler
-                    // like a member access instead of being silently dropped.
-                    if (orderByLambda.Body.NodeType == ExpressionType.MemberAccess ||
-                        orderByLambda.Body.NodeType == ExpressionType.Call)
-                    {
-                        mOrderBy.Add(callExpression.Arguments[1]);
-                    }
-                    else if (orderByLambda.Body.NodeType == ExpressionType.New)
+                    // Every key goes to the ExpressionCompiler, which throws on what it cannot translate:
+                    // an anonymous type gives one key per member, any other body is one key.
+                    if (orderByLambda.Body.NodeType == ExpressionType.New)
                     {
                         NewExpression newExpression = (NewExpression)orderByLambda.Body;
-                        for (int i = 0; i < newExpression.Members.Count; i++)
-                        {
-                            if (newExpression.Arguments[i].NodeType == ExpressionType.MemberAccess ||
-                                newExpression.Arguments[i].NodeType == ExpressionType.Call)
-                                mOrderBy.Add(newExpression.Arguments[i]);
-                        }
+                        mOrderBy.AddRange(newExpression.Arguments);
                     }
+                    else
+                        mOrderBy.Add(orderByLambda.Body);
                     Compile(callExpression.Arguments[0]);
                 }
                 else if (callExpression.Method.Name == "GroupBy")
