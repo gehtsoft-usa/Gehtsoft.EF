@@ -1,12 +1,13 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Threading;
 using Gehtsoft.EF.Db.SqlDb;
 
 namespace Gehtsoft.EF.Db.SqliteDb
 {
     public class SqliteDbTransaction : SqlDbTransaction
     {
-        private static int gSavepointId = 1;
+        private static int gSavepointId;
         private bool mFinalized = false;
 
         private readonly SqliteDbConnection mConnection;
@@ -26,7 +27,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
         internal SqliteDbTransaction(SqliteDbConnection db) : base(null)
         {
             IsSavePoint = true;
-            SavePoint = $"sp{gSavepointId++}";
+            SavePoint = $"sp{Interlocked.Increment(ref gSavepointId)}";
             mConnection = db;
             using (SqlDbQuery query = mConnection.GetQuery($"SAVEPOINT {SavePoint}"))
                 query.ExecuteNoData();
