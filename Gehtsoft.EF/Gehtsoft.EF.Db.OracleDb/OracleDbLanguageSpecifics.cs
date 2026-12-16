@@ -292,7 +292,7 @@ namespace Gehtsoft.EF.Db.OracleDb
                 return base.TranslateValue(value, type);
         }
 
-        public override TransactionSupport SupportsTransactions => TransactionSupport.Plain;
+        public override TransactionSupport SupportsTransactions => TransactionSupport.Nested;
 
         public override bool TerminateWithSemicolon => false;
 

@@ -1085,7 +1085,7 @@ namespace Gehtsoft.EF.Test.SqlDb
 
         [Theory]
         [TestOrder(33)]
-        [MemberData(nameof(ConnectionNames), "-mysql,-oracle")]
+        [MemberData(nameof(ConnectionNames), "")]
         public void T3_3_NestedTransaction(string connectionName)
         {
             if (!mFixture.Started(connectionName))

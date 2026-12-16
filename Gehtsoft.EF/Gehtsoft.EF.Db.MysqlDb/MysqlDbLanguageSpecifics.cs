@@ -260,7 +260,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return base.FormatValue(value);
         }
 
-        public override TransactionSupport SupportsTransactions => TransactionSupport.Plain;
+        public override TransactionSupport SupportsTransactions => TransactionSupport.Nested;
 
         // MySQL/MariaDB reject a DELETE/UPDATE whose sub-query reads the table being modified (error 1093).
         public override bool SelfReferenceInDeleteAllowed => false;

@@ -8,6 +8,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
     {
         private MssqlDbConnection mDb;
         private readonly string mSavePointName = null;
+        private bool mFinalized;
 
         internal MssqlTransaction(MssqlDbConnection db, SqlTransaction transaction) : base(transaction)
         {
@@ -28,6 +29,8 @@ namespace Gehtsoft.EF.Db.MssqlDb
         {
             if (mSavePointName == null)
                 base.Commit();
+            else
+                mFinalized = true;
         }
 
         public override void Rollback()
@@ -35,12 +38,22 @@ namespace Gehtsoft.EF.Db.MssqlDb
             if (mSavePointName == null)
                 base.Rollback();
             else
+            {
                 DbTransaction.Rollback(mSavePointName);
+                mFinalized = true;
+            }
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (mSavePointName == null)
+            if (mSavePointName != null)
+            {
+                // a nested transaction disposed without a commit rolls back to its savepoint, as in the
+                // other drivers; it used to keep its changes in the outer transaction
+                if (disposing && !mFinalized)
+                    Rollback();
+            }
+            else
             {
                 if (mDb != null)
                 {

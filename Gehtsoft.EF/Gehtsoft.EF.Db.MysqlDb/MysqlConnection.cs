@@ -39,8 +39,9 @@ namespace Gehtsoft.EF.Db.MysqlDb
 
         public override SqlDbTransaction BeginTransaction()
         {
+            // a transaction inside the active one is a savepoint
             if (mCurrentTransaction != null)
-                throw new EfSqlException(EfExceptionCode.NestingTransactionsNotSupported);
+                return new MysqlDbTransaction(this);
 
             mCurrentTransaction = mSqlConnection.BeginTransaction();
             return new MysqlDbTransaction(this, mCurrentTransaction);
@@ -49,7 +50,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
         public override SqlDbTransaction BeginTransaction(IsolationLevel level)
         {
             if (mCurrentTransaction != null)
-                throw new EfSqlException(EfExceptionCode.NestingTransactionsNotSupported);
+                throw new EfSqlException(EfExceptionCode.FeatureNotSupported, "The isolation level cannot be set of nested transactions");
 
             mCurrentTransaction = mSqlConnection.BeginTransaction(level);
             return new MysqlDbTransaction(this, mCurrentTransaction);

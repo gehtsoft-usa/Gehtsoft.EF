@@ -39,6 +39,30 @@ namespace Gehtsoft.EF.Db.OracleDb
 
         private static readonly OracleDbLanguageSpecifics gSpecifics = new OracleDbLanguageSpecifics();
 
+        public override SqlDbTransaction BeginTransaction()
+        {
+            // a transaction inside the active one is a savepoint
+            if (mCurrentTransaction != null)
+                return new OracleDbTransaction(this, mCurrentTransaction, true);
+
+            mCurrentTransaction = mSqlConnection.BeginTransaction();
+            return new OracleDbTransaction(this, mCurrentTransaction, false);
+        }
+
+        public override SqlDbTransaction BeginTransaction(System.Data.IsolationLevel level)
+        {
+            if (mCurrentTransaction != null)
+                throw new EfSqlException(EfExceptionCode.FeatureNotSupported, "The isolation level cannot be set of nested transactions");
+
+            mCurrentTransaction = mSqlConnection.BeginTransaction(level);
+            return new OracleDbTransaction(this, mCurrentTransaction, false);
+        }
+
+        internal void EndTransaction()
+        {
+            mCurrentTransaction = null;
+        }
+
         public override SqlDbLanguageSpecifics GetLanguageSpecifics()
         {
             return gSpecifics;

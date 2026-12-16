@@ -36,7 +36,7 @@ namespace Gehtsoft.EF.Test.Legacy
         );
 
         [Theory]
-        [MemberData(nameof(ConnectionNames), "-mysql,-oracle")]
+        [MemberData(nameof(ConnectionNames), "")]
         public void NestedTransactions(string connectionName)
         {
             var connection = mFixture.GetInstance(connectionName);
@@ -46,6 +46,7 @@ namespace Gehtsoft.EF.Test.Legacy
             DropTableBuilder dbuilder = connection.GetDropTableBuilder(gTable);
             CreateTableBuilder cbuilder = connection.GetCreateTableBuilder(gTable);
             InsertQueryBuilder ibuilder = connection.GetInsertQueryBuilder(gTable);
+            ibuilder.ReturnAutoincrement = false;    // Oracle would return the key into an output parameter
 
             SqlDbQuery query;
 
@@ -128,6 +129,94 @@ namespace Gehtsoft.EF.Test.Legacy
                 query.ReadNext();
                 query.GetValue<int>(0).Should().Be(1);
             }
+        }
+        private static void RecreateTable(SqlDbConnection connection)
+        {
+            using (var query = connection.GetQuery(connection.GetDropTableBuilder(gTable)))
+                query.ExecuteNoData();
+            using (var query = connection.GetQuery(connection.GetCreateTableBuilder(gTable)))
+                query.ExecuteNoData();
+        }
+
+        private static void Insert(SqlDbConnection connection, string value)
+        {
+            InsertQueryBuilder builder = connection.GetInsertQueryBuilder(gTable);
+            builder.ReturnAutoincrement = false;     // Oracle would return the key into an output parameter
+            using (var query = connection.GetQuery(builder))
+            {
+                query.BindParam("vstring", value);
+                query.ExecuteNoData();
+            }
+        }
+
+        private static int Count(SqlDbConnection connection, string value)
+        {
+            SelectQueryBuilder builder = connection.GetSelectQueryBuilder(gTable);
+            builder.AddToResultset(AggFn.Count);
+            builder.Where.Property(gTable["vstring"]).Is(CmpOp.Eq).Parameter("vstring");
+            using (var query = connection.GetQuery(builder))
+            {
+                query.BindParam("vstring", value);
+                query.ExecuteReader();
+                query.ReadNext();
+                return query.GetValue<int>(0);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void NestedTransaction_DisposedWithoutCommit_RollsBackToSavepoint(string connectionName)
+        {
+            var connection = mFixture.GetInstance(connectionName);
+            RecreateTable(connection);
+
+            using (SqlDbTransaction outer = connection.BeginTransaction())
+            {
+                Insert(connection, "outer1");
+                using (connection.BeginTransaction())
+                    Insert(connection, "inner");
+                Insert(connection, "outer2");
+                outer.Commit();
+            }
+
+            Count(connection, "outer1").Should().Be(1);
+            Count(connection, "inner").Should().Be(0);
+            Count(connection, "outer2").Should().Be(1);
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void NestedTransaction_FailedStatement_OuterTransactionContinues(string connectionName)
+        {
+            var connection = mFixture.GetInstance(connectionName);
+            RecreateTable(connection);
+
+            using (SqlDbTransaction outer = connection.BeginTransaction())
+            {
+                Insert(connection, "outer1");
+                using (SqlDbTransaction inner = connection.BeginTransaction())
+                {
+                    Insert(connection, "inner");
+                    bool failed = false;
+                    try
+                    {
+                        using (var query = connection.GetQuery("SELECT * FROM transactiontest_no_such_table"))
+                            query.ExecuteReader();
+                    }
+                    catch (System.Exception)
+                    {
+                        failed = true;
+                    }
+                    failed.Should().BeTrue();
+                    inner.Rollback();
+                }
+                Insert(connection, "outer2");
+                outer.Commit();
+            }
+
+            Count(connection, "outer1").Should().Be(1);
+            Count(connection, "inner").Should().Be(0);
+            Count(connection, "outer2").Should().Be(1);
         }
     }
 }
