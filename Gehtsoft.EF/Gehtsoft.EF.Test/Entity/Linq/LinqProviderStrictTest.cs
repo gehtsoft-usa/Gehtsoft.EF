@@ -41,6 +41,24 @@ namespace Gehtsoft.EF.Test.Entity.Linq
                 .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => -p.ProductID).Take(5).Select(p => p.ProductID));
         }
 
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void OrderByDescending_AndThenBy(string connectionName)
+        {
+            Products(connectionName).OrderByDescending(p => p.ProductID).Take(5).Select(p => p.ProductID).ToList()
+                .Should().Equal(mFixture.Snapshot.Products.OrderByDescending(p => p.ProductID).Take(5).Select(p => p.ProductID));
+
+            Products(connectionName).OrderByDescending(p => p.UnitPrice).ThenBy(p => p.ProductID).Take(20).Select(p => p.ProductID).ToList()
+                .Should().Equal(mFixture.Snapshot.Products.OrderByDescending(p => p.UnitPrice).ThenBy(p => p.ProductID).Take(20).Select(p => p.ProductID));
+
+            Products(connectionName).OrderBy(p => p.UnitPrice).ThenByDescending(p => p.ProductID).Take(20).Select(p => p.ProductID).ToList()
+                .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => p.UnitPrice).ThenByDescending(p => p.ProductID).Take(20).Select(p => p.ProductID));
+
+            // a later OrderBy is the primary key, the earlier ordering breaks its ties
+            Products(connectionName).OrderBy(p => p.ProductID).OrderByDescending(p => p.UnitPrice).Take(20).Select(p => p.ProductID).ToList()
+                .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => p.ProductID).OrderByDescending(p => p.UnitPrice).Take(20).Select(p => p.ProductID));
+        }
+
         // Skip and Take
 
         [Theory]

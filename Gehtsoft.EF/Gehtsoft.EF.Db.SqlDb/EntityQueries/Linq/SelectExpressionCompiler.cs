@@ -5,6 +5,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 {
@@ -18,11 +19,31 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         public bool HasWhere => mWhere?.Count > 0;
         public IList<Expression> Where => mWhere ?? (mWhere = new List<Expression>());
 
-        private List<Expression> mOrderBy;
+        // The sort keys, the primary one first.
+        private readonly List<(Expression Key, SortDir Direction)> mOrderBy = new List<(Expression Key, SortDir Direction)>();
 
-        public bool HasOrderBy => mOrderBy?.Count > 0;
+        // The ThenBy keys met since the last OrderBy, the innermost first.
+        private readonly List<(Expression Key, SortDir Direction)> mThenBy = new List<(Expression Key, SortDir Direction)>();
 
-        public IEnumerable<Expression> OrderBy => mOrderBy;
+        public bool HasOrderBy => mOrderBy.Count > 0;
+
+        public IEnumerable<(Expression Key, SortDir Direction)> OrderBy => mOrderBy;
+
+        private static List<Expression> SortKeys(Expression argument)
+        {
+            if (argument.NodeType == ExpressionType.Quote)
+                argument = ((UnaryExpression)argument).Operand;
+
+            if (argument.NodeType != ExpressionType.Lambda)
+                throw new ArgumentException("Only lambda functions are supported in order by", nameof(argument));
+
+            // Every key goes to the ExpressionCompiler, which throws on what it cannot translate:
+            // an anonymous type gives one key per member, any other body is one key.
+            var body = ((LambdaExpression)argument).Body;
+            if (body.NodeType == ExpressionType.New)
+                return new List<Expression>(((NewExpression)body).Arguments);
+            return new List<Expression> { body };
+        }
 
         // Skip and Take (First is a Take of 1) from the innermost to the outermost.
         private readonly List<(bool IsSkip, int Count)> mLimits = new List<(bool IsSkip, int Count)>();
@@ -116,32 +137,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     mWhere.Add(callExpression.Arguments[1]);
                     Compile(callExpression.Arguments[0]);
                 }
-                else if (callExpression.Method.Name == "OrderBy")
+                else if (callExpression.Method.Name == "OrderBy" || callExpression.Method.Name == "OrderByDescending")
                 {
-                    RowOperation("OrderBy");
-                    if (mOrderBy == null)
-                        mOrderBy = new List<Expression>();
-
-                    LambdaExpression orderByLambda;
-                    Expression orderByExpression = callExpression.Arguments[1];
-
-                    if (orderByExpression.NodeType == ExpressionType.Quote)
-                        orderByExpression = ((UnaryExpression)orderByExpression).Operand;
-
-                    if (orderByExpression.NodeType == ExpressionType.Lambda)
-                        orderByLambda = (LambdaExpression)orderByExpression;
-                    else
-                        throw new ArgumentException("Only lambda functions are supported in order by", nameof(expression));
-
-                    // Every key goes to the ExpressionCompiler, which throws on what it cannot translate:
-                    // an anonymous type gives one key per member, any other body is one key.
-                    if (orderByLambda.Body.NodeType == ExpressionType.New)
-                    {
-                        NewExpression newExpression = (NewExpression)orderByLambda.Body;
-                        mOrderBy.AddRange(newExpression.Arguments);
-                    }
-                    else
-                        mOrderBy.Add(orderByLambda.Body);
+                    // The query compiles from the outermost operation inward. An OrderBy and the ThenBy keys after it
+                    // make one group; a group met earlier comes from a later OrderBy, which LINQ makes the primary
+                    // order, and the earlier ordering only breaks its ties.
+                    RowOperation(callExpression.Method.Name);
+                    SortDir direction = callExpression.Method.Name == "OrderBy" ? SortDir.Asc : SortDir.Desc;
+                    foreach (Expression key in SortKeys(callExpression.Arguments[1]))
+                        mOrderBy.Add((key, direction));
+                    mOrderBy.AddRange(mThenBy);
+                    mThenBy.Clear();
+                    Compile(callExpression.Arguments[0]);
+                }
+                else if (callExpression.Method.Name == "ThenBy" || callExpression.Method.Name == "ThenByDescending")
+                {
+                    RowOperation(callExpression.Method.Name);
+                    SortDir direction = callExpression.Method.Name == "ThenBy" ? SortDir.Asc : SortDir.Desc;
+                    var keys = SortKeys(callExpression.Arguments[1]);
+                    for (int i = keys.Count - 1; i >= 0; i--)
+                        mThenBy.Insert(0, (keys[i], direction));
                     Compile(callExpression.Arguments[0]);
                 }
                 else if (callExpression.Method.Name == "GroupBy")

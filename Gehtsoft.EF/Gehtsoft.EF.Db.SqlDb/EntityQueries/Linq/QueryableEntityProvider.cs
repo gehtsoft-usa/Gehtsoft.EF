@@ -191,8 +191,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
             if (compiler.HasOrderBy)
             {
-                foreach (Expression subExpression in compiler.OrderBy)
-                    query.Query.AddOrderBy(subExpression, SortDir.Asc);
+                foreach (var (key, direction) in compiler.OrderBy)
+                    query.Query.AddOrderBy(key, direction);
             }
 
             Tuple<string, Expression>[] grouping = compiler.HasGroupBy ? compiler.GroupByKey.ToArray() : null;
