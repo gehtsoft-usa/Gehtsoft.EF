@@ -20,12 +20,6 @@ namespace Gehtsoft.EF.MongoDb.Context
             Query = query;
         }
 
-        [ExcludeFromCodeCoverage]
-        ~ContextQuery()
-        {
-            Dispose(false);
-        }
-
         public void Dispose()
         {
             Dispose(true);

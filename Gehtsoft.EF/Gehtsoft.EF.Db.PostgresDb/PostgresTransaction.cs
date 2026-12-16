@@ -52,10 +52,15 @@ namespace Gehtsoft.EF.Db.PostgresDb
 
         protected override void Dispose(bool disposing)
         {
-            if (IsSavePoint && !mFinalized)
-                Rollback();
+            // only on an explicit Dispose: from a finalizer, a ROLLBACK on the shared connection would run
+            // on another thread at a random moment
+            if (disposing)
+            {
+                if (IsSavePoint && !mFinalized)
+                    Rollback();
 
-            mConnection.EndTransaction(this);
+                mConnection.EndTransaction(this);
+            }
             base.Dispose(disposing);
         }
     }

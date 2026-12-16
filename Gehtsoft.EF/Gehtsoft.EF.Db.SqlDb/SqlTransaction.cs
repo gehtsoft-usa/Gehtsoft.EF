@@ -23,11 +23,6 @@ namespace Gehtsoft.EF.Db.SqlDb
             mTransaction = transaction;
         }
 
-        ~SqlDbTransaction()
-        {
-            Dispose(false);
-        }
-
         /// <summary>
         /// Disposes the transaction object.
         /// </summary>
@@ -39,7 +34,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         protected virtual void Dispose(bool disposing)
         {
-            if (mTransaction != null)
+            if (disposing && mTransaction != null)
             {
                 mTransaction.Dispose();
                 mTransaction = null;

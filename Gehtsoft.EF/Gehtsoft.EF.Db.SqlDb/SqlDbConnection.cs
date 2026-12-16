@@ -81,11 +81,6 @@ namespace Gehtsoft.EF.Db.SqlDb
             ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connection.ConnectionString);
         }
 
-        ~SqlDbConnection()
-        {
-            Dispose(false);
-        }
-
         /// <summary>
         /// Disposes the object.
         /// </summary>
@@ -97,6 +92,9 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         protected virtual void Dispose(bool disposing)
         {
+            if (!disposing)
+                return;
+
             if (mConnection != null)
             {
                 mConnection.Dispose();

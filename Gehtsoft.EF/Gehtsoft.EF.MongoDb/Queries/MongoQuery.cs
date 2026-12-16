@@ -63,13 +63,6 @@ namespace Gehtsoft.EF.MongoDb
         }
 
         [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        ~MongoQuery()
-        {
-            Dispose(false);
-        }
-
-        [DocgenIgnore]
         public void Dispose()
         {
             Dispose(true);

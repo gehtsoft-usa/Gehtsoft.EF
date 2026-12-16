@@ -310,12 +310,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public Task<bool> ReadNextAsync(CancellationToken? token = null) => mQuery.ReadNextAsync(token);
 
-        [ExcludeFromCodeCoverage]
-        ~EntityQuery()
-        {
-            Dispose(false);
-        }
-
         [DocgenIgnore]
         public void Dispose()
         {
@@ -326,6 +320,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         [DocgenIgnore]
         protected virtual void Dispose(bool disposing)
         {
+            if (!disposing)
+                return;
             mQuery?.Dispose();
             mQuery = null;
         }

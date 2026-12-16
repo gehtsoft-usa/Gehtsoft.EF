@@ -18,11 +18,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Context
             Query = query;
         }
 
-        ~ContextQuery()
-        {
-            Dispose(false);
-        }
-
         public void Dispose()
         {
             Dispose(true);
@@ -31,6 +26,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Context
 
         protected virtual void Dispose(bool disposing)
         {
+            if (!disposing)
+                return;
             Query?.Dispose();
             Query = null;
         }

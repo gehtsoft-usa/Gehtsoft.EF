@@ -154,13 +154,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
             protected virtual void Dispose(bool disposing)
             {
+                if (!disposing)
+                    return;
                 Query?.Dispose();
                 Query = EntityQuery = null;
-            }
-
-            ~CompiledQuery()
-            {
-                Dispose(false);
             }
         }
 

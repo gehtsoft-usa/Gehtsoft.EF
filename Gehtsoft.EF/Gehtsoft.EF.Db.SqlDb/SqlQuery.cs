@@ -87,6 +87,9 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         protected virtual void Dispose(bool disposing)
         {
+            if (!disposing)
+                return;
+
             CanRead = false;
 
             if (mCommand != null)
@@ -109,11 +112,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         {
             Dispose(true);
             GC.SuppressFinalize(this);
-        }
-
-        ~SqlDbQuery()
-        {
-            Dispose(false);
         }
 
         protected class Param
