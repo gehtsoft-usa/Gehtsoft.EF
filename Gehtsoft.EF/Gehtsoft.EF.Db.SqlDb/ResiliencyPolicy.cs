@@ -86,12 +86,12 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         public bool ProtectFromScalarsInQueries { get; set; } = true;
 
-        private static SqlInjectionProtectionPolicy mInstance;
+        private static readonly SqlInjectionProtectionPolicy mInstance = new SqlInjectionProtectionPolicy();
 
         /// <summary>
         /// Gets an instance of a signleton policy object.
         /// </summary>
-        public static SqlInjectionProtectionPolicy Instance => mInstance ?? (mInstance = new SqlInjectionProtectionPolicy());
+        public static SqlInjectionProtectionPolicy Instance => mInstance;
     }
 
     /// <summary>
@@ -99,22 +99,16 @@ namespace Gehtsoft.EF.Db.SqlDb
     /// </summary>
     public sealed class ResiliencyPolicyDictionary
     {
-        private static ResiliencyPolicyDictionary mInstance = null;
+        private static readonly ResiliencyPolicyDictionary mInstance = new ResiliencyPolicyDictionary();
 
         /// <summary>
         /// Gets an instance of a signleton resiliency policy dictionary.
         /// </summary>
-        public static ResiliencyPolicyDictionary Instance
-        {
-            get
-            {
-                return mInstance ?? (mInstance = new ResiliencyPolicyDictionary());
-            }
-        }
+        public static ResiliencyPolicyDictionary Instance => mInstance;
 
-        private IResiliencyPolicy mGlobalResiliencyPolicy = null;
+        private IResiliencyPolicy mGlobalResiliencyPolicy;
 
-        private ConcurrentDictionary<string, IResiliencyPolicy> mConnectionResiliencyPolicies = null;
+        private readonly ConcurrentDictionary<string, IResiliencyPolicy> mConnectionResiliencyPolicies = new ConcurrentDictionary<string, IResiliencyPolicy>();
 
         private ResiliencyPolicyDictionary()
         {
@@ -127,9 +121,10 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="forceOverride">If flag is `false` the exception will be thrown in case the policy is already set.</param>
         public void SetGlobalPolicy(IResiliencyPolicy policy, bool forceOverride = false)
         {
-            if (mGlobalResiliencyPolicy != null && !forceOverride)
+            if (forceOverride)
+                Volatile.Write(ref mGlobalResiliencyPolicy, policy);
+            else if (Interlocked.CompareExchange(ref mGlobalResiliencyPolicy, policy, null) != null)
                 throw new InvalidOperationException("Global resiliency policy is already set");
-            mGlobalResiliencyPolicy = policy;
         }
 
         /// <summary>
@@ -144,12 +139,11 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="forceOverride">If flag is `false` the exception will be thrown in case the policy is already set.</param>
         public void SetPolicy(string connectionString, IResiliencyPolicy policy, bool forceOverride = false)
         {
-            if (mConnectionResiliencyPolicies == null)
-                mConnectionResiliencyPolicies = new ConcurrentDictionary<string, IResiliencyPolicy>();
             string key = PolicyKey(connectionString);
-            if (mConnectionResiliencyPolicies.ContainsKey(key) && !forceOverride)
+            if (forceOverride)
+                mConnectionResiliencyPolicies[key] = policy;
+            else if (!mConnectionResiliencyPolicies.TryAdd(key, policy))
                 throw new InvalidOperationException("Resiliency policy is already set");
-            mConnectionResiliencyPolicies.AddOrUpdate(key, policy, (k, value) => policy);
         }
 
         /// <summary>
@@ -159,12 +153,9 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <returns></returns>
         public IResiliencyPolicy GetPolicy(string connectionString)
         {
-            if (mConnectionResiliencyPolicies != null)
-            {
-                if (mConnectionResiliencyPolicies.TryGetValue(PolicyKey(connectionString), out IResiliencyPolicy policy))
-                    return policy;
-            }
-            return mGlobalResiliencyPolicy;
+            if (mConnectionResiliencyPolicies.TryGetValue(PolicyKey(connectionString), out IResiliencyPolicy policy))
+                return policy;
+            return Volatile.Read(ref mGlobalResiliencyPolicy);
         }
 
         private static readonly string[] gPasswordKeys = { "password", "pwd" };

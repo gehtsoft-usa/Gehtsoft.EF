@@ -60,7 +60,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         private readonly Dictionary<Type, EntityDescriptor> mEntities = new Dictionary<Type, EntityDescriptor>();
 
-        private static AllEntities gEntities = null;
+        private static readonly AllEntities gEntities = new AllEntities();
 
         private readonly object mMutex = new object();
 
@@ -69,13 +69,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// Returns an instance of the class.
         /// </summary>
-        public static AllEntities Inst
-        {
-            get
-            {
-                return gEntities ?? (gEntities = new AllEntities());
-            }
-        }
+        public static AllEntities Inst => gEntities;
 
         private AllEntities()
         {

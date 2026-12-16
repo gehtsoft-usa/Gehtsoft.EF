@@ -37,9 +37,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityGenericAccessor
     {
         private readonly ConcurrentDictionary<Tuple<Type, Type>, TableDescriptor.ColumnInfo> gReferringColumn = new ConcurrentDictionary<Tuple<Type, Type>, TableDescriptor.ColumnInfo>();
 
-        private static ColumnReferences gInst;
+        private static readonly ColumnReferences gInst = new ColumnReferences();
 
-        public static ColumnReferences Inst => gInst ?? (gInst = new ColumnReferences());
+        public static ColumnReferences Inst => gInst;
 
         public TableDescriptor.ColumnInfo this[Tuple<Type, Type> key]
         {
