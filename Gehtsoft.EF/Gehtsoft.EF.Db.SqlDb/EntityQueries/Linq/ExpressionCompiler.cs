@@ -268,8 +268,17 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             }
         }
 
+        // &, | and ~ on integers are bitwise; SQL AND, OR and NOT are logical, so only bool operands are translated.
+        private static void RejectBitwise(ExpressionType operation, Type operandType)
+        {
+            if ((operation == ExpressionType.And || operation == ExpressionType.Or || operation == ExpressionType.Not) &&
+                (Nullable.GetUnderlyingType(operandType) ?? operandType) != typeof(bool))
+                throw new NotSupportedException($"The bitwise operation {operation} on {operandType.Name} is not supported");
+        }
+
         private Result ProcessUnary(UnaryExpression node, Result arg)
         {
+            RejectBitwise(node.NodeType, node.Operand.Type);
             Result result = new Result();
             result.Expression.Append("(");
             switch (node.NodeType)
@@ -353,6 +362,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
         private Result ProcessBinary(BinaryExpression node, Result left, Result right)
         {
+            RejectBitwise(node.NodeType, node.Left.Type);
             Result result = new Result();
 
             // a comparison with null (a constant or a captured value that is null) is IS [NOT] NULL;

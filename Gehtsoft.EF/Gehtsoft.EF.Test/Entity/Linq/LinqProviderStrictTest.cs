@@ -59,6 +59,35 @@ namespace Gehtsoft.EF.Test.Entity.Linq
                 .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => p.ProductID).OrderByDescending(p => p.UnitPrice).Take(20).Select(p => p.ProductID));
         }
 
+        // Bitwise operations
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "+sqlite")]
+        public void BitwiseOperation_Throws(string connectionName)
+        {
+            var products = Products(connectionName);
+
+            Action and = () => products.Where(p => (p.ProductID & 1) == 1).ToList();
+            Action or = () => products.Where(p => (p.ProductID | 1) == 3).ToList();
+            Action not = () => products.Where(p => ~p.ProductID == -2).ToList();
+
+            and.Should().Throw<NotSupportedException>();
+            or.Should().Throw<NotSupportedException>();
+            not.Should().Throw<NotSupportedException>();
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void LogicalAndOr_OnBool_StillWork(string connectionName)
+        {
+            Products(connectionName).Count(p => p.UnitsInStock > 20 & p.UnitPrice > 10)
+                .Should().Be(mFixture.Snapshot.Products.Count(p => p.UnitsInStock > 20 & p.UnitPrice > 10));
+            Products(connectionName).Count(p => p.UnitsInStock > 100 | p.UnitPrice > 50)
+                .Should().Be(mFixture.Snapshot.Products.Count(p => p.UnitsInStock > 100 | p.UnitPrice > 50));
+            Products(connectionName).Count(p => !(p.UnitPrice > 10))
+                .Should().Be(mFixture.Snapshot.Products.Count(p => !(p.UnitPrice > 10)));
+        }
+
         // Skip and Take
 
         [Theory]
