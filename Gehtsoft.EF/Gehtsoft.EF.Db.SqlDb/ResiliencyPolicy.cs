@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -130,8 +129,8 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <summary>
         /// Sets the resiliency policy for all further connections with the specified connection string.
         /// <para>
-        /// The connection strings are compared without the password and regardless of the case of the keys and of the
-        /// spaces around them: a driver removes the password from the connection string once the connection is open.
+        /// A connection made by a connection factory finds the policy by the connection string given to the factory,
+        /// even after the driver removes the password from its connection string.
         /// </para>
         /// </summary>
         /// <param name="connectionString"></param>
@@ -139,10 +138,9 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="forceOverride">If flag is `false` the exception will be thrown in case the policy is already set.</param>
         public void SetPolicy(string connectionString, IResiliencyPolicy policy, bool forceOverride = false)
         {
-            string key = PolicyKey(connectionString);
             if (forceOverride)
-                mConnectionResiliencyPolicies[key] = policy;
-            else if (!mConnectionResiliencyPolicies.TryAdd(key, policy))
+                mConnectionResiliencyPolicies[connectionString] = policy;
+            else if (!mConnectionResiliencyPolicies.TryAdd(connectionString, policy))
                 throw new InvalidOperationException("Resiliency policy is already set");
         }
 
@@ -153,29 +151,22 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <returns></returns>
         public IResiliencyPolicy GetPolicy(string connectionString)
         {
-            if (mConnectionResiliencyPolicies.TryGetValue(PolicyKey(connectionString), out IResiliencyPolicy policy))
+            if (TryGetRegisteredPolicy(connectionString, out IResiliencyPolicy policy))
                 return policy;
-            return Volatile.Read(ref mGlobalResiliencyPolicy);
+            return GlobalPolicy;
         }
 
-        private static readonly string[] gPasswordKeys = { "password", "pwd" };
+        internal IResiliencyPolicy GlobalPolicy => Volatile.Read(ref mGlobalResiliencyPolicy);
 
-        // The connection string without the password, with the keys in one spelling.
-        internal static string PolicyKey(string connectionString)
+        // The policy set for exactly this connection string, without the global one.
+        internal bool TryGetRegisteredPolicy(string connectionString, out IResiliencyPolicy policy)
         {
-            if (string.IsNullOrEmpty(connectionString))
-                return connectionString ?? string.Empty;
-            try
+            if (connectionString == null)
             {
-                var builder = new DbConnectionStringBuilder { ConnectionString = connectionString };
-                foreach (string key in gPasswordKeys)
-                    builder.Remove(key);
-                return builder.ConnectionString;
+                policy = null;
+                return false;
             }
-            catch (ArgumentException)
-            {
-                return connectionString;
-            }
+            return mConnectionResiliencyPolicies.TryGetValue(connectionString, out policy);
         }
     }
 }

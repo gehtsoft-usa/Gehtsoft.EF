@@ -626,7 +626,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
                 connectionString += ";Version=3;";
             connection.ConnectionString = connectionString;
             connection.Open();
-            return new SqliteDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(originalConnectionString) };
+            return new SqliteDbConnection(connection).CreatedWith(originalConnectionString);
         }
 
         public static SqlDbConnection CreateMemory()
@@ -664,7 +664,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
                 await connection.OpenAsync();
             else
                 await connection.OpenAsync(token.Value);
-            return new SqliteDbConnection(connection) { ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(originalConnectionString) };
+            return new SqliteDbConnection(connection).CreatedWith(originalConnectionString);
         }
     }
 }

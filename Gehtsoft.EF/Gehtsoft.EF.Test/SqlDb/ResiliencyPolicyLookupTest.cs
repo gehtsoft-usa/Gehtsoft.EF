@@ -91,22 +91,5 @@ namespace Gehtsoft.EF.Test.SqlDb
                 ResiliencyPolicyDictionary.Instance.SetPolicy(config.ConnectionString, null, true);
             }
         }
-
-        [Theory]
-        [InlineData("Server=db;User Id=u;Password=secret;Database=x", "Server=db;User Id=u;Database=x")]
-        [InlineData("Server=db;User Id=u;PWD=secret;Database=x", "server=db; user id=u; database=x")]
-        public void PolicyKey_IgnoresThePasswordAndTheSpelling(string registered, string lookedUp)
-        {
-            var policy = new CountingPolicy();
-            ResiliencyPolicyDictionary.Instance.SetPolicy(registered, policy, true);
-            try
-            {
-                ResiliencyPolicyDictionary.Instance.GetPolicy(lookedUp).Should().BeSameAs(policy);
-            }
-            finally
-            {
-                ResiliencyPolicyDictionary.Instance.SetPolicy(registered, null, true);
-            }
-        }
     }
 }

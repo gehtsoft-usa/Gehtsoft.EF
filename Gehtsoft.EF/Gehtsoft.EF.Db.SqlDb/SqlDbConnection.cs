@@ -71,16 +71,44 @@ namespace Gehtsoft.EF.Db.SqlDb
         ///
         /// The resiliency policy will be used for all executions.
         ///
-        /// Use <see cref="ResiliencyPolicyDictionary"/> to set the resiliency policy.
-        /// The connection factories take the policy registered for the connection string they were given.
-        /// Set the property to use another policy for this connection; the queries created after that use it.
+        /// Use <see cref="ResiliencyPolicyDictionary"/> to set the resiliency policy. The connection uses the policy set
+        /// for the connection string it was created with, then the one set for its current connection string, then the
+        /// global one. The policy is looked up for every query, so a policy set later is used by the next queries.
         /// </summary>
-        public IResiliencyPolicy ResiliencyPolicy { get; set; }
+        public IResiliencyPolicy ResiliencyPolicy
+        {
+            get
+            {
+                var policies = ResiliencyPolicyDictionary.Instance;
+                if (policies.TryGetRegisteredPolicy(mCreatedWithConnectionString, out IResiliencyPolicy policy))
+                    return policy;
+                if (policies.TryGetRegisteredPolicy(mConnection.ConnectionString, out policy))
+                    return policy;
+                return policies.GlobalPolicy;
+            }
+        }
+
+        private string mCreatedWithConnectionString;
+
+        /// <summary>
+        /// Sets the connection string the connection was created with, to find its resiliency policy.
+        /// <para>
+        /// The connection factories call it. A driver can remove the password from the connection string once the
+        /// connection is open, and a policy set for the connection string with the password would not be found by the
+        /// changed string.
+        /// </para>
+        /// </summary>
+        /// <param name="connectionString">The connection string given to the factory.</param>
+        /// <returns>The connection itself.</returns>
+        public SqlDbConnection CreatedWith(string connectionString)
+        {
+            mCreatedWithConnectionString = connectionString;
+            return this;
+        }
 
         protected SqlDbConnection(DbConnection connection)
         {
             mConnection = connection;
-            ResiliencyPolicy = ResiliencyPolicyDictionary.Instance.GetPolicy(connection.ConnectionString);
         }
 
         /// <summary>
