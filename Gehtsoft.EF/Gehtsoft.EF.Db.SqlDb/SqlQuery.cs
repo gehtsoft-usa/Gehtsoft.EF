@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
+using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using System.Threading.Tasks;
 using System.Threading;
 using System.Linq;
@@ -375,21 +376,36 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (p.DbParameter == null)
             {
                 IDbDataParameter param = mCommand.CreateParameter();
-                string name = p.Name;
-                if (!string.IsNullOrEmpty(mSpecifics.ParameterPrefix) && !name.StartsWith(mSpecifics.ParameterPrefix))
-                    name = mSpecifics.ParameterPrefix + name;
-                param.ParameterName = name;
                 param.Direction = p.Direction;
                 mCommand.Parameters.Add(param);
                 p.DbParameter = param;
             }
+            // the name is set on every prepare: the placeholders are numbered anew when the text changes
+            string name = ResolveNames(p.Name);
+            if (!string.IsNullOrEmpty(mSpecifics.ParameterPrefix) && !name.StartsWith(mSpecifics.ParameterPrefix))
+                name = mSpecifics.ParameterPrefix + name;
+            p.DbParameter.ParameterName = name;
             p.DbParameter.DbType = p.DbType;
             p.DbParameter.Value = p.Value;
         }
 
+        private QueryNameResolver mNames;
+
+        /// <summary>
+        /// Replaces the name placeholders in the text the same way they are replaced in the command text.
+        /// <para>
+        /// Use it to find a resultset column whose name the builder made from a table alias. It is valid after the query
+        /// is executed. See [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink].
+        /// </para>
+        /// </summary>
+        /// <param name="text">A name or a fragment of the query.</param>
+        /// <returns>The text with the placeholders replaced.</returns>
+        public string ResolveNames(string text) => mNames == null ? text : mNames.Resolve(text);
+
         protected virtual void Prepare()
         {
-            mCommand.CommandText = FinalizeCommand();
+            mNames = new QueryNameResolver();
+            mCommand.CommandText = mNames.Resolve(FinalizeCommand());
 
             if (Parameters.Count > 0)
             {
@@ -533,6 +549,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <returns></returns>
         public virtual FieldInfo Field(string name, bool ignoreCase = false)
         {
+            name = ResolveNames(name);
             HandleFieldName(ref name);
 
             if (mReader == null)

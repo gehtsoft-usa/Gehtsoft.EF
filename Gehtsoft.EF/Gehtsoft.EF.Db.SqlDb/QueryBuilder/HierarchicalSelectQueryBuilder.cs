@@ -16,22 +16,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         protected string mRootParameterName;
 
-        private static int gAlias = 0;
-        private static readonly object gAliasMutex = new object();
-
         [DocgenIgnore]
-        protected static string NextAlias
-        {
-            get
-            {
-                lock (gAliasMutex)
-                {
-                    string rc = $"hier{gAlias}";
-                    gAlias = (gAlias + 1) & 0xffff; //0...65536
-                    return rc;
-                }
-            }
-        }
+        protected static string NextAlias => QueryNames.Placeholder("hier");
 
         protected string mQuery;
 

@@ -49,13 +49,13 @@ namespace Gehtsoft.EF.Test.Entity.Tools
                                 r.Append('@');
                                 break;
                             case 'a':
-                                r.Append(@"entity(\d+)");
+                                r.Append(@"\{__ef_entity(\d+)\}");
                                 break;
                             case 'p':
-                                r.Append(@"@leq(\d+)");
+                                r.Append(@"@\{__ef_leq(\d+)\}");
                                 break;
                             case 'w':
-                                r.Append(@"(\w+)");
+                                r.Append(@"((?:\w|\{__ef_[a-z]+\d+\})+)");
                                 break;
                             case '%':
                                 r.Append(".+");
@@ -74,7 +74,7 @@ namespace Gehtsoft.EF.Test.Entity.Tools
                             case '9':
                                 if (query == null)
                                     throw new ArgumentException("Specify query in order to use references to the alias (e.g. @1)", nameof(pattern));
-                                r.Append(query.Entities[c - '1'].Alias);
+                                r.Append(Regex.Escape(query.Entities[c - '1'].Alias));
                                 break;
                             default:
                                 r.Append(c);

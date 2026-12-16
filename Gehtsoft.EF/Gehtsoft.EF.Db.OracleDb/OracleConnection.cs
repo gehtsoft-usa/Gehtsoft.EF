@@ -24,17 +24,20 @@ namespace Gehtsoft.EF.Db.OracleDb
         }
 
         protected override SqlDbQuery ConstructQuery()
-        {
-            OracleCommand command = mSqlConnection.CreateCommand();
-            command.BindByName = true;
-            return new OracleDbQuery(this, command, gSpecifics);
-        }
+            => new OracleDbQuery(this, CreateCommand(), gSpecifics);
 
         protected override SqlDbQuery ConstructQuery(string queryText)
+            => new OracleDbQuery(this, CreateCommand(), gSpecifics) { CommandText = queryText };
+
+        private OracleCommand CreateCommand()
         {
             OracleCommand command = mSqlConnection.CreateCommand();
             command.BindByName = true;
-            return new OracleDbQuery(this, command, gSpecifics) { CommandText = queryText };
+            // The client statement cache keeps the column description of a statement. The same text runs again
+            // after its table is recreated or altered (the query names are stable, see QueryNames), so a cached
+            // description fails with ORA-00932. The server still shares the cursor of the same text.
+            command.AddToStatementCache = false;
+            return command;
         }
 
         private static readonly OracleDbLanguageSpecifics gSpecifics = new OracleDbLanguageSpecifics();

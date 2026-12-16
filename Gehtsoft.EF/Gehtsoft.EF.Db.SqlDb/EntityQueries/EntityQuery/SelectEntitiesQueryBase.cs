@@ -873,7 +873,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     for (int i = 0; i < mQuery.FieldCount; i++)
                     {
                         FieldInfo fieldInfo = mQuery.Field(i);
-                        string name = mSelectBuilder.ResultColumn(i).Alias?.Trim();
+                        string name = mQuery.ResolveNames(mSelectBuilder.ResultColumn(i).Alias)?.Trim();
                         if (string.IsNullOrEmpty(name))
                             name = fieldInfo.Name?.Trim();
                         if (string.IsNullOrEmpty(name))

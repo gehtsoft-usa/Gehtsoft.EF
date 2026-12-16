@@ -155,6 +155,7 @@
     <Compile Include="QueryBuilder\MultiSqlQueryBuilder.cs" />
     <Compile Include="QueryBuilder\InsertSelectQueryBuilder.cs" />
     <Compile Include="QueryBuilder\QueryBuilder.cs" />
+    <Compile Include="QueryBuilder\QueryNames.cs" />
     <Compile Include="QueryBuilder\QueryWithWhereBuilder.cs" />
     <Compile Include="QueryBuilder\RawSqlQueryBuilder.cs" />
     <Compile Include="QueryBuilder\SelectQueryBuilder.cs" />

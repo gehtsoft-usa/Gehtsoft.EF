@@ -123,8 +123,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public SqlDbLanguageSpecifics Specifics => mSpecifics;
 
-        private static int gAlias = 0;
-        private static readonly object gAliasMutex = new object();
         protected ConditionBuilder mWhere = null;
 
         /// <summary>
@@ -132,18 +130,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public ConditionBuilder Where => mWhere ?? (mWhere = new ConditionBuilder(this));
 
-        protected static string NextAlias
-        {
-            get
-            {
-                lock (gAliasMutex)
-                {
-                    string rc = $"entity{gAlias}";
-                    gAlias = (gAlias + 1) & 0xffff; //0...65536
-                    return rc;
-                }
-            }
-        }
+        /// <summary>
+        /// Returns a new table alias.
+        /// <para>
+        /// The alias is a placeholder that is replaced with a short name when the query runs, see
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink].
+        /// </para>
+        /// </summary>
+        protected static string NextAlias => QueryNames.Placeholder("entity");
 
         protected QueryWithWhereBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor mainTable) : base(specifics)
         {

@@ -1219,14 +1219,17 @@ namespace Gehtsoft.EF.Test.Entity.Query
             query.PrepareQuery();
 
             var command = query.Query.Command as DummyDbCommand;
+            // the server returns the column names as they are in the text sent, with the name placeholders replaced
+            var sent = new QueryNameResolver();
+            sent.Resolve(query.Query.CommandText);
             var result = new DummyDbDataReaderResult
             {
                 Columns =
                     new DummyDbDataReaderColumnCollection()
                     {
-                        new DummyDbDataReaderColumn(query.ResultColumn(0).Alias, query.ResultColumn(0).DbType),
-                        new DummyDbDataReaderColumn(query.ResultColumn(1).Alias, query.ResultColumn(1).DbType),
-                        new DummyDbDataReaderColumn(query.ResultColumn(2).Alias, query.ResultColumn(2).DbType),
+                        new DummyDbDataReaderColumn(sent.Resolve(query.ResultColumn(0).Alias), query.ResultColumn(0).DbType),
+                        new DummyDbDataReaderColumn(sent.Resolve(query.ResultColumn(1).Alias), query.ResultColumn(1).DbType),
+                        new DummyDbDataReaderColumn(sent.Resolve(query.ResultColumn(2).Alias), query.ResultColumn(2).DbType),
                     },
                 Data =
                     new DummyDbDataReaderColumnDataRows()

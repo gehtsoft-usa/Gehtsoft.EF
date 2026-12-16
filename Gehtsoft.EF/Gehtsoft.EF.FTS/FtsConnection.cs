@@ -321,13 +321,9 @@ namespace Gehtsoft.EF.FTS
         public static Task FtsCleanupWordsAsync(this SqlDbConnection connection, CancellationToken? token = null)
             => FtsCleanupWordsCore(connection, false, token).AsTask();
 
-        private static int gParamBase = 1;
-
-        private static int NextParam => gParamBase = (gParamBase + 1) % 65536;
-
         internal static void FtsAddWhereToQuery(this SqlDbConnection connection, FtsSelectQueryBuilder builder, string[] words, bool allWords, string[] types)
         {
-            string paramBase = $"ftsparam{NextParam}_";
+            string paramBase = QueryNames.Placeholder("ftsparam") + "_";
             int param = 0;
             TableDescriptor entityObjects = AllEntities.Inst[typeof(FtsObjectEntity)].TableDescriptor;
             TableDescriptor entityWords = AllEntities.Inst[typeof(FtsWordEntity)].TableDescriptor;

@@ -239,7 +239,10 @@ STRINGSQ
     : '\'' ( ~['\\] | '\\' ["\\rnbt] | '\\' [0-9][0-9][0-9] | '\\' 'x' [0-9a-fA-F][0-9a-fA-F] )* '\''
     ;
 
-IDENTIFIER : [a-zA-Z_] [a-zA-Z0-9_]* ;
+IDENTIFIER : ([a-zA-Z_] | NAME_PLACEHOLDER) ([a-zA-Z0-9_] | NAME_PLACEHOLDER)* ;
+
+// the alias and parameter placeholders of the query builders, see QueryNames
+fragment NAME_PLACEHOLDER : '{__ef_' [a-z]+ [0-9]+ '}' ;
 
 COMMENT_LINE : '--' ~[\r\n]* -> skip ;
 WS : [ \t\r\n]+ -> skip ;

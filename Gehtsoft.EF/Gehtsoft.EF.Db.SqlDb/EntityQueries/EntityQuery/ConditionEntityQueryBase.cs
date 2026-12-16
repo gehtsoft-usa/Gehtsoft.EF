@@ -19,14 +19,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     {
         private int mAutoParam = 1;
 
-        private static int mQueryID = 1;
-
-        private static int NextQueryID => mQueryID = (mQueryID + 1) & 0xff_ffff;
-
         /// <summary>
         /// The prefix for the parameters.
         /// </summary>
-        public string WhereParamPrefix { get; set; } = $"auto{NextQueryID}_";
+        public string WhereParamPrefix { get; set; } = QueryNames.Placeholder("auto") + "_";
 
         protected internal string NextParam => $"{WhereParamPrefix}{mAutoParam++}";
 

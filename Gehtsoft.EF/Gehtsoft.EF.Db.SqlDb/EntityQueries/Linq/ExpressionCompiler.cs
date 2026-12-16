@@ -75,8 +75,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             }
         }
 
-        private static int gLeqParam = 0;
-        protected static int NextLeqParam => gLeqParam = (gLeqParam + 1) & 0xff_ffff;
+        private static string NextLeqParam => QueryNames.Placeholder("leq");
 
         private readonly ConditionEntityQueryBase mQuery;
         private readonly SqlDbLanguageSpecifics mSpecifics;
@@ -111,7 +110,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         {
             if (node is ConstantExpression constantExpression)
             {
-                return new Result(mSpecifics, "leq" + NextLeqParam, (constantExpression).Value);
+                return new Result(mSpecifics, NextLeqParam, (constantExpression).Value);
             }
             else if (node is UnaryExpression unaryExpression)
             {
@@ -138,7 +137,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             {
                 // a static member (e.g. DateTime.Now) is a value evaluated locally, like a captured variable
                 if (memberExpression.Expression == null)
-                    return new Result(mSpecifics, "leq" + NextLeqParam, node);
+                    return new Result(mSpecifics, NextLeqParam, node);
 
                 Result res = new Result();
                 if (memberExpression.Expression.Type == typeof(DateTime))
@@ -220,7 +219,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     }
                     else
                     {
-                        return new Result(mSpecifics, "leq" + NextLeqParam, node);
+                        return new Result(mSpecifics, NextLeqParam, node);
                     }
                 }
             }
@@ -999,7 +998,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             bool isFunction = (callNode.Method.DeclaringType == typeof(SqlFunction));
 
             if (allParams && !isFunction)
-                return new Result(mSpecifics, "leq" + NextLeqParam, callNode);
+                return new Result(mSpecifics, NextLeqParam, callNode);
 
             string[] stringResults = new string[argumentResults.Length + (callNode.Object == null ? 0 : 1)];
 

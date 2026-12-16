@@ -2265,7 +2265,10 @@
     @end
 
     Note: You can always check what is the plain SQL select query by checking [c]SelectBuilder.SelectQueryBuilder.Query[/c] at your query
-    AFTER your entity query is executed.
+    AFTER your entity query is executed. The builder text has placeholders such as [c]{__ef_entity1234}[/c] instead of the table aliases
+    and the generated parameter names. The text actually sent to the server, with the placeholders replaced, is
+    [c]Query.Command.CommandText[/c] of the executed query, or use
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink] to replace them.
 
     [b]SQL Queries on the result of an entity query[/b]
 
