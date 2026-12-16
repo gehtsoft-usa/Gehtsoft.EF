@@ -213,7 +213,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 query.Query.Skip = (int)compiler.Skip;
 
             if (compiler.Take != null)
-                query.Query.Limit = (int)compiler.Take;
+            {
+                // a limit of 0 means no limit to the query builder; Take(0) is no rows
+                if (compiler.Take == 0)
+                    query.Query.Where.Add(LogOp.And, "1 = 0");
+                else
+                    query.Query.Limit = (int)compiler.Take;
+            }
 
             if (compiler.Select != null)
             {

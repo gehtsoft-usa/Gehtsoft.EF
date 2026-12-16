@@ -1415,7 +1415,7 @@ namespace Gehtsoft.EF.Test.Legacy
                 prevSale = sale;
             }
 
-            tempSales = sales.OrderBy(sale => new { sale.Good.Name, sale.SalesDate }).Take(5).Skip(10).ToArray();
+            tempSales = sales.OrderBy(sale => new { sale.Good.Name, sale.SalesDate }).Skip(10).Take(5).ToArray();
             tempSales.Length.Should().Be(5);
             for (int i = 0; i < tempSales.Length; i++)
                 tempSales[i].ID.Should().Be(allSales[i + 10].ID);

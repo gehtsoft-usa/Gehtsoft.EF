@@ -155,6 +155,14 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
         [Theory]
         [MemberData(nameof(ConnectionNames), "")]
+        public void TakeNothing_ReturnsNothing(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID).Take(0).ToList().Should().BeEmpty();
+            Products(connectionName).OrderBy(p => p.ProductID).Take(5).Skip(10).ToList().Should().BeEmpty();
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
         public void SkipThenTake_AndFirst(string connectionName)
         {
             Products(connectionName).OrderBy(p => p.ProductID).Skip(2).Take(3).Select(p => p.ProductID).ToList()
