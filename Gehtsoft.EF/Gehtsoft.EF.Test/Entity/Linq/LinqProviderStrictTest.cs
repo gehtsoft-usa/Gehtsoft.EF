@@ -1,0 +1,87 @@
+﻿using System;
+using System.Linq;
+using AwesomeAssertions;
+using Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq;
+using Gehtsoft.EF.Northwind;
+using Gehtsoft.EF.Test.Northwind;
+using Gehtsoft.EF.Test.Utils;
+using Xunit;
+
+namespace Gehtsoft.EF.Test.Entity.Linq
+{
+    /// <summary>
+    /// The LINQ provider gives the result LINQ defines, or throws NotSupportedException; it does not translate a query
+    /// it does not support into a different one.
+    /// </summary>
+    [Collection(nameof(NorthwindFixture))]
+    public class LinqProviderStrictTest
+    {
+        public static TheoryData<string> ConnectionNames(string flags = "") => SqlConnectionSources.SqlConnectionNames(flags, "");
+
+        private readonly NorthwindFixture mFixture;
+
+        public LinqProviderStrictTest(NorthwindFixture fixture)
+        {
+            mFixture = fixture;
+        }
+
+        private IQueryable<Product> Products(string connectionName) => mFixture.GetInstance(connectionName).GetCollectionOf<Product>();
+
+        private IOrderedEnumerable<Product> SnapshotProducts => mFixture.Snapshot.Products.OrderBy(p => p.ProductID);
+
+        // Skip and Take
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void TakeThenTake_TakesTheSmaller(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID).Take(10).Take(5).Select(p => p.ProductID).ToList()
+                .Should().Equal(SnapshotProducts.Take(10).Take(5).Select(p => p.ProductID));
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void SkipThenSkip_SkipsBoth(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID).Skip(2).Skip(3).Select(p => p.ProductID).ToList()
+                .Should().Equal(SnapshotProducts.Skip(2).Skip(3).Select(p => p.ProductID));
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void TakeThenSkip_SkipsWithinTheTaken(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID).Take(10).Skip(4).Select(p => p.ProductID).ToList()
+                .Should().Equal(SnapshotProducts.Take(10).Skip(4).Select(p => p.ProductID));
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void SkipThenTake_AndFirst(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID).Skip(2).Take(3).Select(p => p.ProductID).ToList()
+                .Should().Equal(SnapshotProducts.Skip(2).Take(3).Select(p => p.ProductID));
+            Products(connectionName).OrderBy(p => p.ProductID).Skip(4).First().ProductID
+                .Should().Be(SnapshotProducts.Skip(4).First().ProductID);
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "+sqlite")]
+        public void OperationAfterTake_Throws(string connectionName)
+        {
+            var products = Products(connectionName);
+
+            Action count = () => products.OrderBy(p => p.ProductID).Take(5).Count();
+            Action where = () => products.OrderBy(p => p.ProductID).Take(5).Where(p => p.UnitPrice > 10).ToList();
+            Action orderBy = () => products.Take(5).OrderBy(p => p.ProductName).ToList();
+            Action first = () => products.OrderBy(p => p.ProductID).Skip(5).First(p => p.UnitPrice > 10);
+            Action max = () => products.OrderBy(p => p.ProductID).Take(5).Max(p => p.UnitPrice);
+
+            count.Should().Throw<NotSupportedException>();
+            where.Should().Throw<NotSupportedException>();
+            orderBy.Should().Throw<NotSupportedException>();
+            first.Should().Throw<NotSupportedException>();
+            max.Should().Throw<NotSupportedException>();
+        }
+    }
+}

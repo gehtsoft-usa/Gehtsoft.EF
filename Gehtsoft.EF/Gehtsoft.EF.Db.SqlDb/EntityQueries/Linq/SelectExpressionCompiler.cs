@@ -24,9 +24,57 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
         public IEnumerable<Expression> OrderBy => mOrderBy;
 
-        public int? Skip { get; private set; }
+        // Skip and Take (First is a Take of 1) from the innermost to the outermost.
+        private readonly List<(bool IsSkip, int Count)> mLimits = new List<(bool IsSkip, int Count)>();
 
-        public int? Take { get; private set; }
+        // The first operation met above a Skip or a Take that SQL would apply before the limit instead of after it.
+        private string mRowOperation;
+
+        public int? Skip
+        {
+            get
+            {
+                ComposeLimits(out int? skip, out _);
+                return skip;
+            }
+        }
+
+        public int? Take
+        {
+            get
+            {
+                ComposeLimits(out _, out int? take);
+                return take;
+            }
+        }
+
+        private void ComposeLimits(out int? skip, out int? take)
+        {
+            skip = null;
+            take = null;
+            foreach (var (isSkip, count) in mLimits)
+            {
+                if (isSkip)
+                {
+                    skip = (skip ?? 0) + count;
+                    if (take != null)
+                        take = Math.Max(take.Value - count, 0);
+                }
+                else
+                    take = take == null ? count : Math.Min(take.Value, count);
+            }
+        }
+
+        // An operation that filters, sorts, groups or aggregates the rows: the query compiles from the outermost
+        // operation inward, so a Skip or Take met later is applied before it.
+        private void RowOperation(string name) => mRowOperation = mRowOperation ?? name;
+
+        private void AddLimit(bool isSkip, int count)
+        {
+            if (mRowOperation != null)
+                throw new NotSupportedException($"{mRowOperation} after Skip, Take or First is not supported: SQL would apply it before the limit");
+            mLimits.Insert(0, (isSkip, count));
+        }
         public bool First { get; private set; }
         public bool FirstOrDefault { get; private set; }
 
@@ -62,6 +110,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 MethodCallExpression callExpression = (MethodCallExpression)expression;
                 if (callExpression.Method.Name == "Where")
                 {
+                    RowOperation("Where");
                     if (mWhere == null)
                         mWhere = new List<Expression>();
                     mWhere.Add(callExpression.Arguments[1]);
@@ -69,6 +118,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 }
                 else if (callExpression.Method.Name == "OrderBy")
                 {
+                    RowOperation("OrderBy");
                     if (mOrderBy == null)
                         mOrderBy = new List<Expression>();
 
@@ -105,6 +155,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 }
                 else if (callExpression.Method.Name == "GroupBy")
                 {
+                    RowOperation("GroupBy");
                     if (mGroupByKey == null)
                         mGroupByKey = new List<Tuple<string, Expression>>();
 
@@ -162,6 +213,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 }
                 else if (callExpression.Method.Name == "Count")
                 {
+                    RowOperation("Count");
                     Select = Expression.Lambda(Expression.Call(typeof(SqlFunction).GetMethod("Count")));
                     if (callExpression.Arguments.Count > 1)
                     {
@@ -178,6 +230,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     callExpression.Method.Name == "Sum")
                 {
                     string name = callExpression.Method.Name;
+                    RowOperation(name);
                     if (name == "Average")
                         name = "Avg";
 
@@ -207,25 +260,28 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 else if (callExpression.Method.Name == "Skip")
                 {
                     Expression valueExpression = callExpression.Arguments[1];
-                    Skip = (int)(Expression.Lambda(valueExpression).Compile().DynamicInvoke());
+                    AddLimit(true, (int)(Expression.Lambda(valueExpression).Compile().DynamicInvoke()));
                     Compile(callExpression.Arguments[0]);
                 }
                 else if (callExpression.Method.Name == "Take")
                 {
                     Expression valueExpression = callExpression.Arguments[1];
-                    Take = (int)(Expression.Lambda(valueExpression).Compile().DynamicInvoke());
+                    AddLimit(false, (int)(Expression.Lambda(valueExpression).Compile().DynamicInvoke()));
                     Compile(callExpression.Arguments[0]);
                 }
                 else if (callExpression.Method.Name == "First" || callExpression.Method.Name == "FirstOrDefault")
                 {
-                    Take = 1;
+                    AddLimit(false, 1);
                     if (callExpression.Method.Name == "First")
                         First = true;
                     else
                         FirstOrDefault = true;
                     // First(predicate) / FirstOrDefault(predicate): the predicate is a where condition
                     if (callExpression.Arguments.Count > 1)
+                    {
+                        RowOperation(callExpression.Method.Name);
                         Where.Add(callExpression.Arguments[1]);
+                    }
                     Compile(callExpression.Arguments[0]);
                 }
                 else
