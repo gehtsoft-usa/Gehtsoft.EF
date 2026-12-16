@@ -283,13 +283,26 @@ namespace Gehtsoft.EF.Entities
             return types.ToArray();
         }
 
-        private static void InsertIntoList(List<EntityTypeInfo> info, EntityTypeInfo entity)
+        // Adds the entity after everything it depends on. The path holds the entities whose dependencies
+        // are being added right now: meeting one of them again means a dependency cycle, which used to
+        // recurse until the stack overflowed.
+        private static void InsertIntoList(List<EntityTypeInfo> info, EntityTypeInfo entity, List<EntityTypeInfo> path)
         {
             foreach (EntityTypeInfo entity1 in info)
                 if (entity1 == entity)
                     return;
+
+            int cycleStart = path.IndexOf(entity);
+            if (cycleStart >= 0)
+            {
+                IEnumerable<string> cycle = path.Skip(cycleStart).Append(entity).Select(e => e.EntityType.Name);
+                throw new InvalidOperationException($"The entities have a cyclic dependency: {string.Join(" -> ", cycle)}. The tables cannot be created or dropped in a dependency order.");
+            }
+
+            path.Add(entity);
             foreach (EntityTypeInfo dep in entity.DependsOnInfo)
-                InsertIntoList(info, dep);
+                InsertIntoList(info, dep, path);
+            path.RemoveAt(path.Count - 1);
             info.Add(entity);
         }
 
@@ -304,10 +317,11 @@ namespace Gehtsoft.EF.Entities
         public static void ArrageEntities(EntityTypeInfo[] entities)
         {
             List<EntityTypeInfo> output = new List<EntityTypeInfo>();
+            List<EntityTypeInfo> path = new List<EntityTypeInfo>();
             foreach (EntityTypeInfo info in entities.Where(e => !e.View))
-                InsertIntoList(output, info);
+                InsertIntoList(output, info, path);
             foreach (EntityTypeInfo info in entities.Where(e => e.View))
-                InsertIntoList(output, info);
+                InsertIntoList(output, info, path);
             if (output.Count != entities.Length)
                 throw new InvalidOperationException();
             for (int i = 0; i < output.Count; i++)
