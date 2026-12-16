@@ -31,7 +31,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (propertyAttribute != null)
             {
                 if (policy == EntityNamingPolicy.BackwardCompatibility && propertyAttribute.Field == null)
-                    propertyAttribute.Field = propertyAccessor.Name.ToLower();
+                    propertyAttribute.Field = propertyAccessor.Name.ToLowerInvariant();
 
                 if (propertyAttribute.ForeignKey)
                 {

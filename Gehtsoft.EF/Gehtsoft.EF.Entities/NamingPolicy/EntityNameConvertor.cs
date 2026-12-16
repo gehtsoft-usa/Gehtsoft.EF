@@ -23,8 +23,8 @@ namespace Gehtsoft.EF.Entities
         {
             if (name.Length > 2 && policy != EntityNamingPolicy.AsIs)
             {
-                char preLast = char.ToLower(name[name.Length - 2]);
-                char last = char.ToLower(name[name.Length - 1]);
+                char preLast = char.ToLowerInvariant(name[name.Length - 2]);
+                char last = char.ToLowerInvariant(name[name.Length - 1]);
                 if (last == 'y' && !IsVowel(preLast))
                     name = name.Substring(0, name.Length - 1) + "ies";
                 else if (last == 's' || last == 'x' || last == 'z' || (last == 'h' && (preLast == 'c' || preLast == 's')))
@@ -72,13 +72,13 @@ namespace Gehtsoft.EF.Entities
                     return name;
                 case EntityNamingPolicy.BackwardCompatibility:
                 case EntityNamingPolicy.LowerCase:
-                    return name.ToLower();
+                    return name.ToLowerInvariant();
                 case EntityNamingPolicy.UpperCase:
-                    return name.ToUpper();
+                    return name.ToUpperInvariant();
                 case EntityNamingPolicy.LowerFirstCharacter:
-                    return char.ToLower(name[0]) + name.Substring(1);
+                    return char.ToLowerInvariant(name[0]) + name.Substring(1);
                 case EntityNamingPolicy.UpperFirstCharacter:
-                    return char.ToUpper(name[0]) + name.Substring(1);
+                    return char.ToUpperInvariant(name[0]) + name.Substring(1);
                 case EntityNamingPolicy.LowerCaseWithUnderscores:
                     {
                         StringBuilder b = new StringBuilder();
@@ -90,7 +90,7 @@ namespace Gehtsoft.EF.Entities
                             priorIsUpper = isUpper;
                             if (invertedCase)
                                 b.Append('_');
-                            b.Append(char.ToLower(c));
+                            b.Append(char.ToLowerInvariant(c));
                         }
                         return b.ToString();
                     }
@@ -105,7 +105,7 @@ namespace Gehtsoft.EF.Entities
                             priorIsUpper = isUpper;
                             if (invertedCase)
                                 b.Append('_');
-                            b.Append(char.ToUpper(c));
+                            b.Append(char.ToUpperInvariant(c));
                         }
                         return b.ToString();
                     }
