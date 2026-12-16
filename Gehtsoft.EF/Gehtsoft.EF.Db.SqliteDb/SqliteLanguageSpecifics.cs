@@ -281,10 +281,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
 
         public override TransactionSupport SupportsTransactions => TransactionSupport.Nested;
 
-        public override bool OuterJoinSupported => false;
-
-        public override bool RightJoinSupported => false;
-
         public override bool DropColumnSupported => false;
 
         public override bool ModifyColumnSupported => false;

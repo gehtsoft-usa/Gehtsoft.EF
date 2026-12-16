@@ -10,6 +10,8 @@ namespace Gehtsoft.EF.Test.Utils.DummyDb
         public bool AllNonAggregatesInGroupBySpec { get; set; } = false;
         public override bool OuterJoinSupported => OuterJoinSupportedSpec;
         public bool OuterJoinSupportedSpec { get; set; } = false;
+        public override bool RightJoinSupported => RightJoinSupportedSpec;
+        public bool RightJoinSupportedSpec { get; set; } = true;
         public override bool SupportFunctionsInIndexes => SupportFunctionsInIndexesSpec;
         public bool SupportFunctionsInIndexesSpec { get; set; } = false;
         public override bool DropColumnSupported => DropColumnSupportedSpec;

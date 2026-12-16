@@ -782,12 +782,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                             from.Append(" LEFT JOIN ");
                             break;
 
+                        // for RIGHT and FULL OUTER joins, a plain INNER JOIN instead would silently lose the unmatched rows
+
                         case TableJoinType.Right:
-                            from.Append(mSpecifics.RightJoinSupported ? " RIGHT JOIN " : " JOIN ");
+                            if (!mSpecifics.RightJoinSupported)
+                                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
+                            from.Append(" RIGHT JOIN ");
                             break;
 
                         case TableJoinType.Outer:
-                            from.Append(mSpecifics.OuterJoinSupported ? " OUTER JOIN " : " JOIN ");
+                            if (!mSpecifics.OuterJoinSupported)
+                                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
+                            from.Append(" FULL OUTER JOIN ");
                             break;
                     }
                 }

@@ -1,7 +1,9 @@
-﻿using System.Data;
+﻿using System;
+using System.Data;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
+using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using Gehtsoft.EF.Entities;
@@ -525,6 +527,28 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                     p.Should().BeFieldExpression(query.Entities[0].Alias, category.PrimaryKey.Name));
         }
 
+        [Theory]
+        [InlineData(TableJoinType.Right)]
+        [InlineData(TableJoinType.Outer)]
+        public void From_TwoTables_Join_NotSupported_Throws(TableJoinType joinType)
+        {
+            using var connection = new DummySqlConnection();
+            connection.DummyDbSpecifics.OuterJoinSupportedSpec = false;
+            connection.DummyDbSpecifics.RightJoinSupportedSpec = false;
+
+            var category = AllEntities.Get<Category>().TableDescriptor;
+            var product = AllEntities.Get<Product>().TableDescriptor;
+
+            var query = connection.GetSelectQueryBuilder(product);
+            var qbe = query.AddTable(category, false);
+            qbe.JoinType = joinType;
+            qbe.On.Property(product[nameof(Product.Category)]).Eq().Property(category[nameof(Category.CategoryID)]);
+
+            ((Action)(() => query.PrepareQuery()))
+                .Should().Throw<EfSqlException>()
+                .Which.ErrorCode.Should().Be(EfExceptionCode.FeatureNotSupported);
+        }
+
         [Fact]
         public void From_TwoTables_Join_Manually()
         {
@@ -550,6 +574,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                 .Gt().Value(10);
 
             query.PrepareQuery();
+            query.Query.Should().Contain(" FULL OUTER JOIN ");
             var select = query.Query.ParseSql().SelectStatement();
 
             select.Table(0)

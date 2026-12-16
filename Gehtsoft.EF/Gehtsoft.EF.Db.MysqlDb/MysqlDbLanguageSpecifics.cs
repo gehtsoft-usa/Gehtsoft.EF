@@ -273,5 +273,8 @@ namespace Gehtsoft.EF.Db.MysqlDb
         public override bool IndexForFKCreatedAutomatically => true;
         public override bool SelectRequiresLimitWhenOffsetIsSet => true;
         public override bool HierarchicalQuerySupported => false;
+
+        // neither MySQL nor MariaDB has FULL OUTER JOIN
+        public override bool OuterJoinSupported => false;
     }
 }
