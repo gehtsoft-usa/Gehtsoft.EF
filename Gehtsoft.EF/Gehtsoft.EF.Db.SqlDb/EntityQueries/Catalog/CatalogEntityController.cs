@@ -266,7 +266,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
             }
 
             private static long PatchKey(EfPatchAttribute version)
-                => (long)version.MajorVersion * 10000000 + (long)version.MinorVersion * 10000 + version.PatchVersion;
+                => EfPatchProcessor.VersionKey(version.MajorVersion, version.MinorVersion, version.PatchVersion);
         }
 
         internal ICatalogControllerAction ActionController { get; set; } = new CatalogControllerAction();
@@ -328,7 +328,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
             if (string.IsNullOrEmpty(version))
                 return 0;
             string[] parts = version.Split('.');
-            return (long)ParsePart(parts, 0) * 10000000 + (long)ParsePart(parts, 1) * 10000 + ParsePart(parts, 2);
+            return EfPatchProcessor.VersionKey(ParsePart(parts, 0), ParsePart(parts, 1), ParsePart(parts, 2));
         }
 
         private static int ParsePart(string[] parts, int index)
@@ -354,7 +354,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
                     query.Where.Property(nameof(EfPatchHistoryRecord.Scope)).Eq(mScope);
                 foreach (EfPatchHistoryRecord row in query.ReadAll<EfPatchHistoryRecord>())
                 {
-                    long key = (long)row.MajorVersion * 10000000 + (long)row.MinorVersion * 10000 + row.PatchVersion;
+                    long key = EfPatchProcessor.VersionKey(row.MajorVersion, row.MinorVersion, row.PatchVersion);
                     if (highest == null || key > best)
                     {
                         best = key;

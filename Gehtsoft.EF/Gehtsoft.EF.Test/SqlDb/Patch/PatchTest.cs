@@ -246,6 +246,43 @@ namespace Gehtsoft.EF.Test.SqlDb.Patch
             Match<Patch321>(c, 6);
         }
 
+        // 1.0.10000 would order equal to 1.1.0, so the version is refused.
+        [EfPatch("patchtest_range", 1, 0, 10000)]
+        public class PatchOutOfRange : IEfPatch
+        {
+            public void Apply(SqlDbConnection connection)
+            {
+                Invoke(this);
+            }
+        }
+
+        [Fact]
+        public void Find_VersionOutOfRange_Throws()
+        {
+            Action act = () => EfPatchProcessor.FindAllPatches(new Assembly[] { this.GetType().Assembly }, "patchtest_range");
+            act.Should().Throw<ArgumentOutOfRangeException>();
+        }
+
+        [Theory]
+        [InlineData(1, 0, 10000)]
+        [InlineData(1, 1000, 0)]
+        [InlineData(-1, 0, 0)]
+        [InlineData(0, -1, 0)]
+        [InlineData(0, 0, -1)]
+        public void VersionKey_OutOfRange_Throws(int major, int minor, int patch)
+        {
+            Action act = () => EfPatchProcessor.VersionKey(major, minor, patch);
+            act.Should().Throw<ArgumentOutOfRangeException>();
+        }
+
+        [Fact]
+        public void VersionKey_Boundaries_AreOrdered()
+        {
+            EfPatchProcessor.VersionKey(1, 0, 9999).Should().BeLessThan(EfPatchProcessor.VersionKey(1, 1, 0));
+            EfPatchProcessor.VersionKey(1, 999, 9999).Should().BeLessThan(EfPatchProcessor.VersionKey(2, 0, 0));
+            EfPatchProcessor.VersionKey(300, 0, 0).Should().BeGreaterThan(EfPatchProcessor.VersionKey(299, 999, 9999));
+        }
+
         // Drops the history table, so writing its own history record fails.
         [EfPatch("patchtest_savefail", 1, 0, 1)]
         public class PatchDroppingHistory : IEfPatch

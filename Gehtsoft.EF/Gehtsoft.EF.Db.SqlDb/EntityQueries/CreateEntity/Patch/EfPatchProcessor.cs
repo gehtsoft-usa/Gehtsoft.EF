@@ -50,9 +50,22 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
             }
         }
 
+        /// <summary>The largest minor version a patch or a catalogue version may have.</summary>
+        public const int MaxMinorVersion = 999;
+
+        /// <summary>The largest patch version a patch or a catalogue version may have.</summary>
+        public const int MaxPatchVersion = 9999;
+
         // One ordering key for a major.minor.patch version, shared by the patch processor and the catalogue.
+        // The key is collision-free only while minor and patch stay in range, so a version out of range is
+        // refused rather than ordered wrong (e.g. 1.0.10000 would equal 1.1.0).
         internal static long VersionKey(int major, int minor, int patch)
-            => (long)major * 10000000 + (long)minor * 10000 + patch;
+        {
+            if (major < 0 || minor < 0 || minor > MaxMinorVersion || patch < 0 || patch > MaxPatchVersion)
+                throw new ArgumentOutOfRangeException(nameof(major),
+                    $"Version {major}.{minor}.{patch} is out of range: the major version must not be negative, the minor version must be 0 to {MaxMinorVersion}, the patch version must be 0 to {MaxPatchVersion}.");
+            return (long)major * 10000000 + (long)minor * 10000 + patch;
+        }
 
         public static IList<EfPatchInstance> FindAllPatches(IEnumerable<Assembly> assemblies, string scope = null)
         {
@@ -66,6 +79,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
                     {
                         if (!string.IsNullOrEmpty(scope) && attr.Scope != scope)
                             continue;
+                        VersionKey(attr.MajorVersion, attr.MinorVersion, attr.PatchVersion);    // validates the range
                         list.Add(new EfPatchInstance(attr, type));
                     }
                 }
