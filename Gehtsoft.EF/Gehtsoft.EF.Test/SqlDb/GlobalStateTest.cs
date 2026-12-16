@@ -36,6 +36,17 @@ namespace Gehtsoft.EF.Test.SqlDb
             field.GetValue(null).Should().NotBeNull();
         }
 
+        [Theory]
+        [InlineData(typeof(GenericEntityAccessorFilter))]
+        [InlineData(typeof(GenericEntityAccessorUpdateRecord))]
+        public void FieldCache_IsSafeForConcurrentUse(Type type)
+        {
+            var field = StaticField(type, "mCache");
+            field.Should().NotBeNull();
+            field.IsInitOnly.Should().BeTrue();
+            field.FieldType.GetGenericTypeDefinition().Should().Be(typeof(System.Collections.Concurrent.ConcurrentDictionary<,>));
+        }
+
         [Fact]
         public void ResiliencyPolicyDictionary_PolicyMap_IsCreatedWithTheObject()
         {

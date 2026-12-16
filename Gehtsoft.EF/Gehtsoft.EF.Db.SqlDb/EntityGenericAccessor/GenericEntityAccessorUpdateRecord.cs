@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
@@ -126,7 +127,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityGenericAccessor
             }
         }
 
-        private static readonly Dictionary<Type, List<FieldInfo>> mCache = new Dictionary<Type, List<FieldInfo>>();
+        private static readonly ConcurrentDictionary<Type, List<FieldInfo>> mCache = new ConcurrentDictionary<Type, List<FieldInfo>>();
 
         public GenericEntityAccessorUpdateRecord(Type t)
         {
