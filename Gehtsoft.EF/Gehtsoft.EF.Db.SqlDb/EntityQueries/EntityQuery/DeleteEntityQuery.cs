@@ -26,7 +26,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public override bool IsInsert => false;
 
         /// <summary>
-        /// Deletes the entity - first its dynamic property rows (if any), then the entity row.
+        /// <para>Deletes the entity - first its dynamic property rows (if any), then the entity row.</para>
+        /// <para>The two deletes do not run in a transaction of their own. If the entity row cannot be deleted
+        /// (for example, another table still references it by a foreign key), its dynamic property rows are
+        /// already gone while the entity stays. Delete an entity with dynamic properties inside a transaction
+        /// and roll the transaction back when the delete fails.</para>
         /// </summary>
         /// <param name="entity"></param>
         public override void Execute(object entity)
