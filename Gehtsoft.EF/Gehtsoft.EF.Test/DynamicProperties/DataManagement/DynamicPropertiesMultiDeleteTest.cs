@@ -127,6 +127,61 @@ namespace Gehtsoft.EF.Test.DynamicProperties.DataManagement
 
         [Theory]
         [MemberData(nameof(ConnectionNames), "")]
+        public async System.Threading.Tasks.Task MultiDelete_ViaIDbQueryMethods_CascadesProps(string connectionName)
+        {
+            // ExecuteNoData/ExecuteNoDataAsync (IDbQuery) used to bypass the overridden Execute and
+            // delete the owners without their property rows
+            SqlDbConnection connection = mFixture.GetInstance(connectionName);
+            Recreate(connection);
+            try
+            {
+                Seed(connection);
+
+                using (var query = connection.GetMultiDeleteEntityQuery<Owner>())
+                {
+                    query.Where.Property(nameof(Owner.Name)).Eq("red1");
+                    query.ExecuteNoData();
+                }
+                Names(connection).Should().BeEquivalentTo(new[] { "red2", "blue1", "green1" });
+                AllProps(connection).Should().Be(5);
+
+                using (var query = connection.GetMultiDeleteEntityQuery<Owner>())
+                {
+                    query.Where.Property(nameof(Owner.Name)).Eq("blue1");
+                    await query.ExecuteNoDataAsync();
+                }
+                Names(connection).Should().BeEquivalentTo(new[] { "red2", "green1" });
+                AllProps(connection).Should().Be(3);
+            }
+            finally
+            {
+                Drop(connection);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public async System.Threading.Tasks.Task ModifyQuery_WithoutEntity_Throws(string connectionName)
+        {
+            SqlDbConnection connection = mFixture.GetInstance(connectionName);
+            Recreate(connection);
+            try
+            {
+                using (var query = connection.GetInsertEntityQuery<Owner>())
+                {
+                    ((Action)(() => query.ExecuteNoData())).Should().Throw<EfSqlException>();
+                    await ((Func<System.Threading.Tasks.Task>)(() => query.ExecuteAsync())).Should().ThrowAsync<EfSqlException>();
+                }
+                OwnerCount(connection).Should().Be(0);
+            }
+            finally
+            {
+                Drop(connection);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
         public void MultiDelete_NoCondition_DeletesEverything(string connectionName)
         {
             SqlDbConnection connection = mFixture.GetInstance(connectionName);

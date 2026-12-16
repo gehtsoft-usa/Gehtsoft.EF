@@ -32,6 +32,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             throw new EfSqlException(EfExceptionCode.InvalidOperation);
         }
 
+        // an insert/update/delete of an entity cannot run without the entity
+        [DocgenIgnore]
+        [ExcludeFromCodeCoverage]
+        public override Task<int> ExecuteAsync(CancellationToken? token = null)
+        {
+            throw new EfSqlException(EfExceptionCode.InvalidOperation);
+        }
+
         /// <summary>
         /// Execute the query for the entity specified.
         /// </summary>

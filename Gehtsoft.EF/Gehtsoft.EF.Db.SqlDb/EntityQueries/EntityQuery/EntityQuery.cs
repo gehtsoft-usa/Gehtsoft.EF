@@ -91,7 +91,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual int Execute()
         {
             PrepareQuery();
-            return mQuery.ExecuteNoData();
+            RowsAffected = mQuery.ExecuteNoData();
+            return RowsAffected;
         }
 
         /// <summary>
@@ -101,7 +102,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual async Task<int> ExecuteAsync(CancellationToken? token = null)
         {
             PrepareQuery();
-            return await mQuery.ExecuteNoDataAsync(token);
+            RowsAffected = await mQuery.ExecuteNoDataAsync(token);
+            return RowsAffected;
         }
 
         /// <summary>
@@ -151,50 +153,32 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         public int RowsAffected { get; protected set; } = 0;
 
+        // The IDbQuery execute methods go through the virtual Execute/ExecuteAsync, so the derived
+        // queries' logic (cascades, dynamic properties, the executed state) is never bypassed.
+
         /// <summary>
-        /// Execute update query.
+        /// Execute update query (same as `Execute`).
         /// </summary>
         /// <returns></returns>
-        [ExcludeFromCodeCoverage]
-        public int ExecuteNoData()
-        {
-            PrepareQuery();
-            RowsAffected = mQuery.ExecuteNoData();
-            return RowsAffected;
-        }
+        public int ExecuteNoData() => Execute();
 
         /// <summary>
-        /// Execute select query.
+        /// Execute select query (same as `Execute`).
         /// </summary>
-        [ExcludeFromCodeCoverage]
-        public void ExecuteReader()
-        {
-            PrepareQuery();
-            mQuery.ExecuteReader();
-        }
+        public void ExecuteReader() => Execute();
 
         /// <summary>
-        /// Execute update query asynchronously
+        /// Execute update query asynchronously (same as `ExecuteAsync`).
         /// <param name="token"/>
         /// </summary>
-        [ExcludeFromCodeCoverage]
-        public Task<int> ExecuteNoDataAsync(CancellationToken? token = null)
-        {
-            PrepareQuery();
-            return mQuery.ExecuteNoDataAsync(token);
-        }
+        public Task<int> ExecuteNoDataAsync(CancellationToken? token = null) => ExecuteAsync(token);
 
         /// <summary>
-        /// Execute select query asynchronously.
+        /// Execute select query asynchronously (same as `ExecuteAsync`).
         /// <param name="token"/>
         /// </summary>
         /// <returns></returns>
-        [ExcludeFromCodeCoverage]
-        public Task ExecuteReaderAsync(CancellationToken? token = null)
-        {
-            PrepareQuery();
-            return mQuery.ExecuteReaderAsync(token);
-        }
+        public Task ExecuteReaderAsync(CancellationToken? token = null) => ExecuteAsync(token);
 
         /// <summary>
         /// Binds input parameter with the `null` value
