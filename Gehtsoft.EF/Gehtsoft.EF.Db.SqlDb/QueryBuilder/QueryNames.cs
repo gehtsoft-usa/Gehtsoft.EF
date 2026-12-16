@@ -29,7 +29,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     {
         private const string PlaceholderStart = "{__ef_";
 
-        private static readonly Regex gPlaceholder = new Regex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant);
+        private static readonly Regex gPlaceholder = new Regex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static int gCounter;
 
