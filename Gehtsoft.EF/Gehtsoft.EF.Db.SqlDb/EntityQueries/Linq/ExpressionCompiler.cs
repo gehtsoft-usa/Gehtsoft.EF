@@ -136,6 +136,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             }
             else if (node is MemberExpression memberExpression)
             {
+                // a static member (e.g. DateTime.Now) is a value evaluated locally, like a captured variable
+                if (memberExpression.Expression == null)
+                    return new Result(mSpecifics, "leq" + NextLeqParam, node);
+
                 Result res = new Result();
                 if (memberExpression.Expression.Type == typeof(DateTime))
                 {
@@ -328,9 +332,43 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             return result;
         }
 
+        // Whether the result is a single bound value that is null: a null constant, or a captured or static
+        // value that evaluates to null now. The parameters are bound right after the compilation, so the
+        // value checked here is the value that would be bound.
+        private static bool IsNullValue(Result r)
+        {
+            if (!r.IsParameterExpression || r.Params.Count != 1)
+                return false;
+
+            ExpressionParameter p = r.Params[0];
+            if (p.Value == null)
+                return true;
+            if (!(p.Value is Expression e))
+                return false;
+            if (e.Type.IsValueType && Nullable.GetUnderlyingType(e.Type) == null)
+                return false;
+            if (p.CompiledExpression == null)
+                p.CompiledExpression = Expression.Lambda(e).Compile();
+            return p.CompiledExpression.DynamicInvoke() == null;
+        }
+
         private Result ProcessBinary(BinaryExpression node, Result left, Result right)
         {
             Result result = new Result();
+
+            // a comparison with null (a constant or a captured value that is null) is IS [NOT] NULL;
+            // keep the null on the right so the switch below handles both "x == null" and "null == x"
+            bool nullCheck = false;
+            if (node.NodeType == ExpressionType.Equal || node.NodeType == ExpressionType.NotEqual)
+            {
+                if (IsNullValue(right))
+                    nullCheck = true;
+                else if (IsNullValue(left))
+                {
+                    (left, right) = (right, left);
+                    nullCheck = true;
+                }
+            }
 
             MarkDynamicPropertyEncoding(left, right);
             MarkJsonEncoding(left, right);
@@ -387,29 +425,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     break;
 
                 case ExpressionType.Equal:
-                    if ((node.Right is ConstantExpression expression1) && expression1.Value == null)
-                    {
-                        op = " IS NULL";
-                        suppressRight = true;
-                    }
-                    else
-                    {
-                        op = "=";
-                    }
-
+                    op = nullCheck ? " IS NULL" : "=";
+                    suppressRight = nullCheck;
                     break;
 
                 case ExpressionType.NotEqual:
-                    if ((node.Right is ConstantExpression expression2) && expression2.Value == null)
-                    {
-                        op = " IS NOT NULL";
-                        suppressRight = true;
-                    }
-                    else
-                    {
-                        op = "<>";
-                    }
-
+                    op = nullCheck ? " IS NOT NULL" : "<>";
+                    suppressRight = nullCheck;
                     break;
 
                 case ExpressionType.GreaterThan:

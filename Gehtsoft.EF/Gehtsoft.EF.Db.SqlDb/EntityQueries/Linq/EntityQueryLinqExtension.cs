@@ -44,7 +44,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                         value = DynamicPropertiesValueMapper.Encode(value).Value;
                     if (param.JsonEncodeAs != null && value != null)
                         value = query.Query.Connection.GetLanguageSpecifics().JsonEncodeValue(param.JsonEncodeAs.Value, value);
-                    query.BindParam(param.Name, ParameterDirection.Input, value, value.GetType());
+                    Type valueType = value?.GetType() ?? (param.Value as Expression)?.Type ?? typeof(object);
+                    query.BindParam(param.Name, ParameterDirection.Input, value, valueType);
                 }
             }
         }

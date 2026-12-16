@@ -257,7 +257,9 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="valueType"></param>
         public virtual void BindParam(string name, ParameterDirection direction, object value, Type valueType)
         {
-            valueType = Nullable.GetUnderlyingType(valueType) ?? valueType;
+            // keep Nullable<T> for a null value: ToDbValue of the plain T may expect a non-null value
+            if (value != null)
+                valueType = Nullable.GetUnderlyingType(valueType) ?? valueType;
             if (value != null && valueType.IsClass && valueType != typeof(string) && valueType != typeof(byte[]))
             {
                 var ef = AllEntities.Get(valueType, false);

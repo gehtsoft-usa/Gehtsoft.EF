@@ -216,16 +216,16 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     Take = (int)(Expression.Lambda(valueExpression).Compile().DynamicInvoke());
                     Compile(callExpression.Arguments[0]);
                 }
-                else if (callExpression.Method.Name == "First")
+                else if (callExpression.Method.Name == "First" || callExpression.Method.Name == "FirstOrDefault")
                 {
                     Take = 1;
-                    First = true;
-                    Compile(callExpression.Arguments[0]);
-                }                
-                else if (callExpression.Method.Name == "FirstOrDefault")
-                {
-                    Take = 1;
-                    FirstOrDefault = true;
+                    if (callExpression.Method.Name == "First")
+                        First = true;
+                    else
+                        FirstOrDefault = true;
+                    // First(predicate) / FirstOrDefault(predicate): the predicate is a where condition
+                    if (callExpression.Arguments.Count > 1)
+                        Where.Add(callExpression.Arguments[1]);
                     Compile(callExpression.Arguments[0]);
                 }
                 else
