@@ -56,9 +56,18 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return new MysqlDbTransaction(this, mCurrentTransaction);
         }
 
-        internal void EndTransaction()
+        // Clears the active transaction if it is still the given one (a later transaction may be active already).
+        internal void EndTransaction(System.Data.Common.DbTransaction transaction)
         {
-            mCurrentTransaction = null;
+            if (mCurrentTransaction == transaction)
+                mCurrentTransaction = null;
+        }
+
+        // MySqlConnector refuses a command whose transaction is not the connection's active one.
+        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        {
+            if (command is MySqlCommand mysqlCommand)
+                mysqlCommand.Transaction = mCurrentTransaction;
         }
 
         private static readonly MysqlDbLanguageSpecifics gSpecificsMySql = new MySql8LanguageSpecifics();

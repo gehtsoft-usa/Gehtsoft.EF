@@ -79,6 +79,13 @@ namespace Gehtsoft.EF.Db.MssqlDb
                 mTransaction = null;
         }
 
+        // SqlClient refuses a command without the transaction while the connection has one, and vice versa.
+        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        {
+            if (command is SqlCommand sqlCommand)
+                sqlCommand.Transaction = mTransaction?.DbTransaction;
+        }
+
         private static readonly MssqlDbLanguageSpecifics gSpecifics = new MssqlDbLanguageSpecifics();
 
         public override SqlDbLanguageSpecifics GetLanguageSpecifics()

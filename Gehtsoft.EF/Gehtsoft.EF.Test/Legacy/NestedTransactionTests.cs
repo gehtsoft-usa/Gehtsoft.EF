@@ -218,5 +218,28 @@ namespace Gehtsoft.EF.Test.Legacy
             Count(connection, "inner").Should().Be(0);
             Count(connection, "outer2").Should().Be(1);
         }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void CommittedTransaction_DisposedAfterANewOneBegan_KeepsTheNewOne(string connectionName)
+        {
+            var connection = mFixture.GetInstance(connectionName);
+            RecreateTable(connection);
+
+            SqlDbTransaction first = connection.BeginTransaction();
+            Insert(connection, "first");
+            first.Commit();
+
+            // a commit ends the transaction on the connection, so this one is a new outer transaction
+            using (SqlDbTransaction second = connection.BeginTransaction())
+            {
+                first.Dispose();        // must not end the second transaction
+                Insert(connection, "second");
+                second.Rollback();
+            }
+
+            Count(connection, "first").Should().Be(1);
+            Count(connection, "second").Should().Be(0);
+        }
     }
 }

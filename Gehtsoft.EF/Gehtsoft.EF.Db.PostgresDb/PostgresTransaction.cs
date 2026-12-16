@@ -8,15 +8,20 @@ namespace Gehtsoft.EF.Db.PostgresDb
     {
         private static int gSavepointId = 1;
         private bool mFinalized = false;
+        private bool mEnded = false;
 
         private readonly PostgresDbConnection mConnection;
         internal bool IsSavePoint { get; }
         internal string SavePoint { get; }
+        // The ADO.NET transaction of an outer transaction; null for a savepoint.
+        internal DbTransaction DbTransaction { get; }
+
         internal PostgresDbTransaction(PostgresDbConnection db, DbTransaction transaction) : base(transaction)
         {
             IsSavePoint = false;
             SavePoint = null;
             mConnection = db;
+            DbTransaction = transaction;
         }
         internal PostgresDbTransaction(PostgresDbConnection db) : base(null)
         {
@@ -36,7 +41,12 @@ namespace Gehtsoft.EF.Db.PostgresDb
                 mFinalized = true;
             }
             else
+            {
                 base.Commit();
+                // the connection has no active transaction any more, even before this object is disposed
+                mEnded = true;
+                mConnection.EndTransaction(this);
+            }
         }
         public override void Rollback()
         {
@@ -47,7 +57,11 @@ namespace Gehtsoft.EF.Db.PostgresDb
                 mFinalized = true;
             }
             else
+            {
                 base.Rollback();
+                mEnded = true;
+                mConnection.EndTransaction(this);
+            }
         }
 
         protected override void Dispose(bool disposing)
@@ -59,7 +73,13 @@ namespace Gehtsoft.EF.Db.PostgresDb
                 if (IsSavePoint && !mFinalized)
                     Rollback();
 
-                mConnection.EndTransaction(this);
+                // Npgsql reuses the transaction object of a connection: once this transaction has ended (and
+                // was already removed from the connection), the same object may carry the next transaction,
+                // which neither ending nor disposing it here may touch.
+                if (!mEnded)
+                    mConnection.EndTransaction(this);
+                else if (mConnection.IsActiveTransaction(DbTransaction))
+                    return;
             }
             base.Dispose(disposing);
         }

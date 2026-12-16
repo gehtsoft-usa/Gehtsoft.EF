@@ -28,7 +28,11 @@ namespace Gehtsoft.EF.Db.MssqlDb
         public override void Commit()
         {
             if (mSavePointName == null)
+            {
                 base.Commit();
+                // the connection has no active transaction any more, even before this object is disposed
+                mDb?.EndTransaction(this);
+            }
             else
                 mFinalized = true;
         }
@@ -36,7 +40,10 @@ namespace Gehtsoft.EF.Db.MssqlDb
         public override void Rollback()
         {
             if (mSavePointName == null)
+            {
                 base.Rollback();
+                mDb?.EndTransaction(this);
+            }
             else
             {
                 DbTransaction.Rollback(mSavePointName);

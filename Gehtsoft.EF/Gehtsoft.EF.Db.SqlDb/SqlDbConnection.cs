@@ -108,6 +108,17 @@ namespace Gehtsoft.EF.Db.SqlDb
         }
 
         /// <summary>
+        /// <para>Attaches the transaction active on the connection to a command right before the command runs.</para>
+        /// <para>A query may be created before a transaction begins and run inside it, or the other way round.
+        /// Drivers whose commands must carry the connection's active transaction (MySQL, MSSQL) override this
+        /// method; the default does nothing, for drivers that use the active transaction by themselves.</para>
+        /// </summary>
+        /// <param name="command">The command about to run.</param>
+        protected internal virtual void AttachActiveTransaction(DbCommand command)
+        {
+        }
+
+        /// <summary>
         /// Begins the transaction.
         /// </summary>
         /// <returns></returns>

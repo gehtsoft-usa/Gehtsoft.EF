@@ -61,9 +61,13 @@ namespace Gehtsoft.EF.Db.PostgresDb
             }
         }
 
+        internal bool IsActiveTransaction(System.Data.Common.DbTransaction transaction)
+            => transaction != null && mCurrentTransaction == transaction;
+
+        // Clears the active transaction if it is still the given one (a later transaction may be active already).
         internal void EndTransaction(PostgresDbTransaction transaction)
         {
-            if (!transaction.IsSavePoint)
+            if (!transaction.IsSavePoint && mCurrentTransaction == transaction.DbTransaction)
                 mCurrentTransaction = null;
         }
 

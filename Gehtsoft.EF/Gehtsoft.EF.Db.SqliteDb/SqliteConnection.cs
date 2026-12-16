@@ -555,10 +555,20 @@ namespace Gehtsoft.EF.Db.SqliteDb
             }
         }
 
+        // Clears the active transaction if it is still the given one (a later transaction may be active already).
         internal void EndTransaction(SqliteDbTransaction transaction)
         {
-            if (!transaction.IsSavePoint)
+            if (!transaction.IsSavePoint && mCurrentTransaction == transaction)
                 mCurrentTransaction = null;
+        }
+
+        // Microsoft.Data.Sqlite refuses a command whose transaction is not the connection's active one, and a
+        // command takes the transaction only when it is created: a query created before the transaction began
+        // would fail inside it.
+        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        {
+            if (command is SqliteCommand sqliteCommand)
+                sqliteCommand.Transaction = mCurrentTransaction?.DbTransaction as SqliteTransaction;
         }
 
         public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)

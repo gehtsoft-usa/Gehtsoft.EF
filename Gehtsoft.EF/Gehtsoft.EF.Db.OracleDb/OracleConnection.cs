@@ -58,9 +58,11 @@ namespace Gehtsoft.EF.Db.OracleDb
             return new OracleDbTransaction(this, mCurrentTransaction, false);
         }
 
-        internal void EndTransaction()
+        // Clears the active transaction if it is still the given one (a later transaction may be active already).
+        internal void EndTransaction(OracleTransaction transaction)
         {
-            mCurrentTransaction = null;
+            if (mCurrentTransaction == transaction)
+                mCurrentTransaction = null;
         }
 
         public override SqlDbLanguageSpecifics GetLanguageSpecifics()

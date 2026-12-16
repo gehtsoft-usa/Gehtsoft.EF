@@ -405,6 +405,7 @@ namespace Gehtsoft.EF.Db.SqlDb
             CloseReader();
             ResetFieldCache();
             Prepare();
+            Connection.AttachActiveTransaction(mCommand);
         }
 
         // Both field caches describe the current resultset: drop them whenever it changes.

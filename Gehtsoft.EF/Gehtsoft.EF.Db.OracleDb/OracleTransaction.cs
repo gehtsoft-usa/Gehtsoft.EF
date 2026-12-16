@@ -41,7 +41,7 @@ namespace Gehtsoft.EF.Db.OracleDb
             {
                 base.Commit();
                 // the connection has no active transaction any more, even before this object is disposed
-                mConnection.EndTransaction();
+                mConnection.EndTransaction(mTransaction);
             }
         }
 
@@ -56,7 +56,7 @@ namespace Gehtsoft.EF.Db.OracleDb
             {
                 base.Rollback();
                 // the connection has no active transaction any more, even before this object is disposed
-                mConnection.EndTransaction();
+                mConnection.EndTransaction(mTransaction);
             }
         }
 
@@ -70,7 +70,7 @@ namespace Gehtsoft.EF.Db.OracleDb
                         Rollback();
                 }
                 else
-                    mConnection.EndTransaction();
+                    mConnection.EndTransaction(mTransaction);
             }
             base.Dispose(disposing);
         }

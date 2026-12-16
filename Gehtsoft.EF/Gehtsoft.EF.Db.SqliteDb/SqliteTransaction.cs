@@ -13,11 +13,15 @@ namespace Gehtsoft.EF.Db.SqliteDb
         internal bool IsSavePoint { get; }
         internal string SavePoint { get; }
 
+        // The ADO.NET transaction of an outer transaction; null for a savepoint.
+        internal DbTransaction DbTransaction { get; }
+
         internal SqliteDbTransaction(SqliteDbConnection db, DbTransaction transaction) : base(transaction)
         {
             IsSavePoint = false;
             SavePoint = null;
             mConnection = db;
+            DbTransaction = transaction;
         }
         internal SqliteDbTransaction(SqliteDbConnection db) : base(null)
         {
@@ -37,7 +41,11 @@ namespace Gehtsoft.EF.Db.SqliteDb
                 mFinalized = true;
             }
             else
+            {
                 base.Commit();
+                // the connection has no active transaction any more, even before this object is disposed
+                mConnection.EndTransaction(this);
+            }
         }
         public override void Rollback()
         {
@@ -48,7 +56,10 @@ namespace Gehtsoft.EF.Db.SqliteDb
                 mFinalized = true;
             }
             else
+            {
                 base.Rollback();
+                mConnection.EndTransaction(this);
+            }
         }
 
         protected override void Dispose(bool disposing)

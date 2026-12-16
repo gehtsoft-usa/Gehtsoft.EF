@@ -14,6 +14,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
     {
         private static int gSavepointId;
         private readonly MysqlDbConnection mConnection;
+        private readonly DbTransaction mTransaction;
         private bool mFinalized;
 
         internal bool IsSavePoint { get; }
@@ -22,6 +23,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
         internal MysqlDbTransaction(MysqlDbConnection db, DbTransaction transaction) : base(transaction)
         {
             mConnection = db;
+            mTransaction = transaction;
         }
 
         internal MysqlDbTransaction(MysqlDbConnection db) : base(null)
@@ -45,7 +47,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
             {
                 base.Commit();
                 // the connection has no active transaction any more, even before this object is disposed
-                mConnection.EndTransaction();
+                mConnection.EndTransaction(mTransaction);
             }
         }
 
@@ -61,7 +63,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
             {
                 base.Rollback();
                 // the connection has no active transaction any more, even before this object is disposed
-                mConnection.EndTransaction();
+                mConnection.EndTransaction(mTransaction);
             }
         }
 
@@ -75,7 +77,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
                         Rollback();
                 }
                 else
-                    mConnection.EndTransaction();
+                    mConnection.EndTransaction(mTransaction);
             }
             base.Dispose(disposing);
         }
