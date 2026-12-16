@@ -464,5 +464,40 @@ namespace Gehtsoft.EF.Test.SqlDb
         }
 
         #endregion
+
+        #region SQLite JSON path
+
+        [Theory]
+        [InlineData("$")]
+        [InlineData("$.age")]
+        [InlineData("$.Address.State")]
+        [InlineData("$.ChildrenAge[0]")]
+        [InlineData("$._a1.b[10].c")]
+        public void Sqlite_JsonExtract_ValidPath(string path)
+        {
+            var specifics = new SqliteDbLanguageSpecifics();
+            specifics.JsonExtract("col", path, DbType.String, false)
+                .Should().Be($"json_extract(col, '{path}')");
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("age")]
+        [InlineData("$.a') OR 1=1 --")]
+        [InlineData("$.a'")]
+        [InlineData("$.a;")]
+        [InlineData("$.a b")]
+        [InlineData("$.1a")]
+        [InlineData("$[x]")]
+        [InlineData("$.a\n")]
+        public void Sqlite_JsonExtract_UnsafePath_Throws(string path)
+        {
+            var specifics = new SqliteDbLanguageSpecifics();
+            ((Action)(() => specifics.JsonExtract("col", path, DbType.String, false)))
+                .Should().Throw<ArgumentException>();
+        }
+
+        #endregion
     }
 }

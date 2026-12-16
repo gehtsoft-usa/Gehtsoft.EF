@@ -167,6 +167,24 @@ namespace Gehtsoft.EF.Db.SqlDb
         public virtual string JsonExtract(string column, string path, DbType type, bool forDdl)
             => throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
 
+        private static readonly Regex gJsonPathRegex = new Regex(@"\A\$(\.[A-Za-z_]\w*|\[\d+\])*\z",
+            RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+        /// <summary>
+        /// Checks that a JSON path is safe to embed into a SQL string literal.
+        ///
+        /// The path must start with `$`, followed by any number of `.name` steps (a name is
+        /// a letter or an underscore followed by letters, digits or underscores) and `[N]` array
+        /// index steps, for example `$.address.zip` or `$.children[0]`. Otherwise
+        /// `ArgumentException` is thrown.
+        /// </summary>
+        /// <param name="path">The JSON path.</param>
+        protected static void ValidateJsonPath(string path)
+        {
+            if (path == null || !gJsonPathRegex.IsMatch(path))
+                throw new ArgumentException("The JSON path is not supported or may contain a SQL injection", nameof(path));
+        }
+
         /// <summary>
         /// Encodes a CLR value into the form that <see cref="JsonExtract"/> yields for the same
         /// <paramref name="type"/> on this dialect, so a `WHERE extract = @value` comparison matches.

@@ -38,7 +38,10 @@ namespace Gehtsoft.EF.Db.SqliteDb
         /// affects the expression.
         /// </summary>
         public override string JsonExtract(string column, string path, DbType type, bool forDdl)
-            => $"json_extract({column}, '{path}')";
+        {
+            ValidateJsonPath(path);
+            return $"json_extract({column}, '{path}')";
+        }
 
         // SQLite json_extract returns a JSON boolean as the integer 1/0.
         public override object JsonEncodeValue(DbType type, object value)
