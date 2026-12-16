@@ -2,6 +2,8 @@
 using System.Data;
 using System.Data.Common;
 using Gehtsoft.EF.Db.SqlDb;
+using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Oracle.ManagedDataAccess.Client;
 
 namespace Gehtsoft.EF.Db.OracleDb
 {
@@ -9,6 +11,18 @@ namespace Gehtsoft.EF.Db.OracleDb
     {
         protected internal OracleDbQuery(OracleDbConnection connection, DbCommand command, SqlDbLanguageSpecifics specifics) : base(connection, command, specifics)
         {
+        }
+
+        // The client statement cache keeps the column description of a statement. The text of a builder used to be
+        // new on every build, so it never came from the cache. Now the same text runs again, also after its table is
+        // recreated or altered (see QueryNames), and a cached description fails with ORA-00932. So the texts made by
+        // the builders stay out of the client cache, as before; the server still shares their cursors. Raw texts use
+        // the cache as before.
+        protected override void Prepare()
+        {
+            if (mCommand is OracleCommand command)
+                command.AddToStatementCache = !QueryNames.HasPlaceholders(CommandText);
+            base.Prepare();
         }
 
         protected override void HandleFieldName(ref string name)

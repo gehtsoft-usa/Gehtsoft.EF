@@ -20,7 +20,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </para>
     /// <para>
     /// The text of a builder, for example [c]AQueryBuilder.Query[/c], still contains the placeholders.
-    /// Use [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames.Resolve.0]Resolve[/clink] to see the text that is
+    /// Use the [c]Resolve[/c] method to see the text that is
     /// sent to the server, for example to write it to a log. Resolve the complete text only: two fragments resolved
     /// separately can get the same names.
     /// </para>

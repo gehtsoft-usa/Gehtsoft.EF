@@ -33,10 +33,6 @@ namespace Gehtsoft.EF.Db.OracleDb
         {
             OracleCommand command = mSqlConnection.CreateCommand();
             command.BindByName = true;
-            // The client statement cache keeps the column description of a statement. The same text runs again
-            // after its table is recreated or altered (the query names are stable, see QueryNames), so a cached
-            // description fails with ORA-00932. The server still shares the cursor of the same text.
-            command.AddToStatementCache = false;
             return command;
         }
 
