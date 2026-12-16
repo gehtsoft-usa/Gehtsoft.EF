@@ -60,9 +60,23 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
         public TimeSpan LockTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
         /// <summary>
-        /// The lease duration for the portable lock fallback (null = the connection's default).
+        /// <para>The lease duration of the instance lock that serializes concurrent updates of the scope. Defaults to 5 minutes.</para>
+        /// <para>The lock is a lease row in the [c]ef_catalog_lock[/c] table: no driver uses a native advisory lock yet.
+        /// The lease is not renewed while the update runs, so it must cover the whole update, including the patches it replays.
+        /// When the lease expires before the update ends, another process waiting for the lock takes it and starts
+        /// its own update in parallel. If a single step of your update can run longer than 5 minutes (for example,
+        /// creating an index on a large table), raise the lease to cover it.</para>
+        /// <para>The lease is also how long other processes wait after the process holding the lock crashes.
+        /// A process that waits longer than [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockTimeout]LockTimeout[/clink] fails with the [c]LockTimeout[/c] error.</para>
+        /// <para>The value null means the connection's default lease,
+        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlDbConnection.DefaultInstanceLockLease]DefaultInstanceLockLease[/clink] (30 seconds).</para>
         /// </summary>
-        public TimeSpan? LockLease { get; set; }
+        public TimeSpan? LockLease { get; set; } = DefaultLockLease;
+
+        /// <summary>
+        /// The default value of [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockLease]LockLease[/clink]: 5 minutes.
+        /// </summary>
+        public static readonly TimeSpan DefaultLockLease = TimeSpan.FromMinutes(5);
 
         /// <summary>
         /// How an update that would destroy data by an <b>implicit</b> removal is handled - a column that

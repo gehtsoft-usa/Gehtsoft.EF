@@ -493,6 +493,35 @@ namespace Gehtsoft.EF.Test.Catalog.Controller
 
         [Theory]
         [MemberData(nameof(ConnectionNames), "")]
+        public void Update_HoldsTheLockForTheDefaultLease(string connectionName)
+        {
+            var connection = Open(connectionName);
+            var action = new Mock<CatalogEntityController.ICatalogControllerAction>();
+
+            // Read the remaining lease while the update holds the lock.
+            long? remaining = null;
+            string now = connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.LinuxSeconds, null);
+            action.Setup(x => x.Create(It.IsAny<SqlDbConnection>(), It.IsAny<EntityFinder.EntityTypeInfo>()))
+                .Callback(() =>
+                {
+                    if (remaining != null)
+                        return;
+                    using var query = connection.GetQuery($"SELECT expires_at - {now} FROM ef_catalog_lock WHERE name = {connection.GetLanguageSpecifics().ParameterInQueryPrefix}name", true);
+                    query.BindParam("name", "ef_catalog_update:" + Scope);
+                    query.ExecuteReader();
+                    query.ReadNext().Should().BeTrue();
+                    remaining = query.GetValue<long>(0);
+                });
+
+            var controller = Controller(action);
+            controller.LockLease.Should().Be(TimeSpan.FromMinutes(5));
+            controller.UpdateTables(connection, "1.0.0", EntityUpdateMode.Update);
+
+            remaining.Should().BeInRange(290, 300);
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
         public void Update_RefusalInLaterTable_TouchesNothing(string connectionName)
         {
             var connection = Open(connectionName);
