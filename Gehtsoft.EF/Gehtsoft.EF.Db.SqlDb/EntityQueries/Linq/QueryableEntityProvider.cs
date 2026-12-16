@@ -279,15 +279,18 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                                     method = method.MakeGenericMethod(newExpression.Arguments[i].Type);
                                     argument = ExtractBody(callExpression.Arguments[1]);
                                 }
+                                else if (callExpression.Method.Name == "Count" && callExpression.Arguments.Count > 1)
+                                {
+                                    // g.Count(condition) counts the rows of the group that meet the condition:
+                                    // SUM(CASE WHEN condition THEN 1 ELSE 0 END). The condition is not a WHERE of
+                                    // the query, which would drop the rows for every group and every aggregate.
+                                    method = typeof(SqlFunction).GetTypeInfo().GetMethod(nameof(SqlFunction.Sum));
+                                    method = method.MakeGenericMethod(typeof(int));
+                                    argument = Expression.Condition(ExtractBody(callExpression.Arguments[1]), Expression.Constant(1), Expression.Constant(0));
+                                }
                                 else if (callExpression.Method.Name == "Count")
                                 {
                                     method = typeof(SqlFunction).GetTypeInfo().GetMethod(nameof(SqlFunction.Count));
-                                    if (callExpression.Arguments.Count > 1)
-                                    {
-                                        var l = callExpression.Arguments[1] as LambdaExpression;
-                                        if (l != null)
-                                            compiler.Where.Add(l.Body);
-                                    }
                                     argument = null;
                                 }
                                 else if (callExpression.Method.Name == "Average")

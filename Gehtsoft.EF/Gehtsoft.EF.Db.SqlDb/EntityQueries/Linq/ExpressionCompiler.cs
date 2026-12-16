@@ -249,6 +249,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             {
                 return ProcessCall(methodCallExpression);
             }
+            else if (node is ConditionalExpression conditionalExpression)
+            {
+                return ProcessConditional(conditionalExpression);
+            }
             else if (node.NodeType == ExpressionType.Parameter)
             {
                 ParameterExpression param = (ParameterExpression)node;
@@ -266,6 +270,32 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 ThrowExpressionType(node.Type, nameof(node));
                 return null;
             }
+        }
+
+        // condition ? a : b is CASE WHEN condition THEN a ELSE b END. A condition that does not depend on the
+        // rows (a captured value) is decided now, and only the chosen branch is translated.
+        private Result ProcessConditional(ConditionalExpression node)
+        {
+            Result test = Visit(node.Test);
+            if (test.IsParameterExpression)
+            {
+                bool condition = Expression.Lambda<Func<bool>>(node.Test).Compile()();
+                return Visit(condition ? node.IfTrue : node.IfFalse);
+            }
+
+            Result whenTrue = Visit(node.IfTrue);
+            Result whenFalse = Visit(node.IfFalse);
+
+            Result result = new Result();
+            result.Expression.Append("(CASE WHEN ");
+            result.Add(test);
+            result.Expression.Append(" THEN ");
+            result.Add(whenTrue);
+            result.Expression.Append(" ELSE ");
+            result.Add(whenFalse);
+            result.Expression.Append(" END)");
+            result.HasAggregates = test.HasAggregates || whenTrue.HasAggregates || whenFalse.HasAggregates;
+            return result;
         }
 
         // &, | and ~ on integers are bitwise; SQL AND, OR and NOT are logical, so only bool operands are translated.

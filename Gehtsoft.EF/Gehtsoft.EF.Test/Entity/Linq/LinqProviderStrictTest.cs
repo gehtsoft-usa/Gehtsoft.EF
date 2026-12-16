@@ -59,6 +59,45 @@ namespace Gehtsoft.EF.Test.Entity.Linq
                 .Should().Equal(mFixture.Snapshot.Products.OrderBy(p => p.ProductID).OrderByDescending(p => p.UnitPrice).Take(20).Select(p => p.ProductID));
         }
 
+        // Conditional expression and a counted condition in a group
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void CountWithPredicate_InGroup_CountsWithinTheGroup(string connectionName)
+        {
+            var details = mFixture.GetInstance(connectionName).GetCollectionOf<OrderDetail>();
+
+            var rows = details.GroupBy(o => o.Order.OrderID)
+                .Select(g => new { Id = g.Key, Big = g.Count(o => o.Quantity > 20), Members = g.Count(), Total = g.Sum(o => o.Quantity) })
+                .ToList();
+
+            rows.Count.Should().Be(mFixture.Snapshot.Orders.Count);
+            foreach (var row in rows)
+            {
+                int id = (int)row.Id;
+                var group = mFixture.Snapshot.OrderDetails.Where(o => o.Order.OrderID == id).ToList();
+                ((int)row.Big).Should().Be(group.Count(o => o.Quantity > 20));
+                ((int)row.Members).Should().Be(group.Count);
+                ((double)row.Total).Should().BeApproximately(group.Sum(o => o.Quantity), 1e-6);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void Conditional_IsCaseWhen(string connectionName)
+        {
+            Products(connectionName).Count(p => (p.UnitPrice > 20 ? p.UnitsInStock : 0) > 10)
+                .Should().Be(mFixture.Snapshot.Products.Count(p => (p.UnitPrice > 20 ? p.UnitsInStock : 0) > 10));
+
+            Products(connectionName).OrderBy(p => p.UnitPrice > 30 ? 0 : 1).ThenBy(p => p.ProductID).Take(15).Select(p => p.ProductID).ToList()
+                .Should().Equal(SnapshotProducts.OrderBy(p => p.UnitPrice > 30 ? 0 : 1).ThenBy(p => p.ProductID).Take(15).Select(p => p.ProductID));
+
+            // a condition on a captured value is decided before the query is sent
+            bool byPrice = true;
+            Products(connectionName).Count(p => (byPrice ? p.UnitPrice : p.UnitsInStock) > 30)
+                .Should().Be(mFixture.Snapshot.Products.Count(p => p.UnitPrice > 30));
+        }
+
         // Bitwise operations
 
         [Theory]
