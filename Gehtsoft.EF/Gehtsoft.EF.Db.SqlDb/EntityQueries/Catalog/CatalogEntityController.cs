@@ -693,6 +693,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
                     }
                 }
 
+                // Plan every table before the first DDL: a refusal found here leaves the database and the
+                // catalogue untouched, instead of stamping the earlier tables with the new version and
+                // leaving the scope stuck (the re-run would see "model changed without a version bump").
+                var plansByType = new Dictionary<Type, TablePlan>();
+                foreach (KeyValuePair<Type, IReadOnlyList<CatalogChange>> entry in changesByType)
+                    if (entry.Value.Count > 0)
+                        plansByType[entry.Key] = PlanChanges(Array.Find(types, t => t.EntityType == entry.Key), entry.Value);
+
                 // Drop phase (reverse dependency order): obsolete tables are dropped+tombstoned; recreate
                 // targets are dropped now and recreated below.
                 for (int i = types.Length - 1; i >= 0; i--)
@@ -734,7 +742,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
                         mStore.AdvanceVersion(connection, mScope, info.Table, version);
                         continue;
                     }
-                    ApplyChanges(connection, info, changes);
+                    ApplyPlan(connection, info, plansByType[info.EntityType]);
                     mStore.WriteApplied(connection, mScope, info.Table, version, desired);
                 }
 
@@ -807,17 +815,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
             return false;
         }
 
-        private void ApplyChanges(SqlDbConnection connection, EntityFinder.EntityTypeInfo info, IReadOnlyList<CatalogChange> changes)
+        // What one table's changes resolve to. Built by PlanChanges for every table before the first DDL,
+        // so every refusal (a column alter, a unique single-column index, an unknown change kind, a model
+        // object that cannot be resolved) happens while the database is still untouched.
+        private sealed class TablePlan
+        {
+            public bool CreateTable { get; set; }
+            public List<TableDescriptor.ColumnInfo> AddColumns { get; } = new List<TableDescriptor.ColumnInfo>();
+            public List<CatalogColumnDto> DropColumns { get; } = new List<CatalogColumnDto>();
+            public List<CompositeIndex> AddIndexes { get; } = new List<CompositeIndex>();
+            public List<string> DropIndexes { get; } = new List<string>();
+            public List<KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition>> AddSpatialIndexes { get; } = new List<KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition>>();
+            public List<KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition>> DropSpatialIndexes { get; } = new List<KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition>>();
+            public bool AddDynamicProperties { get; set; }
+            public bool DropDynamicProperties { get; set; }
+        }
+
+        private static TablePlan PlanChanges(EntityFinder.EntityTypeInfo info, IReadOnlyList<CatalogChange> changes)
         {
             TableDescriptor descriptor = AllEntities.Inst[info.EntityType].TableDescriptor;
-            var addColumns = new List<TableDescriptor.ColumnInfo>();
-            var dropColumns = new List<CatalogColumnDto>();
-            var addIndexes = new List<CompositeIndex>();
-            var dropIndexes = new List<string>();
-            var addSpatialIndexes = new List<CatalogChange>();
-            var dropSpatialIndexes = new List<CatalogChange>();
-            bool addDynamicProperties = false;
-            bool dropDynamicProperties = false;
+            var plan = new TablePlan();
 
             foreach (CatalogChange change in changes)
             {
@@ -825,31 +842,30 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
                 {
                     case CatalogChangeKind.CreateTable:
                         // A CreateTable is exclusive: it carries the whole table (columns + its indexes).
-                        RaiseCreate(info.Table);
-                        ActionController.Create(connection, info);
-                        InvokeAttribute<OnEntityCreateAttribute>(info, connection);
-                        return;
+                        return new TablePlan { CreateTable = true };
 
                     case CatalogChangeKind.AddColumn:
                     case CatalogChangeKind.AddGeometryColumn:
                         // A geometry column adds through the same ALTER path as a plain one; the geo-aware
                         // AlterTableQueryBuilder emits the column, its registration and its spatial indexes.
-                        addColumns.Add(ResolveColumn(descriptor, change.Column));
+                        plan.AddColumns.Add(ResolveColumn(descriptor, change.Column));
                         break;
 
                     case CatalogChangeKind.DropColumn:
                     case CatalogChangeKind.DropGeometryColumn:
                         // ReconstructDroppedColumn rebuilds .Geometry from the catalogued form so the ALTER
                         // path can drop the spatial indexes and unregister the geometry column first.
-                        dropColumns.Add(change.Column);
+                        plan.DropColumns.Add(change.Column);
                         break;
 
                     case CatalogChangeKind.AddSpatialIndex:
-                        addSpatialIndexes.Add(change);
+                        plan.AddSpatialIndexes.Add(new KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition>(
+                            ResolveColumnByName(descriptor, change.ColumnName), ToSpatialIndexDefinition(change.SpatialIndex)));
                         break;
 
                     case CatalogChangeKind.DropSpatialIndex:
-                        dropSpatialIndexes.Add(change);
+                        plan.DropSpatialIndexes.Add(new KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition>(
+                            ResolveColumnByName(descriptor, change.ColumnName), ToSpatialIndexDefinition(change.SpatialIndex)));
                         break;
 
                     case CatalogChangeKind.AlterColumn:
@@ -859,35 +875,35 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
                         throw new EfSqlException(EfExceptionCode.CatalogColumnAlterNotSupported, info.Table, change.Column.Name);
 
                     case CatalogChangeKind.AddIndex:
-                        addIndexes.Add(SingleColumnIndex(RequirePlainIndex(change)));
+                        plan.AddIndexes.Add(SingleColumnIndex(RequirePlainIndex(change)));
                         break;
 
                     case CatalogChangeKind.DropIndex:
-                        dropIndexes.Add(RequirePlainIndex(change));
+                        plan.DropIndexes.Add(RequirePlainIndex(change));
                         break;
 
                     case CatalogChangeKind.AddCompositeIndex:
-                        addIndexes.Add(ResolveCompositeIndex(descriptor, change.IndexName));
+                        plan.AddIndexes.Add(ResolveCompositeIndex(descriptor, change.IndexName));
                         break;
 
                     case CatalogChangeKind.DropCompositeIndex:
-                        dropIndexes.Add(change.IndexName);
+                        plan.DropIndexes.Add(change.IndexName);
                         break;
 
                     case CatalogChangeKind.AddJsonIndex:
-                        addIndexes.Add(ResolveJsonIndex(descriptor, change.ColumnName, change.IndexName));
+                        plan.AddIndexes.Add(ResolveJsonIndex(descriptor, change.ColumnName, change.IndexName));
                         break;
 
                     case CatalogChangeKind.DropJsonIndex:
-                        dropIndexes.Add(change.IndexName);
+                        plan.DropIndexes.Add(change.IndexName);
                         break;
 
                     case CatalogChangeKind.AddDynamicPropertiesTable:
-                        addDynamicProperties = true;
+                        plan.AddDynamicProperties = true;
                         break;
 
                     case CatalogChangeKind.DropDynamicPropertiesTable:
-                        dropDynamicProperties = true;
+                        plan.DropDynamicProperties = true;
                         break;
 
                     default:
@@ -895,69 +911,80 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
                             $"CatalogEntityController does not apply change kind {change.Kind}.");
                 }
             }
+            return plan;
+        }
 
+        private void ApplyPlan(SqlDbConnection connection, EntityFinder.EntityTypeInfo info, TablePlan plan)
+        {
+            if (plan.CreateTable)
+            {
+                RaiseCreate(info.Table);
+                ActionController.Create(connection, info);
+                InvokeAttribute<OnEntityCreateAttribute>(info, connection);
+                return;
+            }
+
+            TableDescriptor descriptor = AllEntities.Inst[info.EntityType].TableDescriptor;
             bool changed = false;
 
             // The side table references the owner PK, so it is dropped first and created last.
-            if (dropDynamicProperties)
+            if (plan.DropDynamicProperties)
             {
                 ActionController.DropDynamicPropertiesTable(connection, info);
                 changed = true;
             }
 
             // Fixed order matching the diff: drop indexes -> drop columns -> add columns -> add indexes.
-            if (dropIndexes.Count > 0)
+            if (plan.DropIndexes.Count > 0)
             {
-                foreach (string logicalName in dropIndexes)
+                foreach (string logicalName in plan.DropIndexes)
                     ActionController.DropIndex(connection, descriptor, logicalName);
                 changed = true;
             }
-            if (dropSpatialIndexes.Count > 0)
+            if (plan.DropSpatialIndexes.Count > 0)
             {
-                foreach (CatalogChange change in dropSpatialIndexes)
-                    ActionController.DropSpatialIndex(connection, descriptor,
-                        ResolveColumnByName(descriptor, change.ColumnName), ToSpatialIndexDefinition(change.SpatialIndex));
+                foreach (KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition> index in plan.DropSpatialIndexes)
+                    ActionController.DropSpatialIndex(connection, descriptor, index.Key, index.Value);
                 changed = true;
             }
             // Some drivers (e.g. SQLite) cannot drop a column; the old controller skips the drop on them
             // and leaves the column in place (a harmless, documented limitation). Match that exactly - a
             // lingering column is safe, unlike a column alter (which is refused because its only fallback is
             // destructive). The desired snapshot is still recorded by the caller, so no future run retries.
-            if (dropColumns.Count > 0 && connection.GetLanguageSpecifics().DropColumnSupported)
+            if (plan.DropColumns.Count > 0 && connection.GetLanguageSpecifics().DropColumnSupported)
             {
-                var columnInfos = new TableDescriptor.ColumnInfo[dropColumns.Count];
-                for (int i = 0; i < dropColumns.Count; i++)
-                    columnInfos[i] = ReconstructDroppedColumn(dropColumns[i]);
+                var columnInfos = new TableDescriptor.ColumnInfo[plan.DropColumns.Count];
+                for (int i = 0; i < plan.DropColumns.Count; i++)
+                    columnInfos[i] = ReconstructDroppedColumn(plan.DropColumns[i]);
                 ActionController.DropColumns(connection, info, new TableDescriptor(info.Table), columnInfos);
                 changed = true;
-                foreach (CatalogColumnDto dropped in dropColumns)
+                foreach (CatalogColumnDto dropped in plan.DropColumns)
                 {
                     PropertyInfo property = FindObsoleteProperty(info, dropped.Name);
                     if (property != null)
                         InvokeAttribute<OnEntityPropertyDropAttribute>(property, connection);
                 }
             }
-            if (addColumns.Count > 0)
+            if (plan.AddColumns.Count > 0)
             {
-                ActionController.AddColumns(connection, info, new TableDescriptor(info.Table), addColumns.ToArray());
+                ActionController.AddColumns(connection, info, new TableDescriptor(info.Table), plan.AddColumns.ToArray());
                 changed = true;
-                foreach (TableDescriptor.ColumnInfo column in addColumns)
+                foreach (TableDescriptor.ColumnInfo column in plan.AddColumns)
                     InvokeAttribute<OnEntityPropertyCreateAttribute>(column, connection);
             }
-            if (addIndexes.Count > 0)
+            if (plan.AddIndexes.Count > 0)
             {
-                foreach (CompositeIndex index in addIndexes)
+                foreach (CompositeIndex index in plan.AddIndexes)
                     ActionController.CreateIndex(connection, descriptor, index);
                 changed = true;
             }
-            if (addSpatialIndexes.Count > 0)
+            if (plan.AddSpatialIndexes.Count > 0)
             {
-                foreach (CatalogChange change in addSpatialIndexes)
-                    ActionController.CreateSpatialIndex(connection, descriptor,
-                        ResolveColumnByName(descriptor, change.ColumnName), ToSpatialIndexDefinition(change.SpatialIndex));
+                foreach (KeyValuePair<TableDescriptor.ColumnInfo, SpatialIndexDefinition> index in plan.AddSpatialIndexes)
+                    ActionController.CreateSpatialIndex(connection, descriptor, index.Key, index.Value);
                 changed = true;
             }
-            if (addDynamicProperties)
+            if (plan.AddDynamicProperties)
             {
                 ActionController.CreateDynamicPropertiesTable(connection, info);
                 changed = true;

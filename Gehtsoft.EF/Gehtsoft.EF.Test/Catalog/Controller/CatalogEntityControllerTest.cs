@@ -493,6 +493,33 @@ namespace Gehtsoft.EF.Test.Catalog.Controller
 
         [Theory]
         [MemberData(nameof(ConnectionNames), "")]
+        public void Update_RefusalInLaterTable_TouchesNothing(string connectionName)
+        {
+            var connection = Open(connectionName);
+            var store = new CatalogStore();
+            store.EnsureBootstrapped(connection);
+
+            // Prior state at 1.0.0: A lacks a column (a valid add), B's column changed type (refused).
+            // The refusal used to come after A was altered and stamped 2.0.0, so the scope got stuck.
+            CatalogTableDto oldA = DesiredDto<CtrlA>();
+            oldA.Columns.RemoveAll(c => c.Id == nameof(CtrlA.Name));
+            CatalogTableDto oldB = DesiredDto<CtrlB>();
+            oldB.Columns.Find(c => c.Id == nameof(CtrlB.Weight)).DbType = "Int64";
+            Seed(store, connection, "cat_ctrl_a", "1.0.0", oldA);
+            Seed(store, connection, "cat_ctrl_b", "1.0.0", oldB);
+
+            var action = new Mock<CatalogEntityController.ICatalogControllerAction>();
+            Action act = () => Controller(action).UpdateTables(connection, "2.0.0", EntityUpdateMode.Update);
+
+            act.Should().Throw<EfSqlException>()
+                .Which.ErrorCode.Should().Be(EfExceptionCode.CatalogColumnAlterNotSupported);
+            action.Verify(x => x.AddColumns(It.IsAny<SqlDbConnection>(), It.IsAny<EntityFinder.EntityTypeInfo>(),
+                It.IsAny<TableDescriptor>(), It.IsAny<TableDescriptor.ColumnInfo[]>()), Times.Never);
+            store.ReadCurrentVersion(connection, Scope).Should().Be("1.0.0");
+        }
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
         public void Update_FirstContact_InvokesOnEntityCreateHook(string connectionName)
         {
             var connection = Open(connectionName);
