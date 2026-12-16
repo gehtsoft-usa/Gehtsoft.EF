@@ -381,6 +381,20 @@ namespace Gehtsoft.EF.Test.SqlDb.Binders
         }
 
         [Fact]
+        public void EnableTruncation_Again_ReplacesTheController()
+        {
+            string connectionString = "truncation-replace-" + Guid.NewGuid().ToString("N");
+            var first = new Mock<IUpdateQueryTruncationController>().Object;
+            var second = new Mock<IUpdateQueryTruncationController>().Object;
+
+            UpdateQueryTruncationRules.Instance.EnableTruncation(connectionString, first);
+            using var delay = new DelayedAction(() => UpdateQueryTruncationRules.Instance.DisableTruncation(connectionString));
+            UpdateQueryTruncationRules.Instance.EnableTruncation(connectionString, second);
+
+            UpdateQueryTruncationRules.Instance[connectionString].Should().BeSameAs(second);
+        }
+
+        [Fact]
         public void TruncateRuleCalled()
         {
             var td = AllEntities.Get<Entity1>().TableDescriptor;

@@ -261,7 +261,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="connectionString"></param>
         /// <param name="truncationController"></param>
-        public void EnableTruncation(string connectionString, IUpdateQueryTruncationController truncationController) => mRules.TryAdd(connectionString, truncationController);
+        public void EnableTruncation(string connectionString, IUpdateQueryTruncationController truncationController) => mRules[connectionString] = truncationController;
 
         /// <summary>
         /// Disables truncation for the connection with the specified connection string.

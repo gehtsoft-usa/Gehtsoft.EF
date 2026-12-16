@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Threading;
 
 namespace Gehtsoft.EF.Utils
 {
@@ -62,12 +63,14 @@ namespace Gehtsoft.EF.Utils
         /// <param name="value"></param>
         public void SetTag(object key, object value)
         {
-            if (mTags == null)
-                mTags = new ConcurrentDictionary<object, object>();
             if (value == null)
-                mTags.TryRemove(key, out _);
-            else
-                mTags.TryAdd(key, value);
+            {
+                mTags?.TryRemove(key, out _);
+                return;
+            }
+            // Thread-safe lazy creation, then overwrite: TryAdd kept the first value set for the key.
+            LazyInitializer.EnsureInitialized(ref mTags, () => new ConcurrentDictionary<object, object>());
+            mTags[key] = value;
         }
 
         /// <summary>

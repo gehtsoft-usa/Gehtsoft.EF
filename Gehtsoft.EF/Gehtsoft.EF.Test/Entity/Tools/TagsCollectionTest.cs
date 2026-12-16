@@ -22,6 +22,18 @@ namespace Gehtsoft.EF.Test.Entity.Tools
         }
 
         [Fact]
+        public void SetTag_Again_ReplacesTheValue()
+        {
+            var tags = new TagCollection();
+            tags.SetTag("1", "one");
+            tags.SetTag("1", "uno");
+            tags.GetTag("1").Should().Be("uno");
+
+            tags.SetTag("1", null);
+            tags.GetTag("1").Should().BeNull();
+        }
+
+        [Fact]
         public void ReturnValue()
         {
             var tags = new TagCollection();
