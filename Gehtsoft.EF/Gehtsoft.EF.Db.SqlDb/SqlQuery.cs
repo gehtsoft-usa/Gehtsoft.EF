@@ -405,11 +405,15 @@ namespace Gehtsoft.EF.Db.SqlDb
         private void PrepareExecute()
         {
             CloseReader();
-
-            if (mFields != null)
-                mFields.Clear();
-
+            ResetFieldCache();
             Prepare();
+        }
+
+        // Both field caches describe the current resultset: drop them whenever it changes.
+        private void ResetFieldCache()
+        {
+            mFields?.Clear();
+            mFieldsNoCase?.Clear();
         }
 
         /// <summary>
@@ -576,8 +580,7 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (mReader == null)
                 throw new InvalidOperationException(READER_IS_NOT_INIT);
 
-            if (mFields != null)
-                mFields.Clear();
+            ResetFieldCache();
 
             if (mResiliency == null)
                 return mReader.NextResult();
@@ -599,8 +602,7 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (mReader == null)
                 throw new InvalidOperationException(READER_IS_NOT_INIT);
 
-            if (mFields != null)
-                mFields.Clear();
+            ResetFieldCache();
 
             if (mResiliency == null)
             {
