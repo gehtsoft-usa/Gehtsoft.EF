@@ -45,21 +45,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
                 if (y == null)
                     return 1;
 
-                int xv = x.Version.MajorVersion * 10000000 +
-                         x.Version.MinorVersion * 10000 +
-                         x.Version.PatchVersion;
-
-                int yv = y.Version.MajorVersion * 10000000 +
-                         y.Version.MinorVersion * 10000 +
-                         y.Version.PatchVersion;
-
-                if (xv > yv)
-                    return 1;
-                else if (xv < yv)
-                    return -1;
-                return 0;
+                return VersionKey(x.Version.MajorVersion, x.Version.MinorVersion, x.Version.PatchVersion)
+                    .CompareTo(VersionKey(y.Version.MajorVersion, y.Version.MinorVersion, y.Version.PatchVersion));
             }
         }
+
+        // One ordering key for a major.minor.patch version, shared by the patch processor and the catalogue.
+        internal static long VersionKey(int major, int minor, int patch)
+            => (long)major * 10000000 + (long)minor * 10000 + patch;
 
         public static IList<EfPatchInstance> FindAllPatches(IEnumerable<Assembly> assemblies, string scope = null)
         {
@@ -106,17 +99,21 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
         public static Task<EntityCollection<EfPatchHistoryRecord>> GetAllPatchesAsync(this SqlDbConnection connection, string scope, int? take = null, int? skip = null)
             => GetAllPatchesCore(connection, true, scope, take, skip).AsTask();
 
+        // The highest-versioned record of the scope. Not the latest by the Applied time: records written
+        // one after another may share the time (the column is stored with one-second precision by some
+        // databases) and the local clock may go back, so the time does not tell which patch is the last.
         private static async ValueTask<EfPatchHistoryRecord> GetLastAppliedPatchCore(SqlDbConnection connection, bool @async, string scope)
         {
             using (var query = connection.GetSelectEntitiesQuery<EfPatchHistoryRecord>())
             {
                 query.Where.Property(nameof(EfPatchHistoryRecord.Scope)).Eq(scope);
-                query.AddOrderBy(nameof(EfPatchHistoryRecord.Applied), SortDir.Desc);
-                query.Limit = 1;
-                if (@async)
-                    return await query.ReadOneAsync<EfPatchHistoryRecord>();
-                else
-                    return query.ReadOne<EfPatchHistoryRecord>();
+                var records = @async ? await query.ReadAllAsync<EfPatchHistoryRecord>() : query.ReadAll<EfPatchHistoryRecord>();
+
+                EfPatchHistoryRecord last = null;
+                foreach (var record in records)
+                    if (last == null || VersionKey(record.MajorVersion, record.MinorVersion, record.PatchVersion) > VersionKey(last.MajorVersion, last.MinorVersion, last.PatchVersion))
+                        last = record;
+                return last;
             }
         }
 
@@ -181,15 +178,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
                     int? startFrom = null;
                     if (lastApplied != null)
                     {
-                        int l = lastApplied.MajorVersion * 10000000 +
-                                 lastApplied.MinorVersion * 10000 +
-                                 lastApplied.PatchVersion;
+                        long l = VersionKey(lastApplied.MajorVersion, lastApplied.MinorVersion, lastApplied.PatchVersion);
 
                         for (int i = 0; i < patches.Count && startFrom == null; i++)
                         {
-                            int v = patches[i].Version.MajorVersion * 10000000 +
-                                     patches[i].Version.MinorVersion * 10000 +
-                                     patches[i].Version.PatchVersion;
+                            long v = VersionKey(patches[i].Version.MajorVersion, patches[i].Version.MinorVersion, patches[i].Version.PatchVersion);
 
                             if (v > l)
                                 startFrom = i;

@@ -247,6 +247,36 @@ namespace Gehtsoft.EF.Test.SqlDb.Patch
         }
 
         [Fact]
+        public void ApplyPatches_LastPatchIsTheHighestVersion_NotTheLatestTime()
+        {
+            ClearInvokations();
+            var patches = EfPatchProcessor.FindAllPatches(new Assembly[] { this.GetType().Assembly }, "patchtest1");
+
+            using var connection = SqliteDbConnectionFactory.CreateMemory();
+
+            using (var query = connection.GetCreateEntityQuery<EfPatchHistoryRecord>())
+                query.Execute();
+
+            // 1.2.1 is the last applied patch, but its record carries the earlier time
+            // (e.g. the clock went back, or both records got the same second).
+            using (var query = connection.GetInsertEntityQuery<EfPatchHistoryRecord>())
+            {
+                query.Execute(new EfPatchHistoryRecord("patchtest1", 1, 2, 1, new DateTime(2020, 1, 1)));
+                query.Execute(new EfPatchHistoryRecord("patchtest1", 1, 1, 1, new DateTime(2020, 1, 2)));
+            }
+
+            var last = connection.GetLastAppliedPatch("patchtest1");
+            last.MinorVersion.Should().Be(2);
+
+            connection.ApplyPatches(patches, "patchtest1");
+
+            Count<Patch112>().Should().Be(0);
+            Count<Patch121>().Should().Be(0);
+            Count<Patch122>().Should().Be(1);
+            Count<Patch321>().Should().Be(1);
+        }
+
+        [Fact]
         public async Task ApplyPatchesAsync()
         {
             ClearInvokations();
