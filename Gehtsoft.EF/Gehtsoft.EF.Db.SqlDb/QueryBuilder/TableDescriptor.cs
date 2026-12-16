@@ -296,26 +296,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         public ColumnInfo this[int index] => mColumns[index];
 
-        private sealed class ColumnIndexComparer : IEqualityComparer<string>
-        {
-            public bool Equals(string x, string y)
-            {
-                if (x == null && y == null)
-                    return true;
-                if (x == null || y == null)
-                    return false;
-                return string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
-            }
-
-            public int GetHashCode(string obj)
-            {
-                if (obj == null)
-                    return 0;
-                return obj.GetHashCode();
-            }
-        }
-
-        private readonly Dictionary<string, ColumnInfo> mColumnsIndex = new Dictionary<string, ColumnInfo>(new ColumnIndexComparer());
+        private readonly Dictionary<string, ColumnInfo> mColumnsIndex = new Dictionary<string, ColumnInfo>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Gets the column by its id.
