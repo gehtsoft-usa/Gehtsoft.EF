@@ -142,8 +142,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch
 
         private static void SavePatch(SqlDbConnection connection, EfPatchInstance patch)
         {
-            if (!SaveLastPatchCore(connection, false, patch).IsCompleted)
-                throw new InvalidOperationException("Sync task expected to be already completed");
+            // SyncResult rethrows a failed insert; checking IsCompleted alone swallowed it
+            // (a faulted task is completed too) and the patch was applied again next time.
+            SaveLastPatchCore(connection, false, patch).SyncResult();
         }
 
         private static async ValueTask ApplyPatchesCore(SqlDbConnection connection, bool @async, IList<EfPatchInstance> patches, string scope, IServiceProvider serviceProvider)

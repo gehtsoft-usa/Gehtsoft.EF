@@ -246,6 +246,33 @@ namespace Gehtsoft.EF.Test.SqlDb.Patch
             Match<Patch321>(c, 6);
         }
 
+        // Drops the history table, so writing its own history record fails.
+        [EfPatch("patchtest_savefail", 1, 0, 1)]
+        public class PatchDroppingHistory : IEfPatch
+        {
+            public void Apply(SqlDbConnection connection)
+            {
+                using (var query = connection.GetQuery("DROP TABLE ef_patch_history"))
+                    query.ExecuteNoData();
+            }
+        }
+
+        [Fact]
+        public void ApplyPatches_HistoryWriteFails_Throws()
+        {
+            var patches = EfPatchProcessor.FindAllPatches(new Assembly[] { this.GetType().Assembly }, "patchtest_savefail");
+
+            using var connection = SqliteDbConnectionFactory.CreateMemory();
+
+            using (var query = connection.GetCreateEntityQuery<EfPatchHistoryRecord>())
+                query.Execute();
+            using (var query = connection.GetInsertEntityQuery<EfPatchHistoryRecord>())
+                query.Execute(new EfPatchHistoryRecord("patchtest_savefail", 1, 0, 0, new DateTime(2020, 1, 1)));
+
+            Action act = () => connection.ApplyPatches(patches, "patchtest_savefail");
+            act.Should().Throw<Exception>();
+        }
+
         [Fact]
         public void ApplyPatches_LastPatchIsTheHighestVersion_NotTheLatestTime()
         {
