@@ -225,9 +225,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 => throw UpdateNeeded(entityType.Table);
         }
 
-        private static void InvokeAttribute<T>(object target, SqlDbConnection connection)
+        // Set while UpdateTables runs in verify mode (failIfUpdateNeeded): nothing is applied then, so
+        // neither the user's entity hooks nor the OnAction events may fire.
+        private bool mVerifying;
+
+        private void InvokeAttribute<T>(object target, SqlDbConnection connection)
             where T : OnEntityActionAttribute
         {
+            if (mVerifying)
+                return;
             OnEntityActionAttribute attribute = null;
             if (target is Type type)
                 attribute = type.GetCustomAttribute<T>();
@@ -328,6 +334,19 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="individualUpdateModes">Update modes for individual types.</param>
         /// <param name="failIfUpdateNeeded">When <c>true</c>, apply no structural change: throw <see cref="EfExceptionCode.SchemaUpdateRequired"/> the moment a table/column/index/dynamic-property change would be needed (used to verify the schema already matches the model, e.g. by catalogue adoption). Views are ignored.</param>
         public void UpdateTables(SqlDbConnection connection, EntityUpdateMode defaultUpdateMode, IDictionary<Type, EntityUpdateMode> individualUpdateModes = null, bool failIfUpdateNeeded = false)
+        {
+            mVerifying = failIfUpdateNeeded;
+            try
+            {
+                UpdateTablesCore(connection, defaultUpdateMode, individualUpdateModes, failIfUpdateNeeded);
+            }
+            finally
+            {
+                mVerifying = false;
+            }
+        }
+
+        private void UpdateTablesCore(SqlDbConnection connection, EntityUpdateMode defaultUpdateMode, IDictionary<Type, EntityUpdateMode> individualUpdateModes, bool failIfUpdateNeeded)
         {
             var updateModes = new UpdateModeHelper(defaultUpdateMode, individualUpdateModes);
 
@@ -700,7 +719,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         private void RaiseCreate(string table)
         {
-            if (OnAction != null)
+            if (OnAction != null && !mVerifying)
             {
                 CreateEntityControllerEventArgs args = new CreateEntityControllerEventArgs(CreateEntityControllerEventArgs.Action.Create, table);
                 OnAction.Invoke(this, args);
@@ -724,7 +743,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         private void RaiseDrop(string table)
         {
-            if (OnAction != null)
+            if (OnAction != null && !mVerifying)
             {
                 CreateEntityControllerEventArgs args = new CreateEntityControllerEventArgs(CreateEntityControllerEventArgs.Action.Drop, table);
                 OnAction.Invoke(this, args);
@@ -733,7 +752,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         private void RaiseUpdate(string table)
         {
-            if (OnAction != null)
+            if (OnAction != null && !mVerifying)
             {
                 CreateEntityControllerEventArgs args = new CreateEntityControllerEventArgs(CreateEntityControllerEventArgs.Action.Update, table);
                 OnAction.Invoke(this, args);
