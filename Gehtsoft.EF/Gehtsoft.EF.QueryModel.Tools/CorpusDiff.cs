@@ -12,8 +12,8 @@ namespace Gehtsoft.EF.QueryModel.Tools
     /// Compares two SQL corpora recorded by the tests (SqlCorpusRecorder) after normalisation.
     /// </summary>
     /// <remarks>
-    /// Commands are paired by test and order within the test. Equal changes are grouped, so a class of
-    /// change is reviewed once. Equivalent SQL may differ in text: the report is a review tool.
+    /// Commands are compared per test as a multiset; what is left on each side is paired in order. Equal
+    /// changes are grouped, so a class of change is reviewed once. Equivalent SQL may differ in text: the report is a review tool.
     /// </remarks>
     internal static class CorpusDiff
     {
@@ -45,28 +45,62 @@ namespace Gehtsoft.EF.QueryModel.Tools
             var extra = new Dictionary<string, Group>(StringComparer.Ordinal);
             int same = 0, changedCount = 0, missingCount = 0, extraCount = 0;
 
-            foreach (var (key, old) in baseline)
+            // Within a test the commands are compared as a multiset, so one command more or less does not shift
+            // the rest. What is left on each side is paired in order and reported as changed; the surplus of the
+            // longer side is missing or extra.
+            var byTestBaseline = ByTest(baseline.Values);
+            var byTestCurrent = ByTest(current.Values);
+            foreach (string test in byTestBaseline.Keys.Union(byTestCurrent.Keys, StringComparer.Ordinal))
             {
-                if (!current.TryGetValue(key, out Command now))
+                byTestBaseline.TryGetValue(test, out List<Command> before);
+                byTestCurrent.TryGetValue(test, out List<Command> after);
+                before ??= new List<Command>();
+                after ??= new List<Command>();
+
+                var pool = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (Command command in after)
+                    pool[Key(command)] = pool.TryGetValue(Key(command), out int n) ? n + 1 : 1;
+                var removed = new List<Command>();
+                foreach (Command command in before)
+                {
+                    string key = Key(command);
+                    if (pool.TryGetValue(key, out int n) && n > 0)
+                    {
+                        pool[key] = n - 1;
+                        same++;
+                    }
+                    else
+                        removed.Add(command);
+                }
+                var added = new List<Command>();
+                var unmatched = new Dictionary<string, int>(pool, StringComparer.Ordinal);
+                foreach (Command command in after)
+                {
+                    string key = Key(command);
+                    if (unmatched.TryGetValue(key, out int n) && n > 0)
+                    {
+                        unmatched[key] = n - 1;
+                        added.Add(command);
+                    }
+                }
+
+                int pairs = Math.Min(removed.Count, added.Count);
+                for (int i = 0; i < pairs; i++)
+                {
+                    changedCount++;
+                    Command old = removed[i], now = added[i];
+                    Add(changed, Key(old) + "\n=>\n" + Key(now), test, () => new Group { Old = old, New = now });
+                }
+                foreach (Command old in removed.Skip(pairs))
                 {
                     missingCount++;
-                    Add(missing, old.Sql + "\n" + old.Parameters, old.Test, () => new Group { Old = old });
-                    continue;
+                    Add(missing, Key(old), test, () => new Group { Old = old });
                 }
-                if (old.Sql == now.Sql && old.Parameters == now.Parameters)
+                foreach (Command now in added.Skip(pairs))
                 {
-                    same++;
-                    continue;
+                    extraCount++;
+                    Add(extra, Key(now), test, () => new Group { New = now });
                 }
-                changedCount++;
-                Add(changed, old.Sql + "\n" + old.Parameters + "\n=>\n" + now.Sql + "\n" + now.Parameters, old.Test, () => new Group { Old = old, New = now });
-            }
-            foreach (var (key, now) in current)
-            {
-                if (baseline.ContainsKey(key))
-                    continue;
-                extraCount++;
-                Add(extra, now.Sql + "\n" + now.Parameters, now.Test, () => new Group { New = now });
             }
 
             var text = new StringBuilder();
@@ -84,6 +118,20 @@ namespace Gehtsoft.EF.QueryModel.Tools
             File.WriteAllText(report, text.ToString());
             Console.WriteLine($"same: {same}; changed: {changedCount}; missing: {missingCount}; extra: {extraCount}; report: {report}");
             return changedCount + missingCount + extraCount == 0 ? 0 : 1;
+        }
+
+        private static string Key(Command command) => command.Sql + "\n" + command.Parameters;
+
+        private static Dictionary<string, List<Command>> ByTest(IEnumerable<Command> commands)
+        {
+            var tests = new Dictionary<string, List<Command>>(StringComparer.Ordinal);
+            foreach (Command command in commands.OrderBy(c => c.N))
+            {
+                if (!tests.TryGetValue(command.Test, out List<Command> list))
+                    tests[command.Test] = list = new List<Command>();
+                list.Add(command);
+            }
+            return tests;
         }
 
         private static void Add(Dictionary<string, Group> groups, string key, string test, Func<Group> create)
