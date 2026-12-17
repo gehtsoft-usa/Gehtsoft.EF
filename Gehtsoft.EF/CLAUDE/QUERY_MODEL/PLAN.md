@@ -1,6 +1,7 @@
 # Query model — implementation plan (DRAFT for Gate 1)
 
-*Drafted 2026-12-17. Status: **overall plan approved (Gate 1, NG, 2026-12-17); no code yet.** Next: `PHASE_0/PHASE_0_PLAN.md`. Implements
+*Drafted 2026-12-17. Status: **overall plan approved (Gate 1, NG, 2026-12-17).** Phase 0 done
+(`PHASE_0/`); next: `PHASE_1/PHASE_1_PLAN.md`. Implements
 `DESIGN.md` in this folder. Process mirrors the earlier features (dynamic properties, JSON, geo,
 schema catalogue): this overall plan is approved first (Gate 1); then each phase gets its own
 `PHASE_N/PHASE_N_PLAN.md`, approved before the phase is coded; advancing to the next phase is a
@@ -195,6 +196,8 @@ Scope:
   completion, boolean normalisation driven by a capability flag, geometry `FromWkb` wrap).
 - Dialect generators for the five drivers and the dummy driver as empty subclasses whose leaf
   rendering **delegates** to the existing `SqlDbLanguageSpecifics` string methods (design §16).
+  `InternalsVisibleTo` for the five drivers is added here, since they subclass the internal generator
+  (moved from Phase 9; proposed in the Phase 1 plan).
 - The transitional text node (§1.4).
 
 Tests added:
@@ -357,7 +360,7 @@ Steps:
    `QueryNameResolver`, placeholder resolution in `SqlDbQuery`, the Oracle `HasPlaceholders` check
    and the transitional node deleted. Oracle statement cache applies to builder texts again.
 2. The string API of design §11.3 deleted, as far as the Phase 8 gate allowed; tests approved for
-   deletion deleted; `InternalsVisibleTo` added for the five drivers and OData; model types made
+   deletion deleted; `InternalsVisibleTo` added for OData; model types made
    internal where they still are not.
 3. Leaf renderers absorbed from `SqlDbLanguageSpecifics` into the generators (design §9.5).
 4. Injection protection reduced to `GetQuery(string)` (design §12).

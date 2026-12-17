@@ -16,8 +16,12 @@ connection; nothing that exists today has changed its behaviour.
 
 - Nodes of `DESIGN.md` §5.2–§5.4 for DML: sources, expressions, statements, result columns.
 - Model rules of §5.1: immutable expressions, mutable statements, structural equality, clone with a
-  source map, rebind, freeze on compile, origin links (as proven by spike A), "no copy without a
-  change".
+  source map, rebind, freeze, origin links (as proven by spike A), "no copy without a change".
+- **Freeze is a policy, off by default.** Today the low-level builders render again after a change
+  (`SelectQueryBuilder.PrepareQuery` rebuilds the text on every call, `MultiSqlQueryBuilder.Add` resets
+  it, `UnionQueryBuilder` prepares its sub-builders more than once), and Phase 2 puts those builders on
+  this model. "Changed after compile throws" is a behaviour change that `../PLAN.md` §1.3 places in
+  Phase 4, so in Phases 1–3 compile does not freeze unless the caller asks for it.
 - `SqlWriter`: scopes, alias assignment, parameter collection, result-column collection.
 - `CompiledCommand` / `CompiledScript`, and an internal way for `SqlDbQuery` to run a compiled command.
 - The standard generator: render of every DML node; the dialect-independent rewrites (GROUP BY
@@ -71,6 +75,17 @@ Gehtsoft.EF.Test/QueryModel/Execution/      new tests
 
 Each step is a commit (or a few), green on the fast tier (`../PLAN.md` §2.1).
 
+### Step 0 — Corpus diff: generated parameter names
+
+From Phase 2 on, a value bound by a builder gets its name from the generator (`{__ef_qmp9}`) instead of
+`NextParam` (`{__ef_auto5}_1`). Today's normalisation renames placeholders by kind, so every query with a
+bound value would be reported as changed. `corpus-diff` gets one more rule: a **generated** parameter (its
+name contains a name placeholder, or matches the generator's own-mode pattern of step 3) is renamed by
+order of first appearance in the command text, whatever its kind (`@<gp0>`, `@<gp1>`, …), consistently
+in the text and in the parameter list. Names chosen by callers are left alone.
+
+Check: the baseline determinism comparison (run 2 against run 3) is still empty after the change.
+
 ### Step 1 — Expressions and sources
 
 Nodes of `DESIGN.md` §5.2 and §5.3. Each expression: result `DbType` where known, predicate or value,
@@ -85,11 +100,12 @@ validates the path as `ValidateJsonPath` does).
 `SqlSelect` (with `SqlFromItem`), `SqlUnion`, `SqlInsert`, `SqlUpdate`, `SqlDelete`, `SqlBatch`;
 `SqlResultColumn { Expression, Name?, DbType, Decoder, Origin, Added }` (the shape spike A proved).
 Clone with a source map, `Rebind(from, to)`, freeze (a frozen statement and every statement nested in it
-throw on change), origin links.
+throw on change), origin links. Compile freezes only when the caller's policy asks for it (§2).
 
 Tests (Model/): clone keeps outer references and replaces inner sources; rebind moves a predicate to
-another statement; a copy's result columns link to the root column; an added column has no root; a frozen
-statement throws on every mutator; a nested subquery is frozen with its outer query.
+another statement; a copy's result columns link to the root column; an added column has no root; with the
+policy on, a frozen statement throws on every mutator and a nested subquery is frozen with its outer
+query; with the policy off, a statement changed after compile compiles again to the new text.
 
 ### Step 3 — Writer and compile contract
 
@@ -107,15 +123,20 @@ ordinal, name, type, decoder and root column, generated-key style) and `Compiled
   already taken. Oracle bind names must start with a letter, hence no leading underscore.
 - **Out-of-scope reference** detection is implemented here, but in Phase 1 it is a test-visible
   diagnostic only; it becomes an exception in Phase 2, step 5 (`../PLAN.md` §1.3).
+- **Target of UPDATE and DELETE.** In transitional mode a reference to the target is qualified by the
+  table name, with no alias, because that is what `GetAlias` returns for those statements today
+  (SQLite does not allow an alias there). Own mode does the same; the target simply has no alias.
 
 Tests (Generator/): alias numbering and scoping with nested subqueries; parameter naming in both modes;
-result-column ordinals mapped back to roots; the same model compiled twice gives the same text.
+UPDATE and DELETE targets qualified by the table name in both modes; result-column ordinals mapped back
+to roots; the same model compiled twice gives the same text.
 
 ### Step 4 — Standard render of every DML node
 
 The standard generator renders every node of steps 1–2: precedence and parentheses from the nodes;
 `SqlFunctionId`, aggregates, JSON, geometry delegated to `SqlDbLanguageSpecifics`; LIMIT/OFFSET in the
-standard form; the hierarchy source as a standard recursive CTE.
+standard form, including today's base-builder rule `SelectRequiresLimitWhenOffsetIsSet` (an OFFSET
+without a LIMIT gets a large LIMIT); the hierarchy source as a standard recursive CTE.
 
 Tests (Generator/), on `DummySqlConnection`'s dialect:
 
@@ -171,6 +192,9 @@ Tests (Execution/), a theory over every connection, on new tables created for th
 Rows are checked against values computed in the test. Paging, the hierarchy source and the other Phase 2
 items run on SQLite and PostgreSQL only, where the standard form is valid.
 
+The execution tests create their own tables (prefix `qm1_`) and drop them in a `finally`, so a failed
+test leaves nothing behind that could change what existing tests send.
+
 ### Step 8 — Transitional node
 
 `SqlTransitionalText(text, DbType?, isCondition, isAggregate)`: the text as-is, placeholders and all. Used
@@ -179,8 +203,9 @@ by Phase 2 to carry the strings of callers that have not moved yet. The count ch
 
 ### Step 9 — Gate
 
-- Full tier twice; corpus diff against the baseline: **must be empty**, since product code does not use the
-  model yet.
+- Full tier twice; corpus diff of the second run against the baseline: **no changed and no missing
+  commands in existing tests**, since product code does not use the model yet. Extra commands are allowed
+  only under `Gehtsoft.EF.Test.QueryModel.` (the new tests).
 - Schema snapshot compare: no difference.
 - Benchmark: the five queries unchanged within noise. Added: a `Compile_*` group that compiles hand-built
   models of the same five queries, as the first measure of the generator alone (no baseline yet; it
@@ -191,7 +216,8 @@ by Phase 2 to carry the strings of callers that have not moved yet. The count ch
 ## 5. Acceptance
 
 - All existing tests pass unchanged; no existing test file changed.
-- Corpus and schema snapshot identical to the baseline.
+- Corpus: no changed or missing commands in existing tests; extras only from the new tests. Schema
+  snapshot identical to the baseline.
 - Every node kind: equality, clone and render tests; every rewrite: on / off / same-instance tests.
 - Execution tests green on all six connections (within the restrictions of step 7).
 - Coverage and Sonar as in step 9. NG approves the gate.
@@ -199,7 +225,7 @@ by Phase 2 to carry the strings of callers that have not moved yet. The count ch
 ## 6. Decisions for NG
 
 1. **`InternalsVisibleTo` for the drivers now** instead of Phase 9: needed because the drivers subclass the
-   internal generator. *Recommendation: yes.*
+   internal generator. *Recommendation: yes.* (`../PLAN.md` is updated to say so.)
 2. **`BooleanIsValue` true for SQLite only** in this phase; the others use the general form, which spike B
    proved correct, until a test proves the shorter one. *Recommendation: yes.*
 3. **Generated parameter names** `qmp0`, `qmp1`, … in own mode (Phase 9 on). Any distinctive prefix that
