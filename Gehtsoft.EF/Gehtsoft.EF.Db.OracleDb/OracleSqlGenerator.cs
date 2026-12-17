@@ -92,24 +92,16 @@ namespace Gehtsoft.EF.Db.OracleDb
              .Append(" FROM dual;\r\n").Append("END; \r\n");
         }
 
-        /// <summary>Paging as the Oracle builder wrote it: the query wrapped in two selects over rownum.</summary>
-        protected override void RenderSelect(SqlSelect select, SqlWriter w)
+        /// <summary>
+        /// Paging as OFFSET / FETCH (Oracle 12c and later; PLAN.md, Phase 2, behaviour change, step 6), instead of the
+        /// two selects over rownum the Oracle builder wrapped the query in.
+        /// </summary>
+        protected override void RenderPaging(SqlSelect select, SqlWriter w)
         {
-            if (select.Limit == 0 && select.Skip == 0)
-            {
-                base.RenderSelect(select, w);
-                return;
-            }
-            SqlSelect inner = SqlRewrites.CopySelect(select);
-            inner.Limit = 0;
-            inner.Skip = 0;
-            string rows = w.InternalName("entity");
-            string page = w.InternalName("entity");
-            long last = (long)select.Skip + (select.Limit == 0 ? int.MaxValue / 2 : select.Limit);
-            w.Append("SELECT * FROM (SELECT ").Append(rows).Append(".*, rownum rnum FROM (");
-            base.RenderSelect(inner, w);
-            w.Append(") ").Append(rows).Append(" WHERE rownum <= ").Append(last.ToString(System.Globalization.CultureInfo.InvariantCulture))
-             .Append(") ").Append(page).Append(" WHERE rnum > ").Append(select.Skip);
+            if (select.Skip > 0)
+                w.Append(" OFFSET ").Append(select.Skip).Append(" ROWS");
+            if (select.Limit > 0)
+                w.Append(" FETCH NEXT ").Append(select.Limit).Append(" ROWS ONLY");
         }
 
         /// <summary>The walk of a hierarchy as CONNECT BY, as the Oracle builder wrote it.</summary>
