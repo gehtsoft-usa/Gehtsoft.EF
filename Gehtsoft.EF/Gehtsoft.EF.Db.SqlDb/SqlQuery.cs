@@ -425,6 +425,10 @@ namespace Gehtsoft.EF.Db.SqlDb
             Connection.AttachActiveTransaction(mCommand);
         }
 
+        // The command this query was made from when it comes from the query model (CLAUDE/QUERY_MODEL): its kind
+        // and result columns. Null for a query made from text or a builder.
+        internal QueryModel.CompiledCommand Compiled { get; set; }
+
         // Test hook of the query-model rewrite: when set, it is called with every query about to be executed.
         // The tests record the command text before the name placeholders are resolved (CommandText) and the
         // parameter shapes (ObservedParameters) to compare the SQL sent before and after the rewrite.

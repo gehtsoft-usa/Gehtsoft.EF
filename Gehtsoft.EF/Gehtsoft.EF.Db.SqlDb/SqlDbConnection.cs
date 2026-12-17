@@ -213,6 +213,25 @@ namespace Gehtsoft.EF.Db.SqlDb
             return ConstructQuery(builder.Query);
         }
 
+        // A query for a command compiled from the query model (CLAUDE/QUERY_MODEL): the text, the values the
+        // command carries bound with their types, the compiled command kept on the query. The caller binds the
+        // parameters it named itself.
+        internal SqlDbQuery GetQuery(QueryModel.CompiledCommand command)
+        {
+            var query = ConstructQuery(command.Text);
+            query.Compiled = command;
+            foreach (QueryModel.CompiledParameter parameter in command.Parameters)
+            {
+                if (!parameter.HasValue)
+                    continue;
+                if (parameter.Value == null)
+                    query.BindNull(parameter.Name, parameter.DbType ?? System.Data.DbType.Object);
+                else
+                    query.BindParam(parameter.Name, parameter.DbType ?? System.Data.DbType.Object, parameter.Value);
+            }
+            return query;
+        }
+
         protected virtual SqlDbQuery ConstructQuery()
         {
             return new SqlDbQuery(this, mConnection.CreateCommand(), GetLanguageSpecifics());
