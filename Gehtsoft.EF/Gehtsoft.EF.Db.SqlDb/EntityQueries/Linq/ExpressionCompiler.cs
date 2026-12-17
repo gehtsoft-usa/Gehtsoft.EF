@@ -121,7 +121,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 }
                 else
                 {
-                    Result arg = Visit((unaryExpression).Operand);
+                    Result arg = unaryExpression.NodeType == ExpressionType.Not ? VisitCondition(unaryExpression.Operand) : Visit(unaryExpression.Operand);
                     if (arg.IsParameterExpression)
                     {
                         arg.Params[0].Value = node;
@@ -233,8 +233,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                     if (jsonArray != null)
                         return jsonArray;
                 }
-                Result left = Visit(binaryExpression.Left);
-                Result right = Visit(binaryExpression.Right);
+                bool logical = binaryExpression.NodeType == ExpressionType.AndAlso || binaryExpression.NodeType == ExpressionType.OrElse ||
+                               binaryExpression.NodeType == ExpressionType.And || binaryExpression.NodeType == ExpressionType.Or;
+                Result left = logical ? VisitCondition(binaryExpression.Left) : Visit(binaryExpression.Left);
+                Result right = logical ? VisitCondition(binaryExpression.Right) : Visit(binaryExpression.Right);
                 if (left.IsParameterExpression && right.IsParameterExpression)
                 {
                     left.Params[0].Value = node;
@@ -272,17 +274,93 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             }
         }
 
+        /// <summary>
+        /// Translates an expression used as a condition: a where or join condition, an operand of a logical operation, the
+        /// condition of a conditional expression.
+        /// </summary>
+        internal Result VisitCondition(Expression node)
+        {
+            // a where condition comes as a quoted lambda
+            if (node.NodeType == ExpressionType.Quote)
+                node = ((UnaryExpression)node).Operand;
+            if (node is LambdaExpression lambda)
+                node = lambda.Body;
+
+            // A bool condition ? a : b as a condition: (condition AND a) OR (NOT condition AND b). A CASE would
+            // return a and b as values, and a condition is not a value in SQL Server and Oracle.
+            if (node is ConditionalExpression conditional && (Nullable.GetUnderlyingType(node.Type) ?? node.Type) == typeof(bool))
+            {
+                Result test = Visit(conditional.Test);
+                if (test.IsParameterExpression)
+                    return VisitCondition(Decide(conditional.Test) ? conditional.IfTrue : conditional.IfFalse);
+                test = AsCondition(conditional.Test, test);
+                Result notTest = VisitCondition(conditional.Test);
+                Result whenTrue = VisitCondition(conditional.IfTrue);
+                Result whenFalse = VisitCondition(conditional.IfFalse);
+
+                Result logic = new Result();
+                logic.Expression.Append("((");
+                logic.Add(test);
+                logic.Expression.Append(" AND ");
+                logic.Add(whenTrue);
+                logic.Expression.Append(") OR (NOT (");
+                logic.Add(notTest);
+                logic.Expression.Append(") AND ");
+                logic.Add(whenFalse);
+                logic.Expression.Append("))");
+                logic.HasAggregates = test.HasAggregates || whenTrue.HasAggregates || whenFalse.HasAggregates;
+                return logic;
+            }
+
+            return AsCondition(node, Visit(node));
+        }
+
+        // The value of a condition that does not depend on the rows (a captured value), decided before the query is sent.
+        private static bool Decide(Expression condition) => Expression.Lambda(condition).Compile().DynamicInvoke() is bool b && b;
+
+        // A bool value is not a condition in SQL Server and Oracle: a bool column becomes column = true, and a captured
+        // value is decided now. Comparisons, logical operations and calls are conditions already.
+        private Result AsCondition(Expression node, Result value)
+        {
+            if ((Nullable.GetUnderlyingType(node.Type) ?? node.Type) != typeof(bool))
+                return value;
+
+            Result result = new Result();
+            if (value.IsParameterExpression)
+            {
+                result.Expression.Append(Decide(node) ? "(1 = 1)" : "(1 = 0)");
+                return result;
+            }
+
+            if (!(node is MemberExpression))
+                return value;
+
+            Result truth = new Result(mSpecifics, NextLeqParam, true);
+            MarkDynamicPropertyEncoding(value, truth);
+            MarkJsonEncoding(value, truth);
+            result.Expression.Append("(");
+            result.Add(value);
+            result.Expression.Append(" = ");
+            result.Add(truth);
+            result.Expression.Append(")");
+            result.HasAggregates = value.HasAggregates;
+            return result;
+        }
+
         // condition ? a : b is CASE WHEN condition THEN a ELSE b END. A condition that does not depend on the
         // rows (a captured value) is decided now, and only the chosen branch is translated.
         private Result ProcessConditional(ConditionalExpression node)
         {
-            Result test = Visit(node.Test);
-            if (test.IsParameterExpression)
+            Result test;
+            if (node.Test is ConditionalExpression)
+                test = VisitCondition(node.Test);
+            else
             {
-                bool condition = Expression.Lambda<Func<bool>>(node.Test).Compile()();
-                return Visit(condition ? node.IfTrue : node.IfFalse);
+                test = Visit(node.Test);
+                if (test.IsParameterExpression)
+                    return Visit(Decide(node.Test) ? node.IfTrue : node.IfFalse);
+                test = AsCondition(node.Test, test);
             }
-
             Result whenTrue = Visit(node.IfTrue);
             Result whenFalse = Visit(node.IfFalse);
 

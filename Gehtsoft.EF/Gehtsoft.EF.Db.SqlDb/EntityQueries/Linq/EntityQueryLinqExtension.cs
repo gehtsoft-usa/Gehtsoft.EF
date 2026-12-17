@@ -130,7 +130,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         {
             var x = query.AddEntity(type, TableJoinType.None);
             ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.Visit(joinExpression);
+            ExpressionCompiler.Result result = compiler.VisitCondition(joinExpression);
             x.JoinType = joinType;
             x.On.Add(LogOp.And, result.Expression.ToString());
             query.BindExpressionParameters(result);
@@ -184,7 +184,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         internal static EntityQueryConditionBuilder Add(this EntityQueryConditionBuilder builder, LogOp op, Expression expression)
         {
             ExpressionCompiler compiler = new ExpressionCompiler(builder.BaseQuery);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
+            ExpressionCompiler.Result result = compiler.VisitCondition(expression);
             builder.Add(op, result.Expression.ToString());
             builder.BaseQuery.BindExpressionParameters(result);
             return builder;
@@ -253,7 +253,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         internal static void AddWhereFilter(this ConditionEntityQueryBase query, LogOp logOp, Expression expression)
         {
             ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
+            ExpressionCompiler.Result result = compiler.VisitCondition(expression);
             query.Where.Add(logOp, result.Expression.ToString());
             query.BindExpressionParameters(result);
         }

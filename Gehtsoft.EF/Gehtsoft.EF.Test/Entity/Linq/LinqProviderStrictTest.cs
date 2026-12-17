@@ -98,6 +98,30 @@ namespace Gehtsoft.EF.Test.Entity.Linq
                 .Should().Be(mFixture.Snapshot.Products.Count(p => p.UnitPrice > 30));
         }
 
+        // A bool value as a condition
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void BoolColumn_AsCondition(string connectionName)
+        {
+            var snapshot = mFixture.Snapshot.Products;
+            Products(connectionName).Count(p => p.Discontinued).Should().Be(snapshot.Count(p => p.Discontinued));
+            Products(connectionName).Count(p => !p.Discontinued).Should().Be(snapshot.Count(p => !p.Discontinued));
+            Products(connectionName).Count(p => p.Discontinued && p.UnitPrice > 10).Should().Be(snapshot.Count(p => p.Discontinued && p.UnitPrice > 10));
+            Products(connectionName).Count(p => p.Discontinued | p.UnitPrice > 50).Should().Be(snapshot.Count(p => p.Discontinued | p.UnitPrice > 50));
+            Products(connectionName).Count(p => (p.UnitPrice > 30 ? p.Discontinued : !p.Discontinued)).Should().Be(snapshot.Count(p => p.UnitPrice > 30 ? p.Discontinued : !p.Discontinued));
+            Products(connectionName).OrderBy(p => p.Discontinued ? 0 : 1).ThenBy(p => p.ProductID).Take(10).Select(p => p.ProductID).ToList()
+                .Should().Equal(SnapshotProducts.OrderBy(p => p.Discontinued ? 0 : 1).ThenBy(p => p.ProductID).Take(10).Select(p => p.ProductID));
+
+            bool all = true;
+            Products(connectionName).Count(p => all).Should().Be(snapshot.Count);
+            Products(connectionName).Count(p => !all).Should().Be(0);
+
+            // a bool value in the projection stays a value
+            Products(connectionName).OrderBy(p => p.ProductID).Select(p => p.Discontinued).ToList()
+                .Should().Equal(SnapshotProducts.Select(p => p.Discontinued));
+        }
+
         // Bitwise operations
 
         [Theory]

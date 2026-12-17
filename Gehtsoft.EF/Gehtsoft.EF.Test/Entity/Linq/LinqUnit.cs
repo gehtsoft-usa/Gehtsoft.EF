@@ -639,8 +639,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
         [InlineData(nameof(Expression.LessThanOrEqual), nameof(Entity.IntValue), 5, "(@a.intvalue <= @p)")]
         [InlineData(nameof(Expression.NotEqual), nameof(Entity.IntValue), 5, "(@a.intvalue <> @p)")]
         [InlineData(nameof(Expression.Equal), nameof(Entity.IntValue), 5, "(@a.intvalue = @p)")]
-        [InlineData(nameof(Expression.AndAlso), nameof(Entity.BooleanValue), true, "(@a.booleanvalue˽AND˽@p)")]
-        [InlineData(nameof(Expression.OrElse), nameof(Entity.BooleanValue), true, "(@a.booleanvalue˽OR˽@p)")]
+        [InlineData(nameof(Expression.AndAlso), nameof(Entity.BooleanValue), true, "((@a.booleanvalue = @p)˽AND˽(1 = 1))")]
+        [InlineData(nameof(Expression.OrElse), nameof(Entity.BooleanValue), true, "((@a.booleanvalue = @p)˽OR˽(1 = 1))")]
 
         public void BinaryOperator(string operatorName, string propertyName, object constant, string result)
         {
@@ -698,7 +698,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
         [Theory]
         [InlineData(nameof(Expression.Negate), nameof(Entity.IntValue), "(-(@a.intvalue))")]
         [InlineData(nameof(Expression.UnaryPlus), nameof(Entity.IntValue), "(+(@a.intvalue))")]
-        [InlineData(nameof(Expression.Not), nameof(Entity.BooleanValue), "(NOT˽(@a.booleanvalue))")]
+        [InlineData(nameof(Expression.Not), nameof(Entity.BooleanValue), "(NOT˽((@a.booleanvalue = @p)))")]
         public void UnaryOperator(string operatorName, string propertyName, string result)
         {
             var parameter = Expression.Parameter(typeof(Entity));
