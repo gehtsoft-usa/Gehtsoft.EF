@@ -49,6 +49,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Gehtsoft.EF.QueryModel.Tools", "Gehtsoft.EF.QueryModel.Tools\Gehtsoft.EF.QueryModel.Tools.csproj", "{D4F12269-1D94-43FD-98AE-49DA87FD364A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Gehtsoft.EF.Benchmark", "Gehtsoft.EF.Benchmark\Gehtsoft.EF.Benchmark.csproj", "{11D2FF14-885B-4075-A6B6-F2C688D0211C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -287,12 +289,25 @@ Global
 		{D4F12269-1D94-43FD-98AE-49DA87FD364A}.Release|x64.Build.0 = Release|Any CPU
 		{D4F12269-1D94-43FD-98AE-49DA87FD364A}.Release|x86.ActiveCfg = Release|Any CPU
 		{D4F12269-1D94-43FD-98AE-49DA87FD364A}.Release|x86.Build.0 = Release|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Debug|x64.Build.0 = Debug|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Debug|x86.Build.0 = Debug|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Release|x64.ActiveCfg = Release|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Release|x64.Build.0 = Release|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Release|x86.ActiveCfg = Release|Any CPU
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{D4F12269-1D94-43FD-98AE-49DA87FD364A} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{11D2FF14-885B-4075-A6B6-F2C688D0211C} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {5AFA782D-9953-4D2A-929E-A1AB0EDEAD11}
