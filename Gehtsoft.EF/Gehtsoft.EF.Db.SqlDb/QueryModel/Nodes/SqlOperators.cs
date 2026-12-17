@@ -71,8 +71,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlBinary b && b.Op == Op && Equals(b.Left, Left) && Equals(b.Right, Right);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlBinary), Op, Left, Right);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlBinary b && b.Op == Op && Equals(b.Left, Left) && Equals(b.Right, Right);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlBinary), Op, Left, Right);
     }
 
     internal enum SqlLogicalOp
@@ -111,8 +111,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlLogical l && l.Op == Op && SameList(l.Operands, Operands);
-        public override int GetHashCode() => SqlHash.Of(Operands, SqlHash.Combine(typeof(SqlLogical), Op));
+        protected override bool EqualsNode(SqlExpr other) => other is SqlLogical l && l.Op == Op && SameList(l.Operands, Operands);
+        protected override int HashNode() => SqlHash.Of(Operands, SqlHash.Combine(typeof(SqlLogical), Op));
 
         /// <summary>
         /// Joins conditions with AND / OR; null operands are skipped, one operand is returned as is, none gives null.
@@ -152,8 +152,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlNot n && Equals(n.Operand, Operand);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlNot), Operand);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlNot n && Equals(n.Operand, Operand);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlNot), Operand);
     }
 
     /// <summary>IS [NOT] NULL.</summary>
@@ -184,8 +184,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlIsNull n && n.Negated == Negated && Equals(n.Operand, Operand);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlIsNull), Negated, Operand);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlIsNull n && n.Negated == Negated && Equals(n.Operand, Operand);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlIsNull), Negated, Operand);
     }
 
     /// <summary>[NOT] IN over a value list or a subquery.</summary>
@@ -237,8 +237,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlIn i && i.Negated == Negated && Equals(i.Operand, Operand) && Equals(i.Right, Right);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlIn), Negated, Operand, Right);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlIn i && i.Negated == Negated && Equals(i.Operand, Operand) && Equals(i.Right, Right);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlIn), Negated, Operand, Right);
     }
 
     /// <summary>
@@ -263,8 +263,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
         public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlSubquery s && ReferenceEquals(s.Query, Query);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlSubquery), System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Query));
+        protected override bool EqualsNode(SqlExpr other) => other is SqlSubquery s && ReferenceEquals(s.Query, Query);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlSubquery), System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Query));
     }
 
     /// <summary>[NOT] EXISTS (subquery).</summary>
@@ -297,8 +297,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlExists e && e.Negated == Negated && Equals(e.Subquery, Subquery);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlExists), Negated, Subquery);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlExists e && e.Negated == Negated && Equals(e.Subquery, Subquery);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlExists), Negated, Subquery);
     }
 
     /// <summary>CASE WHEN condition THEN value ... ELSE value END.</summary>
@@ -360,7 +360,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        public override bool Equals(SqlExpr other)
+        protected override bool EqualsNode(SqlExpr other)
         {
             if (!(other is SqlCase c) || c.Whens.Count != Whens.Count || !Equals(c.Else, Else))
                 return false;
@@ -370,7 +370,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return true;
         }
 
-        public override int GetHashCode()
+        protected override int HashNode()
         {
             int hash = SqlHash.Combine(typeof(SqlCase), Else);
             foreach (var (when, then) in Whens)

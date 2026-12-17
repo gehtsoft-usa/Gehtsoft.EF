@@ -105,7 +105,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     }
 
     /// <summary>A list of a statement that refuses changes once the statement is frozen.</summary>
-    internal sealed class SqlNodeList<T> : Collection<T>
+    internal sealed class SqlNodeList<T> : Collection<T> where T : class
     {
         private readonly SqlStatement mOwner;
 

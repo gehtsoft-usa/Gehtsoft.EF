@@ -211,8 +211,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         public static SqlStatement WrapGeometryValues(SqlStatement statement)
         {
-            IList<SqlAssignment> assignments = statement is SqlInsert insert ? insert.Values : statement is SqlUpdate update ? update.Set : null;
-            if (assignments == null || !assignments.Any(NeedsWrap))
+            IList<SqlAssignment> assignments;
+            if (statement is SqlInsert insert)
+                assignments = insert.Values;
+            else if (statement is SqlUpdate update)
+                assignments = update.Set;
+            else
+                return statement;
+            if (!assignments.Any(NeedsWrap))
                 return statement;
 
             var byValue = new Dictionary<SqlAssignment, SqlExpr>();

@@ -13,7 +13,7 @@ namespace Gehtsoft.EF.Test.QueryModel
     /// counts where library code creates it, per project, and holds each count to the number the current phase
     /// allows. A phase that moves a caller to the model lowers its number; Phase 9 requires 0 everywhere.
     /// </summary>
-    public class TransitionalNodeCountTest
+    public partial class TransitionalNodeCountTest
     {
         // project folder -> the number of places allowed in this phase (Phase 1: the node exists, nothing uses it)
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
@@ -29,7 +29,8 @@ namespace Gehtsoft.EF.Test.QueryModel
             ["Gehtsoft.EF.FTS"] = 0,
         };
 
-        private static readonly Regex gCreation = new Regex(@"new\s+SqlTransitionalText\s*\(", RegexOptions.CultureInvariant);
+        [GeneratedRegex(@"new\s+SqlTransitionalText\s*\(", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Creation();
 
         private static string SolutionFolder()
         {
@@ -48,7 +49,7 @@ namespace Gehtsoft.EF.Test.QueryModel
                 if (relative.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) ||
                     relative.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
                     continue;
-                count += gCreation.Matches(File.ReadAllText(file)).Count;
+                count += Creation().Count(File.ReadAllText(file));
             }
             return count;
         }

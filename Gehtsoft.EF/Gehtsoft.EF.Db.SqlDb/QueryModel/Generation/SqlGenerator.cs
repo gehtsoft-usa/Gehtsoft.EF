@@ -19,6 +19,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </remarks>
     internal class SqlGenerator
     {
+        private const string WhereKeyword = " WHERE ";
+
         public SqlGenerator(SqlDbLanguageSpecifics specifics)
         {
             Specifics = specifics ?? throw new ArgumentNullException(nameof(specifics));
@@ -142,7 +144,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
                 if (select.Where != null)
                 {
-                    w.Append(" WHERE ");
+                    w.Append(WhereKeyword);
                     RenderCondition(select.Where, w);
                 }
                 if (select.GroupBy.Count > 0)
@@ -302,7 +304,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
             w.Append("WITH RECURSIVE ").Append(tree).Append(hierarchy.IdOnly ? " (id) AS (" : " (id, parent, level) AS (");
             w.Append("SELECT ").Append(id).Append(hierarchy.IdOnly ? "" : ", " + parent + ", 1");
-            w.Append(" FROM ").Append(table).Append(" WHERE ");
+            w.Append(" FROM ").Append(table).Append(WhereKeyword);
             if (hierarchy.Root == null)
                 w.Append(parent).Append(" IS NULL");
             else
@@ -431,7 +433,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 }
                 if (update.Where != null)
                 {
-                    w.Append(" WHERE ");
+                    w.Append(WhereKeyword);
                     RenderCondition(update.Where, w);
                 }
             }
@@ -450,7 +452,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 w.Append("DELETE FROM ").Append(delete.Target.Table.Name);
                 if (delete.Where != null)
                 {
-                    w.Append(" WHERE ");
+                    w.Append(WhereKeyword);
                     RenderCondition(delete.Where, w);
                 }
             }
@@ -512,8 +514,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>The name of a column of a derived table, a CTE or a hierarchy, as its query names it.</summary>
         protected string OutputName(SqlSource source, SqlResultColumn column)
         {
-            SqlQueryStatement query = source is SqlQuerySource q ? q.Query : source is SqlCteSource c ? c.Cte.Query : null;
-            if (query == null)
+            SqlQueryStatement query;
+            if (source is SqlQuerySource q)
+                query = q.Query;
+            else if (source is SqlCteSource c)
+                query = c.Cte.Query;
+            else
                 return column.Name;
             int index = IndexOf(query.ResultColumns, column);
             if (index < 0)
@@ -540,7 +546,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected const int PrecedenceAtom = 100;
 
         // Transitional text that is a plain name, number or parameter needs no parentheses around it.
-        private static readonly Regex gAtomText = new Regex(@"\A[A-Za-z0-9_{}@:.$]+\z", RegexOptions.CultureInvariant);
+        private static readonly Regex gAtomText = new Regex(@"\A[A-Za-z0-9_{}@:.$]+\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
         protected virtual int Precedence(SqlExpr e)
         {

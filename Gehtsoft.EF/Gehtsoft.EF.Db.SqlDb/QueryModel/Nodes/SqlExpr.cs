@@ -42,11 +42,21 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public abstract void Accept(ISqlExprVisitor visitor);
 
-        public abstract bool Equals(SqlExpr other);
+        /// <summary>Structural equality: the same kind of node with equal content.</summary>
+        public bool Equals(SqlExpr other) =>
+            other != null && (ReferenceEquals(this, other) || (other.GetType() == GetType() && EqualsNode(other)));
 
-        public override bool Equals(object obj) => Equals(obj as SqlExpr);
+        public sealed override bool Equals(object obj) => Equals(obj as SqlExpr);
 
-        public abstract override int GetHashCode();
+        public sealed override int GetHashCode() => HashNode();
+
+        /// <summary>Equality of the content; <paramref name="other"/> is a node of the same type.</summary>
+        protected abstract bool EqualsNode(SqlExpr other);
+
+        protected abstract int HashNode();
+
+        /// <summary>Exact equality of two numbers (structural equality of nodes, not arithmetic).</summary>
+        protected static bool SameNumber(double a, double b) => BitConverter.DoubleToInt64Bits(a) == BitConverter.DoubleToInt64Bits(b);
 
         // ---- helpers for the nodes --------------------------------------------------------------------
 

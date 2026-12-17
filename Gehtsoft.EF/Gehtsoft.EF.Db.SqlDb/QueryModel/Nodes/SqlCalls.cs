@@ -47,8 +47,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlAggregate a && a.Function == Function && a.Distinct == Distinct && Equals(a.Argument, Argument);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlAggregate), Function, Distinct, Argument);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlAggregate a && a.Function == Function && a.Distinct == Distinct && Equals(a.Argument, Argument);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlAggregate), Function, Distinct, Argument);
     }
 
     /// <summary>A function of the portable set (<see cref="SqlFunctionId"/>), rendered by the dialect.</summary>
@@ -132,8 +132,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlCall c && c.Function == Function && c.ResultType == ResultType && SameList(c.Arguments, Arguments);
-        public override int GetHashCode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlCall), Function, ResultType));
+        protected override bool EqualsNode(SqlExpr other) => other is SqlCall c && c.Function == Function && c.ResultType == ResultType && SameList(c.Arguments, Arguments);
+        protected override int HashNode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlCall), Function, ResultType));
     }
 
     /// <summary>
@@ -142,7 +142,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlNamedCall : SqlExpr
     {
-        private static readonly Regex gName = new Regex(@"\A[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?\z", RegexOptions.CultureInvariant);
+        private static readonly Regex gName = new Regex(@"\A[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
         public SqlNamedCall(string name, IEnumerable<SqlExpr> arguments, DbType? resultType = null, bool isAggregate = false)
         {
@@ -172,11 +172,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        public override bool Equals(SqlExpr other) =>
+        protected override bool EqualsNode(SqlExpr other) =>
             other is SqlNamedCall c && string.Equals(c.Name, Name, StringComparison.OrdinalIgnoreCase) &&
             c.ResultType == ResultType && c.IsAggregate == IsAggregate && SameList(c.Arguments, Arguments);
 
-        public override int GetHashCode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlNamedCall), Name.ToUpperInvariant(), ResultType, IsAggregate));
+        protected override int HashNode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlNamedCall), Name.ToUpperInvariant(), ResultType, IsAggregate));
     }
 
     /// <summary>A value extracted from a JSON column by a path. The path is checked when the node is created.</summary>
@@ -209,8 +209,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        public override bool Equals(SqlExpr other) => other is SqlJsonValue j && j.Path == Path && j.ValueType == ValueType && Equals(j.Column, Column);
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlJsonValue), Path, ValueType, Column);
+        protected override bool EqualsNode(SqlExpr other) => other is SqlJsonValue j && j.Path == Path && j.ValueType == ValueType && Equals(j.Column, Column);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlJsonValue), Path, ValueType, Column);
     }
 
     /// <summary>
@@ -287,11 +287,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        public override bool Equals(SqlExpr other) =>
-            other is SqlGeoFunction g && g.Function == Function && g.Srid == Srid && g.Tolerance.Equals(Tolerance) &&
+        protected override bool EqualsNode(SqlExpr other) =>
+            other is SqlGeoFunction g && g.Function == Function && g.Srid == Srid && SameNumber(g.Tolerance, Tolerance) &&
             g.ResultType == ResultType && Equals(g.A, A) && Equals(g.B, B) && Equals(g.Parameter, Parameter);
 
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlGeoFunction), Function, Srid, Tolerance, ResultType, A, B, Parameter);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlGeoFunction), Function, Srid, Tolerance, ResultType, A, B, Parameter);
     }
 
     /// <summary>A geometry predicate (<see cref="SqlGeoPredicateId"/>), rendered by the dialect.</summary>
@@ -333,11 +333,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        public override bool Equals(SqlExpr other) =>
-            other is SqlGeoPredicate g && g.Predicate == Predicate && g.Distance.Equals(Distance) && g.Tolerance.Equals(Tolerance) &&
+        protected override bool EqualsNode(SqlExpr other) =>
+            other is SqlGeoPredicate g && g.Predicate == Predicate && SameNumber(g.Distance, Distance) && SameNumber(g.Tolerance, Tolerance) &&
             Equals(g.A, A) && Equals(g.B, B);
 
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlGeoPredicate), Predicate, Distance, Tolerance, A, B);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlGeoPredicate), Predicate, Distance, Tolerance, A, B);
     }
 
     /// <summary>
@@ -369,9 +369,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        public override bool Equals(SqlExpr other) =>
+        protected override bool EqualsNode(SqlExpr other) =>
             other is SqlTransitionalText t && t.Text == Text && t.TextType == TextType && t.TextIsCondition == TextIsCondition && t.TextIsAggregate == TextIsAggregate;
 
-        public override int GetHashCode() => SqlHash.Combine(typeof(SqlTransitionalText), Text, TextType, TextIsCondition, TextIsAggregate);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlTransitionalText), Text, TextType, TextIsCondition, TextIsAggregate);
     }
 }

@@ -15,7 +15,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
     /// Commands are compared per test as a multiset; what is left on each side is paired in order. Equal
     /// changes are grouped, so a class of change is reviewed once. Equivalent SQL may differ in text: the report is a review tool.
     /// </remarks>
-    internal static class CorpusDiff
+    internal static partial class CorpusDiff
     {
         internal sealed class Command
         {
@@ -237,9 +237,12 @@ namespace Gehtsoft.EF.QueryModel.Tools
         /// Renames the name placeholders of one command by kind and order of first appearance, so that the
         /// numbers drawn from the global counter do not count as a difference.
         /// </summary>
-        internal sealed class PlaceholderMap
+        internal sealed partial class PlaceholderMap
         {
-            private static readonly Regex gPlaceholder = new Regex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+            [GeneratedRegex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant, 1000)]
+            private static partial Regex Placeholder();
+
+            private static readonly Regex gPlaceholder = Placeholder();
             private readonly Dictionary<string, string> mNames = new Dictionary<string, string>(StringComparer.Ordinal);
             private readonly Dictionary<string, int> mNext = new Dictionary<string, int>(StringComparer.Ordinal);
             private readonly Dictionary<string, string> mParameters;
@@ -275,8 +278,14 @@ namespace Gehtsoft.EF.QueryModel.Tools
 
         // A parameter name the library generates: made of a name placeholder ({__ef_auto5}_1, {__ef_qmp9},
         // {__ef_leq3}, ...) or the generator's own-mode pattern (qmp0). Names chosen by callers do not match.
-        private static readonly Regex gGeneratedParameter = new Regex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])qmp\d+(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.Compiled);
-        private static readonly Regex gParameterReference = new Regex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|qmp\d+(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        [GeneratedRegex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])qmp\d+(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex GeneratedParameter();
+
+        [GeneratedRegex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|qmp\d+(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex ParameterReference();
+
+        private static readonly Regex gGeneratedParameter = GeneratedParameter();
+        private static readonly Regex gParameterReference = ParameterReference();
 
         /// <summary>
         /// The generated parameters referenced in a command, renamed by order of first appearance in the text
@@ -297,8 +306,14 @@ namespace Gehtsoft.EF.QueryModel.Tools
             return names;
         }
 
-        private static readonly Regex gSpaces = new Regex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.Compiled);
-        private static readonly Regex gPunctuation = new Regex(@"\s*([(),])\s*", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Spaces();
+
+        [GeneratedRegex(@"\s*([(),])\s*", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Punctuation();
+
+        private static readonly Regex gSpaces = Spaces();
+        private static readonly Regex gPunctuation = Punctuation();
 
         /// <summary>
         /// Placeholders renamed, whitespace collapsed (none around parentheses and commas), and everything

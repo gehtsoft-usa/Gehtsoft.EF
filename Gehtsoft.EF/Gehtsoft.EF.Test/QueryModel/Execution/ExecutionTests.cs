@@ -254,7 +254,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Execution
             select.Columns.Add(new SqlResultColumn(SqlFactory.Call(SqlFunctionId.Year, SqlFactory.Column(items, I(nameof(Qm1Item.Sold)))), "y"));
             select.OrderBy.Add(new SqlOrderItem(name));
 
-            var expected = Items.Where(i => i.Name.StartsWith("b") && i.Sold != null && (i.Qty == 2 || i.Qty == 5))
+            var expected = Items.Where(i => i.Name.StartsWith('b') && i.Sold != null && (i.Qty == 2 || i.Qty == 5))
                 .OrderBy(i => i.Name, StringComparer.Ordinal).Select(i => (i.Name.ToUpperInvariant(), i.Name.Length, i.Sold.Value.Year)).ToList();
             Rows(connection, select, new[] { typeof(string), typeof(int), typeof(int) })
                 .Select(r => ((string)r[0], (int)r[1], (int)r[2])).Should().Equal(expected);
