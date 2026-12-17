@@ -19,13 +19,12 @@ the builder as text (`Query`), as today; values the caller binds are bound by th
 ## 2. Scope
 
 **In:** the builders above; `QueryBuilderEntity` as the facade of a source; the driver builder subclasses
-(deleted) and the dialect generators (filled in); two intentional behaviour changes (§3, steps 6 and 7); the
-public expression API next to the string API (step 8).
+(deleted) and the dialect generators (filled in); the behaviour changes listed in §2.1.
 
 **Out:**
 
 - DDL builders (Phase 3); `MultiSqlQueryBuilder`, which only joins the texts of other builders (it stays until
-  DDL builders are facades too, Phase 3); `RawSqlQueryBuilder` and `ParameterGroupQueryBuilder` (text by nature,
+  DDL builders are facades too, Phase 3; `../PLAN.md` lists it under Phase 2); `RawSqlQueryBuilder` and `ParameterGroupQueryBuilder` (text by nature,
   removed in Phase 9); every caller of the builders (Phases 4–7).
 - **Live subqueries.** A builder used inside another builder (`.Query(builder)`, `AddToResultset(builder)`,
   `AddUpdateColumnSubquery`, `QueryTableDescriptor` in `AddTable`) stays a **text snapshot**, taken when it is
@@ -33,7 +32,24 @@ public expression API next to the string API (step 8).
   to Phase 4, with a census of the callers that change a builder after using it.
 - **Bound values.** `Query` is a string, so nothing carries a value from the builder to the command. The
   facades create no `SqlValue`; the boolean normalisation (it binds `@true` / `@false`) is off for the facades'
-  compiles. Both come with Phase 4, when the entity layer executes `CompiledCommand`.
+  compiles. Both come with Phase 4, when the entity layer executes `CompiledCommand` (`../PLAN.md`, Phase 4,
+  steps 1 and 2 already put them there).
+- **The out-of-scope check as an exception** (`../PLAN.md`, Phase 2, step 5) — proposed to move to Phase 4,
+  decision 3 of §6.
+- **The public expression API** (`../PLAN.md`, Phase 2, step 6) — proposed to move to Phase 4, decision 4.
+
+### 2.1 Behaviour changes in this phase
+
+Each is its own commit or is named in the corpus review of step 9:
+
+1. Oracle paging is `OFFSET … FETCH` instead of the `rownum` wrap (step 6).
+2. Oracle insert-select no longer adds the `nextval` column to the caller's select builder; the SQL is the
+   same. No existing test reads that builder's `Resultset` after the insert (checked: the insert-select tests
+   in `SqlDb`, `Entity`, `Legacy`, `JsonProperties`, `DynamicProperties`, `Geo`).
+3. The MSSQL select builder no longer changes its own state in `PrepareQuery` (today it adds an ORDER BY item
+   for paging and sets `Limit` / `Skip` to 0 when every column is an aggregate). The text of that command is
+   the same; a builder prepared again after a change (`ResetResultset` for a count) no longer carries the
+   added ORDER BY. The corpus shows whether any caller hits it.
 
 **Constraints from existing tests** (they may not change, §1.2):
 
@@ -61,8 +77,9 @@ These hold for every step and are checked by new tests.
    - the facades build statements directly; they never copy one with the cloner (a clone gets new names, as
      Phase 1 does on purpose);
    - a rewrite that changes a statement builds a new statement that **shares** the unchanged sources;
-   - a rewrite that **replaces** a source (MySQL 8 derived table, Oracle `nextval` column) gives the new source
-     the old one's transitional name.
+   - a rewrite that **replaces** a source gives the new source the old one's transitional name. No rewrite of
+     this phase replaces a source (MySQL 8 stays a text operation, Oracle `nextval` adds a column to a
+     statement that shares the sources); the rule is for Phase 4 on, while transitional text still exists.
 2. **Explicit groups keep their parentheses.** `SqlLogical` gets a `Parenthesized` flag, set by the facade for
    a group written with `AddGroup` / `And(c => …)` and always rendered in parentheses. The AND-chains that the
    facade gets by splitting a flat frame at OR carry no flag and render flat, as today's text does. (The AST
@@ -75,7 +92,9 @@ These hold for every step and are checked by new tests.
    put in as transitional text `(…)`, as today. The one structured exception is MSSQL's `WITH` (step 5): the
    `CompiledCommand` of a select keeps the CTE prefix and the body apart, and an outer select that takes a
    subquery with a prefix registers the prefix as its own transitional CTE text, in front of its own `WITH`
-   (today it cuts the text with `Substring`).
+   (today it cuts the text with `Substring`). The path is `ConditionBuilder.Query(builder)`, the one that
+   `MssqlConditionBuilder` overrides today; it is how both the hierarchy tests and
+   `SelectEntityTreeQueryBuilder` embed a hierarchy (`Where.Property(pk).In().Query(hierarchy)`).
 
 ## 4. Steps
 
@@ -184,7 +203,7 @@ Must pass unchanged: `SqlDb/SqlQueryBuilder/Select.cs` and `UpdateQueries.cs`, t
 | MSSQL `SET IDENTITY_INSERT … ON/OFF`, PostgreSQL sequence resync after an explicit id | dialect packaging of `SqlInsert` with explicit identity |
 | Insert-select read-back: MSSQL `OUTPUT INSERTED`, Oracle `BEGIN … currval INTO … END;`, MySQL `SELECT MAX(pk)`, PostgreSQL, SQLite | the same per dialect, for an insert with a source |
 | MySQL: empty insert `() VALUES ()` | MySQL override of the empty-insert clause |
-| MySQL 8 update: a **SET** subquery reading the target wrapped as `FROM (SELECT * FROM t) AS` | MySQL 8 generator hook on the SET subquery's text, the same replacement as today (the subquery is text, rule 4); WHERE subqueries are not touched, as today. It becomes structural when subqueries are live (Phase 4) |
+| MySQL 8 update: a **SET** subquery reading the target wrapped as `FROM (SELECT * FROM t) AS` | MySQL 8 generator hook on the SET subquery's text, the same replacement as today (the subquery is text, rule 4); WHERE subqueries are not touched, as today. It becomes structural when subqueries are live (Phase 4). A new text-level test with `MySql8LanguageSpecifics` checks that the wrap fires on the text the generator now produces (the live matrix runs MariaDB, which needs no wrap) |
 
 The compiled command reports the generated-key style (`FirstResultset` / `OutputParameter`), which
 `UpdateQueryToTypeBinder` keeps reading from the specifics as today.
@@ -194,32 +213,33 @@ The compiled command reports the generated-key style (`FirstResultset` / `Output
 Own commit. Proof: the Oracle paging tests (entity, LINQ, generic accessor, OData) pass before and after; the
 corpus diff shows the paging construct only on Oracle.
 
-### Step 7 — Behaviour change: a reference out of scope throws
+### Step 7 — The out-of-scope check (proposed: Phase 4, decision 3)
 
-The diagnostic of Phase 1 becomes an exception at compile. Transitional text is not checked (nothing can look
-inside it). Before the commit, a **census**: the full tier runs once with the diagnostic recorded instead of
-thrown, and every hit is listed. Two outcomes:
+The diagnostic of Phase 1 stays a diagnostic in this phase. As an exception it cannot work while subqueries are
+text (rule 4): an inner builder is compiled on its own, often before it is embedded, and a correlated
+`Property(column, outerEntity)` in it is a reference to a source outside that compile. With live subqueries
+(Phase 4) the inner statement is compiled inside the outer one and the check sees the outer scope. Then: a census
+run with the diagnostic recorded, the throw, the negative tests.
 
-- no hit outside the new negative tests: the throw goes in, own commit, with the negative tests;
-- hits (a legal pattern the check does not know, e.g. a correlated reference into an outer query that the
-  facade can only see as text): the throw is limited to the outermost compile, or the list goes to NG before
-  anything else is done.
+### Step 8 — Expression API next to the string API (proposed: Phase 4, decision 4)
 
-### Step 8 — Expression API next to the string API
+What it will be, wherever it lands:
 
 - Public `SqlExpr`: an abstract class with a `private protected` constructor and only internal members, so code
   outside the library can hold and pass an expression but not derive from it or look inside. Every node type
   stays internal.
-- A public static factory (name to confirm, §6): parameters, numbers, strings as literals, comparisons, AND / OR
-  / NOT, functions, aggregates, CASE. **No bound values** in this phase (§2); `Value(object)` arrives with
-  Phase 4.
-- Column references come from the builders that own the sources (`builder.Column(column[, entity])`).
+- A public static factory (name: decision 1): values, parameters, numbers, comparisons, AND / OR / NOT,
+  functions, aggregates, CASE. Column references come from the builders that own the sources
+  (`builder.Column(column[, entity])`).
 - Overloads next to the string ones: `AddToResultset(SqlExpr, …)`, `AddOrderBy(SqlExpr, …)`,
-  `AddGroupBy(SqlExpr)`, `.Expression(SqlExpr)` as a side of a condition,
-  `UpdateQueryBuilder.AddUpdateColumn(column, SqlExpr)`, `InsertQueryBuilder.SetColumnValue(column, SqlExpr)`.
-  The string overloads stay.
+  `AddGroupBy(SqlExpr)`, `.Expression(SqlExpr)` as a side of a condition, `.Query(statement)` for a live
+  subquery, `UpdateQueryBuilder.AddUpdateColumn(column, SqlExpr)`, `InsertQueryBuilder.SetColumnValue(column,
+  SqlExpr)`. The string overloads stay.
 - XML documentation written by the docgen rules (the docgen skill is loaded before it is written). New tests
   only.
+
+In Phase 2 it would have no bound values and no live subqueries (§2), the two things the open model is for
+(subqueries were the reason to open it), so it would be published twice.
 
 ### Step 9 — Gate
 
@@ -227,7 +247,8 @@ thrown, and every hit is listed. Two outcomes:
   constructs**, each one reviewed and listed in the outcome:
   - parentheses and whitespace that the normaliser does not remove, inside an otherwise equal command;
   - the hierarchical query on SQLite and PostgreSQL (the standard CTE);
-  - MSSQL paging (`ROW` / `ROWS`, the added ORDER BY);
+  - MSSQL paging (`ROW` / `ROWS`, the added ORDER BY) and a re-prepared MSSQL builder without the old added
+    ORDER BY (§2.1, item 3);
   - Oracle paging (step 6).
 
   Any other difference blocks the gate until it is explained and NG agrees.
@@ -250,9 +271,16 @@ thrown, and every hit is listed. Two outcomes:
 1. **Name of the public expression factory** (step 8). *Recommendation:* `SqlExpressions` (static class:
    `SqlExpressions.Parameter(…)`, `SqlExpressions.And(…)`). A factory on the abstract `SqlExpr` itself clashes
    with property names of the node classes (seen in Phase 1).
-2. **Order of steps 6 and 7 against the rest.** *Recommendation:* as written: the facades first (steps 1–5, no
-   behaviour change, the corpus must show only text constructs), then the two behaviour changes, so that a red
-   test is unambiguous.
+2. **Order.** *Recommendation:* the facades first (steps 1–5, the corpus must show only text constructs and
+   §2.1 items 2–3), then Oracle paging (step 6) alone, so that a red test is unambiguous.
+3. **The out-of-scope exception moves to Phase 4** (step 7). *Recommendation:* yes; with text subqueries it
+   would throw on every correlated subquery.
+4. **The public expression API moves to Phase 4** (step 8). *Recommendation:* yes; published once, with values
+   and live subqueries. If NG wants it in Phase 2, it comes without `Value(object)` and without
+   `.Query(statement)`.
+5. **Deviations from `../PLAN.md` Phase 2**, to record there once approved: `MultiSqlQueryBuilder` goes to
+   Phase 3; `GetHierarchicalSelectQueryBuilder` and `GetAlterTableQueryBuilder` stay virtual (§2, test
+   constraints); MySQL 8 wrap stays a text operation until Phase 4 (step 5).
 
 ## 7. Risks
 
@@ -265,4 +293,5 @@ thrown, and every hit is listed. Two outcomes:
 | The Build path gets slower | benchmark at every step that touches the select builder; the gate allows 10% |
 | MSSQL CTE prefix differs from today's text cut | rule 4; the hierarchy-as-subquery tests run on MSSQL in the full tier; the corpus shows any change |
 | Today's hierarchy text names the table key on the CTE (`h.pk`), the new one the CTE's `id` | equal while the key is `id` (all current tests); recorded as a fix, not a change, if the corpus shows it |
-| The out-of-scope check fires on a legal pattern | the census of step 7 before the throw |
+| The out-of-scope check fires on a legal pattern | it stays a diagnostic until live subqueries (step 7) |
+| The MySQL 8 wrap no longer matches the generator's text | a text-level test with `MySql8LanguageSpecifics` (step 5) |
