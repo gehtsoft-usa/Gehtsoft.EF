@@ -256,10 +256,8 @@ the observer, the new test files and the tool projects, and nothing else. Its ha
 | 3 Corpus | recorder and `corpus-diff`; deterministic between consecutive runs; two tests excluded with reasons (`corpus-exclusions.txt`) |
 | 4 Schema snapshot | catalogue readers for the five engines and SpatiaLite; deterministic; `schema/` |
 | 5 Benchmark | `BENCHMARK_BASELINE.md` |
-| 6 Coverage | `COVERAGE_BASELINE.md`. **Sonar not run** — needs NG's decision (below) |
+| 6 Coverage | `COVERAGE_BASELINE.md`; Sonar: first analysis in the separate project `EF`, quality gate OK |
 | 7 Spikes | all three succeeded; `SPIKE.md`; one detail of `DESIGN.md` §9.2 corrected |
 | 8 Close | spike code deleted; existing test files untouched (`git diff --stat 091f3ad` on both test projects shows only added files) |
 
-Open for the gate: **Sonar**. If the server cannot analyse branches separately (Community Edition), an
-analysis of `query-model` replaces the analysis of `master` in the project `EntityFramework`. Options:
-a separate Sonar project key for the branch, or analysing `master` only, as a baseline, now.
+Sonar: NG chose a separate project, key `EF`, and gave a token for it (not stored anywhere).

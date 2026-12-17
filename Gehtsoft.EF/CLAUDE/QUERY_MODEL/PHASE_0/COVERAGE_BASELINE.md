@@ -27,5 +27,25 @@ Line coverage of the libraries the rewrite touches, and of the folders it replac
 | Gehtsoft.EF.Db.SqlDb/EntityQueries/Linq/ | 1070 | 1207 | 88.6% |
 | Gehtsoft.EF.Db.SqlDb/SqlLanguageSpecifics.cs | 217 | 237 | 91.6% |
 
-Sonar: the analysis of the branch point is **not taken yet** — see `PHASE_0` gate notes (it needs NG's
-decision on how the branch is analysed on the server).
+## Sonar
+
+The branch is analysed into a **separate project, key `EF`** (NG, 2026-12-17), so that it does not
+replace other analyses. The way `sonarqube.bat` runs it, with `/k:"EF"` and the test results written to
+`TestResults/query-model/sonar/` (the bat file deletes all of `TestResults`).
+
+First analysis: commit `a8dbe7c` (the end of Phase 0), 2026-12-17, analysis `7ada9426-7ff0-4aec-aba7-092ca74b9280`.
+
+| Measure | Value |
+|---|---:|
+| Quality gate | OK |
+| Coverage | 87.9% |
+| Line coverage | 89.7% |
+| Lines of code | 35 681 |
+| Bugs | 16 |
+| Vulnerabilities | 6 |
+| Code smells | 148 |
+| Security hotspots | 0 |
+| Duplicated lines | 2.1% |
+
+These are the numbers every later gate starts from. For "new code" to mean "since the start of the
+rewrite", the project's new-code definition should point at this analysis (it is a server setting).
