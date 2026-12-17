@@ -1134,7 +1134,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columnInfo"></param>
         /// <param name="entity"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Property(this ConditionBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity) => builder.Raw(builder.PropertyName(entity, columnInfo));
+        public static SingleConditionBuilder Property(this ConditionBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity) => new SingleConditionBuilder(builder, LogOp.And).Property(columnInfo, entity);
 
         /// <summary>
         /// Starts a new single condition, sets the a column of the first table in the query as the first argument and connect it to the previous condition with logical and.
@@ -1142,7 +1142,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="columnInfo"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Property(this ConditionBuilder builder, TableDescriptor.ColumnInfo columnInfo) => builder.Raw(builder.PropertyName(columnInfo));
+        public static SingleConditionBuilder Property(this ConditionBuilder builder, TableDescriptor.ColumnInfo columnInfo) => new SingleConditionBuilder(builder, LogOp.And).Property(columnInfo);
 
         /// <summary>
         /// Starts a new single condition, sets the a column of the specified table in the query, aggregated with the specified function, as the first argument and connect it to the previous condition with logical and.
@@ -1152,7 +1152,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="entity"></param>
         /// <param name="columnInfo"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Property(this ConditionBuilder builder, AggFn fn, QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo) => builder.Raw(builder.PropertyName(fn, entity, columnInfo));
+        public static SingleConditionBuilder Property(this ConditionBuilder builder, AggFn fn, QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo) => new SingleConditionBuilder(builder, LogOp.And).Property(fn, columnInfo, entity);
 
         /// <summary>
         /// Starts a new single condition, sets the a column of the first table in the query, aggregated with the specified function as the first argument and connect it to the previous condition with logical and.
@@ -1161,7 +1161,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="fn"></param>
         /// <param name="columnInfo"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Property(this ConditionBuilder builder, AggFn fn, TableDescriptor.ColumnInfo columnInfo) => builder.Raw(builder.PropertyName(fn, columnInfo));
+        public static SingleConditionBuilder Property(this ConditionBuilder builder, AggFn fn, TableDescriptor.ColumnInfo columnInfo) => new SingleConditionBuilder(builder, LogOp.And).Property(fn, columnInfo);
 
         /// <summary>
         /// Starts a new single condition, sets the value at a JSON path inside a JSON column of the

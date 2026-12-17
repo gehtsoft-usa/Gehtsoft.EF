@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -26,6 +27,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// The table alias in the query.
         /// </summary>
         public string Alias { get; internal set; }
+
+        // The source of the statement this table is (Phase 2); its transitional name is the alias.
+        internal SqlTableSource Source { get; set; }
 
         /// <summary>
         /// How to table is connected.
@@ -158,6 +162,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             {
                 Table = table,
                 Alias = alias,
+                Source = new SqlTableSource(table, alias),
                 JoinType = joinType,
                 ConnectedToTable = connectedToTable,
                 ConnectedToField = connectedToColumn,

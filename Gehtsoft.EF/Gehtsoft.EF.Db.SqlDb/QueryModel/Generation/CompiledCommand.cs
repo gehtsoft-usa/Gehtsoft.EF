@@ -21,6 +21,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     {
         public static readonly SqlCompileOptions Default = new SqlCompileOptions();
 
+        /// <summary>
+        /// How the facades of Phase 2 compile: transitional names, booleans not normalised (nothing would bind the
+        /// values), no freezing. Shared: never change it.
+        /// </summary>
+        public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false };
+
         public SqlNamingMode Naming { get; set; } = SqlNamingMode.Transitional;
 
         /// <summary>
