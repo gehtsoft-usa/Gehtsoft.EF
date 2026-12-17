@@ -204,8 +204,9 @@ namespace Gehtsoft.EF.QueryModel.Tools
                 JsonElement root = doc.RootElement;
                 string test = root.GetProperty("test").GetString();
                 int n = root.GetProperty("n").GetInt32();
-                var names = new PlaceholderMap();
-                string sql = Normalize(root.GetProperty("sql").GetString(), names);
+                string rawSql = root.GetProperty("sql").GetString();
+                var names = new PlaceholderMap(GeneratedParameters(rawSql));
+                string sql = Normalize(rawSql, names);
 
                 var parameters = new List<string>();
                 foreach (JsonElement p in root.GetProperty("parameters").EnumerateArray())
@@ -241,8 +242,23 @@ namespace Gehtsoft.EF.QueryModel.Tools
             private static readonly Regex gPlaceholder = new Regex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
             private readonly Dictionary<string, string> mNames = new Dictionary<string, string>(StringComparer.Ordinal);
             private readonly Dictionary<string, int> mNext = new Dictionary<string, int>(StringComparer.Ordinal);
+            private readonly Dictionary<string, string> mParameters;
 
-            public string Apply(string text) => text == null ? null : gPlaceholder.Replace(text, Rename);
+            public PlaceholderMap(Dictionary<string, string> generatedParameters = null)
+            {
+                mParameters = generatedParameters ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            }
+
+            // Generated parameter names first (the whole name, whatever placeholder kind it is made of), then
+            // the remaining placeholders by kind.
+            public string Apply(string text)
+            {
+                if (text == null)
+                    return null;
+                if (mParameters.Count > 0)
+                    text = gGeneratedParameter.Replace(text, m => mParameters.TryGetValue(m.Value, out string name) ? name : m.Value);
+                return gPlaceholder.Replace(text, Rename);
+            }
 
             private string Rename(Match match)
             {
@@ -255,6 +271,30 @@ namespace Gehtsoft.EF.QueryModel.Tools
                 mNames[match.Value] = name;
                 return name;
             }
+        }
+
+        // A parameter name the library generates: made of a name placeholder ({__ef_auto5}_1, {__ef_qmp9},
+        // {__ef_leq3}, ...) or the generator's own-mode pattern (qmp0). Names chosen by callers do not match.
+        private static readonly Regex gGeneratedParameter = new Regex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])qmp\d+(?![A-Za-z0-9_])", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex gParameterReference = new Regex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|qmp\d+(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        /// <summary>
+        /// The generated parameters referenced in a command, renamed by order of first appearance in the text
+        /// (&lt;gp0&gt;, &lt;gp1&gt;, ...), whatever the placeholder kind they are made of. So a value the generator
+        /// names differs in nothing from the same value named by a builder before.
+        /// </summary>
+        internal static Dictionary<string, string> GeneratedParameters(string sql)
+        {
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (sql == null)
+                return names;
+            foreach (Match match in gParameterReference.Matches(sql))
+            {
+                string name = match.Groups[1].Value;
+                if (!names.ContainsKey(name))
+                    names[name] = $"<gp{names.Count}>";
+            }
+            return names;
         }
 
         private static readonly Regex gSpaces = new Regex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.Compiled);

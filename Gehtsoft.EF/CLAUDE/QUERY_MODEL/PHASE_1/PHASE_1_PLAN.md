@@ -1,6 +1,6 @@
 # Phase 1 — Model and standard generator (plan, DRAFT)
 
-*Drafted 2026-12-17. Status: **not yet approved; no code.** Part of `../PLAN.md` (approved, Gate 1).
+*Drafted 2026-12-17. Status: **approved by NG 2026-12-17, with the three decisions of §6 as recommended; in progress.** Part of `../PLAN.md` (approved, Gate 1).
 The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not changed without NG's
 explicit permission; new tests go into new files.*
 
