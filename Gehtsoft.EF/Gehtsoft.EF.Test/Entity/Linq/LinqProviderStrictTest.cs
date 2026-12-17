@@ -122,6 +122,22 @@ namespace Gehtsoft.EF.Test.Entity.Linq
                 .Should().Equal(SnapshotProducts.Select(p => p.Discontinued));
         }
 
+        // Projection member names
+
+        [Theory]
+        [MemberData(nameof(ConnectionNames), "")]
+        public void ProjectionMembers_NamedLikeSqlKeywords(string connectionName)
+        {
+            Products(connectionName).OrderBy(p => p.ProductID).Select(p => new { All = p.ProductID, Order = p.UnitPrice, Group = p.ProductName, Lines = p.UnitsInStock }).ToList()
+                .Should().BeEquivalentTo(SnapshotProducts.Select(p => new { All = p.ProductID, Order = p.UnitPrice, Group = p.ProductName, Lines = p.UnitsInStock }), o => o.WithStrictOrdering());
+
+            var details = mFixture.GetInstance(connectionName).GetCollectionOf<OrderDetail>();
+            var rows = details.GroupBy(o => o.Order.OrderID).Select(g => new { Select = g.Key, All = g.Count() }).ToList();
+            rows.Count.Should().Be(mFixture.Snapshot.Orders.Count);
+            foreach (var row in rows)
+                ((int)row.All).Should().Be(mFixture.Snapshot.OrderDetails.Count(o => o.Order.OrderID == (int)row.Select));
+        }
+
         // Bitwise operations
 
         [Theory]

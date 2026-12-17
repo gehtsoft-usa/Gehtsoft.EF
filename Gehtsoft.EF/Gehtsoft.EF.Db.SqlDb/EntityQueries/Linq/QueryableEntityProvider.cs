@@ -234,7 +234,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                             MemberExpression memberExpression = (MemberExpression)newExpression.Arguments[i];
                             if (grouping?.Length == 1 && memberExpression.Type == groupByKeyType)
                             {
-                                query.Query.AddToResultset(grouping[0].Item2, newExpression.Members[i].Name);
+                                query.Query.AddToResultset(grouping[0].Item2, ProjectionAlias());
                                 continue;
                             }
                             else if (memberExpression.Expression.Type == groupByKeyType)
@@ -245,7 +245,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                                     {
                                         if (v.Item1 == memberExpression.Member.Name)
                                         {
-                                            query.Query.AddToResultset(v.Item2, newExpression.Members[i].Name);
+                                            query.Query.AddToResultset(v.Item2, ProjectionAlias());
                                             break;
                                         }
                                     }
@@ -310,13 +310,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                                 {
                                     MethodCallExpression newCallExpression = argument == null ? Expression.Call(method) : Expression.Call(method, argument);
                                     LambdaExpression lambaExpression = Expression.Lambda((Expression)newCallExpression, Expression.Parameter(compiler.EntityType), Expression.Parameter(newExpression.Arguments[i].Type));
-                                    query.Query.AddToResultset(lambaExpression.Body, newExpression.Members[i].Name);
+                                    query.Query.AddToResultset(lambaExpression.Body, ProjectionAlias());
                                     continue;
                                 }
                             }                           
                         }
 
-                        query.Query.AddToResultset(newExpression.Arguments[i], newExpression.Members[i].Name);
+                        query.Query.AddToResultset(newExpression.Arguments[i], ProjectionAlias());
                     }
 
                     query.ReadRow = CreateType;
@@ -337,6 +337,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
             return query;
         }
+
+        // The alias of a projection member in the SQL. The member name could be an SQL keyword (All, Order, Group);
+        // the columns are read by their position, so the alias only has to be a valid name.
+        private static string ProjectionAlias() => QueryNames.Placeholder("col");
 
         private static Expression ExtractBody(Expression expression)
         {
@@ -362,16 +366,16 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             if (query.ResultsetSize < cc)
                 cc = query.ResultsetSize;
             object[] args = new object[cc];
+            // the columns go to the constructor of the anonymous type in the order of its members
+            ParameterInfo[] parameters = type.GetConstructors()[0].GetParameters();
             for (int i = 0; i < cc; i++)
             {
-                SelectQueryBuilderResultsetItem column = query.ResultColumn(i);
-                PropertyInfo propertyInfo = type.GetProperty(column.Alias);
                 if (!query.IsNull(i) && query.TryGetJsonColumn(i, out System.Data.DbType jsonType))
                     args[i] = query.SelectBuilder.Specifics.JsonDecodeValue(jsonType, query.GetValue(i, typeof(object)));
                 else if (!query.IsNull(i) && query.TryGetDynamicPropertyColumn(i, out DynamicPropertyValueType dynamicType))
                     args[i] = DynamicPropertiesValueMapper.Decode(dynamicType, query.GetValue(i, typeof(object)));
                 else
-                    args[i] = query.GetValue(i, propertyInfo.PropertyType);
+                    args[i] = query.GetValue(i, parameters[i].ParameterType);
             }
             object returnValue = Activator.CreateInstance(type, args);
             return returnValue;
