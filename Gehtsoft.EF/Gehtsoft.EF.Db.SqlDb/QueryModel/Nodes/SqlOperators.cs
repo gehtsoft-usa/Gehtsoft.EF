@@ -1,0 +1,381 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+
+namespace Gehtsoft.EF.Db.SqlDb.QueryModel
+{
+    internal enum SqlBinaryOp
+    {
+        // conditions
+        Eq,
+        Neq,
+        Ls,
+        Le,
+        Gt,
+        Ge,
+        Like,
+
+        // values
+        Add,
+        Subtract,
+        Multiply,
+        Divide,
+        Concat,
+    }
+
+    /// <summary>A comparison or an arithmetic / string operation of two operands.</summary>
+    internal sealed class SqlBinary : SqlExpr
+    {
+        public SqlBinary(SqlBinaryOp op, SqlExpr left, SqlExpr right)
+        {
+            Op = op;
+            Left = Required(left, nameof(left));
+            Right = Required(right, nameof(right));
+        }
+
+        public SqlBinaryOp Op { get; }
+        public SqlExpr Left { get; }
+        public SqlExpr Right { get; }
+
+        public static bool IsComparison(SqlBinaryOp op) => op <= SqlBinaryOp.Like;
+
+        public override bool IsCondition => IsComparison(Op);
+
+        public override DbType? DbType
+        {
+            get
+            {
+                if (IsCondition)
+                    return System.Data.DbType.Boolean;
+                if (Op == SqlBinaryOp.Concat)
+                    return System.Data.DbType.String;
+                return Left.DbType ?? Right.DbType;
+            }
+        }
+
+        public override IEnumerable<SqlExpr> Children
+        {
+            get
+            {
+                yield return Left;
+                yield return Right;
+            }
+        }
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            SqlExpr left = Map(Left, map, ref changed), right = Map(Right, map, ref changed);
+            return changed ? new SqlBinary(Op, left, right) : this;
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlBinary b && b.Op == Op && Equals(b.Left, Left) && Equals(b.Right, Right);
+        public override int GetHashCode() => SqlHash.Combine(typeof(SqlBinary), Op, Left, Right);
+    }
+
+    internal enum SqlLogicalOp
+    {
+        And,
+        Or,
+    }
+
+    /// <summary>AND / OR over two or more conditions.</summary>
+    internal sealed class SqlLogical : SqlExpr
+    {
+        public SqlLogical(SqlLogicalOp op, IEnumerable<SqlExpr> operands)
+        {
+            Op = op;
+            Operands = Freeze(operands, nameof(operands));
+            if (Operands.Count < 2)
+                throw new ArgumentException("AND / OR needs at least two operands", nameof(operands));
+        }
+
+        public SqlLogical(SqlLogicalOp op, params SqlExpr[] operands) : this(op, (IEnumerable<SqlExpr>)operands)
+        {
+        }
+
+        public SqlLogicalOp Op { get; }
+        public IReadOnlyList<SqlExpr> Operands { get; }
+
+        public override bool IsCondition => true;
+        public override DbType? DbType => System.Data.DbType.Boolean;
+        public override IEnumerable<SqlExpr> Children => Operands;
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            var operands = Map(Operands, map, ref changed);
+            return changed ? new SqlLogical(Op, operands) : this;
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlLogical l && l.Op == Op && SameList(l.Operands, Operands);
+        public override int GetHashCode() => SqlHash.Of(Operands, SqlHash.Combine(typeof(SqlLogical), Op));
+
+        /// <summary>
+        /// Joins conditions with AND / OR; null operands are skipped, one operand is returned as is, none gives null.
+        /// </summary>
+        public static SqlExpr Combine(SqlLogicalOp op, params SqlExpr[] operands)
+        {
+            var list = operands.Where(o => o != null).ToList();
+            if (list.Count == 0)
+                return null;
+            return list.Count == 1 ? list[0] : new SqlLogical(op, list);
+        }
+    }
+
+    /// <summary>NOT over a condition.</summary>
+    internal sealed class SqlNot : SqlExpr
+    {
+        public SqlNot(SqlExpr operand)
+        {
+            Operand = Required(operand, nameof(operand));
+        }
+
+        public SqlExpr Operand { get; }
+
+        public override bool IsCondition => true;
+        public override DbType? DbType => System.Data.DbType.Boolean;
+
+        public override IEnumerable<SqlExpr> Children
+        {
+            get { yield return Operand; }
+        }
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            SqlExpr operand = Map(Operand, map, ref changed);
+            return changed ? new SqlNot(operand) : this;
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlNot n && Equals(n.Operand, Operand);
+        public override int GetHashCode() => SqlHash.Combine(typeof(SqlNot), Operand);
+    }
+
+    /// <summary>IS [NOT] NULL.</summary>
+    internal sealed class SqlIsNull : SqlExpr
+    {
+        public SqlIsNull(SqlExpr operand, bool negated = false)
+        {
+            Operand = Required(operand, nameof(operand));
+            Negated = negated;
+        }
+
+        public SqlExpr Operand { get; }
+        public bool Negated { get; }
+
+        public override bool IsCondition => true;
+        public override DbType? DbType => System.Data.DbType.Boolean;
+
+        public override IEnumerable<SqlExpr> Children
+        {
+            get { yield return Operand; }
+        }
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            SqlExpr operand = Map(Operand, map, ref changed);
+            return changed ? new SqlIsNull(operand, Negated) : this;
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlIsNull n && n.Negated == Negated && Equals(n.Operand, Operand);
+        public override int GetHashCode() => SqlHash.Combine(typeof(SqlIsNull), Negated, Operand);
+    }
+
+    /// <summary>[NOT] IN over a value list or a subquery.</summary>
+    internal sealed class SqlIn : SqlExpr
+    {
+        public SqlIn(SqlExpr operand, SqlValueList list, bool negated = false) : this(operand, (SqlExpr)list, negated)
+        {
+        }
+
+        public SqlIn(SqlExpr operand, SqlSubquery subquery, bool negated = false) : this(operand, (SqlExpr)subquery, negated)
+        {
+        }
+
+        private SqlIn(SqlExpr operand, SqlExpr right, bool negated)
+        {
+            Operand = Required(operand, nameof(operand));
+            Right = Required(right, nameof(right));
+            Negated = negated;
+        }
+
+        public SqlExpr Operand { get; }
+
+        /// <summary>A <see cref="SqlValueList"/> or a <see cref="SqlSubquery"/>.</summary>
+        public SqlExpr Right { get; }
+
+        public bool Negated { get; }
+
+        public override bool IsCondition => true;
+        public override DbType? DbType => System.Data.DbType.Boolean;
+
+        public override IEnumerable<SqlExpr> Children
+        {
+            get
+            {
+                yield return Operand;
+                yield return Right;
+            }
+        }
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            SqlExpr operand = Map(Operand, map, ref changed), right = Map(Right, map, ref changed);
+            if (!changed)
+                return this;
+            if (!(right is SqlValueList || right is SqlSubquery))
+                throw new InvalidOperationException("The right side of IN must stay a list or a subquery");
+            return new SqlIn(operand, right, Negated);
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlIn i && i.Negated == Negated && Equals(i.Operand, Operand) && Equals(i.Right, Right);
+        public override int GetHashCode() => SqlHash.Combine(typeof(SqlIn), Negated, Operand, Right);
+    }
+
+    /// <summary>
+    /// A query used as a value (a scalar subquery) or as the operand of IN / EXISTS. The query is a live
+    /// statement compiled together with the outer one; two subqueries are equal only when they hold the same
+    /// statement object.
+    /// </summary>
+    internal sealed class SqlSubquery : SqlExpr
+    {
+        public SqlSubquery(SqlQueryStatement query)
+        {
+            Query = query ?? throw new ArgumentNullException(nameof(query));
+        }
+
+        public SqlQueryStatement Query { get; }
+
+        public override DbType? DbType => Query.ResultColumns.Count > 0 ? Query.ResultColumns[0].DbType : (DbType?)null;
+
+        // an aggregate inside the subquery is the subquery's own business
+        public override bool HasAggregate => false;
+
+        public override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlSubquery s && ReferenceEquals(s.Query, Query);
+        public override int GetHashCode() => SqlHash.Combine(typeof(SqlSubquery), System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Query));
+    }
+
+    /// <summary>[NOT] EXISTS (subquery).</summary>
+    internal sealed class SqlExists : SqlExpr
+    {
+        public SqlExists(SqlSubquery subquery, bool negated = false)
+        {
+            Subquery = subquery ?? throw new ArgumentNullException(nameof(subquery));
+            Negated = negated;
+        }
+
+        public SqlSubquery Subquery { get; }
+        public bool Negated { get; }
+
+        public override bool IsCondition => true;
+        public override DbType? DbType => System.Data.DbType.Boolean;
+
+        public override IEnumerable<SqlExpr> Children
+        {
+            get { yield return Subquery; }
+        }
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            SqlExpr subquery = Map(Subquery, map, ref changed);
+            if (!changed)
+                return this;
+            return new SqlExists(subquery as SqlSubquery ?? throw new InvalidOperationException("EXISTS must stay over a subquery"), Negated);
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        public override bool Equals(SqlExpr other) => other is SqlExists e && e.Negated == Negated && Equals(e.Subquery, Subquery);
+        public override int GetHashCode() => SqlHash.Combine(typeof(SqlExists), Negated, Subquery);
+    }
+
+    /// <summary>CASE WHEN condition THEN value ... ELSE value END.</summary>
+    internal sealed class SqlCase : SqlExpr
+    {
+        public SqlCase(IEnumerable<(SqlExpr When, SqlExpr Then)> whens, SqlExpr otherwise)
+        {
+            if (whens == null)
+                throw new ArgumentNullException(nameof(whens));
+            var list = new List<(SqlExpr When, SqlExpr Then)>(whens);
+            if (list.Count == 0)
+                throw new ArgumentException("CASE needs at least one WHEN", nameof(whens));
+            foreach (var (when, then) in list)
+                if (when == null || then == null)
+                    throw new ArgumentException("A WHEN or THEN is null", nameof(whens));
+            Whens = list.AsReadOnly();
+            Else = otherwise;
+        }
+
+        public IReadOnlyList<(SqlExpr When, SqlExpr Then)> Whens { get; }
+
+        /// <summary>The ELSE value; null for none (NULL).</summary>
+        public SqlExpr Else { get; }
+
+        public override DbType? DbType
+        {
+            get
+            {
+                foreach (var (_, then) in Whens)
+                    if (then.DbType != null)
+                        return then.DbType;
+                return Else?.DbType;
+            }
+        }
+
+        public override IEnumerable<SqlExpr> Children
+        {
+            get
+            {
+                foreach (var (when, then) in Whens)
+                {
+                    yield return when;
+                    yield return then;
+                }
+                if (Else != null)
+                    yield return Else;
+            }
+        }
+
+        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            var whens = new List<(SqlExpr, SqlExpr)>(Whens.Count);
+            foreach (var (when, then) in Whens)
+                whens.Add((Map(when, map, ref changed), Map(then, map, ref changed)));
+            SqlExpr otherwise = Map(Else, map, ref changed);
+            return changed ? new SqlCase(whens, otherwise) : this;
+        }
+
+        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+
+        public override bool Equals(SqlExpr other)
+        {
+            if (!(other is SqlCase c) || c.Whens.Count != Whens.Count || !Equals(c.Else, Else))
+                return false;
+            for (int i = 0; i < Whens.Count; i++)
+                if (!Equals(c.Whens[i].When, Whens[i].When) || !Equals(c.Whens[i].Then, Whens[i].Then))
+                    return false;
+            return true;
+        }
+
+        public override int GetHashCode()
+        {
+            int hash = SqlHash.Combine(typeof(SqlCase), Else);
+            foreach (var (when, then) in Whens)
+                hash = SqlHash.Combine(hash, when, then);
+            return hash;
+        }
+    }
+}

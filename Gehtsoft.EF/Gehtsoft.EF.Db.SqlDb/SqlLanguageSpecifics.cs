@@ -180,7 +180,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// `ArgumentException` is thrown.
         /// </summary>
         /// <param name="path">The JSON path.</param>
-        protected static void ValidateJsonPath(string path)
+        protected internal static void ValidateJsonPath(string path)
         {
             if (path == null || !gJsonPathRegex.IsMatch(path))
                 throw new ArgumentException("The JSON path is not supported or may contain a SQL injection", nameof(path));

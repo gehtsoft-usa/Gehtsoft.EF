@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+
+namespace Gehtsoft.EF.Db.SqlDb.QueryModel
+{
+    /// <summary>
+    /// An expression of the query model (CLAUDE/QUERY_MODEL/DESIGN.md §5.3).
+    /// </summary>
+    /// <remarks>
+    /// Expressions are immutable and compare structurally, so they can be shared between statements and
+    /// compared without rendering. A reference to a column compares by the source object it names.
+    /// </remarks>
+    internal abstract class SqlExpr : IEquatable<SqlExpr>
+    {
+        /// <summary>The type of the value, when it is known.</summary>
+        public virtual DbType? DbType => null;
+
+        /// <summary>True for a condition (a predicate), false for a value.</summary>
+        public virtual bool IsCondition => false;
+
+        /// <summary>True when the expression contains an aggregate function.</summary>
+        public virtual bool HasAggregate
+        {
+            get
+            {
+                foreach (SqlExpr child in Children)
+                    if (child != null && child.HasAggregate)
+                        return true;
+                return false;
+            }
+        }
+
+        /// <summary>The direct child expressions (not the expressions inside a nested statement).</summary>
+        public abstract IEnumerable<SqlExpr> Children { get; }
+
+        /// <summary>
+        /// Returns the expression with every direct child replaced by <paramref name="map"/> of it, or this same
+        /// instance when no child changed.
+        /// </summary>
+        public abstract SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map);
+
+        public abstract void Accept(ISqlExprVisitor visitor);
+
+        public abstract bool Equals(SqlExpr other);
+
+        public override bool Equals(object obj) => Equals(obj as SqlExpr);
+
+        public abstract override int GetHashCode();
+
+        // ---- helpers for the nodes --------------------------------------------------------------------
+
+        protected static SqlExpr Map(SqlExpr expr, Func<SqlExpr, SqlExpr> map, ref bool changed)
+        {
+            if (expr == null)
+                return null;
+            SqlExpr result = map(expr);
+            if (!ReferenceEquals(result, expr))
+                changed = true;
+            return result;
+        }
+
+        protected static IReadOnlyList<SqlExpr> Map(IReadOnlyList<SqlExpr> list, Func<SqlExpr, SqlExpr> map, ref bool changed)
+        {
+            SqlExpr[] result = null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                SqlExpr mapped = list[i] == null ? null : map(list[i]);
+                if (!ReferenceEquals(mapped, list[i]) && result == null)
+                {
+                    result = new SqlExpr[list.Count];
+                    for (int j = 0; j < i; j++)
+                        result[j] = list[j];
+                }
+                if (result != null)
+                    result[i] = mapped;
+            }
+            if (result == null)
+                return list;
+            changed = true;
+            return result;
+        }
+
+        protected static bool SameList(IReadOnlyList<SqlExpr> a, IReadOnlyList<SqlExpr> b)
+        {
+            if (a.Count != b.Count)
+                return false;
+            for (int i = 0; i < a.Count; i++)
+                if (!Equals(a[i], b[i]))
+                    return false;
+            return true;
+        }
+
+        protected static IReadOnlyList<SqlExpr> Freeze(IEnumerable<SqlExpr> items, string name)
+        {
+            if (items == null)
+                throw new ArgumentNullException(name);
+            var list = new List<SqlExpr>(items);
+            foreach (SqlExpr item in list)
+                if (item == null)
+                    throw new ArgumentException("An item of the list is null", name);
+            return list.AsReadOnly();
+        }
+
+        protected static SqlExpr Required(SqlExpr expr, string name) => expr ?? throw new ArgumentNullException(name);
+    }
+
+    /// <summary>
+    /// One method per expression kind; the generator renders through it.
+    /// </summary>
+    internal interface ISqlExprVisitor
+    {
+        void Visit(SqlColumnRef node);
+        void Visit(SqlOutputRef node);
+        void Visit(SqlValue node);
+        void Visit(SqlParam node);
+        void Visit(SqlValueList node);
+        void Visit(SqlLiteral node);
+        void Visit(SqlBinary node);
+        void Visit(SqlLogical node);
+        void Visit(SqlNot node);
+        void Visit(SqlIsNull node);
+        void Visit(SqlIn node);
+        void Visit(SqlExists node);
+        void Visit(SqlSubquery node);
+        void Visit(SqlAggregate node);
+        void Visit(SqlCall node);
+        void Visit(SqlNamedCall node);
+        void Visit(SqlCase node);
+        void Visit(SqlJsonValue node);
+        void Visit(SqlGeoFunction node);
+        void Visit(SqlGeoPredicate node);
+        void Visit(SqlTransitionalText node);
+    }
+
+    /// <summary>
+    /// Hash combination for the nodes (netstandard2.0 has no System.HashCode).
+    /// </summary>
+    internal static class SqlHash
+    {
+        public static int Combine(params object[] items)
+        {
+            unchecked
+            {
+                int hash = 17;
+                foreach (object item in items)
+                    hash = (hash * 31) + (item?.GetHashCode() ?? 0);
+                return hash;
+            }
+        }
+
+        public static int Of(IReadOnlyList<SqlExpr> items, int seed)
+        {
+            unchecked
+            {
+                int hash = seed;
+                foreach (SqlExpr item in items)
+                    hash = (hash * 31) + (item?.GetHashCode() ?? 0);
+                return hash;
+            }
+        }
+    }
+}
