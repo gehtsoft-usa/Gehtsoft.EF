@@ -141,6 +141,20 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
                 .Should().EndWith($"GROUP BY {p.TransitionalName}.{ProductCategory.Name}, {p.TransitionalName}.{ProductName.Name}");
         }
 
+        [Fact]
+        public void GroupBy_TwoSourcesWithTheSameColumn_AreNotConfused_InOwnNames()
+        {
+            var p = new SqlTableSource(Products);
+            var q = new SqlTableSource(Products);
+            var select = new SqlSelect(p);
+            select.From.Add(new SqlFromItem(q, TableJoinType.Inner, SqlFactory.Eq(SqlFactory.Column(q, ProductCategory), SqlFactory.Column(p, ProductCategory))));
+            select.Columns.Add(new SqlResultColumn(SqlFactory.Column(q, ProductName), "n2"));
+            select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count), "c"));
+            select.GroupBy.Add(SqlFactory.Column(p, ProductName));
+
+            new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().EndWith("GROUP BY t0.productName, t1.productName");
+        }
+
         // ---- step 0: the text of an expression on its own -------------------------------------------------
 
         [Fact]

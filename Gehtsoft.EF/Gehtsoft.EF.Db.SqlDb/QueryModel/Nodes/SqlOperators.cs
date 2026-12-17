@@ -211,6 +211,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
         }
 
+        /// <summary>TRANSITIONAL (Phase 2): the right side is text, a subquery or a list written by a caller.</summary>
+        public SqlIn(SqlExpr operand, SqlTransitionalText text, bool negated = false) : this(operand, (SqlExpr)text, negated)
+        {
+        }
+
         private SqlIn(SqlExpr operand, SqlExpr right, bool negated)
         {
             Operand = Required(operand, nameof(operand));
@@ -220,7 +225,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlExpr Operand { get; }
 
-        /// <summary>A <see cref="SqlValueList"/> or a <see cref="SqlSubquery"/>.</summary>
+        /// <summary>A <see cref="SqlValueList"/>, a <see cref="SqlSubquery"/> or (in transition) a <see cref="SqlTransitionalText"/>.</summary>
         public SqlExpr Right { get; }
 
         public bool Negated { get; }
@@ -243,7 +248,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             SqlExpr operand = Map(Operand, map, ref changed), right = Map(Right, map, ref changed);
             if (!changed)
                 return this;
-            if (!(right is SqlValueList || right is SqlSubquery))
+            if (!(right is SqlValueList || right is SqlSubquery || right is SqlTransitionalText))
                 throw new InvalidOperationException("The right side of IN must stay a list or a subquery");
             return new SqlIn(operand, right, Negated);
         }

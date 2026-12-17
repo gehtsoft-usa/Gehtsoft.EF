@@ -347,7 +347,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlTransitionalText : SqlExpr
     {
-        public SqlTransitionalText(string text, DbType? dbType = null, bool isCondition = false, bool isAggregate = false)
+        /// <param name="text">The text.</param>
+        /// <param name="dbType">Its type, when known.</param>
+        /// <param name="isCondition">True for a condition.</param>
+        /// <param name="isAggregate">True when it holds an aggregate.</param>
+        /// <param name="verbatim">
+        /// Never put in parentheses, wherever it stands: text the builders spliced into their SQL as is, so that the
+        /// command means what it meant before (Phase 2 plan, step 1). Otherwise text that is not a plain name is
+        /// put in parentheses where the precedence could need them.
+        /// </param>
+        public SqlTransitionalText(string text, DbType? dbType = null, bool isCondition = false, bool isAggregate = false, bool verbatim = false)
         {
             if (string.IsNullOrWhiteSpace(text))
                 throw new ArgumentException("The text is empty", nameof(text));
@@ -355,12 +364,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             TextType = dbType;
             TextIsCondition = isCondition;
             TextIsAggregate = isAggregate;
+            Verbatim = verbatim;
         }
 
         public string Text { get; }
         public DbType? TextType { get; }
         public bool TextIsCondition { get; }
         public bool TextIsAggregate { get; }
+        public bool Verbatim { get; }
 
         public override DbType? DbType => TextType;
         public override bool IsCondition => TextIsCondition;
@@ -370,8 +381,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
         protected override bool EqualsNode(SqlExpr other) =>
-            other is SqlTransitionalText t && t.Text == Text && t.TextType == TextType && t.TextIsCondition == TextIsCondition && t.TextIsAggregate == TextIsAggregate;
+            other is SqlTransitionalText t && t.Text == Text && t.TextType == TextType && t.TextIsCondition == TextIsCondition &&
+            t.TextIsAggregate == TextIsAggregate && t.Verbatim == Verbatim;
 
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlTransitionalText), Text, TextType, TextIsCondition, TextIsAggregate);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlTransitionalText), Text, TextType, TextIsCondition, TextIsAggregate, Verbatim);
     }
 }

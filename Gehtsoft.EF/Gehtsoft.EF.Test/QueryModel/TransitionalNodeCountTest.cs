@@ -15,10 +15,11 @@ namespace Gehtsoft.EF.Test.QueryModel
     /// </summary>
     public partial class TransitionalNodeCountTest
     {
-        // project folder -> the number of places allowed in this phase (Phase 1: the node exists, nothing uses it)
+        // project folder -> the number of places allowed in this phase (Phase 1: the node exists, nothing uses it;
+        // Phase 2: the facades of the low-level builders carry the text of their string API)
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Gehtsoft.EF.Db.SqlDb"] = 0,
+            ["Gehtsoft.EF.Db.SqlDb"] = 1,
             ["Gehtsoft.EF.Db.MssqlDb"] = 0,
             ["Gehtsoft.EF.Db.MysqlDb"] = 0,
             ["Gehtsoft.EF.Db.OracleDb"] = 0,

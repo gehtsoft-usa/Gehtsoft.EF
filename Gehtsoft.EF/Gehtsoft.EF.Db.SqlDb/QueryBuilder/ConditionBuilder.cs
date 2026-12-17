@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -52,9 +53,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private readonly LogOp mLogOp;
         private CmpOp? mCmpOp = null;
 
-        internal string Right { get; set; }
+        // The two sides as expressions of the model (Phase 2, step 1); text written by the caller is transitional text.
+        internal SqlExpr Right { get; set; }
 
-        internal string Left { get; set; }
+        internal SqlExpr Left { get; set; }
 
         internal bool HasOp => mCmpOp != null;
 
@@ -76,10 +78,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 if (rawExpression.ContainsScalar())
                     throw new ArgumentException("Query should not consists of string scalars", nameof(rawExpression));
 
+            return SetSide(ConditionBuilder.Text(rawExpression));
+        }
+
+        internal SingleConditionBuilder SetSide(SqlExpr side)
+        {
             if (mCmpOp == null)
-                Left = rawExpression;
+                Left = side;
             else
-                Right = rawExpression;
+                Right = side;
             return this;
         }
 
@@ -90,7 +97,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columnInfo"></param>
         /// <param name="entity"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Property(AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity) => Raw(Builder.PropertyName(aggFn, entity, columnInfo));
+        public SingleConditionBuilder Property(AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity) => SetSide(Builder.ColumnExpression(aggFn, entity, columnInfo));
 
         /// <summary>
         /// Adds a property of the first table in the query aggregated using the specified function.
@@ -98,7 +105,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="aggFn"></param>
         /// <param name="columnInfo"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Property(AggFn aggFn, TableDescriptor.ColumnInfo columnInfo) => Raw(Builder.PropertyName(aggFn, columnInfo));
+        public SingleConditionBuilder Property(AggFn aggFn, TableDescriptor.ColumnInfo columnInfo) => SetSide(Builder.ColumnExpression(aggFn, null, columnInfo));
 
         /// <summary>
         /// Adds a property of the specified table in the query.
@@ -106,14 +113,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columnInfo"></param>
         /// <param name="entity"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Property(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity) => Raw(Builder.PropertyName(entity, columnInfo));
+        public SingleConditionBuilder Property(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity) => SetSide(Builder.ColumnExpression(AggFn.None, entity, columnInfo));
 
         /// <summary>
         /// Adds a property of the first table in the query.
         /// </summary>
         /// <param name="columnInfo"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Property(TableDescriptor.ColumnInfo columnInfo) => Raw(Builder.PropertyName(columnInfo));
+        public SingleConditionBuilder Property(TableDescriptor.ColumnInfo columnInfo) => SetSide(Builder.ColumnExpression(AggFn.None, null, columnInfo));
 
         /// <summary>
         /// Adds the value at a JSON path inside a JSON column of the specified table, extracted and
@@ -127,7 +134,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="jsonPath">The JSON path, for example <c>"$.age"</c>.</param>
         /// <param name="type">The primitive type of the value at the path.</param>
         public SingleConditionBuilder JsonValue(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, string jsonPath, System.Data.DbType type)
-            => SetJsonSide(Builder.InfoProvider.Specifics.JsonExtract(Builder.PropertyName(entity, columnInfo), jsonPath, type, false));
+            => JsonValueCore(Builder.PropertyName(entity, columnInfo), entity, columnInfo, jsonPath, type);
 
         /// <summary>
         /// Adds the value at a JSON path inside a JSON column of the first table in the query,
@@ -137,17 +144,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="jsonPath">The JSON path, for example <c>"$.age"</c>.</param>
         /// <param name="type">The primitive type of the value at the path.</param>
         public SingleConditionBuilder JsonValue(TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
-            => SetJsonSide(Builder.InfoProvider.Specifics.JsonExtract(Builder.PropertyName(columnInfo), jsonPath, type, false));
+            => JsonValueCore(Builder.PropertyName(columnInfo), null, columnInfo, jsonPath, type);
 
         // The JSON extraction is a framework-generated expression containing a quoted path literal,
         // so it bypasses the raw-scalar guard (as the function Wrap does), setting the side directly.
-        private SingleConditionBuilder SetJsonSide(string expression)
+        // The dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before.
+        private SingleConditionBuilder JsonValueCore(string columnText, QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
         {
-            if (!HasOp)
-                Left = expression;
-            else
-                Right = expression;
-            return this;
+            Builder.InfoProvider.Specifics.JsonExtract(columnText, jsonPath, type, false);
+            return SetSide(new SqlJsonValue(Builder.ColumnExpression(AggFn.None, entity, columnInfo), jsonPath, type));
         }
 
         /// <summary>
@@ -163,21 +168,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="parameterName">The name of the bound WKB parameter for the other geometry.</param>
         /// <param name="distance">The distance bound for <see cref="SqlGeoPredicateId.DWithin"/>.</param>
         public SingleConditionBuilder GeoPredicate(SqlGeoPredicateId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string parameterName, double distance = 0)
-            => GeoPredicateCore(op, Builder.PropertyName(entity, column), column, parameterName, distance);
+            => GeoPredicateCore(op, entity, Builder.PropertyName(entity, column), column, parameterName, distance);
 
         /// <summary>
         /// Adds a complete geometry predicate against the geometry column of the first table in the query
         /// (see the table-qualified overload).
         /// </summary>
         public SingleConditionBuilder GeoPredicate(SqlGeoPredicateId op, TableDescriptor.ColumnInfo column, string parameterName, double distance = 0)
-            => GeoPredicateCore(op, Builder.PropertyName(column), column, parameterName, distance);
+            => GeoPredicateCore(op, null, Builder.PropertyName(column), column, parameterName, distance);
 
-        private SingleConditionBuilder GeoPredicateCore(SqlGeoPredicateId op, string a, TableDescriptor.ColumnInfo column, string parameterName, double distance)
+        // The dialect is asked for the text first, so that what it rejects throws here, as before; the side is the model.
+        private SingleConditionBuilder GeoPredicateCore(SqlGeoPredicateId op, QueryBuilderEntity entity, string a, TableDescriptor.ColumnInfo column, string parameterName, double distance)
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             string b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
                 parameter: Builder.ParameterName(parameterName), srid: column.Geometry.Srid));
-            return SetGeoSide(specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance)));
+            specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
+            var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
+            return SetSide(new SqlGeoPredicate(op, Builder.ColumnExpression(AggFn.None, entity, column), wkb, distance));
         }
 
         /// <summary>
@@ -193,22 +201,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="subquery">The subquery producing the other (native) geometry.</param>
         /// <param name="distance">The distance bound for <see cref="SqlGeoPredicateId.DWithin"/>.</param>
         public SingleConditionBuilder GeoPredicate(SqlGeoPredicateId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, AQueryBuilder subquery, double distance = 0)
-            => GeoPredicateSubqueryCore(op, Builder.PropertyName(entity, column), subquery, distance);
+            => GeoPredicateSubqueryCore(op, entity, column, Builder.PropertyName(entity, column), subquery, distance);
 
         /// <summary>
         /// Adds a complete geometry predicate between the geometry column of the first table in the query
         /// and the geometry produced by a subquery (see the table-qualified overload).
         /// </summary>
         public SingleConditionBuilder GeoPredicate(SqlGeoPredicateId op, TableDescriptor.ColumnInfo column, AQueryBuilder subquery, double distance = 0)
-            => GeoPredicateSubqueryCore(op, Builder.PropertyName(column), subquery, distance);
+            => GeoPredicateSubqueryCore(op, null, column, Builder.PropertyName(column), subquery, distance);
 
-        private SingleConditionBuilder GeoPredicateSubqueryCore(SqlGeoPredicateId op, string a, AQueryBuilder subquery, double distance)
+        private SingleConditionBuilder GeoPredicateSubqueryCore(SqlGeoPredicateId op, QueryBuilderEntity entity, TableDescriptor.ColumnInfo column, string a, AQueryBuilder subquery, double distance)
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             // Builder.Query wraps the subquery SQL in parentheses; it is a native geometry operand, so it
             // is passed to the predicate as-is (no ST_GeomFromWKB constructor wrap).
             string b = Builder.Query(subquery);
-            return SetGeoSide(specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance)));
+            specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
+            return SetSide(new SqlGeoPredicate(op, Builder.ColumnExpression(AggFn.None, entity, column), ConditionBuilder.Text(b), distance));
         }
 
         /// <summary>
@@ -224,40 +233,45 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="parameterName">The bound WKB parameter for the second geometry (binary ops), or null.</param>
         /// <param name="tolerance">The tolerance for dialects that require one (Oracle).</param>
         public SingleConditionBuilder GeoScalar(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string parameterName = null, double tolerance = 0)
-            => GeoScalarCore(op, Builder.PropertyName(entity, column), column, parameterName, tolerance);
+            => GeoScalarCore(op, entity, Builder.PropertyName(entity, column), column, parameterName, tolerance);
 
         /// <summary>
         /// Adds a geometry scalar over the geometry column of the first table in the query (see the
         /// table-qualified overload).
         /// </summary>
         public SingleConditionBuilder GeoScalar(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, string parameterName = null, double tolerance = 0)
-            => GeoScalarCore(op, Builder.PropertyName(column), column, parameterName, tolerance);
+            => GeoScalarCore(op, null, Builder.PropertyName(column), column, parameterName, tolerance);
 
-        private SingleConditionBuilder GeoScalarCore(SqlGeoFunctionId op, string a, TableDescriptor.ColumnInfo column, string parameterName, double tolerance)
+        // Geometry expressions are framework-generated (some carry a quoted literal - the Oracle RELATE
+        // mask), so they bypass the raw-scalar guard, setting the side directly (like the JSON value).
+        private SingleConditionBuilder GeoScalarCore(SqlGeoFunctionId op, QueryBuilderEntity entity, string a, TableDescriptor.ColumnInfo column, string parameterName, double tolerance)
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             string b = parameterName == null ? null : specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
                 parameter: Builder.ParameterName(parameterName), srid: column.Geometry.Srid));
-            return SetGeoSide(specifics.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance)));
+            specifics.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
+            SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
+            return SetSide(new SqlGeoFunction(op, a: Builder.ColumnExpression(AggFn.None, entity, column), b: wkb, tolerance: tolerance));
         }
-
-        // Geometry expressions are framework-generated (some carry a quoted literal - the Oracle RELATE
-        // mask), so they bypass the raw-scalar guard, setting the side directly (like SetJsonSide).
-        private SingleConditionBuilder SetGeoSide(string expression) => SetJsonSide(expression);
 
         /// <summary>
         /// Adds a parameter.
         /// </summary>
         /// <param name="name"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Parameter(string name) => Raw(Builder.ParameterName(name));
+        public SingleConditionBuilder Parameter(string name) => string.IsNullOrEmpty(name) ? Raw(Builder.ParameterName(name)) : SetSide(new SqlParam(name));
 
         /// <summary>
         /// Adds a list of the parameters.
         /// </summary>
         /// <param name="names"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Parameters(params string[] names) => Raw(Builder.ParameterList(names));
+        public SingleConditionBuilder Parameters(params string[] names)
+        {
+            if (names == null || names.Length == 0 || names.Any(string.IsNullOrEmpty))
+                return Raw(Builder.ParameterList(names));
+            return SetSide(new SqlValueList(names.Select(name => new SqlParam(name))));
+        }
 
         /// <summary>
         /// Adds a subquery.
@@ -287,9 +301,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         internal void Push()
         {
             if (mCmpOp == null)
-                Builder.Add(mLogOp, Left);
+                Builder.AddExpression(mLogOp, Left);
             else
-                Builder.Add(mLogOp, Left, (CmpOp)mCmpOp, Right);
+                Builder.AddExpression(mLogOp, Builder.Comparison(Left, (CmpOp)mCmpOp, Right));
         }
     }
 
@@ -430,7 +444,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Value(this SingleConditionBuilder builder, int value) => builder.Raw(value.ToString(CultureInfo.InvariantCulture));
+        public static SingleConditionBuilder Value(this SingleConditionBuilder builder, int value) => builder.SetSide(new SqlLiteral(value));
 
         /// <summary>
         /// Adds a double constant.
@@ -438,7 +452,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Value(this SingleConditionBuilder builder, double value) => builder.Raw(value.ToString(CultureInfo.InvariantCulture));
+        public static SingleConditionBuilder Value(this SingleConditionBuilder builder, double value) => builder.SetSide(new SqlLiteral(value));
 
         /// <summary>
         /// Adds a string value.
@@ -465,44 +479,27 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="function"></param>
         /// <param name="arg1">The second argument for two-argument functions, e.g. `Round` or `Left`</param>
         /// <returns></returns>
-        internal static SingleConditionBuilder Wrap(this SingleConditionBuilder builder, SqlFunctionId function, string arg1 = null)
+        internal static SingleConditionBuilder Wrap(this SingleConditionBuilder builder, SqlFunctionId function, int? arg1 = null)
         {
-            bool done = false;
-            if (builder.HasOp)
-            {
-                if (builder.Right != null)
-                {
-                    if (arg1 != null)
-                        builder.Right = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { builder.Right, arg1 });
-                    else
-                        builder.Right = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { builder.Right });
-                    done = true;
-                }
-                else if (function == SqlFunctionId.Count)
-                {
-                    builder.Right = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, Array.Empty<string>());
-                    done = true;
-                }
-            }
-            else
-            {
-                if (builder.Left != null)
-                {
-                    if (arg1 != null)
-                        builder.Left = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { builder.Left, arg1 });
-                    else
-                        builder.Left = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { builder.Left });
-                    done = true;
-                }
-                else if (function == SqlFunctionId.Count)
-                {
-                    builder.Left = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, Array.Empty<string>());
-                    done = true;
-                }
-            }
-            if (!done)
+            SqlExpr side = builder.HasOp ? builder.Right : builder.Left;
+            if (side == null && function != SqlFunctionId.Count)
                 throw new InvalidOperationException("Nothing to process with a function");
 
+            SqlExpr[] arguments;
+            if (side == null)
+                arguments = Array.Empty<SqlExpr>();
+            else if (arg1 != null)
+                arguments = new SqlExpr[] { side, new SqlLiteral(arg1.Value) };
+            else
+                arguments = new SqlExpr[] { side };
+
+            // a function the dialect does not know leaves the side empty, as before
+            string[] texts = arguments.Select(a => builder.Builder.TextOf(a)).ToArray();
+            SqlExpr wrapped = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
+            if (builder.HasOp)
+                builder.Right = wrapped;
+            else
+                builder.Left = wrapped;
             return builder;
         }
 
@@ -636,7 +633,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="digitsAfterDecimalPoint"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Round(this SingleConditionBuilder builder, int digitsAfterDecimalPoint = 0) => builder.Wrap(SqlFunctionId.Round, digitsAfterDecimalPoint == 0 ? null : digitsAfterDecimalPoint.ToString());
+        public static SingleConditionBuilder Round(this SingleConditionBuilder builder, int digitsAfterDecimalPoint = 0) => builder.Wrap(SqlFunctionId.Round, digitsAfterDecimalPoint == 0 ? (int?)null : digitsAfterDecimalPoint);
 
         /// <summary>
         /// Wraps argument into Left function
@@ -644,7 +641,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="characters"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Left(this SingleConditionBuilder builder, int characters) => builder.Wrap(SqlFunctionId.Left, characters.ToString());
+        public static SingleConditionBuilder Left(this SingleConditionBuilder builder, int characters) => builder.Wrap(SqlFunctionId.Left, characters);
 
         /// <summary>
         /// Adds another condition and connect it using logical and.
@@ -741,9 +738,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class ConditionBuilder : IOpBracketAcceptor
     {
-        private readonly StringBuilder mWhere = new StringBuilder();
+        // One frame per open group, the outermost first: the conditions of the group with the operation that joins
+        // each to the one before it (Phase 2, step 1). A frame becomes an expression by SQL precedence, which is what
+        // the flat text built here before meant.
+        private sealed class Frame
+        {
+            public Frame(LogOp op)
+            {
+                Op = op;
+            }
 
-        private bool mConditionStarted = false;
+            public LogOp Op { get; }
+            public List<KeyValuePair<LogOp, SqlExpr>> Items { get; } = new List<KeyValuePair<LogOp, SqlExpr>>();
+        }
+
+        private readonly List<Frame> mFrames = new List<Frame> { new Frame(LogOp.And) };
+
+        private Frame Current => mFrames[mFrames.Count - 1];
 
         [DocgenIgnore]
         public IConditionBuilderInfoProvider InfoProvider { get; protected set; }
@@ -754,7 +765,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             get
             {
                 SetCurrentSignleConditionBuilder(null);
-                return mWhere.Length == 0;
+                return mFrames.Count == 1 && mFrames[0].Items.Count == 0;
             }
         }
 
@@ -777,6 +788,136 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mCurrentSingleConditionBuilder = singleConditionBuilder;
         }
 
+        // ---- the model --------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Text written by a caller, as a node of the model: written as is, never put in parentheses (the text was
+        /// spliced in the same way before). Null for an empty text.
+        /// </summary>
+        internal static SqlExpr Text(string text, bool isCondition = false, bool isAggregate = false) =>
+            string.IsNullOrWhiteSpace(text) ? null : new SqlTransitionalText(text, null, isCondition, isAggregate, true);
+
+        /// <summary>The text of an expression in transitional names, as the string API returns it.</summary>
+        internal string TextOf(SqlExpr expression) => expression == null ? null : InfoProvider.Specifics.Generator.ExpressionText(expression);
+
+        /// <summary>
+        /// A column of a table of the query, aggregated when <paramref name="aggFn"/> is not None: a column reference when
+        /// the query knows its sources, otherwise the text of <see cref="PropertyName(QueryBuilderEntity, TableDescriptor.ColumnInfo)"/>.
+        /// </summary>
+        internal SqlExpr ColumnExpression(AggFn aggFn, QueryBuilderEntity entity, TableDescriptor.ColumnInfo column)
+        {
+            SqlExpr reference = column == null ? null : (InfoProvider as ISqlColumnSource)?.ColumnReference(column, entity);
+            if (reference == null)
+                return aggFn == AggFn.None ? Text(PropertyName(entity, column)) : Text(PropertyName(aggFn, entity, column), false, true);
+            return aggFn == AggFn.None ? reference : new SqlAggregate(aggFn, reference, aggFn == AggFn.Count);
+        }
+
+        /// <summary>
+        /// The condition of a single condition builder. IN, IS NULL and the comparisons are nodes; EXISTS (over a
+        /// subquery, which is text in this phase), a missing side or an unknown operation is the dialect's text, as before.
+        /// </summary>
+        internal SqlExpr Comparison(SqlExpr left, CmpOp op, SqlExpr right)
+        {
+            switch (op)
+            {
+                case CmpOp.Eq:
+                case CmpOp.Neq:
+                case CmpOp.Gt:
+                case CmpOp.Ge:
+                case CmpOp.Ls:
+                case CmpOp.Le:
+                case CmpOp.Like:
+                    if (left != null && right != null)
+                        return SqlFactory.Compare(left, op, right);
+                    break;
+                case CmpOp.In:
+                case CmpOp.NotIn:
+                    if (left != null && right != null)
+                        return InPredicate(left, right, op == CmpOp.NotIn);
+                    break;
+                case CmpOp.IsNull:
+                case CmpOp.NotNull:
+                    if (left != null)
+                        return new SqlIsNull(left, op == CmpOp.NotNull);
+                    break;
+            }
+            return Text(InfoProvider.Specifics.GetOp(op, TextOf(left), TextOf(right)), true);
+        }
+
+        private static SqlIn InPredicate(SqlExpr left, SqlExpr right, bool negated)
+        {
+            switch (right)
+            {
+                case SqlValueList list:
+                    return new SqlIn(left, list, negated);
+                case SqlSubquery subquery:
+                    return new SqlIn(left, subquery, negated);
+                case SqlTransitionalText text:
+                    return new SqlIn(left, text, negated);
+                default:
+                    return new SqlIn(left, new SqlValueList(new[] { right }), negated);
+            }
+        }
+
+        /// <summary>Adds a condition of the model, joined to the conditions before it by <paramref name="logOp"/>.</summary>
+        internal void AddExpression(LogOp logOp, SqlExpr condition)
+        {
+            SetCurrentSignleConditionBuilder(null);
+            if (condition == null)
+                return;
+            if (Current.Items.Count > 0)
+                InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
+            Current.Items.Add(new KeyValuePair<LogOp, SqlExpr>(logOp, condition));
+        }
+
+        /// <summary>The whole condition as an expression of the model; null when it is empty. Open groups are not in it.</summary>
+        internal SqlExpr Expression
+        {
+            get
+            {
+                SetCurrentSignleConditionBuilder(null);
+                return mFrames[0].Items.Count == 0 ? null : Build(mFrames[0]);
+            }
+        }
+
+        // AND binds tighter than OR: the conditions are split at OR into AND-chains. The operation of the first
+        // condition is ignored but for its NOT, as in the text built before.
+        private static SqlExpr Build(Frame frame)
+        {
+            var chains = new List<List<SqlExpr>>();
+            List<SqlExpr> chain = null;
+            for (int i = 0; i < frame.Items.Count; i++)
+            {
+                LogOp op = frame.Items[i].Key;
+                SqlExpr condition = frame.Items[i].Value;
+                if (chain == null || (op & LogOp.Or) == LogOp.Or)
+                {
+                    chain = new List<SqlExpr>();
+                    chains.Add(chain);
+                }
+                chain.Add((op & LogOp.Not) == LogOp.Not ? new SqlNot(condition) : condition);
+            }
+            var terms = chains.Select(c => c.Count == 1 ? c[0] : new SqlLogical(SqlLogicalOp.And, c)).ToList();
+            return terms.Count == 1 ? terms[0] : new SqlLogical(SqlLogicalOp.Or, terms);
+        }
+
+        // A group the caller wrote keeps its parentheses (Phase 2 plan, rule 2); a single structured condition needs
+        // none, text may hold anything and keeps them.
+        private static SqlExpr Group(SqlExpr condition)
+        {
+            switch (condition)
+            {
+                case SqlLogical logical:
+                    return new SqlLogical(logical.Op, logical.Operands, true);
+                case SqlTransitionalText text:
+                    return Text("(" + text.Text + ")", true);
+                default:
+                    return condition;
+            }
+        }
+
+        // ---- the string API ---------------------------------------------------------------------------
+
         /// <summary>
         /// Adds raw SQL expression and connects it to previous condition with the specified logical operator.
         /// </summary>
@@ -789,18 +930,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (string.IsNullOrWhiteSpace(rawExpression))
                 return;
 
-            if (!mConditionStarted)
-            {
-                if ((logOp & LogOp.Not) == LogOp.Not)
-                    mWhere.Append(InfoProvider.Specifics.GetLogOp(LogOp.Not));
-            }
-            else
-                mWhere.Append(InfoProvider.Specifics.GetLogOp(logOp));
-
-            mWhere.Append(rawExpression);
-            mWhere.Append(InfoProvider.Specifics.CloseLogOp(logOp));
-
-            mConditionStarted = true;
+            AddExpression(logOp, Text(rawExpression, true));
         }
 
         /// <summary>
@@ -872,16 +1002,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual OpBracket AddGroup(LogOp logOp = LogOp.And)
         {
             SetCurrentSignleConditionBuilder(null);
-            if (!mConditionStarted)
-            {
-                if ((logOp & LogOp.Not) == LogOp.Not)
-                    mWhere.Append(InfoProvider.Specifics.GetLogOp(LogOp.Not));
-            }
-            else
-                mWhere.Append(InfoProvider.Specifics.GetLogOp(logOp));
-
-            mConditionStarted = false;
-            mWhere.Append("(");
+            if (Current.Items.Count > 0)
+                InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
+            mFrames.Add(new Frame(logOp));
             return new OpBracket(this, logOp);
         }
 
@@ -889,17 +1012,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void BracketClosed(OpBracket op)
         {
             SetCurrentSignleConditionBuilder(null);
-            if (!mConditionStarted)
+            if (mFrames.Count < 2)
+                throw new InvalidOperationException("No group of conditions is open");
+            Frame frame = Current;
+            mFrames.RemoveAt(mFrames.Count - 1);
+            if (frame.Items.Count == 0)
                 throw new EfSqlException(EfExceptionCode.WhereBracketIsEmpty);
-            mWhere.Append(")");
-            mWhere.Append(InfoProvider.Specifics.CloseLogOp(op.LogOp));
+            Current.Items.Add(new KeyValuePair<LogOp, SqlExpr>(frame.Op, Group(Build(frame))));
         }
 
         [DocgenIgnore]
         public override string ToString()
         {
-            SetCurrentSignleConditionBuilder(null);
-            return mWhere.ToString();
+            SqlExpr expression = Expression;
+            return expression == null ? string.Empty : TextOf(expression);
         }
 
         /// <summary>
@@ -921,6 +1047,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             using (var bracket = AddGroup(logOp))
                 builder.Invoke(this);
         }
+    }
+
+    /// <summary>
+    /// A query builder that knows the sources of its statement (Phase 2): it gives a condition a column reference
+    /// instead of the text of an alias.
+    /// </summary>
+    internal interface ISqlColumnSource
+    {
+        /// <summary>A reference to the column of the table occurrence (null: the first one); null when it is not known.</summary>
+        SqlExpr ColumnReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity);
     }
 
     /// <summary>

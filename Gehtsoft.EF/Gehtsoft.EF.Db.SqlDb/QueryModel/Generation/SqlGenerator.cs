@@ -79,8 +79,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual SqlStatement Rewrite(SqlStatement statement, SqlCompileOptions options)
         {
             options = options ?? SqlCompileOptions.Default;
-            // by text too: a column and the same column written as transitional text are one GROUP BY item
-            statement = SqlRewrites.CompleteGroupBy(statement, Specifics, e => ExpressionText(e, options));
+            // by text too: a column and the same column written as transitional text are one GROUP BY item; always
+            // in transitional names, which differ per source (a standalone text in own names starts at t0 every time)
+            statement = SqlRewrites.CompleteGroupBy(statement, Specifics, e => ExpressionText(e, SqlCompileOptions.Default));
             if (options.NormalizeBooleans)
                 statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
             statement = SqlRewrites.WrapGeometryValues(statement);
@@ -590,7 +591,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 case SqlCall c when c.Function == SqlFunctionId.Like || c.Function == SqlFunctionId.Concat:
                     return PrecedenceComparison;
                 case SqlTransitionalText t:
-                    return gAtomText.IsMatch(t.Text) ? PrecedenceAtom : 0;
+                    return t.Verbatim || gAtomText.IsMatch(t.Text) ? PrecedenceAtom : 0;
                 default:
                     return PrecedenceAtom;
             }
@@ -732,6 +733,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual void RenderIn(SqlIn node, SqlWriter w)
         {
             RenderOperand(node.Operand, PrecedenceComparison, w);
+            if (node.Right is SqlTransitionalText text)
+            {
+                // as SqlDbLanguageSpecifics.GetOp did: text that starts with a parenthesis has its own
+                w.Append(node.Negated ? " NOT IN " : " IN ");
+                if (text.Text.StartsWith("(", StringComparison.Ordinal))
+                    w.Append(text.Text);
+                else
+                    w.Append('(').Append(text.Text).Append(')');
+                return;
+            }
             w.Append(node.Negated ? " NOT IN (" : " IN (");
             if (node.Right is SqlSubquery subquery)
                 RenderStatement(subquery.Query, w);
