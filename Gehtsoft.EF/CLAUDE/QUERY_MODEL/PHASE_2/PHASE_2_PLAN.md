@@ -1,6 +1,7 @@
-# Phase 2 — Low-level DML builders become facades (plan, DRAFT)
+# Phase 2 — Low-level DML builders become facades (plan)
 
-*Drafted 2026-12-17. Status: **not yet approved; no code.** Part of `../PLAN.md` (approved, Gate 1). The
+*Drafted 2026-12-17. Status: **approved by NG 2026-12-17, with the recommendations of §6 (decisions 1–5).**
+Part of `../PLAN.md` (approved, Gate 1). The
 rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not changed without NG's explicit
 permission; new tests go into new files.*
 

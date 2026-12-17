@@ -239,6 +239,12 @@ CTE position.
 
 **Acceptance:** full tier green on all connections; corpus diff reviewed; benchmark within §2.4.
 
+**Changed by the approved Phase 2 plan** (`PHASE_2/PHASE_2_PLAN.md` §6, NG 2026-12-17):
+`MultiSqlQueryBuilder` moves to Phase 3; `GetHierarchicalSelectQueryBuilder` and
+`GetAlterTableQueryBuilder` stay virtual (test infrastructure overrides them); subqueries stay text
+snapshots and the MySQL 8 wrap stays a text operation until Phase 4; step 5 (out-of-scope throw) and
+step 6 (public expression API) move to Phase 4.
+
 ### Phase 3 — DDL operations and DDL generators
 
 **Goal:** design §10. The public DDL builders stay as facades with their current outputs.
@@ -270,7 +276,10 @@ Steps:
 3. Result binding by result-column objects: `SelectQueryResultBinder`, the JSON and geometry
    decoders, `ReadOneDynamic` names.
 4. JSON and geometry entity APIs onto nodes.
-5. **Behaviour change, own step:** freeze on compile. First a census of every place that changes a
+5. From Phase 2: the public expression API (`SqlExpr` opaque, factory `SqlExpressions`, overloads
+   next to the string ones, values and live subqueries included), then **behaviour change, own
+   step:** a reference to an out-of-scope source throws (after a census with the diagnostic recorded).
+6. **Behaviour change, own step:** freeze on compile. First a census of every place that changes a
    query after it was prepared; known candidates: `ODataProcessor` (count reuse with
    `ResetResultset`), `GenericEntityAccessor` and `…WithAggregates` (paging), `EfPatchProcessor`,
    `CatalogStore`, `ContextQuery` (`Limit` / `Skip` setters). Each found case is changed to set its
