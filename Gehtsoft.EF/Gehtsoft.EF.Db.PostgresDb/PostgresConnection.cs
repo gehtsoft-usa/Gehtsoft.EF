@@ -88,11 +88,6 @@ namespace Gehtsoft.EF.Db.PostgresDb
             return new PostgresInsertSelectQueryBuilder(gSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
         }
 
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new PostgresHierarchicalSelectQueryBuilder(gSpecifics, descriptor, parentReferenceColumn, rootParameter);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();

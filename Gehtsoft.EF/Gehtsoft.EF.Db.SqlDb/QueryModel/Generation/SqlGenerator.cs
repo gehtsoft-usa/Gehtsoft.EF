@@ -57,6 +57,25 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
+        /// The walk of a hierarchy as a query of its own: its rows (id, parent, level) as the dialect selects them, not
+        /// wrapped in a derived table, as the hierarchical builder wrote it (Phase 2, step 4).
+        /// </summary>
+        public CompiledCommand CompileHierarchy(SqlHierarchySource hierarchy, SqlCompileOptions options = null)
+        {
+            if (hierarchy == null)
+                throw new ArgumentNullException(nameof(hierarchy));
+            options = options ?? SqlCompileOptions.Default;
+            var writer = new SqlWriter(Specifics, options, Array.Empty<string>());
+            writer.PushScope();
+            RenderHierarchy(hierarchy, writer);
+            var columns = new List<CompiledResultColumn>();
+            foreach (SqlResultColumn column in hierarchy.OutputColumns)
+                columns.Add(new CompiledResultColumn(columns.Count, column.Name, column.DbType, null, column));
+            return new CompiledCommand(writer.ToString(), SqlCommandKind.Select, writer.Parameters, columns,
+                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics, writer.Prefix);
+        }
+
+        /// <summary>
         /// The text of one expression on its own, outside any statement, for the parts of the string API that
         /// return text (Phase 2 plan, step 0). A source is named by its transitional name (or by its own-mode name
         /// in the order met); a source in no scope is not a diagnostic here.
@@ -449,7 +468,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 {
                     if (i > 0)
                         w.Append(", ");
-                    w.Append(update.Set[i].Column.Name).Append(" = ");
+                    w.Append(update.Set[i].Column.Name).Append(w.Options.CompactAssignments ? "=" : " = ");
                     RenderValue(update.Set[i].Value, w);
                 }
                 if (update.Where != null)

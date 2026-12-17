@@ -94,11 +94,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return new MysqlInsertSelectQueryBuilder(mSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
         }
 
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new MysqlHierarchicalSelectQueryBuilder(mSpecifics, descriptor, parentReferenceColumn, rootParameter);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();

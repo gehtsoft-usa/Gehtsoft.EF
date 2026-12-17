@@ -27,7 +27,6 @@
     <Compile Include="SqliteDbQuery.cs" />
     <Compile Include="SqliteDropIndexBuilder.cs" />
     <Compile Include="SqliteGlobalOptions.cs" />
-    <Compile Include="SqliteHierarchicalSelectQueryBuilder.cs" />
     <Compile Include="SqliteInsertQueryBuilder.cs" />
     <Compile Include="SqliteInsertSelectQueryBuilder.cs" />
     <Compile Include="SqliteLanguageSpecifics.cs" />

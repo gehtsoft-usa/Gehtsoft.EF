@@ -113,11 +113,6 @@ namespace Gehtsoft.EF.Db.MssqlDb
             return new MssqlInsertQueryBuilder(gSpecifics, descriptor, ignoreAutoIncrement);
         }
 
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new MssqlHierarchicalSelectQueryBuilder(gSpecifics, descriptor, parentReferenceColumn, rootParameter);
-        }
-
         public override SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
         {
             return new MssqlSelectQueryBuilder(gSpecifics, descriptor);

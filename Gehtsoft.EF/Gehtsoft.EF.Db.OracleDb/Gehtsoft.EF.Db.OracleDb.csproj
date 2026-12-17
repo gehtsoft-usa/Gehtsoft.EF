@@ -32,7 +32,6 @@
     <Compile Include="OracleDropIndexBuilder.cs" />
     <Compile Include="OracleDropTableBuilder.cs" />
     <Compile Include="OracleDropViewBuilder.cs" />
-    <Compile Include="OracleHierarchicalSelectQueryBuilder.cs" />
     <Compile Include="OracleInsertQueryBuilder.cs" />
     <Compile Include="OracleInsertSelectQueryBuilder.cs" />
     <Compile Include="OracleQuery.cs" />

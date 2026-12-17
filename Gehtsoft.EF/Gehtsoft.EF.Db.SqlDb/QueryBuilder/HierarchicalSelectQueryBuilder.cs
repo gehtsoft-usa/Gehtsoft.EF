@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -8,7 +9,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     ///
     /// Use <see cref="SqlDbConnection.GetHierarchicalSelectQueryBuilder(TableDescriptor, TableDescriptor.ColumnInfo, string)"/> to create an instance of this object.
     /// </summary>
-    public abstract class HierarchicalSelectQueryBuilder : AQueryBuilder
+    public class HierarchicalSelectQueryBuilder : AQueryBuilder
     {
         protected TableDescriptor.ColumnInfo mReferenceColumn;
         protected TableDescriptor.ColumnInfo mPrimaryKey;
@@ -29,7 +30,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         [DocgenIgnore]
 
-        protected HierarchicalSelectQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor table, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameterName) : base(specifics)
+        protected internal HierarchicalSelectQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor table, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameterName) : base(specifics)
         {
             mReferenceColumn = parentReferenceColumn;
             mPrimaryKey = table.PrimaryKey;
@@ -38,6 +39,21 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         protected TableDescriptor mQueryTableDescriptor;
+
+        /// <summary>
+        /// Compiles the walk of the table (Phase 2, step 4): a hierarchy source, which the dialect's generator renders
+        /// as a recursive CTE or CONNECT BY.
+        /// </summary>
+        [DocgenIgnore]
+        public override void PrepareQuery()
+        {
+            // the prefix is always added to the root parameter, as before (a parameter node drops one when rendered)
+            SqlExpr root = mRootParameterName == null ? null : new SqlParam(mSpecifics.ParameterInQueryPrefix + mRootParameterName);
+            var hierarchy = new SqlHierarchySource(mDescriptor, mReferenceColumn, root, IdOnlyMode);
+            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(hierarchy, SqlCompileOptions.Facade);
+            mQuery = command.Text;
+            CompiledPrefix = command.Prefix;
+        }
 
         public bool IdOnlyMode { get; set; } = false;
 

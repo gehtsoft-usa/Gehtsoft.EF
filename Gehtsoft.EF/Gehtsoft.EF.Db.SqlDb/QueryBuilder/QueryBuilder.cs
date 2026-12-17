@@ -35,5 +35,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// You must call <see cref="PrepareQuery"/> before getting the query.
         /// </summary>
         public abstract string Query { get; }
+
+        /// <summary>
+        /// TRANSITIONAL (Phase 2 plan, rule 4): the text the dialect put in front of the statement when it was last
+        /// compiled (MSSQL moves the CTE of a hierarchy there), or null. A query that takes this builder as a text
+        /// subquery takes the prefix as its own.
+        /// </summary>
+        internal string CompiledPrefix { get; set; }
     }
 }

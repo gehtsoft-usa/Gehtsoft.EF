@@ -989,6 +989,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (queryBuilder.Query == null)
                 queryBuilder.PrepareQuery();
+            // a prefix of the subquery (an MSSQL CTE) goes in front of the outer query (Phase 2 plan, rule 4)
+            string prefix = queryBuilder.CompiledPrefix;
+            if (prefix != null && InfoProvider is ITransitionalPrefixTarget target && queryBuilder.Query.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                target.TakePrefix(prefix);
+                return $"({queryBuilder.Query.Substring(prefix.Length)})";
+            }
             return $"({queryBuilder.Query})";
         }
 
@@ -1057,6 +1064,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     {
         /// <summary>A reference to the column of the table occurrence (null: the first one); null when it is not known.</summary>
         SqlExpr ColumnReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity);
+    }
+
+    /// <summary>
+    /// TRANSITIONAL (Phase 2 plan, rule 4): a query builder that puts the prefix of a text subquery (an MSSQL CTE) in
+    /// front of its own statement. One prefix per query; a later one replaces an earlier one, as before.
+    /// </summary>
+    internal interface ITransitionalPrefixTarget
+    {
+        void TakePrefix(string prefix);
     }
 
     /// <summary>

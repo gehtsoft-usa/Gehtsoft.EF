@@ -1,5 +1,6 @@
 ﻿using System;
-using System.Text;
+using System.Collections.Generic;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -14,7 +15,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class UpdateQueryBuilder : SingleTableQueryWithWhereBuilder
     {
-        private readonly StringBuilder mFieldSet = new StringBuilder();
+        // The assignments of the statement (Phase 2, step 3); text the caller writes is transitional text.
+        private readonly List<SqlAssignment> mFieldSet = new List<SqlAssignment>();
 
         protected internal UpdateQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor table) : base(specifics, table)
         {
@@ -23,7 +25,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Returns the flag indicating that there is not fields defined yet.
         /// </summary>
-        public bool IsFieldsetEmpty => mFieldSet.Length == 0;
+        public bool IsFieldsetEmpty => mFieldSet.Count == 0;
 
         /// <summary>
         /// Adds a column to be updated by the query. The value is set via parameter.
@@ -36,27 +38,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
                     if (parameterName.ContainsScalar())
                         throw new ArgumentException("The query must not contain string scalars", nameof(parameterName));
-            if (mFieldSet.Length > 0)
-                mFieldSet.Append(", ");
-            string parameterReference = mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name);
+            // the prefix is always added, as before (a parameter node drops one prefix when it is rendered)
+            var parameter = new SqlParam(mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name));
             if (column.Geometry != null)
             {
                 // A geometry column stores WKB but the engine's column type is the native spatial type, so
                 // the bound WKB parameter is wrapped in the dialect's constructor - the SET-side twin of the
                 // INSERT auto-wrap. A caller wanting a different expression uses AddUpdateColumnExpression.
-                mFieldSet
-                    .Append(column.Name)
-                    .Append('=')
-                    .Append(mSpecifics.GeometryFunction(new GeoFunctionRequest(
-                        SqlGeoFunctionId.FromWkb, parameter: parameterReference, srid: column.Geometry.Srid)));
+                // The dialect is asked first, so that one without geometry throws here, as before.
+                mSpecifics.GeometryFunction(new GeoFunctionRequest(
+                    SqlGeoFunctionId.FromWkb, parameter: mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
+                mFieldSet.Add(new SqlAssignment(column, new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: parameter, srid: column.Geometry.Srid)));
             }
             else
-            {
-                mFieldSet
-                    .Append(column.Name)
-                    .Append('=')
-                    .Append(parameterReference);
-            }
+                mFieldSet.Add(new SqlAssignment(column, parameter));
         }
 
         /// <summary>
@@ -70,11 +65,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
                 if (rawExpression.ContainsScalar())
                     throw new ArgumentException("The query must not contain string scalars", nameof(rawExpression));
-            if (mFieldSet.Length > 0)
-                mFieldSet.Append(", ");
             if (parameterDelimiter != null && parameterDelimiter != mSpecifics.ParameterInQueryPrefix)
                 rawExpression = rawExpression.Replace(parameterDelimiter, mSpecifics.ParameterInQueryPrefix);
-            mFieldSet.Append(column.Name).Append('=').Append(rawExpression);
+            mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text(rawExpression)));
         }
 
         /// <summary>
@@ -84,10 +77,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         public void AddUpdateColumnSubquery(TableDescriptor.ColumnInfo column, AQueryBuilder builder)
         {
-            if (mFieldSet.Length > 0)
-                mFieldSet.Append(", ");
             builder.PrepareQuery();
-            mFieldSet.Append(column.Name).Append("=(").Append(TransformSubquery(builder.Query)).Append(')');
+            // a subquery is text in this phase (Phase 2 plan, rule 4)
+            mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text("(" + TransformSubquery(builder.Query) + ")")));
         }
 
         /// <summary>
@@ -125,17 +117,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
-            StringBuilder builder = new StringBuilder();
-            builder.Append("UPDATE ");
-            builder.Append(mDescriptor.Name);
-            builder.Append(" SET ");
-            builder.Append(mFieldSet);
-            if (!Where.IsEmpty)
-            {
-                builder.Append(" WHERE ");
-                builder.Append(Where);
-            }
-            mQuery = builder.ToString();
+            var update = new SqlUpdate(mEntities[0].Source) { Where = Where.Expression };
+            update.Set.AddRange(mFieldSet);
+            mQuery = mSpecifics.Generator.Compile(update, SqlCompileOptions.Facade).Text;
         }
     }
 }

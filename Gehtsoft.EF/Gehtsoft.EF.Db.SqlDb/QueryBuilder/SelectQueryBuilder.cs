@@ -175,7 +175,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     ///
     /// You can also use <see cref="SelectQueryTypeBinder"/> to bind the resultset of a select query to a runtime object.
     /// </summary>
-    public class SelectQueryBuilder : QueryWithWhereBuilder, ISqlColumnSource
+    public class SelectQueryBuilder : QueryWithWhereBuilder, ISqlColumnSource, ITransitionalPrefixTarget
     {
         private const string ScalarInjectionMessage = "Query should not consists of string scalars";
         [DocgenIgnore]
@@ -717,15 +717,27 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
-            mQuery = mSpecifics.Generator.Compile(BuildStatement(true), SqlCompileOptions.Facade).Text;
+            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), SqlCompileOptions.Facade);
+            mQuery = command.Text;
+            CompiledPrefix = command.Prefix;
         }
 
         /// <summary>The query without paging (the dialect builders that page by themselves start from it).</summary>
         [DocgenIgnore]
-        public virtual StringBuilder PrepareSelectQueryCore()
+        public virtual StringBuilder PrepareSelectQueryCore() => new StringBuilder(CompileCore().Text);
+
+        /// <summary>The query without paging, compiled; it sets <see cref="AQueryBuilder.CompiledPrefix"/>.</summary>
+        internal CompiledCommand CompileCore()
         {
-            return new StringBuilder(mSpecifics.Generator.Compile(BuildStatement(false), SqlCompileOptions.Facade).Text);
+            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(false), SqlCompileOptions.Facade);
+            CompiledPrefix = command.Prefix;
+            return command;
         }
+
+        // The prefix of a text subquery of this query (an MSSQL CTE).
+        private string mTransitionalPrefix;
+
+        void ITransitionalPrefixTarget.TakePrefix(string prefix) => mTransitionalPrefix = prefix;
 
         /// <summary>
         /// The statement of the model the builder describes (Phase 2, step 2). Built anew on each call from the
@@ -734,7 +746,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal SqlSelect BuildStatement(bool paging)
         {
-            var select = new SqlSelect();
+            var select = new SqlSelect { TransitionalPrefix = mTransitionalPrefix };
             for (int i = 0; i < mEntities.Count; i++)
             {
                 QueryBuilderEntity entity = mEntities[i];

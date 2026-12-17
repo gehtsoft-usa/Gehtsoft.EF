@@ -331,7 +331,8 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="parentReferenceColumn"></param>
         /// <param name="rootParameter"></param>
         /// <returns></returns>
-        public abstract HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null);
+        public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
+            => new HierarchicalSelectQueryBuilder(GetLanguageSpecifics(), descriptor, parentReferenceColumn, rootParameter);
 
         /// <summary>
         /// Returns a query builder for an ordinary select.
