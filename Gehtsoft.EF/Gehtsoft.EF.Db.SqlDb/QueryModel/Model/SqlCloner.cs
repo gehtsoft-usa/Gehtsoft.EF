@@ -118,6 +118,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 result.OrderBy.Add(new SqlOrderItem(CloneExpr(item.Expression), item.Direction));
             result.Skip = select.Skip;
             result.Limit = select.Limit;
+            result.TransitionalPrefix = select.TransitionalPrefix;
             return result;
         }
 

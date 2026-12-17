@@ -38,7 +38,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             if (options.Freeze)
                 statement.Freeze();
 
-            SqlStatement rewritten = Rewrite(statement);
+            SqlStatement rewritten = Rewrite(statement, options);
             var writer = new SqlWriter(Specifics, options, CallerParameterNames(rewritten));
             RenderRewritten(rewritten, writer);
 
@@ -53,7 +53,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
 
             return new CompiledCommand(writer.ToString(), KindOf(rewritten), writer.Parameters, columns,
-                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics);
+                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics, writer.Prefix);
+        }
+
+        /// <summary>
+        /// The text of one expression on its own, outside any statement, for the parts of the string API that
+        /// return text (Phase 2 plan, step 0). A source is named by its transitional name (or by its own-mode name
+        /// in the order met); a source in no scope is not a diagnostic here.
+        /// </summary>
+        public string ExpressionText(SqlExpr expression, SqlCompileOptions options = null)
+        {
+            if (expression == null)
+                throw new ArgumentNullException(nameof(expression));
+            var writer = new SqlWriter(Specifics, options ?? SqlCompileOptions.Default, Array.Empty<string>(), true);
+            writer.PushScope();
+            RenderValue(expression, writer);
+            return writer.ToString();
         }
 
         /// <summary>
@@ -61,10 +76,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// when it is rendered). Each pass returns the same instance when it has nothing to do and never changes
         /// its input. A dialect adds its own passes by overriding and calling the base.
         /// </summary>
-        protected internal virtual SqlStatement Rewrite(SqlStatement statement)
+        protected internal virtual SqlStatement Rewrite(SqlStatement statement, SqlCompileOptions options)
         {
-            statement = SqlRewrites.CompleteGroupBy(statement, Specifics);
-            statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
+            options = options ?? SqlCompileOptions.Default;
+            // by text too: a column and the same column written as transitional text are one GROUP BY item
+            statement = SqlRewrites.CompleteGroupBy(statement, Specifics, e => ExpressionText(e, options));
+            if (options.NormalizeBooleans)
+                statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
             statement = SqlRewrites.WrapGeometryValues(statement);
             return statement;
         }
@@ -94,7 +112,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         // ---- statements --------------------------------------------------------------------------------
 
         /// <summary>Rewrites and renders a statement (a nested one, or a whole statement into a writer).</summary>
-        public void RenderStatement(SqlStatement statement, SqlWriter w) => RenderRewritten(Rewrite(statement), w);
+        public void RenderStatement(SqlStatement statement, SqlWriter w) => RenderRewritten(Rewrite(statement, w.Options), w);
 
         private void RenderRewritten(SqlStatement statement, SqlWriter w)
         {
@@ -130,6 +148,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             w.PushScope();
             try
             {
+                if (select.TransitionalPrefix != null)
+                    w.SetPrefix(select.TransitionalPrefix);
                 if (select.With.Count > 0)
                     RenderWith(select, w);
                 foreach (SqlFromItem item in select.From)
@@ -553,6 +573,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             switch (e)
             {
                 case SqlLogical l:
+                    if (l.Parenthesized)
+                        return PrecedenceAtom;  // it puts itself in parentheses
                     return l.Op == SqlLogicalOp.Or ? PrecedenceOr : PrecedenceAnd;
                 case SqlNot _:
                     return PrecedenceNot;
@@ -681,13 +703,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         protected internal virtual void RenderLogical(SqlLogical node, SqlWriter w)
         {
-            int precedence = Precedence(node);
+            int precedence = node.Op == SqlLogicalOp.Or ? PrecedenceOr : PrecedenceAnd;
+            if (node.Parenthesized)
+                w.Append('(');
             for (int i = 0; i < node.Operands.Count; i++)
             {
                 if (i > 0)
                     w.Append(node.Op == SqlLogicalOp.And ? " AND " : " OR ");
                 RenderOperand(node.Operands[i], precedence, w, false);
             }
+            if (node.Parenthesized)
+                w.Append(')');
         }
 
         protected internal virtual void RenderNot(SqlNot node, SqlWriter w)

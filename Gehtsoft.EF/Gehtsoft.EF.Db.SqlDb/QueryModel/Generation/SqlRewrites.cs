@@ -72,7 +72,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         // A new select with the CTEs, DISTINCT and paging of the original; the caller fills the rest.
         private static SqlSelect CopyShape(SqlSelect select)
         {
-            var result = new SqlSelect { Distinct = select.Distinct, Skip = select.Skip, Limit = select.Limit };
+            var result = new SqlSelect { Distinct = select.Distinct, Skip = select.Skip, Limit = select.Limit, TransitionalPrefix = select.TransitionalPrefix };
             result.With.AddRange(select.With);
             return result;
         }
@@ -126,19 +126,33 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// Where the dialect needs every non-aggregate result column in GROUP BY, adds the missing ones; as today,
-        /// only for a query that has a GROUP BY and an aggregate. Compares by structure, not by text.
+        /// only for a query that has a GROUP BY and an aggregate. Compares by structure and, when
+        /// <paramref name="textOf"/> is given, by text as well: while transitional text exists, a column reference
+        /// and the same column written as text are one item (Phase 2 plan, rule 3).
         /// </summary>
-        public static SqlStatement CompleteGroupBy(SqlStatement statement, SqlDbLanguageSpecifics specifics)
+        public static SqlStatement CompleteGroupBy(SqlStatement statement, SqlDbLanguageSpecifics specifics, Func<SqlExpr, string> textOf = null)
         {
             if (!(statement is SqlSelect select) || !specifics.AllNonAggregatesInGroupBy || select.GroupBy.Count == 0)
                 return statement;
             if (!select.Columns.Any(c => c.Expression != null && c.Expression.HasAggregate))
                 return statement;
             var missing = new List<SqlExpr>();
+            HashSet<string> texts = null;
             foreach (SqlResultColumn column in select.Columns)
-                if (column.Expression != null && !column.Expression.HasAggregate &&
-                    !select.GroupBy.Contains(column.Expression) && !missing.Contains(column.Expression))
-                    missing.Add(column.Expression);
+            {
+                SqlExpr e = column.Expression;
+                if (e == null || e.HasAggregate || select.GroupBy.Contains(e) || missing.Contains(e))
+                    continue;
+                if (textOf != null)
+                {
+                    if (texts == null)
+                        texts = new HashSet<string>(select.GroupBy.Select(textOf), StringComparer.Ordinal);
+                    string text = textOf(e);
+                    if (!texts.Add(text))
+                        continue;
+                }
+                missing.Add(e);
+            }
             if (missing.Count == 0)
                 return statement;
             SqlSelect result = CopySelect(select);

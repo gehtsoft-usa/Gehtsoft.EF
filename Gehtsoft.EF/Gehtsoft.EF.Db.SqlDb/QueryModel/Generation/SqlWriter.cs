@@ -19,12 +19,21 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private readonly HashSet<string> mParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> mCallerParameterNames;
         private readonly List<string> mDiagnostics = new List<string>();
+        private readonly bool mStandalone;
         private int mNextAlias, mNextCte, mNextParameter, mNextInternal;
 
-        public SqlWriter(SqlDbLanguageSpecifics specifics, SqlCompileOptions options, IEnumerable<string> callerParameterNames)
+        /// <param name="specifics">The dialect.</param>
+        /// <param name="options">The options of the compile.</param>
+        /// <param name="callerParameterNames">Names generated parameters must not take.</param>
+        /// <param name="standalone">
+        /// The text of an expression on its own (<see cref="SqlGenerator.ExpressionText"/>): sources are not declared,
+        /// so a source out of scope is not a diagnostic.
+        /// </param>
+        public SqlWriter(SqlDbLanguageSpecifics specifics, SqlCompileOptions options, IEnumerable<string> callerParameterNames, bool standalone = false)
         {
             Specifics = specifics;
             Options = options;
+            mStandalone = standalone;
             mCallerParameterNames = new HashSet<string>(callerParameterNames, StringComparer.OrdinalIgnoreCase);
         }
 
@@ -68,6 +77,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override string ToString() => mText.ToString();
 
+        /// <summary>
+        /// Text the command starts with, in front of the statement: the CTE prefix of a subquery taken as text
+        /// (Phase 2 plan, rule 4). One prefix per command; a later one replaces an earlier one, as the MSSQL builder
+        /// did with its WITH.
+        /// </summary>
+        public string Prefix { get; private set; }
+
+        public void SetPrefix(string prefix) => Prefix = prefix;
+
         // ---- scopes and aliases ------------------------------------------------------------------------
 
         public void PushScope() => mScopes.Add(new Dictionary<object, string>());
@@ -108,6 +126,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (TryFind(source, out string name))
                 return name;
+            if (mStandalone)
+                return Options.Naming == SqlNamingMode.Own ? Declare(source) : source.TransitionalName;
             mDiagnostics.Add($"The source {source} ({source.TransitionalName}) is not in the scope of the statement that refers to it");
             return source.TransitionalName;
         }

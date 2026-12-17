@@ -204,7 +204,7 @@ Must pass unchanged: `SqlDb/SqlQueryBuilder/Select.cs` and `UpdateQueries.cs`, t
 | MSSQL `SET IDENTITY_INSERT … ON/OFF`, PostgreSQL sequence resync after an explicit id | dialect packaging of `SqlInsert` with explicit identity |
 | Insert-select read-back: MSSQL `OUTPUT INSERTED`, Oracle `BEGIN … currval INTO … END;`, MySQL `SELECT MAX(pk)`, PostgreSQL, SQLite | the same per dialect, for an insert with a source |
 | MySQL: empty insert `() VALUES ()` | MySQL override of the empty-insert clause |
-| MySQL 8 update: a **SET** subquery reading the target wrapped as `FROM (SELECT * FROM t) AS` | MySQL 8 generator hook on the SET subquery's text, the same replacement as today (the subquery is text, rule 4); WHERE subqueries are not touched, as today. It becomes structural when subqueries are live (Phase 4). A new text-level test with `MySql8LanguageSpecifics` checks that the wrap fires on the text the generator now produces (the live matrix runs MariaDB, which needs no wrap) |
+| MySQL 8 update: a **SET** subquery reading the target wrapped as `FROM (SELECT * FROM t) AS` | MySQL 8 generator hook on the SET subquery's text, the same replacement as today (the subquery is text, rule 4); WHERE subqueries are not touched, as today. It becomes structural when subqueries are live (Phase 4). A new text-level test with `MySql8LanguageSpecifics` checks that the wrap fires on the text the generator now produces; the live matrix runs both `mysql8@25` and `mariadb@25` |
 
 The compiled command reports the generated-key style (`FirstResultset` / `OutputParameter`), which
 `UpdateQueryToTypeBinder` keeps reading from the specifics as today.

@@ -28,6 +28,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// (PLAN.md §1.3): today the builders render again after a change.
         /// </summary>
         public bool Freeze { get; set; }
+
+        /// <summary>
+        /// Apply the boolean normalisation (DESIGN.md §9.2). The facades of Phase 2 turn it off: it binds values, and
+        /// a command compiled to text has no way to carry them (Phase 2 plan, §2).
+        /// </summary>
+        public bool NormalizeBooleans { get; set; } = true;
     }
 
     internal enum SqlCommandKind
@@ -97,9 +103,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     {
         public CompiledCommand(string text, SqlCommandKind kind, IReadOnlyList<CompiledParameter> parameters,
                                IReadOnlyList<CompiledResultColumn> resultColumns, SqlGeneratedKeyStyle generatedKey,
-                               string generatedKeyParameter, IReadOnlyList<string> diagnostics)
+                               string generatedKeyParameter, IReadOnlyList<string> diagnostics, string prefix = null)
         {
-            Text = text ?? throw new ArgumentNullException(nameof(text));
+            Body = text ?? throw new ArgumentNullException(nameof(text));
+            Prefix = prefix;
+            Text = prefix == null ? text : prefix + text;
             Kind = kind;
             Parameters = parameters;
             ResultColumns = resultColumns;
@@ -108,7 +116,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Diagnostics = diagnostics;
         }
 
+        /// <summary>The whole command: <see cref="Prefix"/> followed by <see cref="Body"/>.</summary>
         public string Text { get; }
+
+        /// <summary>
+        /// Text in front of the statement (a CTE the dialect moves to the top of the command), or null. An outer
+        /// statement that takes this command as a text subquery takes the prefix as its own (Phase 2 plan, rule 4).
+        /// </summary>
+        public string Prefix { get; }
+
+        /// <summary>The statement without <see cref="Prefix"/>.</summary>
+        public string Body { get; }
+
         public SqlCommandKind Kind { get; }
         public IReadOnlyList<CompiledParameter> Parameters { get; }
         public IReadOnlyList<CompiledResultColumn> ResultColumns { get; }

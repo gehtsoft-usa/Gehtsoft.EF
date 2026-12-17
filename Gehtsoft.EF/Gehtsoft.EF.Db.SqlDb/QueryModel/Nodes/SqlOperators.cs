@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -84,9 +84,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <summary>AND / OR over two or more conditions.</summary>
     internal sealed class SqlLogical : SqlExpr
     {
-        public SqlLogical(SqlLogicalOp op, IEnumerable<SqlExpr> operands)
+        public SqlLogical(SqlLogicalOp op, IEnumerable<SqlExpr> operands) : this(op, operands, false)
+        {
+        }
+
+        /// <param name="op">AND or OR.</param>
+        /// <param name="operands">Two or more conditions.</param>
+        /// <param name="parenthesized">
+        /// Always rendered in parentheses: a group the caller wrote explicitly (Phase 2 plan, rule 2). It does not
+        /// change the meaning, so it is not part of equality.
+        /// </param>
+        public SqlLogical(SqlLogicalOp op, IEnumerable<SqlExpr> operands, bool parenthesized)
         {
             Op = op;
+            Parenthesized = parenthesized;
             Operands = Freeze(operands, nameof(operands));
             if (Operands.Count < 2)
                 throw new ArgumentException("AND / OR needs at least two operands", nameof(operands));
@@ -97,6 +108,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         public SqlLogicalOp Op { get; }
+        public bool Parenthesized { get; }
         public IReadOnlyList<SqlExpr> Operands { get; }
 
         public override bool IsCondition => true;
@@ -107,7 +119,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             bool changed = false;
             var operands = Map(Operands, map, ref changed);
-            return changed ? new SqlLogical(Op, operands) : this;
+            return changed ? new SqlLogical(Op, operands, Parenthesized) : this;
         }
 
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
