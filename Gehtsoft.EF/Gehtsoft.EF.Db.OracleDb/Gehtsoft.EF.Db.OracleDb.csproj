@@ -32,10 +32,7 @@
     <Compile Include="OracleDropIndexBuilder.cs" />
     <Compile Include="OracleDropTableBuilder.cs" />
     <Compile Include="OracleDropViewBuilder.cs" />
-    <Compile Include="OracleInsertQueryBuilder.cs" />
-    <Compile Include="OracleInsertSelectQueryBuilder.cs" />
     <Compile Include="OracleQuery.cs" />
-    <Compile Include="OracleSelectQueryBuilder.cs" />
     <Compile Include="OracleTableDdlBuilder.cs" />
     <Compile Include="OracleTransaction.cs" />
   </ItemGroup>

@@ -752,9 +752,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             public List<KeyValuePair<LogOp, SqlExpr>> Items { get; } = new List<KeyValuePair<LogOp, SqlExpr>>();
         }
 
-        private readonly List<Frame> mFrames = new List<Frame> { new Frame(LogOp.And) };
+        // made on the first condition: most builders have condition builders they never use (ON of a table)
+        private List<Frame> mFrames;
 
-        private Frame Current => mFrames[mFrames.Count - 1];
+        private List<Frame> Frames => mFrames ?? (mFrames = new List<Frame> { new Frame(LogOp.And) });
+
+        private Frame Current => Frames[Frames.Count - 1];
 
         [DocgenIgnore]
         public IConditionBuilderInfoProvider InfoProvider { get; protected set; }
@@ -765,7 +768,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             get
             {
                 SetCurrentSignleConditionBuilder(null);
-                return mFrames.Count == 1 && mFrames[0].Items.Count == 0;
+                return mFrames == null || (mFrames.Count == 1 && mFrames[0].Items.Count == 0);
             }
         }
 
@@ -876,7 +879,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             get
             {
                 SetCurrentSignleConditionBuilder(null);
-                return mFrames[0].Items.Count == 0 ? null : Build(mFrames[0]);
+                return mFrames == null || mFrames[0].Items.Count == 0 ? null : Build(mFrames[0]);
             }
         }
 
@@ -884,6 +887,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         // condition is ignored but for its NOT, as in the text built before.
         private static SqlExpr Build(Frame frame)
         {
+            if (frame.Items.Count == 1)
+                return (frame.Items[0].Key & LogOp.Not) == LogOp.Not ? new SqlNot(frame.Items[0].Value) : frame.Items[0].Value;
             var chains = new List<List<SqlExpr>>();
             List<SqlExpr> chain = null;
             for (int i = 0; i < frame.Items.Count; i++)
@@ -1011,7 +1016,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             SetCurrentSignleConditionBuilder(null);
             if (Current.Items.Count > 0)
                 InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
-            mFrames.Add(new Frame(logOp));
+            Frames.Add(new Frame(logOp));
             return new OpBracket(this, logOp);
         }
 
@@ -1019,7 +1024,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void BracketClosed(OpBracket op)
         {
             SetCurrentSignleConditionBuilder(null);
-            if (mFrames.Count < 2)
+            if (Frames.Count < 2)
                 throw new InvalidOperationException("No group of conditions is open");
             Frame frame = Current;
             mFrames.RemoveAt(mFrames.Count - 1);

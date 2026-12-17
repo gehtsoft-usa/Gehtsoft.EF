@@ -17,10 +17,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class SelectQueryBuilderResultsetItem
     {
+        private string mExpression;
+
         /// <summary>
         /// The raw SQL expression
         /// </summary>
-        public string Expression { get; internal set; }
+        public string Expression => mExpression ?? (mExpression = SelectQueryBuilder.ColumnText(Node));
 
         /// <summary>
         /// Alias
@@ -42,10 +44,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
         }
 
+        // expression: the text; null for a column reference, whose text is made when it is read
         internal SelectQueryBuilderResultsetItem(SqlExpr node, string expression, string alias, bool aggregate, DbType type)
         {
             Node = node;
-            Expression = expression;
+            mExpression = expression;
             Alias = alias;
             IsAggregate = aggregate;
             DbType = type;
@@ -102,10 +105,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class SelectQueryBuilderByItem
     {
+        private string mExpression;
+
         /// <summary>
         /// The raw SQL expression.
         /// </summary>
-        public string Expression { get; internal set; }
+        public string Expression => mExpression ?? (mExpression = SelectQueryBuilder.ColumnText(Node));
 
         /// <summary>
         /// The sorting direction.
@@ -120,10 +125,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
         }
 
+        // expression: the text; null for a column reference, whose text is made when it is read
         internal SelectQueryBuilderByItem(SqlExpr node, string expression, SortDir direction = SortDir.Asc)
         {
             Node = node;
-            Expression = expression;
+            mExpression = expression;
             Direction = direction;
         }
 
@@ -281,7 +287,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 if (alias.ContainsScalar())
                     throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
             }
-            mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity, out string text), text, alias, false, column.DbType));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity), null, alias, false, column.DbType));
         }
 
         /// <summary>
@@ -297,7 +303,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
             }
 
-            mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null, out string text), text, alias, false, column.DbType));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null), null, alias, false, column.DbType));
         }
 
         /// <summary>
@@ -384,7 +390,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
             foreach (TableDescriptor.ColumnInfo column in table)
             {
-                mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity, out string text), text, aliasPrefix + column.Name, false, column.DbType));
+                mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity), null, aliasPrefix + column.Name, false, column.DbType));
             }
         }
 
@@ -403,7 +409,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
             foreach (TableDescriptor.ColumnInfo column in table)
             {
-                mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null, out string text), text, aliasPrefix + column.Name, false, column.DbType));
+                mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null), null, aliasPrefix + column.Name, false, column.DbType));
             }
         }
 
@@ -440,7 +446,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="direction"></param>
         public virtual void AddOrderBy(TableDescriptor.ColumnInfo column, SortDir direction = SortDir.Asc)
         {
-            mOrderBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null, out string text), text, direction));
+            mOrderBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null), null, direction));
         }
 
         /// <summary>
@@ -453,7 +459,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="direction"></param>
         public virtual void AddOrderBy(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SortDir direction = SortDir.Asc)
         {
-            mOrderBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, entity, out string text), text, direction));
+            mOrderBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, entity), null, direction));
         }
 
         public bool HasOrderBy => mOrderBy.Count > 0;
@@ -467,7 +473,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="entity"></param>
         public virtual void AddGroupBy(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
-            mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, entity, out string text), text, SortDir.Asc));
+            mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, entity), null, SortDir.Asc));
         }
 
         /// <summary>
@@ -502,7 +508,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="column"></param>
         public virtual void AddGroupBy(TableDescriptor.ColumnInfo column)
         {
-            mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null, out string text), text, SortDir.Asc));
+            mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null), null, SortDir.Asc));
         }
 
         // The JSON extraction is a framework-generated expression containing a quoted path literal,
@@ -781,6 +787,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return ((ISqlColumnSource)this).ColumnReference(column, entity) ?? ConditionBuilder.Text(text);
         }
 
+        // A column of a table of the query; its text (GetAlias's) is made only when it is read.
+        private SqlExpr ColumnNode(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) =>
+            ((ISqlColumnSource)this).ColumnReference(column, entity) ?? ConditionBuilder.Text(GetAlias(column, entity));
+
+        // The text of a column reference in transitional names: what GetAlias returned for it.
+        internal static string ColumnText(SqlExpr node) =>
+            node is SqlColumnRef reference ? reference.Source.TransitionalName + "." + reference.Column.Name : (node as SqlTransitionalText)?.Text;
+
         private static SqlExpr Aggregate(AggFn aggregate, SqlExpr node) =>
             aggregate == AggFn.None ? node : new SqlAggregate(aggregate, node, aggregate == AggFn.Count);
 
@@ -1051,34 +1065,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mBuilders.Count < 2)
                 throw new InvalidOperationException("At least two select builders must be added to the query");
 
-            StringBuilder builder = new StringBuilder();
-
-            for (int i = 0; i < mBuilders.Count; i++)
+            // Phase 2, step 5: a union of the parts' statements, ordered by the columns of the first part
+            var union = new SqlUnion();
+            foreach (Tuple<bool, SelectQueryBuilder> part in mBuilders)
+                union.Parts.Add(new SqlUnionPart(part.Item2.BuildStatement(true), !part.Item1));
+            SqlSelect first = union.Parts[0].Query;
+            foreach (SelectQueryBuilderByItem item in mSortOrder)
             {
-                if (i > 0)
-                {
-                    builder.Append(" UNION ");
-                    if (!mBuilders[i].Item1)
-                        builder.Append(" ALL ");
-                }
-                mBuilders[i].Item2.PrepareQuery();
-                builder.Append(mBuilders[i].Item2.Query);
+                SqlResultColumn column = null;
+                for (int i = 0; i < first.Columns.Count && column == null; i++)
+                    if (mSpecifics.Generator.ResultName(first, i) == item.Expression)
+                        column = first.Columns[i];
+                if (column == null)
+                    throw new InvalidOperationException($"The union has no column {item.Expression} to order by");
+                union.OrderBy.Add(new SqlUnionOrder(column, item.Direction));
             }
-
-            if (mSortOrder.Count > 0)
-            {
-                builder.Append(" ORDER BY ");
-                for (int i = 0; i < mSortOrder.Count; i++)
-                {
-                    if (i > 0)
-                        builder.Append(", ");
-                    builder.Append(mSortOrder[i].Expression);
-                    if (mSortOrder[i].Direction == SortDir.Desc)
-                        builder.Append(" DESC");
-                }
-            }
-
-            mQuery = builder.ToString();
+            mQuery = mSpecifics.Generator.Compile(union, SqlCompileOptions.Facade).Text;
         }
 
         [DocgenIgnore]

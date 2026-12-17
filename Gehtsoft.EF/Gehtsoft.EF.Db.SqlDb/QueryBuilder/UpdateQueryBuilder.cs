@@ -79,15 +79,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             builder.PrepareQuery();
             // a subquery is text in this phase (Phase 2 plan, rule 4)
-            mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text("(" + TransformSubquery(builder.Query) + ")")));
+            mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text("(" + mSpecifics.Generator.TransitionalSetSubquery(mDescriptor, builder.Query) + ")")));
         }
 
-        /// <summary>
-        /// A hook for a dialect to rewrite a subquery embedded in the <c>SET</c> clause before it is spliced in.
-        /// The default returns it unchanged; a dialect that cannot read the updated table inside its own
-        /// subquery (e.g. MySQL 8, error 1093) overrides this to wrap that table in a derived table.
-        /// </summary>
-        protected virtual string TransformSubquery(string subquerySql) => subquerySql;
 
         /// <summary>
         /// Adds all columns of the entity to be updated.

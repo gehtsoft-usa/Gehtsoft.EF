@@ -28,6 +28,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlDbLanguageSpecifics Specifics { get; }
 
+        // the text the GROUP BY completion compares, made once per generator
+        private Func<SqlExpr, string> mGroupByText;
+
         // ---- compile -----------------------------------------------------------------------------------
 
         public CompiledCommand Compile(SqlStatement statement, SqlCompileOptions options = null)
@@ -39,16 +42,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 statement.Freeze();
 
             SqlStatement rewritten = Rewrite(statement, options);
-            var writer = new SqlWriter(Specifics, options, CallerParameterNames(rewritten));
+            // the names callers bind matter only to the names the generator makes up (own mode)
+            var writer = new SqlWriter(Specifics, options,
+                                       options.Naming == SqlNamingMode.Own ? CallerParameterNames(rewritten) : Array.Empty<string>());
             RenderRewritten(rewritten, writer);
 
-            var columns = new List<CompiledResultColumn>();
-            if (rewritten is SqlQueryStatement query)
+            IReadOnlyList<CompiledResultColumn> columns = Array.Empty<CompiledResultColumn>();
+            if (!options.TextOnly && rewritten is SqlQueryStatement query)
             {
+                var described = new List<CompiledResultColumn>(query.ResultColumns.Count);
+                columns = described;
                 for (int i = 0; i < query.ResultColumns.Count; i++)
                 {
                     SqlResultColumn column = query.ResultColumns[i];
-                    columns.Add(new CompiledResultColumn(i, ResultName(query, i), column.DbType, column.Decoder, column.Root));
+                    described.Add(new CompiledResultColumn(i, ResultName(query, i), column.DbType, column.Decoder, column.Root));
                 }
             }
 
@@ -100,7 +107,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             options = options ?? SqlCompileOptions.Default;
             // by text too: a column and the same column written as transitional text are one GROUP BY item; always
             // in transitional names, which differ per source (a standalone text in own names starts at t0 every time)
-            statement = SqlRewrites.CompleteGroupBy(statement, Specifics, e => ExpressionText(e, SqlCompileOptions.Default));
+            statement = SqlRewrites.CompleteGroupBy(statement, Specifics, mGroupByText ?? (mGroupByText = e => ExpressionText(e, SqlCompileOptions.Default)));
             if (options.NormalizeBooleans)
                 statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
             statement = SqlRewrites.WrapGeometryValues(statement);
@@ -410,6 +417,38 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (insert.ReturnGeneratedKey)
                 throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
+            RenderInsertStatement(insert, w, null);
+        }
+
+        /// <summary>
+        /// Whether the dialect reads back a generated key (<see cref="SqlInsert.ReturnGeneratedKey"/>); the standard
+        /// dialect does not, as the base insert builder did not.
+        /// </summary>
+        protected internal virtual bool ReturnsGeneratedKeys => false;
+
+        /// <summary>
+        /// TRANSITIONAL (Phase 2, step 5): the text of a subquery assigned by UPDATE ... SET, which is text in this phase
+        /// (Phase 2 plan, rule 4). A dialect that must change it (MySQL 8) does so here; it becomes a rewrite of the
+        /// statement when subqueries are live (Phase 4).
+        /// </summary>
+        protected internal virtual string TransitionalSetSubquery(TableDescriptor target, string subquery) => subquery;
+
+        /// <summary>The autoincrement column of a table, or null.</summary>
+        protected static TableDescriptor.ColumnInfo AutoIncrementColumn(TableDescriptor table)
+        {
+            foreach (TableDescriptor.ColumnInfo column in table)
+                if (column.Autoincrement)
+                    return column;
+            return null;
+        }
+
+        /// <summary>
+        /// The INSERT itself, for the dialects to package: <paramref name="output"/> is a clause between the column list
+        /// and VALUES or the query (the OUTPUT of SQL Server), or null.
+        /// </summary>
+        protected void RenderInsertStatement(SqlInsert insert, SqlWriter w, string output)
+        {
+            bool layout = w.Options.BuilderLayout;
             w.PushScope();
             try
             {
@@ -417,7 +456,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 w.Append("INSERT INTO ").Append(insert.Target.Table.Name);
                 if (insert.Source != null)
                 {
-                    w.Append(" (");
+                    w.Append(layout ? " ( " : " (");
                     for (int i = 0; i < insert.SourceColumns.Count; i++)
                     {
                         if (i > 0)
@@ -425,27 +464,36 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                         w.Append(insert.SourceColumns[i].Name);
                     }
                     w.Append(") ");
+                    if (output != null)
+                        w.Append(output).Append(' ');
                     RenderStatement(insert.Source, w);
                 }
                 else if (insert.Values.Count == 0)
+                {
+                    if (output != null)
+                        w.Append(' ').Append(output);
                     w.Append(' ').Append(EmptyInsertClause);
+                }
                 else
                 {
-                    w.Append(" (");
+                    w.Append(layout ? " ( " : " (");
                     for (int i = 0; i < insert.Values.Count; i++)
                     {
                         if (i > 0)
                             w.Append(", ");
                         w.Append(insert.Values[i].Column.Name);
                     }
-                    w.Append(") VALUES (");
+                    w.Append(") ");
+                    if (output != null)
+                        w.Append(output).Append(' ');
+                    w.Append("VALUES (");
                     for (int i = 0; i < insert.Values.Count; i++)
                     {
                         if (i > 0)
                             w.Append(", ");
                         RenderValue(insert.Values[i].Value, w);
                     }
-                    w.Append(')');
+                    w.Append(layout ? " ) " : ")");
                 }
             }
             finally
@@ -468,7 +516,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 {
                     if (i > 0)
                         w.Append(", ");
-                    w.Append(update.Set[i].Column.Name).Append(w.Options.CompactAssignments ? "=" : " = ");
+                    w.Append(update.Set[i].Column.Name).Append(w.Options.BuilderLayout ? "=" : " = ");
                     RenderValue(update.Set[i].Value, w);
                 }
                 if (update.Where != null)
@@ -622,7 +670,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>Renders an expression where a value is expected.</summary>
         public void RenderValue(SqlExpr e, SqlWriter w) => RenderExpr(e, w);
 
-        public void RenderExpr(SqlExpr e, SqlWriter w) => e.Accept(new Dispatcher(this, w));
+        public void RenderExpr(SqlExpr e, SqlWriter w) => e.Accept(w.Visitor ?? (w.Visitor = new Dispatcher(this, w)));
 
         /// <summary>Renders an operand, in parentheses when it binds looser than its parent.</summary>
         protected void RenderOperand(SqlExpr e, int parentPrecedence, SqlWriter w, bool parenthesesOnEqual = true)

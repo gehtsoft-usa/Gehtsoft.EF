@@ -36,9 +36,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
         /// <summary>Creates the dialect's <c>DROP INDEX</c> builder.</summary>
         internal abstract DropIndexBuilder CreateDropIndexBuilder(string table, string name);
 
-        /// <summary>Creates the dialect's <c>UPDATE</c> builder.</summary>
-        internal abstract UpdateQueryBuilder CreateUpdateQueryBuilder(TableDescriptor descriptor);
-
         /// <summary>
         /// Renders a MySQL / MariaDB geometry column: <c>&lt;SUBTYPE&gt; [NOT NULL] [SRID &lt;srid&gt;]</c>. The
         /// column is forced NOT NULL when a spatial index is declared (both engines require it). The

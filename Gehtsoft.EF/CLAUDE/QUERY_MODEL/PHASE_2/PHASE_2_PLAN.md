@@ -296,3 +296,20 @@ In Phase 2 it would have no bound values and no live subqueries (§2), the two t
 | Today's hierarchy text names the table key on the CTE (`h.pk`), the new one the CTE's `id` | equal while the key is `id` (all current tests); recorded as a fix, not a change, if the corpus shows it |
 | The out-of-scope check fires on a legal pattern | it stays a diagnostic until live subqueries (step 7) |
 | The MySQL 8 wrap no longer matches the generator's text | a text-level test with `MySql8LanguageSpecifics` (step 5) |
+
+## 8. Progress (in work; becomes the outcome at the gate)
+
+| Step | Commit | Notes |
+|---|---|---|
+| 0 | `2d6a7a4` | Generator details. GROUP BY completion by text first used the compile's own names, which gave false matches in own mode; fixed in step 1's commit (always transitional names). |
+| 1 | `c34d1a8` | `ConditionBuilder` builds expressions. Text written by the caller is **verbatim** transitional text (never put in parentheses), so a flat chain means what it meant. Corpus: one class, a one-predicate group loses its parentheses (`WHERE (x IN (…))` → `WHERE x IN (…)`). `MssqlConditionBuilder` kept until step 4. |
+| 2 | `a56361a` | `SelectQueryBuilder` builds a statement. Corpus against the baseline: whitespace and the step 1 class only. `UnionQueryBuilder` moved to step 5 (its parts depend on the MSSQL driver paging). |
+| 3, 4 | `a67c7a4` | One commit (they share a generator change). Update / delete facades: SET written `column=value` as before, through the facade compile option `CompactAssignments` (existing geo tests pin that text). Insert / InsertSelect moved to step 5 (their driver subclasses read and change the select builder). Hierarchy: one concrete builder, `SqlGenerator.CompileHierarchy` renders the walk as a query of its own; five driver builders and `MssqlConditionBuilder` deleted. The tests of step 4 are text-level (per dialect) plus the existing live hierarchy tests. |
+| perf + 5 | (this commit) | Build was +22–28 % after step 4. Fixed: no walk for caller parameter names in transitional mode, one visitor per compile, no result-column description for the facades (`TextOnly`), lazy text of column items, lazy condition frames, lazy writer collections. Build now +4.6 % (ById), +5.6 % (JoinWhere), +5 % (Tree), +9.2 % (Update), +4.7 % (Linq). |
+| 5 | (this commit) | Driver logic in the dialect generators: MSSQL paging (ORDER BY added on a copy, the builder is not changed), Oracle `rownum` wrap (until step 6), insert packaging per dialect (identity insert, OUTPUT INSERTED, RETURNING, `nextval` / `currval`, LAST_INSERT_ID / MAX, `last_value` / `setval`, `last_insert_rowid()`), MySQL empty insert, MySQL 8 SET-subquery wrap (a text hook in `MysqlSqlGenerator`, since a Phase 1 test pins the generator type of mysql8). `UnionQueryBuilder`, `InsertQueryBuilder`, `InsertSelectQueryBuilder` are facades. Every driver subclass of a DML builder is deleted. `BuilderLayout` (was `CompactAssignments`) also lays out INSERT as before (geo tests pin `INSERT INTO t ( a) VALUES (x ) `). `ReturnGeneratedKey` is set only where the dialect reads a key back (`ReturnsGeneratedKeys`; the standard one does not, a Phase 1 test pins that it throws). Oracle's sequence value is transitional text in `Gehtsoft.EF.Db.OracleDb` (count 1). Corpus of step 5 against the baseline: the same classes as step 4, nothing new (insert texts identical after whitespace). Edge left as is: on Oracle an `IncludeOnly` without the key now still gets `nextval` and RETURNING. |
+
+Corpus classes seen so far, to be named at the gate:
+
+- whitespace (`LIMIT 1 ;` → `LIMIT 1;`, spaces around `=`);
+- a one-predicate group loses its parentheses (FTS queries; checked shape by shape: no AND/OR regrouping);
+- the hierarchical query: SQLite and PostgreSQL now the standard recursive CTE; **MSSQL** too changed: `level + 1` is qualified by the CTE alias and the walk selects `id, parent, level` instead of `*` (not named in step 9; to NG at the gate). Oracle unchanged.

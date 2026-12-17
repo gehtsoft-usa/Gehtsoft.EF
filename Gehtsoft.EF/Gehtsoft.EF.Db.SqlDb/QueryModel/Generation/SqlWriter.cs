@@ -15,10 +15,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     {
         private readonly StringBuilder mText = new StringBuilder();
         private readonly List<Dictionary<object, string>> mScopes = new List<Dictionary<object, string>>();
-        private readonly List<CompiledParameter> mParameters = new List<CompiledParameter>();
-        private readonly HashSet<string> mParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // made when first needed: most commands of the facades have few parameters and no diagnostics
+        private List<CompiledParameter> mParameters;
+        private HashSet<string> mParameterNames;
         private readonly HashSet<string> mCallerParameterNames;
-        private readonly List<string> mDiagnostics = new List<string>();
+        private List<string> mDiagnostics;
         private readonly bool mStandalone;
         private int mNextAlias, mNextCte, mNextParameter, mNextInternal;
 
@@ -34,14 +35,34 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Specifics = specifics;
             Options = options;
             mStandalone = standalone;
-            mCallerParameterNames = new HashSet<string>(callerParameterNames, StringComparer.OrdinalIgnoreCase);
+            var callerNames = new HashSet<string>(callerParameterNames, StringComparer.OrdinalIgnoreCase);
+            mCallerParameterNames = callerNames.Count == 0 ? null : callerNames;
         }
 
         public SqlDbLanguageSpecifics Specifics { get; }
         public SqlCompileOptions Options { get; }
 
-        public IReadOnlyList<CompiledParameter> Parameters => mParameters;
-        public IReadOnlyList<string> Diagnostics => mDiagnostics;
+        // The generator's visitor bound to this writer, made once per compilation.
+        internal ISqlExprVisitor Visitor { get; set; }
+
+        public IReadOnlyList<CompiledParameter> Parameters => (IReadOnlyList<CompiledParameter>)mParameters ?? Array.Empty<CompiledParameter>();
+        public IReadOnlyList<string> Diagnostics => (IReadOnlyList<string>)mDiagnostics ?? Array.Empty<string>();
+
+        private void Diagnostic(string text) => (mDiagnostics ?? (mDiagnostics = new List<string>())).Add(text);
+
+        // Adds a parameter unless one of the name is there; false when it was there.
+        private bool AddParameter(string name, CompiledParameter parameter)
+        {
+            if (mParameterNames == null)
+            {
+                mParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                mParameters = new List<CompiledParameter>();
+            }
+            if (!mParameterNames.Add(name))
+                return false;
+            mParameters.Add(parameter);
+            return true;
+        }
 
         // ---- text --------------------------------------------------------------------------------------
 
@@ -128,7 +149,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 return name;
             if (mStandalone)
                 return Options.Naming == SqlNamingMode.Own ? Declare(source) : source.TransitionalName;
-            mDiagnostics.Add($"The source {source} ({source.TransitionalName}) is not in the scope of the statement that refers to it");
+            Diagnostic($"The source {source} ({source.TransitionalName}) is not in the scope of the statement that refers to it");
             return source.TransitionalName;
         }
 
@@ -136,7 +157,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (TryFind(cte, out string name))
                 return name;
-            mDiagnostics.Add($"The CTE {cte.TransitionalName} is not declared by an enclosing statement");
+            Diagnostic($"The CTE {cte.TransitionalName} is not declared by an enclosing statement");
             return cte.TransitionalName;
         }
 
@@ -161,12 +182,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 {
                     name = "qmp" + (mNextParameter++).ToString(CultureInfo.InvariantCulture);
                 }
-                while (mCallerParameterNames.Contains(name));
+                while (mCallerParameterNames != null && mCallerParameterNames.Contains(name));
             }
             else
                 name = QueryNames.Placeholder("qmp");
-            mParameterNames.Add(name);
-            mParameters.Add(new CompiledParameter(name, value.ValueType, ParameterDirection.Input, true, value.Value));
+            AddParameter(name, new CompiledParameter(name, value.ValueType, ParameterDirection.Input, true, value.Value));
             return Reference(name);
         }
 
@@ -177,8 +197,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             string prefix = Specifics.ParameterInQueryPrefix;
             if (!string.IsNullOrEmpty(prefix) && name.StartsWith(prefix, StringComparison.Ordinal))
                 name = name.Substring(prefix.Length);
-            if (mParameterNames.Add(name))
-                mParameters.Add(new CompiledParameter(name, param.ParamType, ParameterDirection.Input, false, null));
+            if (!Options.TextOnly && (mParameterNames == null || !mParameterNames.Contains(name)))
+                AddParameter(name, new CompiledParameter(name, param.ParamType, ParameterDirection.Input, false, null));
             return Reference(name);
         }
 

@@ -17,8 +17,5 @@ namespace Gehtsoft.EF.Db.MysqlDb
 
         internal override DropIndexBuilder CreateDropIndexBuilder(string table, string name)
             => new MySql8DropIndexBuilder(this, table, name);
-
-        internal override UpdateQueryBuilder CreateUpdateQueryBuilder(TableDescriptor descriptor)
-            => new MySql8UpdateQueryBuilder(this, descriptor);
     }
 }

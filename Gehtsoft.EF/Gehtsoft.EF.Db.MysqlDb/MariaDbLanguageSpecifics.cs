@@ -18,8 +18,5 @@ namespace Gehtsoft.EF.Db.MysqlDb
 
         internal override DropIndexBuilder CreateDropIndexBuilder(string table, string name)
             => new MariaDbDropIndexBuilder(this, table, name);
-
-        internal override UpdateQueryBuilder CreateUpdateQueryBuilder(TableDescriptor descriptor)
-            => new MariaDbUpdateQueryBuilder(this, descriptor);
     }
 }

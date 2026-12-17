@@ -25,7 +25,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// How the facades of Phase 2 compile: transitional names, booleans not normalised (nothing would bind the
         /// values), no freezing. Shared: never change it.
         /// </summary>
-        public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false, CompactAssignments = true };
+        public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true, TextOnly = true };
 
         public SqlNamingMode Naming { get; set; } = SqlNamingMode.Transitional;
 
@@ -42,10 +42,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public bool NormalizeBooleans { get; set; } = true;
 
         /// <summary>
-        /// TRANSITIONAL: write an assignment of UPDATE as <c>column=value</c>, as the update builder did; existing tests
-        /// compare that text (Phase 2, step 3). Off: <c>column = value</c>.
+        /// TRANSITIONAL: lay out UPDATE and INSERT the way the builders did (<c>SET column=value</c>,
+        /// <c>INSERT INTO t ( a, b) VALUES (x, y ) </c>); existing tests compare that text (Phase 2, steps 3 and 5).
+        /// Off: <c>column = value</c>, <c>(a, b) VALUES (x, y)</c>.
         /// </summary>
-        public bool CompactAssignments { get; set; }
+        public bool BuilderLayout { get; set; }
+
+        /// <summary>The caller reads only the text (the facades of Phase 2): the result columns are not described.</summary>
+        public bool TextOnly { get; set; }
     }
 
     internal enum SqlCommandKind

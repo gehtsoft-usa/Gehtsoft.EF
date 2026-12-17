@@ -89,21 +89,6 @@ namespace Gehtsoft.EF.Db.OracleDb
             return new OracleDropIndexBuilder(gSpecifics, descriptor.Name, name);
         }
 
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new OracleInsertQueryBuilder(gSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new OracleInsertSelectQueryBuilder(gSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
-        }
-
-        public override SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
-        {
-            return new OracleSelectQueryBuilder(gSpecifics, descriptor);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();

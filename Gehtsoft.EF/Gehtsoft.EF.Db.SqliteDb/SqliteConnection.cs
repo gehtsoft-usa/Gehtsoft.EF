@@ -385,16 +385,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
             return new SqliteCreateTableBuilder(gSpecifics, descriptor);
         }
 
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new SqliteInsertQueryBuilder(gSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new SqliteInsertSelectQueryBuilder(gSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();

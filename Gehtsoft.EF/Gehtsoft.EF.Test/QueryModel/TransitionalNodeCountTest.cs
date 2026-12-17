@@ -22,7 +22,7 @@ namespace Gehtsoft.EF.Test.QueryModel
             ["Gehtsoft.EF.Db.SqlDb"] = 1,
             ["Gehtsoft.EF.Db.MssqlDb"] = 0,
             ["Gehtsoft.EF.Db.MysqlDb"] = 0,
-            ["Gehtsoft.EF.Db.OracleDb"] = 0,
+            ["Gehtsoft.EF.Db.OracleDb"] = 1,    // the sequence value of the generated key (a node of its own in Phase 9)
             ["Gehtsoft.EF.Db.PostgresDb"] = 0,
             ["Gehtsoft.EF.Db.SqliteDb"] = 0,
             ["Gehtsoft.EF.Db.SqlDb.OData"] = 0,

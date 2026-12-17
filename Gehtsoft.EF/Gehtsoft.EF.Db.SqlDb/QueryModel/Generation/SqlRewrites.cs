@@ -77,7 +77,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return result;
         }
 
-        private static SqlSelect CopySelect(SqlSelect select)
+        /// <summary>A new select with everything of the original (the same items, sources and expressions).</summary>
+        internal static SqlSelect CopySelect(SqlSelect select)
         {
             SqlSelect result = CopyShape(select);
             result.From.AddRange(select.From);
@@ -232,7 +233,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 assignments = update.Set;
             else
                 return statement;
-            if (!assignments.Any(NeedsWrap))
+            bool any = false;
+            foreach (SqlAssignment assignment in assignments)
+                any |= NeedsWrap(assignment);
+            if (!any)
                 return statement;
 
             var byValue = new Dictionary<SqlAssignment, SqlExpr>();

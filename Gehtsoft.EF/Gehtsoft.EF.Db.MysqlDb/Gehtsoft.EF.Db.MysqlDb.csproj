@@ -21,13 +21,9 @@
     <Compile Include="MysqlCreateTableBuilder.cs" />
     <Compile Include="MariaDbDropIndexBuilder.cs" />
     <Compile Include="MySql8DropIndexBuilder.cs" />
-    <Compile Include="MariaDbUpdateQueryBuilder.cs" />
-    <Compile Include="MySql8UpdateQueryBuilder.cs" />
     <Compile Include="MysqlDbLanguageSpecifics.cs" />
     <Compile Include="MySql8LanguageSpecifics.cs" />
     <Compile Include="MariaDbLanguageSpecifics.cs" />
-    <Compile Include="MysqlInsertQueryBuilder.cs" />
-    <Compile Include="MysqlInsertSelectQueryBuilder.cs" />
     <Compile Include="MysqlQuery.cs" />
     <Compile Include="MysqlTableDdlBuilder.cs" />
     <Compile Include="MysqlTransaction.cs" />

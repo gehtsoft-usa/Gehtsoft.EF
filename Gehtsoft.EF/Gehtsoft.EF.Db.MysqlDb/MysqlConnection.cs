@@ -84,16 +84,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return new MysqlCreateTableBuilder(mSpecifics, descriptor);
         }
 
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new MysqlInsertQueryBuilder(mSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new MysqlInsertSelectQueryBuilder(mSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -185,11 +175,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
         public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
         {
             return mSpecifics.CreateDropIndexBuilder(descriptor.Name, name);
-        }
-
-        public override UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)
-        {
-            return mSpecifics.CreateUpdateQueryBuilder(descriptor);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)
