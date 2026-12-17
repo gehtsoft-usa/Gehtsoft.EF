@@ -182,7 +182,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
 
             Where(SqlFactory.And(SqlFactory.Or(a, b), c)).Should().Be("(t0.unitPrice > 1 OR t0.productName IS NULL) AND t0.unitPrice < 9");
             Where(SqlFactory.Or(SqlFactory.And(a, b), c)).Should().Be("t0.unitPrice > 1 AND t0.productName IS NULL OR t0.unitPrice < 9");
-            Where(SqlFactory.Eq(SqlFactory.Column(p, Discontinued), a)).Should().Be("t0.discontinued = (t0.unitPrice > 1)");
+            // a comparison as an operand of a comparison is a value: boolean normalisation makes it a CASE (step 5)
+            Where(SqlFactory.Eq(SqlFactory.Column(p, Discontinued), a)).Should().Be("t0.discontinued = CASE WHEN t0.unitPrice > 1 THEN @qmp0 ELSE @qmp1 END");
 
             SqlExpr price = SqlFactory.Column(p, Price);
             Where(SqlFactory.Gt(new SqlBinary(SqlBinaryOp.Subtract, price, new SqlBinary(SqlBinaryOp.Subtract, price, SqlFactory.Number(1))), SqlFactory.Number(0)))

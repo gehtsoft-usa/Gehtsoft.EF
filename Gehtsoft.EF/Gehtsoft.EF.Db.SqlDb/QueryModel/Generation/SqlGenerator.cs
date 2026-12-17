@@ -38,7 +38,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
             SqlStatement rewritten = Rewrite(statement);
             var writer = new SqlWriter(Specifics, options, CallerParameterNames(rewritten));
-            RenderStatement(rewritten, writer);
+            RenderRewritten(rewritten, writer);
 
             var columns = new List<CompiledResultColumn>();
             if (rewritten is SqlQueryStatement query)
@@ -55,10 +55,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
-        /// The tree passes before rendering. Each returns the same instance when it has nothing to do and never
-        /// changes its input. The standard passes are added in Phase 1, step 5; a dialect adds its own.
+        /// The tree passes applied to a statement right before it is rendered (nested statements included, each
+        /// when it is rendered). Each pass returns the same instance when it has nothing to do and never changes
+        /// its input. A dialect adds its own passes by overriding and calling the base.
         /// </summary>
-        protected internal virtual SqlStatement Rewrite(SqlStatement statement) => statement;
+        protected internal virtual SqlStatement Rewrite(SqlStatement statement)
+        {
+            statement = SqlRewrites.CompleteGroupBy(statement, Specifics);
+            statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
+            statement = SqlRewrites.WrapGeometryValues(statement);
+            return statement;
+        }
 
         private static SqlCommandKind KindOf(SqlStatement statement)
         {
@@ -84,7 +91,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         // ---- statements --------------------------------------------------------------------------------
 
-        public void RenderStatement(SqlStatement statement, SqlWriter w)
+        /// <summary>Rewrites and renders a statement (a nested one, or a whole statement into a writer).</summary>
+        public void RenderStatement(SqlStatement statement, SqlWriter w) => RenderRewritten(Rewrite(statement), w);
+
+        private void RenderRewritten(SqlStatement statement, SqlWriter w)
         {
             switch (statement)
             {
@@ -335,7 +345,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             {
                 if (i > 0)
                     w.Append(union.Parts[i].All ? " UNION ALL " : " UNION ");
-                RenderSelect(union.Parts[i].Query, w);
+                RenderStatement(union.Parts[i].Query, w);
             }
             if (union.OrderBy.Count > 0)
             {
