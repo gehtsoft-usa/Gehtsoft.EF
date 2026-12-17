@@ -121,54 +121,21 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return typeName;
         }
 
-        public override bool TypeToDb(Type type, out DbType dbtype)
+        protected override bool MapType(Type type, out DbType dbtype, out Func<object, object> converter)
         {
-            type = Nullable.GetUnderlyingType(type) ?? type;
-
             if (type == typeof(bool))
             {
                 dbtype = DbType.Int16;
+                converter = BoolAsInt;
                 return true;
             }
             if (type == typeof(Guid))
             {
                 dbtype = DbType.String;
+                converter = GuidAsString;
                 return true;
             }
-
-            return base.TypeToDb(type, out dbtype);
-        }
-
-        public override void ToDbValue(ref object value, Type type, out DbType dbtype)
-        {
-            if (type == typeof(bool))
-            {
-                dbtype = DbType.Int16;
-                value = (bool)value ? 1 : 0;
-            }
-            else if (type == typeof(bool?))
-            {
-                dbtype = DbType.Int16;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = ((bool)(bool?)value) ? 1 : 0;
-            }
-            else if (type == typeof(Guid))
-            {
-                dbtype = DbType.String;
-                value = ((Guid)value).ToString("D");
-            }
-            else if (type == typeof(Guid?))
-            {
-                dbtype = DbType.String;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = ((Guid)(Guid?)value).ToString("D");
-            }
-            else
-                base.ToDbValue(ref value, type, out dbtype);
+            return base.MapType(type, out dbtype, out converter);
         }
 
         public override object TranslateValue(object value, Type type)

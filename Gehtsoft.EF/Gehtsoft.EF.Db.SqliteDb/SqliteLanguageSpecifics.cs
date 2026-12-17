@@ -87,133 +87,55 @@ namespace Gehtsoft.EF.Db.SqliteDb
             }
         }
 
-        public override bool TypeToDb(Type type, out DbType dbtype)
+        private static readonly Func<object, object> gDateAsString = v =>
         {
-            type = Nullable.GetUnderlyingType(type) ?? type;
+            DateTime dt = (DateTime)v;
+            if (dt.Kind != DateTimeKind.Utc)
+                dt = dt.ToUniversalTime();
+            if (dt.Ticks == 0)
+                return DBNull.Value;
+            return dt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        };
 
+        private static readonly Func<object, object> gDateAsDouble = v =>
+        {
+            DateTime dt = (DateTime)v;
+            if (dt.Ticks == 0)
+                return DBNull.Value;
+            return DateTimeTool.ToOADate(dt);
+        };
+
+        private static readonly Func<object, object> gDecimalAsDouble = v => (double)(decimal)v;
+
+        protected override bool MapType(Type type, out DbType dbtype, out Func<object, object> converter)
+        {
             if (type == typeof(bool))
             {
                 dbtype = DbType.Int32;
+                converter = BoolAsInt;
                 return true;
             }
             if (type == typeof(Guid))
             {
                 dbtype = DbType.String;
+                converter = GuidAsString;
                 return true;
             }
             if (type == typeof(DateTime))
             {
-                dbtype = SqliteGlobalOptions.StoreDateAsString ? DbType.String : DbType.Double;
+                // read on every call: the option may change at run time
+                bool asString = SqliteGlobalOptions.StoreDateAsString;
+                dbtype = asString ? DbType.String : DbType.Double;
+                converter = asString ? gDateAsString : gDateAsDouble;
                 return true;
             }
             if (type == typeof(decimal))
             {
                 dbtype = DbType.Double;
+                converter = gDecimalAsDouble;
                 return true;
             }
-
-            return base.TypeToDb(type, out dbtype);
-        }
-
-        public override void ToDbValue(ref object value, Type type, out DbType dbtype)
-        {
-            if (type == typeof(bool))
-            {
-                dbtype = DbType.Int32;
-                value = (bool)value ? 1 : 0;
-            }
-            else if (type == typeof(bool?))
-            {
-                dbtype = DbType.Int32;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = (bool)(bool?)value ? 1 : 0;
-            }
-            else if (type == typeof(Guid))
-            {
-                dbtype = DbType.String;
-                value = ((Guid)value).ToString("D");
-            }
-            else if (type == typeof(Guid?))
-            {
-                dbtype = DbType.String;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = ((Guid)(Guid?)value).ToString("D");
-            }
-            else if (type == typeof(DateTime))
-            {
-                if (SqliteGlobalOptions.StoreDateAsString)
-                {
-                    dbtype = DbType.String;
-                    DateTime dt = (DateTime)value;
-                    if (dt.Kind != DateTimeKind.Utc)
-                        dt = dt.ToUniversalTime();
-                    if (dt.Ticks == 0)
-                        value = DBNull.Value;
-                    else
-                        value = dt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-                }
-                else
-                {
-                    dbtype = DbType.Double;
-                    DateTime dt = (DateTime)value;
-                    if (dt.Ticks == 0)
-                        value = DBNull.Value;
-                    else
-                        value = DateTimeTool.ToOADate(dt);
-                }
-            }
-            else if (type == typeof(DateTime?))
-            {
-                if (SqliteGlobalOptions.StoreDateAsString)
-                {
-                    dbtype = DbType.String;
-                    if (value == null)
-                        value = DBNull.Value;
-                    else
-                    {
-                        DateTime dt = (DateTime)(DateTime?)value;
-                        if (dt.Kind != DateTimeKind.Utc)
-                            dt = dt.ToUniversalTime();
-                        if (dt.Ticks == 0)
-                            value = DBNull.Value;
-                        else
-                            value = dt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-                    }
-                }
-                else
-                {
-                    dbtype = DbType.Double;
-                    if (value == null)
-                        value = DBNull.Value;
-                    else
-                    {
-                        DateTime dt = (DateTime)(DateTime?)value;
-                        if (dt.Ticks == 0)
-                            value = DBNull.Value;
-                        else
-                            value = DateTimeTool.ToOADate(dt);
-                    }
-                }
-            }
-            else if (type == typeof(decimal))
-            {
-                dbtype = DbType.Double;
-                value = (double)(decimal)value;
-            }
-            else if (type == typeof(decimal?))
-            {
-                dbtype = DbType.Double;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = (double)(decimal)value;
-            }
-            else
-                base.ToDbValue(ref value, type, out dbtype);
+            return base.MapType(type, out dbtype, out converter);
         }
 
         public override object TranslateValue(object value, Type type)

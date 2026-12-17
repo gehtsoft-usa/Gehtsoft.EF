@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Data;
 using AwesomeAssertions;
+using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Northwind;
 using Gehtsoft.EF.Test.Entity.Utils;
 using Gehtsoft.EF.Test.Utils;
@@ -97,6 +98,76 @@ namespace Gehtsoft.EF.Test.SqlDb.Query
             dbquery.Parameters[pp + "p2"].Direction.Should().Be(ParameterDirection.Input);
             dbquery.Parameters[pp + "p2"].DbType.Should().Be(DbType.Int32);
             dbquery.Parameters[pp + "p2"].Value = DBNull.Value;
+        }
+
+        public enum ParamEnum
+        {
+            A = 1,
+        }
+
+        [Entity(Scope = "parameterstest", Table = "pt_guiddict")]
+        public class GuidDict
+        {
+            [EntityProperty(PrimaryKey = true)]
+            public Guid Id { get; set; }
+        }
+
+        [Fact]
+        public void BindByteOutputAndNullByte()
+        {
+            using var dbconnection = new DummyDbConnection() { ConnectionString = "dummyConnectionString" };
+            using var efconnection = new DummySqlConnection(dbconnection);
+            using var query = efconnection.GetQuery("command");
+            var dbquery = query.Command as DummyDbCommand;
+            var pp = efconnection.GetLanguageSpecifics().ParameterPrefix;
+
+            query.BindOutputParam<byte>("p1");
+            query.BindParam<byte?>("p2", null);
+            query.ExecuteNoData();
+
+            dbquery.Parameters[pp + "p1"].DbType.Should().Be(DbType.Byte);
+            dbquery.Parameters[pp + "p1"].Direction.Should().Be(ParameterDirection.Output);
+            dbquery.Parameters[pp + "p2"].DbType.Should().Be(DbType.Byte);
+            dbquery.Parameters[pp + "p2"].Value.Should().Be(DBNull.Value);
+        }
+
+        [Fact]
+        public void BindNullEnumWithDirection()
+        {
+            using var dbconnection = new DummyDbConnection() { ConnectionString = "dummyConnectionString" };
+            using var efconnection = new DummySqlConnection(dbconnection);
+            using var query = efconnection.GetQuery("command");
+            var dbquery = query.Command as DummyDbCommand;
+            var pp = efconnection.GetLanguageSpecifics().ParameterPrefix;
+
+            query.BindParam("p1", ParameterDirection.Input, null, typeof(ParamEnum?));
+            query.BindParam("p2", ParameterDirection.Input, null, typeof(bool));
+            query.ExecuteNoData();
+
+            dbquery.Parameters[pp + "p1"].DbType.Should().Be(DbType.Int32);
+            dbquery.Parameters[pp + "p1"].Value.Should().Be(DBNull.Value);
+            dbquery.Parameters[pp + "p2"].DbType.Should().Be(DbType.String);
+            dbquery.Parameters[pp + "p2"].Value.Should().Be(DBNull.Value);
+        }
+
+        [Fact]
+        public void BindNullReferenceToGuidKeyedEntity()
+        {
+            using var dbconnection = new DummyDbConnection() { ConnectionString = "dummyConnectionString" };
+            using var efconnection = new DummySqlConnection(dbconnection);
+            using var query = efconnection.GetQuery("command");
+            var dbquery = query.Command as DummyDbCommand;
+            var pp = efconnection.GetLanguageSpecifics().ParameterPrefix;
+            var id = Guid.NewGuid();
+
+            query.BindParam("p1", new GuidDict() { Id = id });
+            query.BindParam<GuidDict>("p2", null);
+            query.ExecuteNoData();
+
+            dbquery.Parameters[pp + "p1"].DbType.Should().Be(DbType.String);
+            dbquery.Parameters[pp + "p1"].Value.Should().Be(id.ToString("D"));
+            dbquery.Parameters[pp + "p2"].DbType.Should().Be(DbType.String);
+            dbquery.Parameters[pp + "p2"].Value.Should().Be(DBNull.Value);
         }
 
         [Fact]

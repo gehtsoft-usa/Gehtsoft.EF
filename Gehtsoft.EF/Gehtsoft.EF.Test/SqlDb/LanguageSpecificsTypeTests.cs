@@ -465,6 +465,147 @@ namespace Gehtsoft.EF.Test.SqlDb
 
         #endregion
 
+        #region One type map: TypeToDb and ToDbValue agree
+
+        public enum TypeMapEnum
+        {
+            A = 1,
+            B = 2,
+        }
+
+        private static readonly (Type Type, object Sample)[] gTypeMapSamples = new (Type, object)[]
+        {
+            (typeof(bool), true),
+            (typeof(byte), (byte)7),
+            (typeof(short), (short)7),
+            (typeof(int), 7),
+            (typeof(long), 7L),
+            (typeof(float), 1.5f),
+            (typeof(double), 1.5),
+            (typeof(decimal), 1.5m),
+            (typeof(DateTime), new DateTime(2020, 5, 27, 10, 45, 38, DateTimeKind.Utc)),
+            (typeof(TimeSpan), TimeSpan.FromHours(2)),
+            (typeof(Guid), new Guid("e5ccb875-4add-4832-9524-4ce68cf6d8bd")),
+            (typeof(char), 'A'),
+            (typeof(TypeMapEnum), TypeMapEnum.B),
+            (typeof(string), "abc"),
+            (typeof(byte[]), new byte[] { 1, 2, 3 }),
+        };
+
+        public static TheoryData<string> Dialects() => new TheoryData<string>
+        {
+            "sql92", "mssql", "mysql", "oracle", "postgres", "sqlite"
+        };
+
+        private static SqlDbLanguageSpecifics CreateSpecifics(string dialect) => dialect switch
+        {
+            "sql92" => new Sql92LanguageSpecifics(),
+            "mssql" => new MssqlDbLanguageSpecifics(),
+            "mysql" => new MySql8LanguageSpecifics(),
+            "oracle" => new OracleDbLanguageSpecifics(),
+            "postgres" => new PostgresDbLanguageSpecifics(),
+            "sqlite" => new SqliteDbLanguageSpecifics(),
+            _ => throw new ArgumentException(dialect, nameof(dialect)),
+        };
+
+        [Theory]
+        [MemberData(nameof(Dialects))]
+        public void TypeToDb_AndToDbValue_GiveTheSameDbType(string dialect)
+        {
+            var specifics = CreateSpecifics(dialect);
+            foreach (var (baseType, sample) in gTypeMapSamples)
+            {
+                var types = baseType.IsValueType ? new[] { baseType, typeof(Nullable<>).MakeGenericType(baseType) } : new[] { baseType };
+                foreach (var type in types)
+                {
+                    specifics.TypeToDb(type, out DbType expected).Should().BeTrue($"{dialect} maps {type}");
+
+                    var (value, dbType) = CallToDbValue(specifics, sample, type);
+                    dbType.Should().Be(expected, $"{dialect} binds a {type} value as {expected}");
+                    value.Should().NotBeNull();
+
+                    var (nullValue, nullDbType) = CallToDbValue(specifics, null, type);
+                    nullDbType.Should().Be(expected, $"{dialect} binds a null {type} as {expected}");
+                    nullValue.Should().Be(DBNull.Value);
+
+                    var (dbNullValue, dbNullDbType) = CallToDbValue(specifics, DBNull.Value, type);
+                    dbNullDbType.Should().Be(expected, $"{dialect} binds DBNull of {type} as {expected}");
+                    dbNullValue.Should().Be(DBNull.Value);
+                }
+            }
+        }
+
+        [Fact]
+        public void Base_ByteAndChar_TypeToDb()
+        {
+            var specifics = new Sql92LanguageSpecifics();
+            specifics.TypeToDb(typeof(byte), out DbType b).Should().BeTrue();
+            b.Should().Be(DbType.Byte);
+            specifics.TypeToDb(typeof(char?), out DbType c).Should().BeTrue();
+            c.Should().Be(DbType.String);
+        }
+
+        [Fact]
+        public void Base_NullableEnum_Null_ToDbValue()
+        {
+            var specifics = new Sql92LanguageSpecifics();
+            var (value, dbType) = CallToDbValue(specifics, null, typeof(TypeMapEnum?));
+            dbType.Should().Be(DbType.Int32);
+            value.Should().Be(DBNull.Value);
+        }
+
+        [Fact]
+        public void Base_NullableEnum_NonNull_ToDbValue()
+        {
+            var specifics = new Sql92LanguageSpecifics();
+            var (value, dbType) = CallToDbValue(specifics, TypeMapEnum.B, typeof(TypeMapEnum?));
+            dbType.Should().Be(DbType.Int32);
+            value.Should().Be(2);
+        }
+
+        [Fact]
+        public void Base_Object_ToDbValue_UsesTheValueType()
+        {
+            var specifics = new Sql92LanguageSpecifics();
+            var (value, dbType) = CallToDbValue(specifics, 5L, typeof(object));
+            dbType.Should().Be(DbType.Int64);
+            value.Should().Be(5L);
+
+            (value, dbType) = CallToDbValue(specifics, null, typeof(object));
+            dbType.Should().Be(DbType.Object);
+            value.Should().Be(DBNull.Value);
+        }
+
+        [Fact]
+        public void Base_UnsupportedType_ToDbValue_Throws()
+        {
+            var specifics = new Sql92LanguageSpecifics();
+            ((Action)(() => CallToDbValue(specifics, (ulong)5, typeof(ulong))))
+                .Should().Throw<EfSqlException>();
+        }
+
+        [Fact]
+        public void Sqlite_DateTime_StoreDateAsString_TypeToDbFollowsTheOption()
+        {
+            var oldValue = SqliteGlobalOptions.StoreDateAsString;
+            try
+            {
+                var specifics = new SqliteDbLanguageSpecifics();
+                SqliteGlobalOptions.StoreDateAsString = true;
+                specifics.TypeToDb(typeof(DateTime), out DbType asString).Should().BeTrue();
+                asString.Should().Be(DbType.String);
+                SqliteGlobalOptions.StoreDateAsString = false;
+                specifics.TypeToDb(typeof(DateTime), out DbType asDouble).Should().BeTrue();
+                asDouble.Should().Be(DbType.Double);
+            }
+            finally
+            {
+                SqliteGlobalOptions.StoreDateAsString = oldValue;
+            }
+        }
+
+        #endregion
+
         #region SQLite JSON path
 
         [Theory]

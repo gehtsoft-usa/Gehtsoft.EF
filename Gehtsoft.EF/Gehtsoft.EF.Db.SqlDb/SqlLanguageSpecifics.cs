@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Data;
 using System.Text;
@@ -536,177 +537,122 @@ namespace Gehtsoft.EF.Db.SqlDb
             }
         }
 
+        private static readonly Dictionary<Type, DbType> gBaseTypeMap = new Dictionary<Type, DbType>
+        {
+            [typeof(bool)] = DbType.Boolean,
+            [typeof(byte)] = DbType.Byte,
+            [typeof(short)] = DbType.Int16,
+            [typeof(int)] = DbType.Int32,
+            [typeof(long)] = DbType.Int64,
+            [typeof(float)] = DbType.Single,
+            [typeof(double)] = DbType.Double,
+            [typeof(decimal)] = DbType.Decimal,
+            [typeof(DateTime)] = DbType.DateTime,
+            [typeof(TimeSpan)] = DbType.Time,
+            [typeof(Guid)] = DbType.Guid,
+            [typeof(string)] = DbType.String,
+            [typeof(byte[])] = DbType.Binary,
+            [typeof(object)] = DbType.Object,
+        };
+
+        private static readonly Func<object, object> gCharAsString = v => new string((char)v, 1);
+
+        /// <summary>
+        /// The value converter that sends a boolean as the integer 1 or 0.
+        /// </summary>
+        protected static readonly Func<object, object> BoolAsInt = v => (bool)v ? 1 : 0;
+
+        /// <summary>
+        /// The value converter that sends a boolean as the string "1" or "0".
+        /// </summary>
+        protected static readonly Func<object, object> BoolAsString = v => (bool)v ? "1" : "0";
+
+        /// <summary>
+        /// The value converter that sends a GUID as its string in the D format.
+        /// </summary>
+        protected static readonly Func<object, object> GuidAsString = v => ((Guid)v).ToString("D");
+
+        /// <summary>
+        /// Maps a run-time type to the DB type of the parameter and to the conversion of its value.
+        /// </summary>
+        /// <remarks>
+        /// This is the one type map of the dialect: both [c]TypeToDb[/c] and [c]ToDbValue[/c] use it, so a parameter
+        /// gets the same DB type whether it is bound with a value or as a null. To change how a type is sent to the
+        /// database, override this method and call the base method for the types the dialect keeps as they are.
+        ///
+        /// The type is never nullable and never an enumeration: a nullable type is mapped as its underlying type and an
+        /// enumeration as an integer. The converter gets a non-null value of the type and returns the value to send,
+        /// which may be DBNull; a null converter sends the value as it is.
+        /// </remarks>
+        /// <param name="type">The run-time type.</param>
+        /// <param name="dbtype">The DB type of the parameter.</param>
+        /// <param name="converter">The conversion of the value, or null if the value is sent as it is.</param>
+        /// <returns>True if the type is supported.</returns>
+        protected virtual bool MapType(Type type, out DbType dbtype, out Func<object, object> converter)
+        {
+            converter = null;
+            if (type == typeof(char))
+            {
+                dbtype = DbType.String;
+                converter = gCharAsString;
+                return true;
+            }
+            if (gBaseTypeMap.TryGetValue(type, out dbtype))
+                return true;
+            dbtype = DbType.Object;
+            return false;
+        }
+
+        // The type the map is looked up by: nullable types as their underlying type, enumerations as integers.
+        private static Type MappedType(Type type)
+        {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            return type.IsEnum ? typeof(int) : type;
+        }
+
         /// <summary>
         /// Converts run-time type to DB type.
         /// </summary>
+        /// <remarks>
+        /// The type is looked up in the same map that [c]ToDbValue[/c] uses (see [c]MapType[/c]).
+        /// </remarks>
         /// <param name="type"></param>
         /// <param name="dbtype"></param>
         /// <returns></returns>
         public virtual bool TypeToDb(Type type, out DbType dbtype)
-        {
-            type = Nullable.GetUnderlyingType(type) ?? type;
-
-            if (type == typeof(short))
-            {
-                dbtype = DbType.Int16;
-                return true;
-            }
-            else if (type == typeof(int) || type.IsEnum)
-            {
-                dbtype = DbType.Int32;
-                return true;
-            }
-            else if (type == typeof(long))
-            {
-                dbtype = DbType.Int64;
-                return true;
-            }
-            else if (type == typeof(bool))
-            {
-                dbtype = DbType.Boolean;
-                return true;
-            }
-            else if (type == typeof(string))
-            {
-                dbtype = DbType.String;
-                return true;
-            }
-            else if (type == typeof(double))
-            {
-                dbtype = DbType.Double;
-                return true;
-            }
-            else if (type == typeof(float))
-            {
-                dbtype = DbType.Single;
-                return true;
-            }
-            else if (type == typeof(decimal))
-            {
-                dbtype = DbType.Decimal;
-                return true;
-            }
-            else if (type == typeof(DateTime))
-            {
-                dbtype = DbType.DateTime;
-                return true;
-            }
-            else if (type == typeof(TimeSpan))
-            {
-                dbtype = DbType.Time;
-                return true;
-            }
-            else if (type == typeof(byte[]))
-            {
-                dbtype = DbType.Binary;
-                return true;
-            }
-            else if (type == typeof(Guid))
-            {
-                dbtype = DbType.Guid;
-                return true;
-            }
-            else if (type == typeof(object))
-            {
-                dbtype = DbType.Object;
-                return true;
-            }
-            else
-            {
-                dbtype = DbType.Object;
-                return false;
-            }
-        }
+            => MapType(MappedType(type), out dbtype, out _);
 
         /// <summary>
         /// Converts the value of the type specified to DB-supported value.
         /// </summary>
+        /// <remarks>
+        /// The type is looked up in the same map that [c]TypeToDb[/c] uses (see [c]MapType[/c]). A null or DBNull value
+        /// becomes DBNull with the DB type of the type specified. For the type object, the type of the value is used.
+        /// </remarks>
         /// <param name="value"></param>
         /// <param name="type"></param>
         /// <param name="dbtype"></param>
         public virtual void ToDbValue(ref object value, Type type, out DbType dbtype)
         {
-            Type type1 = Nullable.GetUnderlyingType(type) ?? type;
+            bool isNull = value == null || value is DBNull;
+            if (type == typeof(object) && !isNull)
+                type = value.GetType();
 
-            if (value == null)
+            Type mappedType = MappedType(type);
+            if (!MapType(mappedType, out dbtype, out var converter))
+                throw new EfSqlException(EfExceptionCode.TypeIsUnsupported, mappedType.FullName);
+
+            if (isNull)
             {
                 value = DBNull.Value;
-                type = type1;
-            }
-            else if (type1 != type)
-            {
-                value = Convert.ChangeType(value, type1);
-                type = type1;
+                return;
             }
 
-            bool isEnum = type.IsEnum;
-            if (isEnum)
-            {
-                type = typeof(int);
-                value = Convert.ChangeType(value, typeof(int));
-            }
+            if (mappedType != type && value.GetType() != mappedType)
+                value = Convert.ChangeType(value, mappedType, CultureInfo.InvariantCulture);
 
-            if (type == typeof(bool))
-            {
-                dbtype = DbType.Boolean;
-            }
-            else if (type == typeof(byte))
-            {
-                dbtype = DbType.Byte;
-            }
-            else if (type == typeof(short))
-            {
-                dbtype = DbType.Int16;
-            }
-            else if (type == typeof(int))
-            {
-                dbtype = DbType.Int32;
-            }
-            else if (type == typeof(long))
-            {
-                dbtype = DbType.Int64;
-            }
-            else if (type == typeof(double))
-            {
-                dbtype = DbType.Double;
-            }
-            else if (type == typeof(float))
-            {
-                dbtype = DbType.Single;
-            }
-            else if (type == typeof(decimal))
-            {
-                dbtype = DbType.Decimal;
-            }
-            else if (type == typeof(DateTime))
-            {
-                dbtype = DbType.DateTime;
-            }
-            else if (type == typeof(TimeSpan))
-            {
-                dbtype = DbType.Time;
-            }
-            else if (type == typeof(Guid))
-            {
-                dbtype = DbType.Guid;
-            }
-            else if (type == typeof(byte[]))
-            {
-                dbtype = DbType.Binary;
-            }
-            else if (type == typeof(string))
-            {
-                dbtype = DbType.String;
-            }
-            else if (type == typeof(char))
-            {
-                dbtype = DbType.String;
-                value = new string((char)value, 1);
-            }
-            else
-            {
-                throw new EfSqlException(EfExceptionCode.TypeIsUnsupported, type.FullName);
-            }
+            if (converter != null)
+                value = converter(value);
         }
 
         /// <summary>
@@ -934,49 +880,21 @@ namespace Gehtsoft.EF.Db.SqlDb
             }
         }
 
-        public override bool TypeToDb(Type type, out DbType dbtype)
-        {
-            type = Nullable.GetUnderlyingType(type) ?? type;
-
-            if (type == typeof(bool) || type == typeof(Guid))
-            {
-                dbtype = DbType.String;
-                return true;
-            }
-
-            return base.TypeToDb(type, out dbtype);
-        }
-
-        public override void ToDbValue(ref object value, Type type, out DbType dbtype)
+        protected override bool MapType(Type type, out DbType dbtype, out Func<object, object> converter)
         {
             if (type == typeof(bool))
             {
                 dbtype = DbType.String;
-                value = (bool)value ? "1" : "0";
+                converter = BoolAsString;
+                return true;
             }
-            else if (type == typeof(bool?))
+            if (type == typeof(Guid))
             {
                 dbtype = DbType.String;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = (bool)value ? "1" : "0";
+                converter = GuidAsString;
+                return true;
             }
-            else if (type == typeof(Guid))
-            {
-                dbtype = DbType.String;
-                value = ((Guid)value).ToString("D");
-            }
-            else if (type == typeof(Guid?))
-            {
-                dbtype = DbType.String;
-                if (value == null)
-                    value = DBNull.Value;
-                else
-                    value = ((Guid)(Guid?)value).ToString("D");
-            }
-            else
-                base.ToDbValue(ref value, type, out dbtype);
+            return base.MapType(type, out dbtype, out converter);
         }
 
         public override object TranslateValue(object value, Type type)
