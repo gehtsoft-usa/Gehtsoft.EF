@@ -1,6 +1,6 @@
 # Phase 1 — Model and standard generator (plan, DRAFT)
 
-*Drafted 2026-12-17. Status: **approved by NG 2026-12-17, with the three decisions of §6 as recommended; in progress.** Part of `../PLAN.md` (approved, Gate 1).
+*Drafted 2026-12-17. Status: **approved by NG 2026-12-17, with the three decisions of §6 as recommended; done, awaiting the gate to Phase 2** (§8). Part of `../PLAN.md` (approved, Gate 1).
 The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not changed without NG's
 explicit permission; new tests go into new files.*
 
@@ -239,3 +239,49 @@ by Phase 2 to carry the strings of callers that have not moved yet. The count ch
 | `SqlTest.g4` cannot parse some output | exact-text tests on the dummy dialect plus execution tests on real engines |
 | Leaf delegation hides dialect differences that only show up in Phase 2 | execution tests on every connection in step 7 |
 | Placeholder-named parameters collide with today's names | they come from the same global counter as every other placeholder |
+
+## 8. Outcome (2026-12-17)
+
+| Step | Result |
+|---|---|
+| 0 | `corpus-diff` renames generated parameters by order of appearance, whatever their kind; baseline determinism still empty |
+| 1–2 | Nodes, sources, statements, clone / rebind, freeze (an option, off), origin links: `Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes`, `Model` |
+| 3–4 | `SqlWriter`, `CompiledCommand`, standard render of every DML node: `QueryModel/Generation` |
+| 5 | GROUP BY completion, boolean normalisation (spike B), geometry `FromWkb` wrap, applied to each statement when it is rendered |
+| 6 | `MssqlSqlGenerator`, `MysqlSqlGenerator`, `OracleSqlGenerator`, `PostgresSqlGenerator`, `SqliteSqlGenerator`; SQLite `BooleanIsValue`; `InternalsVisibleTo` for the drivers |
+| 7 | `SqlDbConnection.GetQuery(CompiledCommand)`; execution tests on all six connections |
+| 8 | Transitional node (exists since step 1) and the count test (0 everywhere) |
+| 9 | Gate, below |
+
+**Gate checks**
+
+- Full tier twice: no failures (`Gehtsoft.EF.Test` 4636 passed, 15 skipped; `Gehtsoft.EF.Db.SqlDb.Sql.Test` 213 passed).
+  Skipped: the 7 schema-snapshot tests without their variables, the paging / hierarchy execution test on the four
+  engines where the standard form is not valid (Phase 2), JSON on the three engines without it, geometry on SQLite.
+- Corpus of the second run against the baseline: **no changed and no missing command** in existing tests; 1071 extra
+  commands, all from `Gehtsoft.EF.Test.QueryModel.` tests. The SQL-parser corpus is identical (653 150 commands).
+- Schema snapshot: identical on all six connections and SpatiaLite.
+- Existing test files: none changed (`git diff --stat 091f3ad` on both test projects lists only added files).
+- Benchmark (`BENCHMARK.md`): Build and Execute within noise of the baseline; the new Compile group is the reference
+  for Phase 2.
+- Coverage of the new code: `QueryModel/Generation` 91.8%, `Nodes` 81.7%; every render method of the generator is
+  hit by a test. Sonar (`EF`, new code since the first analysis): **quality gate OK** — 0 issues on new code (the 39
+  of the first analysis fixed), new-code coverage 86.9%, no duplication.
+
+**Changes to code that existed before the phase** (all without a change of behaviour):
+
+- `SqlDbQuery`: internal `Compiled` property (the command a query was made from).
+- `SqlDbConnection`: internal `GetQuery(CompiledCommand)`.
+- `SqlDbLanguageSpecifics`: internal `Generator`, `CreateGenerator()`, `BooleanIsValue`; `ValidateJsonPath` widened
+  from `protected` to `protected internal`.
+- The five drivers' language specifics override `CreateGenerator()` (SQLite also `BooleanIsValue`).
+- `AttachActiveTransaction` overrides in the MSSQL, MySQL and SQLite connections: `protected` → `protected internal`,
+  which the compiler requires once the drivers see the internals of `Gehtsoft.EF.Db.SqlDb`.
+
+**Found on the way, for later phases**
+
+- Execution tests on Oracle give the autoincrement id explicitly: naming the sequence in an insert is the dialect's
+  work of Phase 2.
+- MySQL and MariaDB refuse a subquery over the updated table (the derived-table wrap is Phase 2).
+- Column names that are SQL keywords (`group`, `blob`) are not quoted by the library (out of scope; the test
+  entities avoid them).
