@@ -347,7 +347,7 @@ result-column collector.
 
 | Rewrite | Driven by | Replaces |
 |---|---|---|
-| Predicate ↔ value normalisation (`CASE WHEN p THEN 1 ELSE 0 END`, `column = true`) | whether a boolean is a value in the dialect | `AsCondition` in the LINQ compiler |
+| Predicate ↔ value normalisation (`CASE WHEN p THEN @true ELSE @false END`, `value = @true`; the bool constants are bound values the driver encodes, since Oracle stores `'true'`/`'false'` — Phase 0 spike B) | whether a boolean is a value in the dialect (an optimisation only: the general form is correct everywhere) | `AsCondition` in the LINQ compiler |
 | GROUP BY completion with the non-aggregate result columns | `AllNonAggregatesInGroupBy` | string comparison in `BuildGroupBy` |
 | ORDER BY added when paging needs one | MSSQL | mutation in `MssqlSelectQueryBuilder.PrepareQuery` |
 | Hierarchy source → recursive CTE or `CONNECT BY` | dialect | five `…HierarchicalSelectQueryBuilder` classes |

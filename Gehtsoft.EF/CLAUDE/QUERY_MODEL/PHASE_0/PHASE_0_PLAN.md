@@ -1,6 +1,6 @@
 # Phase 0 — Baseline, harness, spike (plan, DRAFT)
 
-*Drafted 2026-12-17. Status: **not yet approved; no code.** Part of `../PLAN.md` (approved,
+*Drafted 2026-12-17; approved and carried out the same day. Status: **done, awaiting the gate to Phase 1** (§7). Part of `../PLAN.md` (approved,
 Gate 1). The rules of `../PLAN.md` §1 apply, in particular §1.2: existing tests are not changed
 without NG's explicit permission; new tests go into new files.*
 
@@ -65,11 +65,10 @@ assembly-level attribute that names the running test is declared in a new file.
 
 Recorder (new files in both test projects):
 
-- An assembly-level xUnit v3 before/after-test attribute records the display name of the running
-  test. Test parallelisation is off in `Gehtsoft.EF.Test` (`ParallelMode.None`), so a static
-  "current test" is enough. Whether xUnit v3 accepts the attribute at assembly level is checked
-  first; if not, a test framework extension (`ITestPipelineStartup` plus a message sink) is used
-  instead — still in new files.
+- The running test is taken from xUnit v3's `TestContext.Current` at the moment a command is sent
+  (the test display name, or the test class while a class fixture is set up). The recorder is
+  installed by a module initializer in a new file. *(As built; the plan first proposed an
+  assembly-level before/after attribute, which turned out unnecessary.)*
 - The recorder is active only when the environment variable `EF_SQL_CORPUS` names an output
   folder; otherwise it does nothing, so normal runs are unaffected.
 - One JSON-lines file per test project. Each line: test display name, connection type, order of the
@@ -93,8 +92,10 @@ Diff (tools project, command `corpus-diff <baseline> <current> <report.md>`):
 
 Determinism check — part of this step's acceptance:
 
-- The baseline corpus is captured **twice** from the same commit. `corpus-diff` between the two
-  must be empty. Any difference (generated values, timestamps, ordering) is either removed by a
+- The baseline corpus is captured from consecutive runs of the same commit. `corpus-diff` between
+  them must be empty. *(As built: the first two runs differed because tests react to what the
+  previous run left in the databases; the second and third were identical. So a gate runs the suite
+  twice and compares the second run — `BASELINE.md`.)* Any difference (generated values, timestamps, ordering) is either removed by a
   normalisation rule or the affected tests are listed as excluded, with the reason, in
   `PHASE_0/BASELINE.md`.
 
@@ -245,3 +246,20 @@ the observer, the new test files and the tool projects, and nothing else. Its ha
 | Catalogue readers differ a lot between drivers | one reader per driver; the snapshot compares only what every reader produces for its own driver, never across drivers |
 | A full-tier run is slow | measured in step 2; the phase plans of later phases size their per-step checks by it |
 | The spikes grow into a premature Phase 1 | each spike has a fixed question, a success and a stop criterion; its code is deleted |
+
+## 7. Outcome (2026-12-17)
+
+| Step | Result |
+|---|---|
+| 1 Branch | `query-model` from `091f3ad`, pushed |
+| 2 Baseline results | no failures on any connection; `BASELINE.md` |
+| 3 Corpus | recorder and `corpus-diff`; deterministic between consecutive runs; two tests excluded with reasons (`corpus-exclusions.txt`) |
+| 4 Schema snapshot | catalogue readers for the five engines and SpatiaLite; deterministic; `schema/` |
+| 5 Benchmark | `BENCHMARK_BASELINE.md` |
+| 6 Coverage | `COVERAGE_BASELINE.md`. **Sonar not run** — needs NG's decision (below) |
+| 7 Spikes | all three succeeded; `SPIKE.md`; one detail of `DESIGN.md` §9.2 corrected |
+| 8 Close | spike code deleted; existing test files untouched (`git diff --stat 091f3ad` on both test projects shows only added files) |
+
+Open for the gate: **Sonar**. If the server cannot analyse branches separately (Community Edition), an
+analysis of `query-model` replaces the analysis of `master` in the project `EntityFramework`. Options:
+a separate Sonar project key for the branch, or analysing `master` only, as a baseline, now.
