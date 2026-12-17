@@ -1,0 +1,31 @@
+# Phase 0 — coverage baseline
+
+*Captured 2026-12-17 from binaries built at the baseline commit `3daae35`, Release, all six
+connections. `dotnet-coverage collect` over each test project, XML format; the two reports merged by
+line (a line counts as covered if either project covers it).*
+
+```
+dotnet-coverage collect "dotnet test Gehtsoft.EF.Test\Gehtsoft.EF.Test.csproj -c Release --no-build" -f xml -o coverage-ef-test.xml
+dotnet-coverage collect "dotnet test Gehtsoft.EF.Db.SqlDb.Sql.Test\Gehtsoft.EF.Db.SqlDb.Sql.Test.csproj -c Release --no-build" -f xml -o coverage-sql-test.xml
+```
+
+Line coverage of the libraries the rewrite touches, and of the folders it replaces:
+
+| Scope | Lines covered | Lines | Coverage |
+|---|---:|---:|---:|
+| Gehtsoft.EF.Db.MssqlDb | 473 | 503 | 94.0% |
+| Gehtsoft.EF.Db.MysqlDb | 374 | 412 | 90.8% |
+| Gehtsoft.EF.Db.OracleDb | 553 | 594 | 93.1% |
+| Gehtsoft.EF.Db.PostgresDb | 367 | 401 | 91.5% |
+| Gehtsoft.EF.Db.SqlDb | 7551 | 8359 | 90.3% |
+| Gehtsoft.EF.Db.SqlDb.OData | 897 | 1070 | 83.8% |
+| Gehtsoft.EF.Db.SqlDb.Sql | 4986 | 6067 | 82.2% |
+| Gehtsoft.EF.Db.SqliteDb | 550 | 633 | 86.9% |
+| Gehtsoft.EF.FTS | 282 | 297 | 94.9% |
+| Gehtsoft.EF.Db.SqlDb/QueryBuilder/ | 1284 | 1356 | 94.7% |
+| Gehtsoft.EF.Db.SqlDb/EntityQueries/ (without Linq/) | 3193 | 3541 | 90.2% |
+| Gehtsoft.EF.Db.SqlDb/EntityQueries/Linq/ | 1070 | 1207 | 88.6% |
+| Gehtsoft.EF.Db.SqlDb/SqlLanguageSpecifics.cs | 217 | 237 | 91.6% |
+
+Sonar: the analysis of the branch point is **not taken yet** — see `PHASE_0` gate notes (it needs NG's
+decision on how the branch is analysed on the server).
