@@ -843,6 +843,22 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// The flag indicating whether hierarchal queries are supported.
         /// </summary>
         public virtual bool HierarchicalQuerySupported => true;
+
+        // ---- query model (CLAUDE/QUERY_MODEL) -------------------------------------------------------------
+
+        private QueryModel.SqlGenerator mGenerator;
+
+        // The generator of this dialect: one per specifics instance, created on first use. It is stateless, so a
+        // race on the first use creates an extra instance at worst.
+        internal QueryModel.SqlGenerator Generator => mGenerator ?? (mGenerator = CreateGenerator());
+
+        // The dialect's generator; the standard one unless a driver overrides it.
+        internal virtual QueryModel.SqlGenerator CreateGenerator() => new QueryModel.SqlGenerator(this);
+
+        // Whether a condition may stand where a value is expected (SELECT a > b) and a bool value where a condition
+        // is expected (WHERE flag). Off by default: the general form (CASE WHEN ... and value = @true) is correct
+        // everywhere (Phase 0, spike B); a dialect switches it on only when a test proves the short form.
+        internal virtual bool BooleanIsValue => false;
     }
 
     [ExcludeFromCodeCoverage]

@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Globalization;
+using System.Text;
+using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+
+namespace Gehtsoft.EF.Db.SqlDb.QueryModel
+{
+    /// <summary>
+    /// The state of one compilation: the text, the scopes of the sources (source → alias), the parameters and the
+    /// result columns (DESIGN.md §9.1).
+    /// </summary>
+    internal sealed class SqlWriter
+    {
+        private readonly StringBuilder mText = new StringBuilder();
+        private readonly List<Dictionary<object, string>> mScopes = new List<Dictionary<object, string>>();
+        private readonly List<CompiledParameter> mParameters = new List<CompiledParameter>();
+        private readonly HashSet<string> mParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> mCallerParameterNames;
+        private readonly List<string> mDiagnostics = new List<string>();
+        private int mNextAlias, mNextCte, mNextParameter, mNextInternal;
+
+        public SqlWriter(SqlDbLanguageSpecifics specifics, SqlCompileOptions options, IEnumerable<string> callerParameterNames)
+        {
+            Specifics = specifics;
+            Options = options;
+            mCallerParameterNames = new HashSet<string>(callerParameterNames, StringComparer.OrdinalIgnoreCase);
+        }
+
+        public SqlDbLanguageSpecifics Specifics { get; }
+        public SqlCompileOptions Options { get; }
+
+        public IReadOnlyList<CompiledParameter> Parameters => mParameters;
+        public IReadOnlyList<string> Diagnostics => mDiagnostics;
+
+        // ---- text --------------------------------------------------------------------------------------
+
+        public SqlWriter Append(string text)
+        {
+            mText.Append(text);
+            return this;
+        }
+
+        public SqlWriter Append(char c)
+        {
+            mText.Append(c);
+            return this;
+        }
+
+        public SqlWriter Append(int value)
+        {
+            mText.Append(value.ToString(CultureInfo.InvariantCulture));
+            return this;
+        }
+
+        public int Length => mText.Length;
+
+        /// <summary>Renders into a separate buffer and returns the text (for leaves handed to the dialect as strings).</summary>
+        public string Capture(Action render)
+        {
+            int start = mText.Length;
+            render();
+            string text = mText.ToString(start, mText.Length - start);
+            mText.Length = start;
+            return text;
+        }
+
+        public override string ToString() => mText.ToString();
+
+        // ---- scopes and aliases ------------------------------------------------------------------------
+
+        public void PushScope() => mScopes.Add(new Dictionary<object, string>());
+
+        public void PopScope() => mScopes.RemoveAt(mScopes.Count - 1);
+
+        /// <summary>Declares a source in the current scope and returns its alias (or <paramref name="fixedName"/>).</summary>
+        public string Declare(SqlSource source, string fixedName = null)
+        {
+            string name = fixedName ?? (Options.Naming == SqlNamingMode.Own
+                ? "t" + (mNextAlias++).ToString(CultureInfo.InvariantCulture)
+                : source.TransitionalName);
+            mScopes[mScopes.Count - 1][source] = name;
+            return name;
+        }
+
+        /// <summary>Declares a CTE in the current scope and returns its name.</summary>
+        public string Declare(SqlCte cte)
+        {
+            string name = Options.Naming == SqlNamingMode.Own
+                ? "c" + (mNextCte++).ToString(CultureInfo.InvariantCulture)
+                : cte.TransitionalName;
+            mScopes[mScopes.Count - 1][cte] = name;
+            return name;
+        }
+
+        /// <summary>A name for something the generator itself introduces (the CTE of a hierarchy, its step alias).</summary>
+        public string InternalName(string kind) =>
+            Options.Naming == SqlNamingMode.Own
+                ? kind.Substring(0, 1) + (mNextInternal++).ToString(CultureInfo.InvariantCulture)
+                : QueryNames.Placeholder(kind);
+
+        /// <summary>
+        /// The alias of a source, looked up from the innermost scope out. A source that is in no enclosing scope is
+        /// recorded as a diagnostic (an error from Phase 2, step 5) and named by its transitional name.
+        /// </summary>
+        public string AliasOf(SqlSource source)
+        {
+            if (TryFind(source, out string name))
+                return name;
+            mDiagnostics.Add($"The source {source} ({source.TransitionalName}) is not in the scope of the statement that refers to it");
+            return source.TransitionalName;
+        }
+
+        public string NameOf(SqlCte cte)
+        {
+            if (TryFind(cte, out string name))
+                return name;
+            mDiagnostics.Add($"The CTE {cte.TransitionalName} is not declared by an enclosing statement");
+            return cte.TransitionalName;
+        }
+
+        private bool TryFind(object key, out string name)
+        {
+            for (int i = mScopes.Count - 1; i >= 0; i--)
+                if (mScopes[i].TryGetValue(key, out name))
+                    return true;
+            name = null;
+            return false;
+        }
+
+        // ---- parameters --------------------------------------------------------------------------------
+
+        /// <summary>A bound value: a new parameter, named by the generator.</summary>
+        public string ValueParameter(SqlValue value)
+        {
+            string name;
+            if (Options.Naming == SqlNamingMode.Own)
+            {
+                do
+                {
+                    name = "qmp" + (mNextParameter++).ToString(CultureInfo.InvariantCulture);
+                }
+                while (mCallerParameterNames.Contains(name));
+            }
+            else
+                name = QueryNames.Placeholder("qmp");
+            mParameterNames.Add(name);
+            mParameters.Add(new CompiledParameter(name, value.ValueType, ParameterDirection.Input, true, value.Value));
+            return Reference(name);
+        }
+
+        /// <summary>A parameter the caller binds: its name as given.</summary>
+        public string NamedParameter(SqlParam param)
+        {
+            string name = param.Name;
+            string prefix = Specifics.ParameterInQueryPrefix;
+            if (!string.IsNullOrEmpty(prefix) && name.StartsWith(prefix, StringComparison.Ordinal))
+                name = name.Substring(prefix.Length);
+            if (mParameterNames.Add(name))
+                mParameters.Add(new CompiledParameter(name, param.ParamType, ParameterDirection.Input, false, null));
+            return Reference(name);
+        }
+
+        private string Reference(string name) => Specifics.ParameterInQueryPrefix + name;
+    }
+}
