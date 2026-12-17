@@ -565,7 +565,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
         // Microsoft.Data.Sqlite refuses a command whose transaction is not the connection's active one, and a
         // command takes the transaction only when it is created: a query created before the transaction began
         // would fail inside it.
-        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        protected internal override void AttachActiveTransaction(System.Data.Common.DbCommand command)
         {
             if (command is SqliteCommand sqliteCommand)
                 sqliteCommand.Transaction = mCurrentTransaction?.DbTransaction as SqliteTransaction;

@@ -64,7 +64,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
         }
 
         // MySqlConnector refuses a command whose transaction is not the connection's active one.
-        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        protected internal override void AttachActiveTransaction(System.Data.Common.DbCommand command)
         {
             if (command is MySqlCommand mysqlCommand)
                 mysqlCommand.Transaction = mCurrentTransaction;

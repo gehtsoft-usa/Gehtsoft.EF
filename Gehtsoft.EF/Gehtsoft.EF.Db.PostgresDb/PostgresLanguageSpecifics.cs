@@ -8,6 +8,9 @@ namespace Gehtsoft.EF.Db.PostgresDb
 {
     public class PostgresDbLanguageSpecifics : SqlDbLanguageSpecifics
     {
+        // The query-model generator of this dialect (CLAUDE/QUERY_MODEL).
+        internal override SqlDb.QueryModel.SqlGenerator CreateGenerator() => new PostgresSqlGenerator(this);
+
         /// <summary>
         /// The driver identifier of this dialect.
         /// </summary>

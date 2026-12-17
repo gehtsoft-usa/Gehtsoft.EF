@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="SqliteSqlGenerator.cs" />
     <Compile Include="AlterTableQueryBuilder.cs" />
     <Compile Include="DateTimeTool.cs" />
     <Compile Include="SqliteConnection.cs" />

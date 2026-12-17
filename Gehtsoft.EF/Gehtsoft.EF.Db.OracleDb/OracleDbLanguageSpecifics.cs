@@ -10,6 +10,9 @@ namespace Gehtsoft.EF.Db.OracleDb
 {
     public class OracleDbLanguageSpecifics : SqlDbLanguageSpecifics
     {
+        // The query-model generator of this dialect (CLAUDE/QUERY_MODEL).
+        internal override SqlDb.QueryModel.SqlGenerator CreateGenerator() => new OracleSqlGenerator(this);
+
         /// <summary>
         /// The driver identifier of this dialect.
         /// </summary>

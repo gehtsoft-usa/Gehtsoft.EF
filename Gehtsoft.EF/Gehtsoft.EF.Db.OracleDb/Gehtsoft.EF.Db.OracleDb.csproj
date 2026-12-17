@@ -24,6 +24,7 @@
    </ItemGroup>
 
    <ItemGroup>
+    <Compile Include="OracleSqlGenerator.cs" />
     <Compile Include="AlterTableQueryBuilder.cs" />
     <Compile Include="OracleConnection.cs" />
     <Compile Include="OracleCreateTableBuilder.cs" />

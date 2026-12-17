@@ -16,6 +16,9 @@ namespace Gehtsoft.EF.Db.MysqlDb
     /// </summary>
     public abstract class MysqlDbLanguageSpecifics : SqlDbLanguageSpecifics
     {
+        // The query-model generator of this dialect (CLAUDE/QUERY_MODEL).
+        internal override SqlDb.QueryModel.SqlGenerator CreateGenerator() => new MysqlSqlGenerator(this);
+
         /// <summary>
         /// The driver identifier of this dialect.
         /// </summary>

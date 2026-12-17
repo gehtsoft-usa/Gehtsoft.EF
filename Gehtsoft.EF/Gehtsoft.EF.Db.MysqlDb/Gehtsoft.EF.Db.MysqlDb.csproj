@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="MysqlSqlGenerator.cs" />
     <Compile Include="AlterTableQueryBuilder.cs" />
     <Compile Include="MysqlConnection.cs" />
     <Compile Include="MysqlCreateTableBuilder.cs" />

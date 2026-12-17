@@ -7,6 +7,12 @@ namespace Gehtsoft.EF.Db.SqliteDb
 {
     public class SqliteDbLanguageSpecifics : SqlDbLanguageSpecifics
     {
+        // The query-model generator of this dialect (CLAUDE/QUERY_MODEL).
+        internal override SqlDb.QueryModel.SqlGenerator CreateGenerator() => new SqliteSqlGenerator(this);
+
+        // A comparison is a value (0 / 1) and a value a condition in SQLite (Phase 0, spike B).
+        internal override bool BooleanIsValue => true;
+
         /// <summary>
         /// The driver identifier of this dialect.
         /// </summary>
