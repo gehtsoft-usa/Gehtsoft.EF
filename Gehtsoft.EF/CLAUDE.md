@@ -3,10 +3,10 @@
 ## SonarQube
 
 - **URL:** http://192.168.1.25:9010
-- **Project key:** EntityFramework
-- **Token:** sqp_966744816d8aa6ae17c1a3b39b8e3954cc3873bf
+- **Project key:** EF (the project EntityFramework no longer exists on the server)
+- **Token:** not kept in the repository; NG supplies it. For local tools it goes into the git-ignored `.sonar.config`.
 
-Use the SonarQube Web API with `Authorization: Basic <base64(token:)>` (token as username, empty password) to read reports, issues, and coverage metrics.
+Use the SonarQube Web API with `Authorization: Basic <base64(token:)>` (token as username, empty password) to read reports, issues, and coverage metrics. Analysis needs a project analysis token (`sqp_`); reading reports works with a user token (`squ_`).
 
 ## Editing rules
 

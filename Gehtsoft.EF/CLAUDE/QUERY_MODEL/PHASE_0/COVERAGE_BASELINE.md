@@ -47,5 +47,7 @@ First analysis: commit `a8dbe7c` (the end of Phase 0), 2026-12-17, analysis `7ad
 | Security hotspots | 0 |
 | Duplicated lines | 2.1% |
 
-These are the numbers every later gate starts from. For "new code" to mean "since the start of the
-rewrite", the project's new-code definition should point at this analysis (it is a server setting).
+These are the numbers every later gate starts from. The project's new-code definition points at this
+analysis (set 2026-12-17 at NG's request), so "new code" on later gates means everything changed since
+the start of the rewrite. `EF` is now the main Sonar project of the library; `EntityFramework` no longer
+exists on the server.
