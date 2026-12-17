@@ -1,0 +1,372 @@
+{
+  "ef_catalog": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=appliedutc|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=dropped|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=id|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=migrated|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=schemaformatversion|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=scope|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=snapshot|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=tablename|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=version|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=ef_catalog_scope|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=scope|SQL=CREATEINDEXEF_CATALOG_SCOPEONEF_CATALOG(SCOPE)",
+      "NAME=ef_catalog_tablename|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=tablename|SQL=CREATEINDEXEF_CATALOG_TABLENAMEONEF_CATALOG(TABLENAME)"
+    ],
+    "Other": []
+  },
+  "nw_cat": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=categoryID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=categoryName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=description|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=nw_cat_categoryName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=categoryName|SQL=CREATEINDEXNW_CAT_CATEGORYNAMEONNW_CAT(CATEGORYNAME)"
+    ],
+    "Other": []
+  },
+  "nw_cust": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=address|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=city|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=companyName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=contactName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=contactTitle|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=country|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=customerID|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=fax|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=phone|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=postalCode|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=region|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=\u003Cgenerated\u003E|UNIQUE=1|ORIGIN=pk|PARTIAL=0|COLUMNS=customerID|SQL=",
+      "NAME=nw_cust_city|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=city|SQL=CREATEINDEXNW_CUST_CITYONNW_CUST(CITY)",
+      "NAME=nw_cust_companyName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=companyName|SQL=CREATEINDEXNW_CUST_COMPANYNAMEONNW_CUST(COMPANYNAME)",
+      "NAME=nw_cust_contactName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=contactName|SQL=CREATEINDEXNW_CUST_CONTACTNAMEONNW_CUST(CONTACTNAME)",
+      "NAME=nw_cust_country|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=country|SQL=CREATEINDEXNW_CUST_COUNTRYONNW_CUST(COUNTRY)",
+      "NAME=nw_cust_postalCode|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=postalCode|SQL=CREATEINDEXNW_CUST_POSTALCODEONNW_CUST(POSTALCODE)",
+      "NAME=nw_cust_region|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=region|SQL=CREATEINDEXNW_CUST_REGIONONNW_CUST(REGION)"
+    ],
+    "Other": []
+  },
+  "nw_empl": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=address|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=birthDate|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=city|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=country|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=employeeID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=firstName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=hireDate|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=homePhone|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=lastName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=notes|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=postalCode|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=region|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=reportsTo|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=titleOfCourtesy|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=title|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=nw_empl_birthDate|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=birthDate|SQL=CREATEINDEXNW_EMPL_BIRTHDATEONNW_EMPL(BIRTHDATE)",
+      "NAME=nw_empl_city|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=city|SQL=CREATEINDEXNW_EMPL_CITYONNW_EMPL(CITY)",
+      "NAME=nw_empl_country|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=country|SQL=CREATEINDEXNW_EMPL_COUNTRYONNW_EMPL(COUNTRY)",
+      "NAME=nw_empl_firstName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=firstName|SQL=CREATEINDEXNW_EMPL_FIRSTNAMEONNW_EMPL(FIRSTNAME)",
+      "NAME=nw_empl_hireDate|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=hireDate|SQL=CREATEINDEXNW_EMPL_HIREDATEONNW_EMPL(HIREDATE)",
+      "NAME=nw_empl_lastName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=lastName|SQL=CREATEINDEXNW_EMPL_LASTNAMEONNW_EMPL(LASTNAME)",
+      "NAME=nw_empl_postalCode|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=postalCode|SQL=CREATEINDEXNW_EMPL_POSTALCODEONNW_EMPL(POSTALCODE)",
+      "NAME=nw_empl_region|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=region|SQL=CREATEINDEXNW_EMPL_REGIONONNW_EMPL(REGION)",
+      "NAME=nw_empl_reportsTo|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=reportsTo|SQL=CREATEINDEXNW_EMPL_REPORTSTOONNW_EMPL(REPORTSTO)",
+      "NAME=nw_empl_title|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=title|SQL=CREATEINDEXNW_EMPL_TITLEONNW_EMPL(TITLE)"
+    ],
+    "Other": []
+  },
+  "nw_empl_terr": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=employeeID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=referenceID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=territoryID|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [
+      "FK|FROM=employeeID|TABLE=nw_empl|TO=employeeID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION",
+      "FK|FROM=territoryID|TABLE=nw_terr|TO=territoryID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=nw_empl_terr_employeeID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=employeeID|SQL=CREATEINDEXNW_EMPL_TERR_EMPLOYEEIDONNW_EMPL_TERR(EMPLOYEEID)",
+      "NAME=nw_empl_terr_territoryID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=territoryID|SQL=CREATEINDEXNW_EMPL_TERR_TERRITORYIDONNW_EMPL_TERR(TERRITORYID)"
+    ],
+    "Other": []
+  },
+  "nw_ord": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=customerID|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=employeeID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=freight|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=orderDate|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=orderID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=requiredDate|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipAddress|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipCity|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipCountry|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipPostalCode|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipRegion|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=shipVia|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shippedDate|TYPE=REAL|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [
+      "FK|FROM=customerID|TABLE=nw_cust|TO=customerID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION",
+      "FK|FROM=employeeID|TABLE=nw_empl|TO=employeeID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION",
+      "FK|FROM=shipVia|TABLE=nw_ship|TO=shipperID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=nw_ord_customerID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=customerID|SQL=CREATEINDEXNW_ORD_CUSTOMERIDONNW_ORD(CUSTOMERID)",
+      "NAME=nw_ord_employeeID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=employeeID|SQL=CREATEINDEXNW_ORD_EMPLOYEEIDONNW_ORD(EMPLOYEEID)",
+      "NAME=nw_ord_freight|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=freight|SQL=CREATEINDEXNW_ORD_FREIGHTONNW_ORD(FREIGHT)",
+      "NAME=nw_ord_orderDate|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=orderDate|SQL=CREATEINDEXNW_ORD_ORDERDATEONNW_ORD(ORDERDATE)",
+      "NAME=nw_ord_requiredDate|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=requiredDate|SQL=CREATEINDEXNW_ORD_REQUIREDDATEONNW_ORD(REQUIREDDATE)",
+      "NAME=nw_ord_shipAddress|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipAddress|SQL=CREATEINDEXNW_ORD_SHIPADDRESSONNW_ORD(SHIPADDRESS)",
+      "NAME=nw_ord_shipCity|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipCity|SQL=CREATEINDEXNW_ORD_SHIPCITYONNW_ORD(SHIPCITY)",
+      "NAME=nw_ord_shipCountry|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipCountry|SQL=CREATEINDEXNW_ORD_SHIPCOUNTRYONNW_ORD(SHIPCOUNTRY)",
+      "NAME=nw_ord_shipName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipName|SQL=CREATEINDEXNW_ORD_SHIPNAMEONNW_ORD(SHIPNAME)",
+      "NAME=nw_ord_shipPostalCode|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipPostalCode|SQL=CREATEINDEXNW_ORD_SHIPPOSTALCODEONNW_ORD(SHIPPOSTALCODE)",
+      "NAME=nw_ord_shipRegion|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipRegion|SQL=CREATEINDEXNW_ORD_SHIPREGIONONNW_ORD(SHIPREGION)",
+      "NAME=nw_ord_shipVia|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shipVia|SQL=CREATEINDEXNW_ORD_SHIPVIAONNW_ORD(SHIPVIA)",
+      "NAME=nw_ord_shippedDate|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=shippedDate|SQL=CREATEINDEXNW_ORD_SHIPPEDDATEONNW_ORD(SHIPPEDDATE)"
+    ],
+    "Other": []
+  },
+  "nw_ord_det": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=detailID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=discount|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=orderID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=productID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=quantity|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=unitPrice|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [
+      "FK|FROM=orderID|TABLE=nw_ord|TO=orderID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION",
+      "FK|FROM=productID|TABLE=nw_prod|TO=productID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=nw_ord_det_discount|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=discount|SQL=CREATEINDEXNW_ORD_DET_DISCOUNTONNW_ORD_DET(DISCOUNT)",
+      "NAME=nw_ord_det_orderID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=orderID|SQL=CREATEINDEXNW_ORD_DET_ORDERIDONNW_ORD_DET(ORDERID)",
+      "NAME=nw_ord_det_productID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=productID|SQL=CREATEINDEXNW_ORD_DET_PRODUCTIDONNW_ORD_DET(PRODUCTID)",
+      "NAME=nw_ord_det_quantity|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=quantity|SQL=CREATEINDEXNW_ORD_DET_QUANTITYONNW_ORD_DET(QUANTITY)",
+      "NAME=nw_ord_det_unitPrice|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=unitPrice|SQL=CREATEINDEXNW_ORD_DET_UNITPRICEONNW_ORD_DET(UNITPRICE)"
+    ],
+    "Other": []
+  },
+  "nw_prod": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=categoryID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=discontinued|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=productID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=productName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=quantityPerUnit|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=\u0027\u0027|PK=0",
+      "NAME=reorderLevel|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=supplierID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=unitPrice|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=unitsInStock|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=unitsOnOrder|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [
+      "FK|FROM=categoryID|TABLE=nw_cat|TO=categoryID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION",
+      "FK|FROM=supplierID|TABLE=nw_supp|TO=supplierID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=\u003Cgenerated\u003E|UNIQUE=1|ORIGIN=u|PARTIAL=0|COLUMNS=productName|SQL=",
+      "NAME=nw_prod_categoryID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=categoryID|SQL=CREATEINDEXNW_PROD_CATEGORYIDONNW_PROD(CATEGORYID)",
+      "NAME=nw_prod_discontinued|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=discontinued|SQL=CREATEINDEXNW_PROD_DISCONTINUEDONNW_PROD(DISCONTINUED)",
+      "NAME=nw_prod_productName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=productName|SQL=CREATEINDEXNW_PROD_PRODUCTNAMEONNW_PROD(PRODUCTNAME)",
+      "NAME=nw_prod_reorderLevel|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=reorderLevel|SQL=CREATEINDEXNW_PROD_REORDERLEVELONNW_PROD(REORDERLEVEL)",
+      "NAME=nw_prod_supplierID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=supplierID|SQL=CREATEINDEXNW_PROD_SUPPLIERIDONNW_PROD(SUPPLIERID)",
+      "NAME=nw_prod_unitPrice|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=unitPrice|SQL=CREATEINDEXNW_PROD_UNITPRICEONNW_PROD(UNITPRICE)",
+      "NAME=nw_prod_unitsInStock|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=unitsInStock|SQL=CREATEINDEXNW_PROD_UNITSINSTOCKONNW_PROD(UNITSINSTOCK)",
+      "NAME=nw_prod_unitsOnOrder|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=unitsOnOrder|SQL=CREATEINDEXNW_PROD_UNITSONORDERONNW_PROD(UNITSONORDER)"
+    ],
+    "Other": []
+  },
+  "nw_reg": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=regionDescription|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=regionID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=nw_reg_regionDescription|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=regionDescription|SQL=CREATEINDEXNW_REG_REGIONDESCRIPTIONONNW_REG(REGIONDESCRIPTION)"
+    ],
+    "Other": []
+  },
+  "nw_ship": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=companyName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=phone|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=shipperID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=nw_ship_companyName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=companyName|SQL=CREATEINDEXNW_SHIP_COMPANYNAMEONNW_SHIP(COMPANYNAME)"
+    ],
+    "Other": []
+  },
+  "nw_supp": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=address|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=city|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=companyName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=contactName|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=contactTitle|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=country|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=fax|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=homePage|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=phone|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=postalCode|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=region|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=supplierID|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=nw_supp_city|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=city|SQL=CREATEINDEXNW_SUPP_CITYONNW_SUPP(CITY)",
+      "NAME=nw_supp_companyName|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=companyName|SQL=CREATEINDEXNW_SUPP_COMPANYNAMEONNW_SUPP(COMPANYNAME)",
+      "NAME=nw_supp_country|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=country|SQL=CREATEINDEXNW_SUPP_COUNTRYONNW_SUPP(COUNTRY)",
+      "NAME=nw_supp_postalCode|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=postalCode|SQL=CREATEINDEXNW_SUPP_POSTALCODEONNW_SUPP(POSTALCODE)",
+      "NAME=nw_supp_region|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=region|SQL=CREATEINDEXNW_SUPP_REGIONONNW_SUPP(REGION)"
+    ],
+    "Other": []
+  },
+  "nw_terr": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=regionID|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=territoryDescription|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=territoryID|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=1"
+    ],
+    "Constraints": [
+      "FK|FROM=regionID|TABLE=nw_reg|TO=regionID|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=\u003Cgenerated\u003E|UNIQUE=1|ORIGIN=pk|PARTIAL=0|COLUMNS=territoryID|SQL=",
+      "NAME=nw_terr_regionID|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=regionID|SQL=CREATEINDEXNW_TERR_REGIONIDONNW_TERR(REGIONID)"
+    ],
+    "Other": []
+  },
+  "qms_dict": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=code|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=id|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=name|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=\u003Cgenerated\u003E|UNIQUE=1|ORIGIN=u|PARTIAL=0|COLUMNS=code|SQL=",
+      "NAME=qms_dict_name|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=name|SQL=CREATEINDEXQMS_DICT_NAMEONQMS_DICT(NAME)"
+    ],
+    "Other": []
+  },
+  "qms_dyn": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=id|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=name|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [],
+    "Other": []
+  },
+  "qms_dyn_props": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=id|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=name|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=owner|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=prop_type|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=v_int|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=v_real|TYPE=REAL|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=v_str|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [
+      "FK|FROM=owner|TABLE=qms_dyn|TO=id|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=qms_dyn_props_name_int|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=name,v_int|SQL=CREATEINDEXQMS_DYN_PROPS_NAME_INTONQMS_DYN_PROPS(NAME,V_INT)",
+      "NAME=qms_dyn_props_name_real|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=name,v_real|SQL=CREATEINDEXQMS_DYN_PROPS_NAME_REALONQMS_DYN_PROPS(NAME,V_REAL)",
+      "NAME=qms_dyn_props_name_str|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=name,v_str|SQL=CREATEINDEXQMS_DYN_PROPS_NAME_STRONQMS_DYN_PROPS(NAME,V_STR)",
+      "NAME=qms_dyn_props_owner_name|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=owner,name|SQL=CREATEINDEXQMS_DYN_PROPS_OWNER_NAMEONQMS_DYN_PROPS(OWNER,NAME)",
+      "NAME=qms_dyn_props_owner|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=owner|SQL=CREATEINDEXQMS_DYN_PROPS_OWNERONQMS_DYN_PROPS(OWNER)"
+    ],
+    "Other": []
+  },
+  "qms_json": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=data|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=id|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1"
+    ],
+    "Constraints": [],
+    "Indexes": [
+      "NAME=qms_json_data_age_i32|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=\u003Cexpr\u003E|SQL=CREATEINDEXQMS_JSON_DATA_AGE_I32ONQMS_JSON(JSON_EXTRACT(DATA,\u0027$.AGE\u0027))"
+    ],
+    "Other": []
+  },
+  "qms_main": {
+    "Kind": "table",
+    "Columns": [
+      "NAME=created|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=dict|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=flag|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=1|PK=0",
+      "NAME=guid|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=id|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=1",
+      "NAME=intvalue|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=5|PK=0",
+      "NAME=longvalue|TYPE=INTEGER|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=money|TYPE=REAL|NOTNULL=1|DFLT_VALUE=null|PK=0",
+      "NAME=optionaldate|TYPE=REAL|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=optionaldict|TYPE=INTEGER|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=payload|TYPE=BLOB|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=realvalue|TYPE=REAL|NOTNULL=1|DFLT_VALUE=1.5|PK=0",
+      "NAME=text|TYPE=TEXT|NOTNULL=1|DFLT_VALUE=\u0027abc\u0027|PK=0"
+    ],
+    "Constraints": [
+      "FK|FROM=dict|TABLE=qms_dict|TO=id|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION",
+      "FK|FROM=optionaldict|TABLE=qms_dict|TO=id|ON_UPDATE=NO ACTION|ON_DELETE=NO ACTION"
+    ],
+    "Indexes": [
+      "NAME=qms_main_dict|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=dict|SQL=CREATEINDEXQMS_MAIN_DICTONQMS_MAIN(DICT)",
+      "NAME=qms_main_optionaldict|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=optionaldict|SQL=CREATEINDEXQMS_MAIN_OPTIONALDICTONQMS_MAIN(OPTIONALDICT)",
+      "NAME=qms_main_qms_cmp|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=intvalue,created DESC|SQL=CREATEINDEXQMS_MAIN_QMS_CMPONQMS_MAIN(INTVALUE,CREATEDDESC)",
+      "NAME=qms_main_qms_fn|UNIQUE=0|ORIGIN=c|PARTIAL=0|COLUMNS=\u003Cexpr\u003E,intvalue DESC|SQL=CREATEINDEXQMS_MAIN_QMS_FNONQMS_MAIN(UPPER(TEXT),INTVALUEDESC)"
+    ],
+    "Other": []
+  },
+  "qms_view": {
+    "Kind": "view",
+    "Columns": [
+      "NAME=Code|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0",
+      "NAME=Name|TYPE=TEXT|NOTNULL=0|DFLT_VALUE=null|PK=0"
+    ],
+    "Constraints": [],
+    "Indexes": [],
+    "Other": []
+  }
+}

@@ -35,10 +35,12 @@ namespace Gehtsoft.EF.QueryModel.Tools
 
         private const int ExamplesPerGroup = 5;
 
-        public static int Run(string baselineFile, string currentFile, string report)
+        public static int Run(string baselineFile, string currentFile, string report, string exclusionsFile)
         {
+            List<Regex> exclusions = Exclusions(exclusionsFile);
             var baseline = Load(baselineFile, out int baselineDuplicates);
             var current = Load(currentFile, out int currentDuplicates);
+            int excluded = Exclude(baseline, exclusions) + Exclude(current, exclusions);
 
             var changed = new Dictionary<string, Group>(StringComparer.Ordinal);
             var missing = new Dictionary<string, Group>(StringComparer.Ordinal);
@@ -108,6 +110,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             text.AppendLine();
             text.AppendLine($"- baseline: `{baselineFile}`, {baseline.Count} commands ({baselineDuplicates} duplicate keys ignored)");
             text.AppendLine($"- current: `{currentFile}`, {current.Count} commands ({currentDuplicates} duplicate keys ignored)");
+            text.AppendLine($"- excluded: {excluded} commands of tests matching `{exclusionsFile ?? "(none)"}`");
             text.AppendLine($"- same: {same}; changed: {changedCount} in {changed.Count} groups; missing: {missingCount} in {missing.Count} groups; extra: {extraCount} in {extra.Count} groups");
             text.AppendLine();
 
@@ -118,6 +121,30 @@ namespace Gehtsoft.EF.QueryModel.Tools
             File.WriteAllText(report, text.ToString());
             Console.WriteLine($"same: {same}; changed: {changedCount}; missing: {missingCount}; extra: {extraCount}; report: {report}");
             return changedCount + missingCount + extraCount == 0 ? 0 : 1;
+        }
+
+        private static List<Regex> Exclusions(string file)
+        {
+            var list = new List<Regex>();
+            if (file == null)
+                return list;
+            foreach (string line in File.ReadLines(file))
+            {
+                string pattern = line.Trim();
+                if (pattern.Length > 0 && !pattern.StartsWith("#", StringComparison.Ordinal))
+                    list.Add(new Regex(pattern, RegexOptions.CultureInvariant));
+            }
+            return list;
+        }
+
+        private static int Exclude(Dictionary<(string Test, int N), Command> commands, List<Regex> exclusions)
+        {
+            if (exclusions.Count == 0)
+                return 0;
+            var keys = commands.Keys.Where(k => exclusions.Any(e => e.IsMatch(k.Test))).ToList();
+            foreach (var key in keys)
+                commands.Remove(key);
+            return keys.Count;
         }
 
         private static string Key(Command command) => command.Sql + "\n" + command.Parameters;

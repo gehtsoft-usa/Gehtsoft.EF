@@ -1,0 +1,9 @@
+# Tests left out of the SQL corpus comparison (corpus-diff, CLAUDE/QUERY_MODEL/PHASE_0).
+# One regular expression of a test display name per line. Every entry says why.
+
+# Generates its data with Random seeded from the clock: which reference is null and how many pages are
+# read differ from run to run.
+^Gehtsoft\.EF\.Test\.Legacy\.EntityTests\.TestEntities(NoHierarchical)?\(
+
+# Waits for a lock with a short timeout: the number of acquisition attempts depends on timing.
+^Gehtsoft\.EF\.Test\.InstanceLock\.LeaseInstanceLockTest\.Acquire_Throws_LockTimeout_WhenHeld
