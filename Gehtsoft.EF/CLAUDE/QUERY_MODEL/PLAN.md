@@ -1,6 +1,6 @@
 # Query model — implementation plan (DRAFT for Gate 1)
 
-*Drafted 2026-12-17. Status: **overall plan, Gate 1 questions answered, awaiting approval; no code.** Implements
+*Drafted 2026-12-17. Status: **overall plan approved (Gate 1, NG, 2026-12-17); no code yet.** Next: `PHASE_0/PHASE_0_PLAN.md`. Implements
 `DESIGN.md` in this folder. Process mirrors the earlier features (dynamic properties, JSON, geo,
 schema catalogue): this overall plan is approved first (Gate 1); then each phase gets its own
 `PHASE_N/PHASE_N_PLAN.md`, approved before the phase is coded; advancing to the next phase is a
@@ -17,7 +17,7 @@ second explicit gate.*
   changes, bug fixes included, go to `master` until the branch is merged (NG, 2026-12-17). So there
   is no merging from `master` into the branch. A bug found on the way is fixed on the branch, with
   a test, in a commit of its own.
-- The branch is merged into `master` once, after the last gate, as a major version.
+- The branch is merged into `master` once, after the last gate, as version **1.11** (NG, 2026-12-17).
 
 ### 1.2 The existing tests are the oracle and are not touched without permission
 
@@ -364,7 +364,7 @@ Steps:
 5. Documentation: `EF.md`, `skill/SKILL.md`, the docgen sources and the XML doc comments of every
    changed public member (with the docgen skill and `CLAUDE/WRITING-DOC-COMMENTS.md`).
 6. `ENTITY_WHERE_PROBLEM.md` marked solved and archived; `KNOWN_BUGS.md` item 4 moved to "Fixed".
-7. Major version: `nuget/config.xml` `<versions>` and `version.proj`.
+7. Version 1.11: a new `<version id="1.11.0">` entry in `nuget/config.xml` and `version.proj`.
 8. Full tier, corpus diff, benchmark, coverage, Sonar, `test-net11.bat`.
 
 **Acceptance:** all of §2 green; structural checks: no `QueryNames`, no transitional node, no
