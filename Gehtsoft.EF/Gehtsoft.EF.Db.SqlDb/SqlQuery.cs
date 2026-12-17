@@ -421,7 +421,23 @@ namespace Gehtsoft.EF.Db.SqlDb
             CloseReader();
             ResetFieldCache();
             Prepare();
+            CommandObserver?.Invoke(this);
             Connection.AttachActiveTransaction(mCommand);
+        }
+
+        // Test hook of the query-model rewrite: when set, it is called with every query about to be executed.
+        // The tests record the command text before the name placeholders are resolved (CommandText) and the
+        // parameter shapes (ObservedParameters) to compare the SQL sent before and after the rewrite.
+        internal static Action<SqlDbQuery> CommandObserver { get; set; }
+
+        // The name, type, direction and null-ness of every bound parameter, in binding order. The values are not
+        // exposed on purpose: the recorded commands must not depend on the data a test generates.
+        internal IReadOnlyList<(string Name, DbType DbType, ParameterDirection Direction, bool IsNull)> ObservedParameters()
+        {
+            var list = new List<(string Name, DbType DbType, ParameterDirection Direction, bool IsNull)>(Parameters.Count);
+            foreach (Param p in Parameters)
+                list.Add((p.Name, p.DbType, p.Direction, p.Value == null || p.Value is DBNull));
+            return list;
         }
 
         // Both field caches describe the current resultset: drop them whenever it changes.
