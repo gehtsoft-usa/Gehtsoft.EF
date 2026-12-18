@@ -62,6 +62,44 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal virtual QueryModel.SqlQueryStatement EmbeddedStatement() => null;
 
+        // ---- the freeze (Phase 4, step 8) -----------------------------------------------------------------
+
+        // why a change would be lost now: null while the builder may change
+        private string mFrozenBy;
+
+        /// <summary>
+        /// Marks the builder as one whose change would be lost (its entity query is compiled, or it is embedded in
+        /// another query); a change after it throws. The first reason stays.
+        /// </summary>
+        internal void Freeze(string reason)
+        {
+            if (mFrozenBy == null)
+                mFrozenBy = reason;
+        }
+
+        /// <summary>Whether a change of the builder would be lost (Phase 4, step 8).</summary>
+        internal bool IsFrozen => mFrozenBy != null;
+
+        /// <summary>Called by everything that changes the builder: a change of a frozen builder throws.</summary>
+        internal void BeforeChange()
+        {
+            if (mFrozenBy == null)
+                return;
+            string message = $"The query cannot be changed after {mFrozenBy}: the change would be lost";
+            throw new InvalidOperationException(message);
+        }
+
+        /// <summary>
+        /// The statement of the builder for a query that embeds it; the builder is frozen from now on, as a change
+        /// would not reach the query that embeds it (Phase 4, step 8). Null for a text-only builder.
+        /// </summary>
+        internal QueryModel.SqlQueryStatement StatementToEmbed()
+        {
+            QueryModel.SqlQueryStatement statement = EmbeddedStatement();
+            Freeze("it is embedded in another query");
+            return statement;
+        }
+
         /// <summary>
         /// The text of the statement of the builder as it is embedded in another query, for the scalar guard: a
         /// correlated reference to the enclosing query is named, not an error (Phase 4, step 7). Null for a

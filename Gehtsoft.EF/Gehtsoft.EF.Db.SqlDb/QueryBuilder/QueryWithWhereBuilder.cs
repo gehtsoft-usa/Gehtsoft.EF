@@ -167,6 +167,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 ConnectedToTable = connectedToTable,
                 ConnectedToField = connectedToColumn,
             };
+            BeforeChange();
             mEntities.Add(rentity);
             return rentity;
         }

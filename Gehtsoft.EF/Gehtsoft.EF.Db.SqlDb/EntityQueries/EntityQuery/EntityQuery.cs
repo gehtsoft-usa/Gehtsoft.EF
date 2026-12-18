@@ -85,6 +85,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 mQuery.CommandText = mBuilder.QueryBuilder.Query;
                 if (mBuilder.QueryBuilder.Compiled != null)
                     mQuery.UseCompiled(mBuilder.QueryBuilder.Compiled);
+                // the command is set once: a change of the builder from now on would be lost (Phase 4, step 8)
+                mBuilder.QueryBuilder.Freeze("the entity query is compiled");
             }
         }
 

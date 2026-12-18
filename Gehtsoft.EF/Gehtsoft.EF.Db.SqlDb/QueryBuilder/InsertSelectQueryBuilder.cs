@@ -32,6 +32,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columns"></param>
         public void IncludeOnly(params string[] columns)
         {
+            BeforeChange();
             if (mInclude == null)
                 mInclude = new HashSet<string>();
             foreach (string s in columns)
@@ -56,7 +57,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 if (info.Autoincrement && !mIgnoreAutoIncrement)
                     autoIncrement = info;
             }
-            insert.Source = mSelect.BuildStatement(true);
+            insert.Source = mSelect.StatementToEmbed();
             insert.ReturnGeneratedKey = autoIncrement != null && generator.ReturnsGeneratedKeys;
             insert.IdentityMode = mIgnoreAutoIncrement && InsertQueryBuilder.HasAutoIncrementKey(mTable) ? SqlIdentityMode.Explicit : SqlIdentityMode.Generated;
             Compiled = generator.Compile(insert, CompileOptions);

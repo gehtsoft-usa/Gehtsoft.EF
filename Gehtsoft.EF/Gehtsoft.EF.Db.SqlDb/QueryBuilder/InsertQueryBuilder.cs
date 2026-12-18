@@ -33,7 +33,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// read-back tail (e.g. `; SELECT LAST_INSERT_ID();`, `RETURNING id INTO :id`). Used when the
         /// generated id is not needed and the read-back would break a combined multi-statement command.
         /// </summary>
-        public bool ReturnAutoincrement { get; set; } = true;
+        public bool ReturnAutoincrement
+        {
+            get => mReturnAutoincrement;
+            set
+            {
+                BeforeChange();
+                mReturnAutoincrement = value;
+            }
+        }
+
+        private bool mReturnAutoincrement = true;
 
         /// <summary>
         /// Sets the columns to be inserted by the statement.
@@ -43,6 +53,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columns"></param>
         public void IncludeOnly(params string[] columns)
         {
+            BeforeChange();
             if (mInclude == null)
                 mInclude = new HashSet<string>();
             foreach (string s in columns)
@@ -61,6 +72,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="names">The `(column, parameter)` name pairs.</param>
         public void SetParameterNames(params (string Column, string Parameter)[] names)
         {
+            BeforeChange();
             if (names == null || names.Length == 0)
                 return;
             if (mParameterNames == null)
@@ -91,6 +103,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="expressions">The `(column, expression)` pairs.</param>
         public void SetColumnValueExpressions(params (string Column, string Expression)[] expressions)
         {
+            BeforeChange();
             if (expressions == null || expressions.Length == 0)
                 return;
             if (mColumnValueExpressions == null)
@@ -111,6 +124,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="expression">The value.</param>
         public void SetColumnValue(string column, SqlExpr expression)
         {
+            BeforeChange();
             if (column == null)
                 throw new System.ArgumentNullException(nameof(column));
             bool found = false;

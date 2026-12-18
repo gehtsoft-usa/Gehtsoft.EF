@@ -308,7 +308,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (subquery == null)
                 throw new ArgumentNullException(nameof(subquery));
-            SqlQueryStatement statement = subquery.EmbeddedStatement()
+            SqlQueryStatement statement = subquery.StatementToEmbed()
                 ?? throw new ArgumentException("The builder has no statement to embed (only a select, a union or a hierarchical select has one)", nameof(subquery));
             return new SqlSubquery(statement);
         }

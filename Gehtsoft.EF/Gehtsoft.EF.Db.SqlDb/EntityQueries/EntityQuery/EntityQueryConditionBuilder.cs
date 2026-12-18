@@ -233,7 +233,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, AQueryBuilder nativeSubquery, Type entityType = null, int occurrence = 0, double distance = 0)
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int _);
-            SqlQueryStatement statement = nativeSubquery.EmbeddedStatement();
+            SqlQueryStatement statement = nativeSubquery.StatementToEmbed();
             if (statement == null)
                 nativeSubquery.PrepareQuery();
             // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
@@ -356,7 +356,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Query(AQueryBuilder builder, DbType? columnType = null)
         {
-            SqlQueryStatement statement = builder.EmbeddedStatement();
+            SqlQueryStatement statement = builder.StatementToEmbed();
             if (statement == null)
             {
                 builder.PrepareQuery();
@@ -479,6 +479,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         internal void SetCurrentSingleEntityQueryConditionBuilder(SingleEntityQueryConditionBuilder currentBuilder)
         {
+            // a new condition is a change: it throws when it starts, not when it would be pushed (Phase 4, step 8)
+            if (currentBuilder != null)
+                BaseWhere.ConditionBuilder.BeforeChange();
             if (mCurrentBuilder != null)
             {
                 var c = mCurrentBuilder;

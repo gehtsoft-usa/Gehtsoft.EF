@@ -296,7 +296,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         public SingleConditionBuilder Query(AQueryBuilder builder)
         {
-            SqlQueryStatement statement = builder.EmbeddedStatement();
+            SqlQueryStatement statement = builder.StatementToEmbed();
             if (statement == null)
                 return Raw(Builder.Query(builder));
             // the statement is embedded (Phase 4, step 4); its text is still checked as the text was
@@ -827,6 +827,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         internal void SetCurrentSignleConditionBuilder(SingleConditionBuilder singleConditionBuilder)
         {
+            // a new condition is a change: it throws when it starts, not when it would be pushed (Phase 4, step 8)
+            if (singleConditionBuilder != null)
+                BeforeChange();
             if (mCurrentSingleConditionBuilder != null)
             {
                 var c = mCurrentSingleConditionBuilder;
@@ -913,12 +916,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             }
         }
 
+        // A change of a builder whose change would be lost throws (Phase 4, step 8).
+        internal void BeforeChange() => (InfoProvider as AQueryBuilder)?.BeforeChange();
+
         /// <summary>Adds a condition of the model, joined to the conditions before it by <paramref name="logOp"/>.</summary>
         internal void AddExpression(LogOp logOp, SqlExpr condition)
         {
             SetCurrentSignleConditionBuilder(null);
             if (condition == null)
                 return;
+            BeforeChange();
             if (Current.Items.Count > 0)
                 InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
             Current.Items.Add(new KeyValuePair<LogOp, SqlExpr>(logOp, condition));
@@ -1073,7 +1080,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public virtual string Query(AQueryBuilder queryBuilder)
         {
-            SqlQueryStatement statement = queryBuilder.EmbeddedStatement();
+            SqlQueryStatement statement = queryBuilder.StatementToEmbed();
             if (statement != null)
             {
                 // a subquery that refers to this query cannot be compiled alone (Phase 4, step 7): its text is then
@@ -1104,6 +1111,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual OpBracket AddGroup(LogOp logOp = LogOp.And)
         {
             SetCurrentSignleConditionBuilder(null);
+            BeforeChange();
             if (Current.Items.Count > 0)
                 InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
             Frames.Add(new Frame(logOp));
@@ -1114,6 +1122,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void BracketClosed(OpBracket op)
         {
             SetCurrentSignleConditionBuilder(null);
+            BeforeChange();
             if (Frames.Count < 2)
                 throw new InvalidOperationException("No group of conditions is open");
             Frame frame = Current;

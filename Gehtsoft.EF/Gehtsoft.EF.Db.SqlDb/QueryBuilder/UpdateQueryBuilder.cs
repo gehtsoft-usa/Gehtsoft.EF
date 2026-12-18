@@ -27,6 +27,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public bool IsFieldsetEmpty => mFieldSet.Count == 0;
 
+        // a change of a frozen builder throws (Phase 4, step 8)
+        private void AddAssignment(SqlAssignment assignment)
+        {
+            BeforeChange();
+            mFieldSet.Add(assignment);
+        }
+
         /// <summary>
         /// Adds a column to be updated by the query. The value is set via parameter.
         /// </summary>
@@ -48,10 +55,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 // The dialect is asked first, so that one without geometry throws here, as before.
                 mSpecifics.GeometryFunction(new GeoFunctionRequest(
                     SqlGeoFunctionId.FromWkb, parameter: mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
-                mFieldSet.Add(new SqlAssignment(column, new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: parameter, srid: column.Geometry.Srid)));
+                AddAssignment(new SqlAssignment(column, new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: parameter, srid: column.Geometry.Srid)));
             }
             else
-                mFieldSet.Add(new SqlAssignment(column, parameter));
+                AddAssignment(new SqlAssignment(column, parameter));
         }
 
         /// <summary>
@@ -65,7 +72,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (column == null)
                 throw new ArgumentNullException(nameof(column));
-            mFieldSet.Add(new SqlAssignment(column, expression ?? throw new ArgumentNullException(nameof(expression))));
+            AddAssignment(new SqlAssignment(column, expression ?? throw new ArgumentNullException(nameof(expression))));
         }
 
         /// <summary>
@@ -81,7 +88,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     throw new ArgumentException("The query must not contain string scalars", nameof(rawExpression));
             if (parameterDelimiter != null && parameterDelimiter != mSpecifics.ParameterInQueryPrefix)
                 rawExpression = rawExpression.Replace(parameterDelimiter, mSpecifics.ParameterInQueryPrefix);
-            mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text(rawExpression)));
+            AddAssignment(new SqlAssignment(column, ConditionBuilder.Text(rawExpression)));
         }
 
         /// <summary>
@@ -91,17 +98,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         public void AddUpdateColumnSubquery(TableDescriptor.ColumnInfo column, AQueryBuilder builder)
         {
-            SqlQueryStatement statement = builder.EmbeddedStatement();
+            SqlQueryStatement statement = builder.StatementToEmbed();
             if (statement != null)
             {
                 builder.PrepareEmbedded(statement, true);
-                mFieldSet.Add(new SqlAssignment(column, new SqlSubquery(statement)));
+                AddAssignment(new SqlAssignment(column, new SqlSubquery(statement)));
             }
             else
             {
                 builder.PrepareQuery();
                 // a builder that produces text only is embedded as its text (Phase 2 plan, rule 4)
-                mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text("(" + mSpecifics.Generator.TransitionalSetSubquery(mDescriptor, builder.Query) + ")")));
+                AddAssignment(new SqlAssignment(column, ConditionBuilder.Text("(" + mSpecifics.Generator.TransitionalSetSubquery(mDescriptor, builder.Query) + ")")));
             }
         }
 

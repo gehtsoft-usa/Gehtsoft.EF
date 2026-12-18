@@ -33,7 +33,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 return;
 
             // the body is the select's statement, written with the DDL (Phase 4, step 4)
-            mQuery = mSpecifics.Generator.CompileDdl(new SqlCreateView(mName, mSelectQuery.BuildStatement(true)), SqlScriptPackaging.BareStatement).Commands[0].Text;
+            mQuery = mSpecifics.Generator.CompileDdl(new SqlCreateView(mName, mSelectQuery.StatementToEmbed()), SqlScriptPackaging.BareStatement).Commands[0].Text;
         }
     }
 }

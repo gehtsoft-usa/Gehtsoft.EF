@@ -167,7 +167,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             query.PushPendingConditions();
             CopyParametersFrom(query);
             AQueryBuilder inner = query.EntityQueryBuilder.QueryBuilder;
-            SqlQueryStatement statement = inner.EmbeddedStatement();
+            SqlQueryStatement statement = inner.StatementToEmbed();
             text = inner.PrepareEmbedded(statement, true);
             return statement;
         }

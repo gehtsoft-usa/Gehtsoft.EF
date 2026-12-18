@@ -97,8 +97,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return GetEnumerator();
         }
 
+        // the builder whose resultset this is: a change of a frozen builder throws (Phase 4, step 8)
+        internal AQueryBuilder Owner { get; set; }
+
         internal void Add(SelectQueryBuilderResultsetItem item)
         {
+            Owner?.BeforeChange();
             if (item.IsAggregate)
                 AggregateCount++;
             mList.Add(item);
@@ -161,8 +165,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         public SelectQueryBuilderByItem this[int index] => mList[index];
 
+        // the builder whose clause this is: a change of a frozen builder throws (Phase 4, step 8)
+        internal AQueryBuilder Owner { get; set; }
+
         internal void Add(SelectQueryBuilderByItem item)
         {
+            Owner?.BeforeChange();
             mList.Add(item);
         }
 
@@ -192,6 +200,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         internal protected SelectQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor mainTable) : base(specifics, mainTable)
         {
+            mResultset.Owner = this;
+            mOrderBy.Owner = this;
+            mGroupBy.Owner = this;
         }
 
         [DocgenIgnore]
@@ -218,21 +229,51 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// The flag indicating that the query must return only distinct resultset rows.
         /// </summary>
-        public bool Distinct { get; set; } = false;
+        public bool Distinct
+        {
+            get => mDistinct;
+            set
+            {
+                BeforeChange();
+                mDistinct = value;
+            }
+        }
+
+        private bool mDistinct;
 
         /// <summary>
         /// The number of rows to skip from the beginning of matching recordset.
         ///
         /// If value is `0` no rows will be skipped.
         /// </summary>
-        public int Skip { get; set; } = 0;
+        public int Skip
+        {
+            get => mSkip;
+            set
+            {
+                BeforeChange();
+                mSkip = value;
+            }
+        }
+
+        private int mSkip;
 
         /// <summary>
         /// The maximum number of the first rows to return.
         ///
         /// If value is `0` all rows will be returned.
         /// </summary>
-        public int Limit { get; set; } = 0;
+        public int Limit
+        {
+            get => mLimit;
+            set
+            {
+                BeforeChange();
+                mLimit = value;
+            }
+        }
+
+        private int mLimit;
 
         protected SelectQueryBuilderResultset mResultset = new SelectQueryBuilderResultset();
 
@@ -251,7 +292,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Removes all elements from the query resultset.
         /// </summary>
-        public void ResetResultset() => mResultset = new SelectQueryBuilderResultset();
+        public void ResetResultset()
+        {
+            BeforeChange();
+            mResultset = new SelectQueryBuilderResultset { Owner = this };
+        }
 
         private int mColumnAlias = 0;
 
@@ -427,7 +472,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void AddToResultset(SelectQueryBuilder query, DbType type, string alias = null)
         {
             // the query's statement is embedded (Phase 4, step 4), not its text
-            SqlQueryStatement statement = query.BuildStatement(true);
+            SqlQueryStatement statement = query.StatementToEmbed();
             AddSubqueryToResultset(statement, query.PrepareEmbedded(statement, string.IsNullOrEmpty(query.Query)), type, alias, nameof(query));
         }
 
@@ -1103,6 +1148,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (builder.HasOrderBy)
                 throw new ArgumentException("The query should not have ORDER BY clause, use UNION to order", nameof(builder));
 
+            BeforeChange();
             mBuilders.Add(new Tuple<bool, SelectQueryBuilder>(distinct, builder));
         }
 
@@ -1122,6 +1168,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (columnInfo.Table != mTableDescriptor)
                 throw new ArgumentException("Use resultset columns to define the sort order for UNION.", nameof(columnInfo));
+            BeforeChange();
             mSortOrder.Add(new SelectQueryBuilderByItem(columnInfo.Name, direction));
         }
 
