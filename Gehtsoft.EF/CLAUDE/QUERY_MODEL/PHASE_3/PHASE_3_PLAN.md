@@ -361,7 +361,8 @@ with the same `DirectStepEnd`. Text test of direct steps on MSSQL, Oracle and Po
 
   `Sql.Test`: 4 changed, all Oracle block nesting.
 - **Corpus against the baseline** (protocol): `Gehtsoft.EF.Test` 3179 changed, 1081 extra; `Sql.Test` 41 changed.
-  Besides the classes above, only Phase 2's: Oracle paging 304, hierarchical query 25 (SQLite and PostgreSQL 20,
+  Besides the classes above, only Phase 2's: Oracle paging 304 (four of them an offset without a limit,
+  `OFFSET n ROWS`), hierarchical query 25 (SQLite and PostgreSQL 20,
   MSSQL 5), whitespace. Nothing else.
 - **Schema snapshot:** identical on all 7 connections (mssql, oracle18, mysql8, mariadb, pgsql, sqlite-file,
   sqlite-spatialite).
@@ -376,4 +377,10 @@ with the same `DirectStepEnd`. Text test of direct steps on MSSQL, Oracle and Po
 - **Sonar** (project `EF`, at `bba4443`, with the full tier: `Gehtsoft.EF.Test` 4798 passed, 0 failed, 15 skipped;
   `Sql.Test` 213 passed): quality gate OK; new code coverage 89.4 %; 0 new issues (the first run had 4 SYSLIB1045 in
   the DDL test helper, fixed). DDL files: the five dialect generators, `DdlFacade` and the `MssqlTableDdlBuilder` shim
-  100 % except MySQL 94.9 % (the geometry guard); `SqlGenerator.Ddl` 96 %; `SqlDdl` 81 % (argument guards).
+  100 % except MySQL 94.9 % (the geometry guard); `SqlGenerator.Ddl` 96 %; `SqlDdl` 81 % (argument guards). The
+  one non-guard line left in `SqlGenerator.Ddl` (several steps in a bare statement) got a test after this run.
+- **Library code changed after the corpus and the snapshot:** only the removal of the unreachable SQLite override in
+  `bba4443`; verified by the full tier under Sonar, not by another corpus run.
+- **§6, literally:** two hand-doubled quotes stay in `OracleDbLanguageSpecifics` as public API — the string branch of
+  `FormatValue` (pinned by the existing `SqlDbConnectionTest`) and the `forDdl` branch of `JsonExtract`. No DDL path
+  uses them. For NG to accept, or to allow changing that test.

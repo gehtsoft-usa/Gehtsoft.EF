@@ -50,6 +50,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
         }
 
         [Fact]
+        public void BareStatement_SeveralSteps_OneCommand_LineBreakBetween()
+        {
+            Standard().Package(gSteps, SqlScriptPackaging.BareStatement).Commands.Single().Text
+                .Should().Be("CREATE TABLE t (a INTEGER, b VARCHAR(8) DEFAULT 'x')\r\nCREATE INDEX t_a ON t(a)");
+        }
+
+        [Fact]
         public void DirectSteps_TerminatedAndFollowedByLineBreak()
         {
             var steps = new[] { new SqlDdlStep("DELETE FROM a", direct: true), new SqlDdlStep("DELETE FROM b", direct: true) };
