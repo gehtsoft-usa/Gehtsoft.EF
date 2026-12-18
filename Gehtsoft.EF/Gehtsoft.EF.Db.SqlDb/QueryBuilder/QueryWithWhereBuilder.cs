@@ -337,7 +337,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// <summary>
     /// The base class for queries with the filter where only one table is involved.
     /// </summary>
-    public abstract class SingleTableQueryWithWhereBuilder : QueryWithWhereBuilder
+    public abstract class SingleTableQueryWithWhereBuilder : QueryWithWhereBuilder, ISqlColumnSource
     {
         protected TableDescriptor mDescriptor;
         protected string mQuery;
@@ -356,6 +356,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             mQuery = null;
             mDescriptor = tableDescriptor;
+            // The target of the statement is named by the table, as GetAlias names it: the generator qualifies a
+            // reference to it by the table name (SQLite does not allow an alias there), and the text of a condition
+            // read alone (ToString, the dialect's text of a comparison) stays "table.column".
+            mEntities[0].Source = new SqlTableSource(tableDescriptor, tableDescriptor.Name);
+        }
+
+        /// <summary>The source of the target table: a statement that reads the same rows can share it.</summary>
+        internal SqlTableSource Target => mEntities[0].Source;
+
+        SqlExpr ISqlColumnSource.ColumnReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            if (entity != null && entity != mEntities[0])
+                return null;
+            return column.Table == mDescriptor ? new SqlColumnRef(mEntities[0].Source, column) : null;
         }
 
         /// <summary>

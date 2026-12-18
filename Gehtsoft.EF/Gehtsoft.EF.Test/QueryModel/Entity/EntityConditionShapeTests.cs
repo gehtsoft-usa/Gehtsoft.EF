@@ -98,17 +98,19 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             WhereOf(query).Should().BeOfType<SqlTransitionalText>();
         }
 
-        // The low-level update and delete builders do not describe their sources (only a select does), so a property
-        // side of a multi-row update or delete stays the text of its column until those queries move (Phase 5).
+        // The low-level update and delete builders give a reference to their target (Phase 4, step 4), so a property
+        // side of a multi-row update or delete is a reference to the target's source, which a select can share.
         [Fact]
-        public void APropertySide_OfAMultiDelete_IsStillText()
+        public void APropertySide_OfAMultiDelete_IsAReferenceToTheTarget()
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetMultiDeleteEntityQuery(typeof(QmsDict));
             query.Where.Property(nameof(QmsDict.Code)).Eq().Parameter("p");
 
             var comparison = WhereOf(query).Should().BeOfType<SqlBinary>().Subject;
-            comparison.Left.Should().BeOfType<SqlTransitionalText>();
+            var reference = comparison.Left.Should().BeOfType<SqlColumnRef>().Subject;
+            reference.Source.Table.Name.Should().Be("qms_dict");
+            query.Where.ToString().Should().StartWith("qms_dict.");
         }
     }
 }

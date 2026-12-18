@@ -22,6 +22,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         // made when first needed: most commands of the facades have few parameters and no diagnostics
         private List<CompiledParameter> mParameters;
         private HashSet<string> mParameterNames;
+        // The name each value node got in this command: a node that is written twice is one parameter.
+        private List<KeyValuePair<SqlValue, string>> mValueNames;
         private readonly HashSet<string> mCallerParameterNames;
         private List<string> mDiagnostics;
         private readonly bool mStandalone;
@@ -205,6 +207,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>A bound value: a new parameter, named by the generator.</summary>
         public string ValueParameter(SqlValue value)
         {
+            if (mValueNames == null)
+                mValueNames = new List<KeyValuePair<SqlValue, string>>();
+            foreach (KeyValuePair<SqlValue, string> named in mValueNames)
+                if (ReferenceEquals(named.Key, value))
+                    return Reference(named.Value);
+
             string name;
             if (Options.Naming == SqlNamingMode.Own)
             {
@@ -215,7 +223,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 while (mCallerParameterNames != null && mCallerParameterNames.Contains(name));
             }
             else
-                name = value.TransitionalName(() => QueryNames.Placeholder("qmp"));
+                name = QueryNames.Placeholder("qmp");
+            mValueNames.Add(new KeyValuePair<SqlValue, string>(value, name));
             object bound = value.Value;
             if (bound != null && value.JsonEncoding != null)
                 bound = Specifics.JsonEncodeValue(value.JsonEncoding.Value, bound);

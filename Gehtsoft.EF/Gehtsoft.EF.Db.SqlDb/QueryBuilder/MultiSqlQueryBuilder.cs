@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
@@ -48,12 +49,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 return;
 
             var steps = new List<SqlDdlStep>(mQueries.Count);
+            var values = new List<CompiledParameter>();
             foreach (AQueryBuilder query in mQueries)
             {
                 query.PrepareQuery();
                 steps.Add(new SqlDdlStep(query.Query, direct: true));
+                // the values each part carries, as that part's compile named them in its text
+                if (query.Compiled != null)
+                    foreach (CompiledParameter parameter in query.Compiled.Parameters)
+                        if (parameter.HasValue)
+                            values.Add(parameter);
             }
             mQuery = mSpecifics.Generator.Package(steps, SqlScriptPackaging.OneCommand).Commands[0].Text;
+            Compiled = new CompiledCommand(mQuery, SqlCommandKind.Batch, values, Array.Empty<CompiledResultColumn>(),
+                                           SqlGeneratedKeyStyle.None, null, Array.Empty<string>());
         }
     }
 }

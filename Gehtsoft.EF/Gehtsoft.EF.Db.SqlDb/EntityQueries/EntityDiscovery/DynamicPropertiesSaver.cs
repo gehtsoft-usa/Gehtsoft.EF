@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
@@ -112,35 +113,74 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         // ---- shared by the multi-row (by-condition) operations: MultiDelete / MultiUpdate ----
 
-        /// <summary>Whether the rendered owner WHERE references the side table (i.e. filters on a dynamic property).</summary>
+        /// <summary>
+        /// Whether the owner WHERE reads the side table (i.e. filters on a dynamic property): a reference to it or a
+        /// source of it in a nested statement, or its name in a text leaf (a text subquery, a caller's raw text).
+        /// </summary>
         public static bool ConditionReferencesProps(EntityDescriptor descriptor, ConditionBuilder ownerWhere)
-            => ownerWhere.ToString().Contains(descriptor.DynamicPropertiesTable.Name);
+        {
+            SqlExpr condition = ownerWhere.Expression;
+            return condition != null && ReadsTable(condition, descriptor.DynamicPropertiesTable);
+        }
+
+        private static bool ReadsTable(SqlExpr expression, TableDescriptor table)
+        {
+            foreach (SqlExpr node in SqlWalk.Expressions(expression))
+            {
+                switch (node)
+                {
+                    case SqlColumnRef reference when reference.Source.Table == table:
+                        return true;
+                    case SqlTransitionalText text when text.Text.Contains(table.Name):
+                        return true;
+                    case SqlSubquery subquery when StatementReadsTable(subquery.Query, table):
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool StatementReadsTable(SqlStatement statement, TableDescriptor table)
+        {
+            foreach (SqlStatement nested in SqlWalk.Statements(statement))
+            {
+                if (nested is SqlSelect select)
+                    foreach (SqlFromItem item in select.From)
+                        if (item.Source is SqlTableSource source && source.Table == table)
+                            return true;
+                foreach (SqlExpr root in nested.OwnExpressions())
+                    if (ReadsTable(root, table))
+                        return true;
+            }
+            return false;
+        }
 
         /// <summary>
-        /// SELECT &lt;owner&gt;.&lt;pk&gt; FROM &lt;owner&gt; WHERE &lt;the modify statement's WHERE, realigned to
-        /// this select's alias scheme&gt;. The modify statement qualifies columns as "&lt;table&gt;.&lt;col&gt;",
-        /// the select as "&lt;entityN&gt;.&lt;col&gt;", so the qualifier prefix is rewritten (no SQL is emitted -
-        /// only two builder fragments are reconciled).
+        /// SELECT &lt;owner&gt;.&lt;pk&gt; FROM &lt;owner&gt; WHERE &lt;the condition of the owner statement&gt;. The
+        /// select takes the target source of the owner statement as its own, so the condition, whose references point
+        /// at that source, is its condition as it is: the same nodes, not a copy. Each command that holds it names and
+        /// binds its values when it compiles.
         /// </summary>
         public static SelectQueryBuilder BuildMatchedIdsSelect(SqlDbConnection connection, EntityDescriptor descriptor, ConditionBuilder ownerWhere)
         {
-            TableDescriptor ownerTable = descriptor.TableDescriptor;
-            TableDescriptor.ColumnInfo pk = descriptor.PrimaryKey;
-
-            SelectQueryBuilder idsSelect = connection.GetSelectQueryBuilder(ownerTable);
-            idsSelect.AddToResultset(pk);
-            idsSelect.Where.Add(LogOp.And, RealignQualifier(ownerWhere.ToString(), ownerTable.Name, OwnerAliasPrefix(idsSelect, pk)));
+            var owner = (SingleTableQueryWithWhereBuilder)ownerWhere.InfoProvider;
+            SelectQueryBuilder idsSelect = connection.GetSelectQueryBuilder(descriptor.TableDescriptor);
+            QueryBuilderEntity from = idsSelect.Entities[0];
+            from.Source = owner.Target;
+            from.Alias = owner.Target.TransitionalName;
+            idsSelect.AddToResultset(descriptor.PrimaryKey);
+            idsSelect.Where.AddExpression(LogOp.And, ownerWhere.Expression);
             return idsSelect;
         }
 
-        private static string RealignQualifier(string whereText, string fromPrefix, string toPrefix)
-            => whereText.Replace(fromPrefix + ".", toPrefix + ".");
-
-        private static string OwnerAliasPrefix(SelectQueryBuilder select, TableDescriptor.ColumnInfo pk)
+        /// <summary>
+        /// &lt;column&gt; IN (the select of matched ids), as a condition of <paramref name="builder"/>: the select is
+        /// a statement nested in the condition, not its text.
+        /// </summary>
+        public static void AddInMatchedIds(QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo column, SelectQueryBuilder idsSelect)
         {
-            string reference = select.GetAlias(pk, null); // "<entityN>.<pk>"
-            int dot = reference.IndexOf('.');
-            return dot < 0 ? reference : reference.Substring(0, dot);
+            SqlExpr operand = builder.Where.ColumnExpression(AggFn.None, null, column);
+            builder.Where.AddExpression(LogOp.And, new SqlIn(operand, new SqlSubquery(idsSelect.BuildStatement(false))));
         }
 
         /// <summary>

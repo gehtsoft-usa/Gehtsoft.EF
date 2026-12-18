@@ -120,7 +120,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             TableDescriptor propsTable = descriptor.DynamicPropertiesTable;
             TableDescriptor.ColumnInfo pk = descriptor.PrimaryKey;
 
-            // Flush the condition (so its rendered text is available) without rendering the owner update
+            // Flush the condition (so the select of matched ids can take it) without rendering the owner update
             // yet - the SET may be empty (a properties-only update), which is not a valid UPDATE.
             Where.SetCurrentSingleEntityQueryConditionBuilder(null);
             ConditionBuilder ownerWhere = mConditionQueryBuilder.Where.ConditionBuilder;
@@ -131,9 +131,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 List<object> ids = new List<object>();
                 using (SqlDbQuery idQuery = connection.GetQuery(DynamicPropertiesSaver.BuildMatchedIdsSelect(connection, descriptor, ownerWhere)))
                 {
-                    // the dynamic-property parameters are bound on mQuery; the values of the condition are in it
+                    // the parameters the caller and the property conditions bound by name are on mQuery; the values
+                    // of the condition come with the select's own compile
                     idQuery.CopyParametersFrom(mQuery);
-                    idQuery.BindValues(ownerWhere.Values);
                     if (sync)
                         idQuery.ExecuteReader();
                     else

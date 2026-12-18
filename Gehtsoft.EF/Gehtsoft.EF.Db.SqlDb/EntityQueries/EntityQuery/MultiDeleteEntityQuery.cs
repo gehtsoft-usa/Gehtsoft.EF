@@ -68,7 +68,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             int affected;
             if (ownerWhere.IsEmpty || !DynamicPropertiesSaver.ConditionReferencesProps(EntityQueryBuilder.Descriptor, ownerWhere))
             {
-                mQuery.CommandText = BuildCombinedCascade(ownerWhere).Query;
+                MultiSqlQueryBuilder cascade = BuildCombinedCascade(ownerWhere);
+                mQuery.CommandText = cascade.Query;
+                // the values of the command, as its parts were compiled for it (the owner delete again)
+                mQuery.BindValues(cascade.Compiled.Parameters);
                 affected = sync ? mQuery.ExecuteNoData() : await mQuery.ExecuteNoDataAsync(token);
             }
             else
@@ -89,14 +92,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             DeleteQueryBuilder propsDelete = connection.GetDeleteQueryBuilder(propsTable);
             if (!ownerWhere.IsEmpty)
-                propsDelete.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId])
-                                 .Is(CmpOp.In)
-                                 .Query(DynamicPropertiesSaver.BuildMatchedIdsSelect(mQuery.Connection, EntityQueryBuilder.Descriptor, ownerWhere));
+                DynamicPropertiesSaver.AddInMatchedIds(propsDelete, propsTable[DynamicPropertiesTableBuilder.OwnerColumnId],
+                                                       DynamicPropertiesSaver.BuildMatchedIdsSelect(mQuery.Connection, EntityQueryBuilder.Descriptor, ownerWhere));
             // else: no WHERE -> delete all property rows
 
             MultiSqlQueryBuilder multi = new MultiSqlQueryBuilder(connection.GetLanguageSpecifics());
             multi.Add(propsDelete);           // property rows first (FK order)
-            multi.Add(mBuilder.QueryBuilder); // then the owner rows (already rendered by PrepareQuery)
+            multi.Add(mBuilder.QueryBuilder); // then the owner rows
             multi.PrepareQuery();
             return multi;
         }
@@ -121,8 +123,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 List<object> ids = new List<object>();
                 using (SqlDbQuery idQuery = connection.GetQuery(DynamicPropertiesSaver.BuildMatchedIdsSelect(mQuery.Connection, EntityQueryBuilder.Descriptor, ownerWhere)))
                 {
-                    idQuery.CopyParametersFrom(mQuery);
-                    idQuery.BindValues(ownerWhere.Values);
+                    idQuery.CopyParametersFrom(mQuery); // the parameters the caller and the property conditions bound by name
                     if (sync)
                         idQuery.ExecuteReader();
                     else
@@ -141,7 +142,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                         using (SqlDbQuery propsQuery = connection.GetQuery(BuildPropsSubqueryDelete(ownerWhere)))
                         {
                             propsQuery.CopyParametersFrom(mQuery);
-                            propsQuery.BindValues(ownerWhere.Values);
                             if (sync) propsQuery.ExecuteNoData(); else await propsQuery.ExecuteNoDataAsync(token);
                         }
                     }
@@ -194,9 +194,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             TableDescriptor propsTable = EntityQueryBuilder.Descriptor.DynamicPropertiesTable;
             DeleteQueryBuilder propsDelete = mQuery.Connection.GetDeleteQueryBuilder(propsTable);
-            propsDelete.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId])
-                             .Is(CmpOp.In)
-                             .Query(DynamicPropertiesSaver.BuildMatchedIdsSelect(mQuery.Connection, EntityQueryBuilder.Descriptor, ownerWhere));
+            DynamicPropertiesSaver.AddInMatchedIds(propsDelete, propsTable[DynamicPropertiesTableBuilder.OwnerColumnId],
+                                                   DynamicPropertiesSaver.BuildMatchedIdsSelect(mQuery.Connection, EntityQueryBuilder.Descriptor, ownerWhere));
             return propsDelete;
         }
 

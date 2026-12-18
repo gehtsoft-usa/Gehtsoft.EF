@@ -78,21 +78,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public DbType ValueType { get; }
         public DbType? JsonEncoding { get; }
 
-        private string mTransitionalName;
-
-        /// <summary>
-        /// TRANSITIONAL (removed with the text the callers still copy, Phase 5): the placeholder this value is written
-        /// as in transitional naming, given at its first rendering and kept, so that every text of the same condition
-        /// (its <c>ToString()</c>, the compiled command, the text a caller copies into another query) names it alike.
-        /// Not part of equality.
-        /// </summary>
-        internal string TransitionalName(Func<string> create)
-        {
-            if (mTransitionalName == null)
-                System.Threading.Interlocked.CompareExchange(ref mTransitionalName, create(), null);
-            return mTransitionalName;
-        }
-
         public override DbType? DbType => ValueType;
         public override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
         public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
