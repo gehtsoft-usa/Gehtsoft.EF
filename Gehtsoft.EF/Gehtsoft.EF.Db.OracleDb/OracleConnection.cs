@@ -69,26 +69,6 @@ namespace Gehtsoft.EF.Db.OracleDb
             return gSpecifics;
         }
 
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new OracleCreateTableBuilder(gSpecifics, descriptor);
-        }
-
-        public override DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
-        {
-            return new OracleDropTableBuilder(gSpecifics, descriptor);
-        }
-
-        public override DropViewBuilder GetDropViewBuilder(string name)
-        {
-            return new OracleDropViewBuilder(gSpecifics, name);
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new OracleDropIndexBuilder(gSpecifics, descriptor.Name, name);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -200,11 +180,6 @@ namespace Gehtsoft.EF.Db.OracleDb
                 IsPrimary = query.GetValue<int>(4) > 0,
                 Column = col,
             });
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new OracleAlterTableQueryBuilder(GetLanguageSpecifics());
         }
 
         public void UpdateSequence(TableDescriptor descriptor, TableDescriptor.ColumnInfo column)

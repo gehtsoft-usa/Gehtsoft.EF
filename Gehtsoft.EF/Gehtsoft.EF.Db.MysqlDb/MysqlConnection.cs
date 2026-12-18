@@ -79,11 +79,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return mSpecifics;
         }
 
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new MysqlCreateTableBuilder(mSpecifics, descriptor);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -165,16 +160,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
                 IsPrimary = string.Equals(indexName, "PRIMARY", StringComparison.OrdinalIgnoreCase),
                 Column = query.IsNull(2) ? null : query.GetValue<string>(2),
             });
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new MysqlAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return mSpecifics.CreateDropIndexBuilder(descriptor.Name, name);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

@@ -139,6 +139,7 @@
     <Compile Include="Metadata\GeometryColumnMetadata.cs" />
     <Compile Include="Metadata\GeometryDdlHelper.cs" />
     <Compile Include="QueryBuilder\CreateIndexBuilder.cs" />
+    <Compile Include="QueryBuilder\DdlFacade.cs" />
     <Compile Include="QueryBuilder\CreateViewBuilder.cs" />
     <Compile Include="QueryBuilder\DropIndexBuilder.cs" />
     <Compile Include="QueryBuilder\DropViewBuilder.cs" />

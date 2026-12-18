@@ -12,8 +12,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
     /// <summary>
     /// Phase 3 plan §2.1, item 2: on Oracle a <c>DateTime</c> default inside a create command. The old builder wrote
     /// <c>DATE '…'</c> with single quotes into <c>EXECUTE IMMEDIATE '…'</c> (ORA-06550 / PLS-00103, seen on
-    /// oracle18@25 on 2026-12-17); the generator's packaging doubles them. The builder test is skipped until step 2
-    /// makes the builder a facade over the generator.
+    /// oracle18@25 on 2026-12-17); the generator's packaging doubles them, and the builder is a facade over it.
     /// </summary>
     public class OracleDateDefaultTest : IClassFixture<OracleDateDefaultTest.Fixture>
     {
@@ -42,7 +41,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
                 query.ExecuteNoData();
         }
 
-        [Theory(Skip = "Phase 3 step 2: the create builder becomes a facade over the generator")]
+        [Theory]
         [MemberData(nameof(Oracle))]
         public void DateDefault_IsCreatedAndApplied(string connectionName)
         {

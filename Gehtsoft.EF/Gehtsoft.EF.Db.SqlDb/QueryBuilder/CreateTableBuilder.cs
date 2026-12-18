@@ -47,67 +47,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         public override void PrepareQuery()
         {
-            if (DdlBuilder == null)
-                DdlBuilder = new TableDdlBuilder(mSpecifics);
-
             if (mQuery != null)
                 return;
-
-            StringBuilder builder = new StringBuilder();
-
-            builder.Append(mSpecifics.PreBlock);
-
-            foreach (TableDescriptor descriptor in mDescriptors)
-            {
-                bool first = true;
-
-                builder.Append(mSpecifics.PreQueryInBlock);
-                builder.Append("CREATE TABLE ").Append(descriptor.Name).Append(" (");
-
-                foreach (TableDescriptor.ColumnInfo column in descriptor)
-                {
-                    if (DdlBuilder.SkipInlineColumn(column))
-                        continue;
-
-                    if (!first)
-                        builder.Append(',');
-                    else
-                        first = false;
-
-                    DdlBuilder.HandleColumnDDL(builder, column, false);
-                }
-
-                foreach (TableDescriptor.ColumnInfo column in descriptor)
-                {
-                    DdlBuilder.HandlePostfixDDL(builder, column, false);
-                }
-
-                builder.Append(')');
-                if (mSpecifics.TerminateWithSemicolon)
-                    builder.Append(';');
-                builder.Append(mSpecifics.PostQueryInBlock);
-
-                foreach (TableDescriptor.ColumnInfo column in descriptor)
-                    DdlBuilder.HandleAfterQuery(builder, column);
-
-                if (descriptor.Metadata is ICompositeIndexMetadata compositeIndex)
-                {
-                    foreach (var index in compositeIndex.Indexes)
-                        HandleCompositeIndex(builder, descriptor, index);
-                }
-
-                foreach (TableDescriptor.ColumnInfo column in descriptor)
-                {
-                    if (column.Json == null)
-                        continue;
-                    foreach (JsonIndexDefinition def in column.Json.Indexes)
-                        HandleCompositeIndex(builder, descriptor, CompositeIndex.ForJson(def.Name, column.Name, def.Path, def.DbType));
-                }
-            }
-
-            builder.Append(mSpecifics.PostBlock);
-
-            mQuery = builder.ToString();
+            mQuery = DdlFacade.OneCommand(mSpecifics, mDescriptors.Select(descriptor => (QueryModel.SqlDdlStatement)new QueryModel.SqlCreateTable(descriptor)));
         }
 
         protected virtual void HandleCompositeIndex(StringBuilder builder, TableDescriptor descriptor, CompositeIndex index)

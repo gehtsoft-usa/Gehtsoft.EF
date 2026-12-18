@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Gehtsoft.EF.Utils;
 
@@ -46,16 +47,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mQuery != null)
                 return;
 
-            StringBuilder builder = new StringBuilder();
-            builder.Append(mSpecifics.PreBlock);
-            for (int i = 0; i < mDescriptors.Count; i++)
-            {
-                if (i > 0 && mSpecifics.TerminateWithSemicolon)
-                    builder.Append(";\r\n");
-                AppendDropTable(builder, mDescriptors[i]);
-            }
-            builder.Append(mSpecifics.PostBlock);
-            mQuery = builder.ToString();
+            mQuery = DdlFacade.OneCommand(mSpecifics, mDescriptors.Select(descriptor => (QueryModel.SqlDdlStatement)new QueryModel.SqlDropTable(descriptor)));
         }
 
         protected virtual void AppendDropTable(StringBuilder builder, TableDescriptor descriptor)

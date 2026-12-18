@@ -30,19 +30,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mQuery != null)
                 return;
 
-            StringBuilder builder = new StringBuilder();
-            builder.Append(mSpecifics.PreBlock);
-            builder.Append(mSpecifics.PreQueryInBlock);
-
-            builder.Append("DROP VIEW IF EXISTS ").Append(mName);
-
-            if (mSpecifics.TerminateWithSemicolon)
-                builder.Append(';');
-
-            builder.Append(mSpecifics.PostQueryInBlock);
-            builder.Append(mSpecifics.PostBlock);
-
-            mQuery = builder.ToString();
+            mQuery = DdlFacade.OneCommand(mSpecifics, new QueryModel.SqlDropView(mName));
         }
     }
 }

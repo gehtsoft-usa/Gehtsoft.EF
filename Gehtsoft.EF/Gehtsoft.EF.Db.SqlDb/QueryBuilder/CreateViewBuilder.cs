@@ -34,7 +34,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
             mSelectQuery.PrepareQuery();
 
-            mQuery = $"CREATE VIEW {mName} AS {mSelectQuery.Query}";
+            mQuery = mSpecifics.Generator.CompileDdl(new QueryModel.SqlCreateView(mName, mSelectQuery.Query), QueryModel.SqlScriptPackaging.BareStatement).Commands[0].Text;
         }
     }
 }

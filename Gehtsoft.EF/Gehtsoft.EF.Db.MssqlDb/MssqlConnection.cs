@@ -93,21 +93,6 @@ namespace Gehtsoft.EF.Db.MssqlDb
             return gSpecifics;
         }
 
-        public override DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
-        {
-            return new MssqlDropQueryBuilder(gSpecifics, descriptor);
-        }
-
-        public override DropViewBuilder GetDropViewBuilder(string name)
-        {
-            return new MssqlDropViewBuilder(gSpecifics, name);
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new MssqlDropIndexBuilder(gSpecifics, descriptor.Name, name);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -195,16 +180,6 @@ namespace Gehtsoft.EF.Db.MssqlDb
                 IsUnique = query.GetValue<bool>(2),
                 Column = query.IsNull(3) ? null : query.GetValue<string>(3),
             });
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new MssqlAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new MssqlCreateTableBuilder(GetLanguageSpecifics(), descriptor);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

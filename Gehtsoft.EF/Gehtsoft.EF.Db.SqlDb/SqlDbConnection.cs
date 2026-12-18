@@ -490,7 +490,10 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// Gets query builder to modify the table.
         /// </summary>
         /// <returns></returns>
-        public abstract AlterTableQueryBuilder GetAlterTableQueryBuilder();
+        public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+        {
+            return new AlterTableQueryBuilder(GetLanguageSpecifics());
+        }
 
         /// <summary>
         /// Gets builder to create a view.

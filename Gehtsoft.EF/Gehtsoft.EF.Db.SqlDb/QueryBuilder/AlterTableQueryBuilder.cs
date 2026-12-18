@@ -56,12 +56,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// what table creation actually produces on this dialect.
         /// </summary>
         /// <param name="column">The column to test.</param>
-        public bool NeedIndex(TableDescriptor.ColumnInfo column)
-        {
-            if (DdlBuilder == null)
-                DdlBuilder = CreateDdlBuilder();
-            return DdlBuilder.NeedIndex(column);
-        }
+        public bool NeedIndex(TableDescriptor.ColumnInfo column) => mSpecifics.Generator.NeedsIndex(column);
 
         /// <summary>
         /// Returns the statement(s) that create one spatial index on an existing geometry column,
@@ -71,13 +66,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public string[] GetCreateSpatialIndexQueries(TableDescriptor descriptor, TableDescriptor.ColumnInfo column, Metadata.SpatialIndexDefinition index)
         {
-            if (DdlBuilder == null)
-                DdlBuilder = CreateDdlBuilder();
             if (column.Table == null)
                 column.Table = descriptor;
-            var queries = new List<string>();
-            DdlBuilder.CollectCreateSpatialIndex(queries, column, index);
-            return queries.ToArray();
+            return DdlFacade.CommandPerStatement(mSpecifics, new[] { new QueryModel.SqlCreateIndex(descriptor, QueryModel.SqlIndex.ForSpatial(column, index)) });
         }
 
         /// <summary>
@@ -87,13 +78,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public string[] GetDropSpatialIndexQueries(TableDescriptor descriptor, TableDescriptor.ColumnInfo column, Metadata.SpatialIndexDefinition index)
         {
-            if (DdlBuilder == null)
-                DdlBuilder = CreateDdlBuilder();
             if (column.Table == null)
                 column.Table = descriptor;
-            var queries = new List<string>();
-            DdlBuilder.CollectDropSpatialIndex(queries, column, index);
-            return queries.ToArray();
+            return DdlFacade.CommandPerStatement(mSpecifics, new[] { new QueryModel.SqlDropIndex(descriptor, QueryModel.SqlIndex.ForSpatial(column, index), false) });
         }
 
         /// <summary>
@@ -104,9 +91,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         public string[] GetQueries()
         {
-            if (DdlBuilder == null)
-                DdlBuilder = CreateDdlBuilder();
-
             if (mDescriptor == null || (mAddColumns == null && mDropColumns == null))
                 return new string[] { };
 
@@ -118,13 +102,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         protected virtual void Prepare()
         {
+            var operations = new List<QueryModel.SqlDdlStatement>();
             if (mDropColumns != null)
             {
                 foreach (TableDescriptor.ColumnInfo column in mDropColumns)
                 {
                     if (column.Table == null)
                         column.Table = mDescriptor;
-                    HandleDropColumn(column);
+                    operations.Add(new QueryModel.SqlDropColumn(mDescriptor, column));
                 }
             }
 
@@ -134,23 +119,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 {
                     if (column.Table == null)
                         column.Table = mDescriptor;
-                    HandleAddColumn(column);
+                    operations.Add(new QueryModel.SqlAddColumn(mDescriptor, column));
                 }
             }
 
+            mQueries.AddRange(DdlFacade.CommandPerStatement(mSpecifics, operations));
             mPrepared = true;
-        }
-
-        private void HandleAddColumn(TableDescriptor.ColumnInfo column)
-        {
-            HandleCreateQuery(column);
-            HandleAfterCreateQuery(column);
-        }
-
-        private void HandleDropColumn(TableDescriptor.ColumnInfo column)
-        {
-            HandlePreDropQuery(column);
-            HandleDropQuery(column);
         }
 
         protected virtual void HandlePreDropQuery(TableDescriptor.ColumnInfo column)

@@ -181,21 +181,6 @@ namespace Gehtsoft.EF.Db.PostgresDb
             });
         }
 
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new PostgresAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new PostgresDropIndexBuilder(GetLanguageSpecifics(), descriptor.Name, name);
-        }
-
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new PostgresCreateTableBuilder(GetLanguageSpecifics(), descriptor);
-        }
-
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)
         {
             string query;

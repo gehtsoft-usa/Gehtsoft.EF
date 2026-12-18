@@ -380,11 +380,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
 
         private static readonly SqliteDbLanguageSpecifics gSpecifics = new SqliteDbLanguageSpecifics();
 
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new SqliteCreateTableBuilder(gSpecifics, descriptor);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -513,11 +508,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
             return true;
         }
 
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new SqliteAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
         public override SqlDbTransaction BeginTransaction()
         {
             if (mCurrentTransaction != null)
@@ -554,11 +544,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
         {
             if (command is SqliteCommand sqliteCommand)
                 sqliteCommand.Transaction = mCurrentTransaction?.DbTransaction as SqliteTransaction;
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new SqliteDropIndexBuilder(GetLanguageSpecifics(), descriptor.Name, name);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

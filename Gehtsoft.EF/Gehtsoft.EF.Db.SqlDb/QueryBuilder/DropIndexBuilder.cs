@@ -30,22 +30,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mQuery != null)
                 return;
 
-            StringBuilder builder = new StringBuilder();
-            builder.Append(mSpecifics.PreBlock);
-            builder.Append(mSpecifics.PreQueryInBlock);
-
-            builder.Append("DROP INDEX IF EXISTS ")
-                .Append(mSpecifics.IndexName(mTable, mName))
-                .Append(" ON ")
-                .Append(mTable);
-
-            if (mSpecifics.TerminateWithSemicolon)
-                builder.Append(';');
-
-            builder.Append(mSpecifics.PostQueryInBlock);
-            builder.Append(mSpecifics.PostBlock);
-
-            mQuery = builder.ToString();
+            mQuery = DdlFacade.OneCommand(mSpecifics, new QueryModel.SqlDropIndex(new TableDescriptor(mTable), QueryModel.SqlIndex.ByName(mName), true));
         }
     }
 }

@@ -324,3 +324,9 @@ builders on the dummy connection (`StandardDdlParityTests`, temporary) and exact
   step 2.
 - Text tests per dialect (`DialectDdlTextTests`), Oracle literal guards included.
 - Full run: 4811 passed, 0 failed, 16 skipped.
+
+**Step 2.** The six DDL builders and `AlterTableQueryBuilder` are facades over the generator (`DdlFacade`); the
+driver connections no longer override the DDL factories; `GetAlterTableQueryBuilder` is virtual with a default. The
+driver builder classes and the protected members they override are unreachable and go in step 3.
+`StandardDdlParityTests` and `DialectDdlDifferentialTests` deleted; `OracleDateDefaultTest.DateDefault_IsCreatedAndApplied`
+passes through the builder on oracle18@25. Full run: 4785 passed, 0 failed, 15 skipped.

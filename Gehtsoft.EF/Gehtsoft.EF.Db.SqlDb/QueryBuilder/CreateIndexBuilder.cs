@@ -40,30 +40,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 return;
             }
 
-            if (!mSpecifics.SupportFunctionsInIndexes && mIndex.HasFunction)
-                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-
-            StringBuilder builder = new StringBuilder();
-
-            builder.Append(mSpecifics.PreBlock);
-            builder.Append(mSpecifics.PreQueryInBlock);
-
-            builder
-                .Append("CREATE INDEX ")
-                .Append(mSpecifics.IndexName(mDescriptor.Name, mIndex.Name))
-                .Append(" ON ")
-                .Append(mDescriptor.Name)
-                .Append('(');
-            HandleCompositeIndexColumns(builder, mIndex);
-            builder.Append(")");
-
-            if (mSpecifics.TerminateWithSemicolon)
-                builder.Append(';');
-
-            builder.Append(mSpecifics.PostQueryInBlock);
-            builder.Append(mSpecifics.PostBlock);
-
-            mQuery = builder.ToString();
+            var table = new QueryModel.SqlTableSource(mDescriptor);
+            mQuery = DdlFacade.OneCommand(mSpecifics, new QueryModel.SqlCreateIndex(mDescriptor, QueryModel.SqlIndex.FromComposite(table, mIndex)));
         }
 
         protected virtual void HandleCompositeIndexColumns(StringBuilder builder, CompositeIndex index)
