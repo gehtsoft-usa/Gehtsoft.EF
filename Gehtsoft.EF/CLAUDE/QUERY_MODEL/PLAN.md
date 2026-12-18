@@ -264,6 +264,15 @@ Must pass unchanged: `SqlDb/SqlQueryBuilder` DDL tests (`CreateTable`, `AlterTab
 **Acceptance:** full tier green; schema snapshot identical on every connection (§2.3); corpus diff
 reviewed for DDL.
 
+**Changed by the approved Phase 3 plan** (`PHASE_3/PHASE_3_PLAN.md` §7, NG 2026-12-17):
+`MultiSqlQueryBuilder` is in this phase (from Phase 2); a minimal public `MssqlTableDdlBuilder` stays as a shim over
+the MSSQL generator (two existing geo tests use it) until Phase 9, after the tests move in Phase 8; the view body stays
+a text snapshot until Phase 4; the schema controllers keep calling the builders (they move to operations in Phase 4
+or 9); `forDdl` stays in the signature of `JsonExtract`, unused, until Phase 9 (an existing test calls it with four
+arguments); the builder factory methods become non-virtual in Phase 9, all at once (Phase 2 left the DML ones
+virtual too). Behaviour change of this phase besides DDL layout: an Oracle `DateTime` default inside a create
+command works (quotes doubled by packaging).
+
 ### Phase 4 — Entity layer: references, values, result binding
 
 **Goal:** entity queries build expressions and statements directly instead of strings.
