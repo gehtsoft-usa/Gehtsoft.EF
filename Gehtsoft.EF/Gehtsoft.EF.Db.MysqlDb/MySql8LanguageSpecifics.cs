@@ -14,8 +14,5 @@ namespace Gehtsoft.EF.Db.MysqlDb
         /// <summary>MySQL 8 binds a geometry column to a spatial reference system via the <c>SRID</c> attribute.</summary>
         protected override void AppendColumnSrid(StringBuilder builder, GeometryColumnMetadata geo)
             => builder.Append(" SRID ").Append(geo.Srid);
-
-        internal override DropIndexBuilder CreateDropIndexBuilder(string table, string name)
-            => new MySql8DropIndexBuilder(this, table, name);
     }
 }

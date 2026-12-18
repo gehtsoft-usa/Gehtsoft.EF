@@ -49,7 +49,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
         /// A table that references the dictionary and itself, with a sorted column and composite indexes (two
         /// columns with a direction, a function, one excluded for <paramref name="excludedFor"/>).
         /// </summary>
-        public static TableDescriptor Main(TableDescriptor dictionary, string excludedFor = "nothing", bool functionIndex = false)
+        public static TableDescriptor MainTable(TableDescriptor dictionary, string excludedFor = "nothing", bool functionIndex = false)
         {
             var table = new TableDescriptor("ddl_main", new[]
             {

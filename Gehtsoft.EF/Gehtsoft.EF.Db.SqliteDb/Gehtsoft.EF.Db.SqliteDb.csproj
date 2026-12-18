@@ -21,15 +21,11 @@
   <ItemGroup>
     <Compile Include="SqliteSqlGenerator.cs" />
     <Compile Include="SqliteSqlGenerator.Ddl.cs" />
-    <Compile Include="AlterTableQueryBuilder.cs" />
     <Compile Include="DateTimeTool.cs" />
     <Compile Include="SqliteConnection.cs" />
-    <Compile Include="SqliteCreateTableBuilder.cs" />
     <Compile Include="SqliteDbQuery.cs" />
-    <Compile Include="SqliteDropIndexBuilder.cs" />
     <Compile Include="SqliteGlobalOptions.cs" />
     <Compile Include="SqliteLanguageSpecifics.cs" />
-    <Compile Include="SqliteTableDdlBuilder.cs" />
     <Compile Include="SqliteTransaction.cs" />
   </ItemGroup>
 

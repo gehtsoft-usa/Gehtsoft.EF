@@ -1,7 +1,5 @@
-﻿using System.Linq;
-using System.Text;
-using Gehtsoft.EF.Db.SqlDb.Metadata;
-using Gehtsoft.EF.Entities;
+﻿using Gehtsoft.EF.Db.SqlDb.Metadata;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -13,9 +11,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class CreateIndexBuilder : AQueryBuilder
     {
-        protected string mQuery;
-        protected TableDescriptor mDescriptor;
-        protected CompositeIndex mIndex;
+        private string mQuery;
+        private readonly TableDescriptor mDescriptor;
+        private readonly CompositeIndex mIndex;
 
         [DocgenIgnore]
         internal protected CreateIndexBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor table, CompositeIndex index)
@@ -28,6 +26,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override string Query => mQuery;
 
+        /// <summary>
+        /// Builds the query; an index excluded for this dialect gives an empty query.
+        /// </summary>
         [DocgenIgnore]
         public override void PrepareQuery()
         {
@@ -40,29 +41,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 return;
             }
 
-            var table = new QueryModel.SqlTableSource(mDescriptor);
-            mQuery = DdlFacade.OneCommand(mSpecifics, new QueryModel.SqlCreateIndex(mDescriptor, QueryModel.SqlIndex.FromComposite(table, mIndex)));
-        }
-
-        protected virtual void HandleCompositeIndexColumns(StringBuilder builder, CompositeIndex index)
-        {
-            for (int i = 0; i < index.Fields.Count; i++)
-            {
-                var field = index.Fields[i];
-
-                var name = mDescriptor.FirstOrDefault(c => c.ID == field.Name || c.Name == field.Name)?.Name ?? field.Name;
-
-                if (i > 0)
-                    builder.Append(", ");
-                if (field.JsonPath != null)
-                    builder.Append(mSpecifics.JsonExtract(name, field.JsonPath, field.JsonType, true));
-                else if (field.Function != null)
-                    builder.Append(mSpecifics.GetSqlFunction(field.Function.Value, new string[] { name }));
-                else
-                    builder.Append(name);
-                if (field.Direction == SortDir.Desc)
-                    builder.Append(" DESC");
-            }
+            mQuery = DdlFacade.OneCommand(mSpecifics, new SqlCreateIndex(mDescriptor, SqlIndex.FromComposite(new SqlTableSource(mDescriptor), mIndex)));
         }
     }
 }

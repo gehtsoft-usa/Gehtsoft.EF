@@ -330,3 +330,11 @@ driver connections no longer override the DDL factories; `GetAlterTableQueryBuil
 driver builder classes and the protected members they override are unreachable and go in step 3.
 `StandardDdlParityTests` and `DialectDdlDifferentialTests` deleted; `OracleDateDefaultTest.DateDefault_IsCreatedAndApplied`
 passes through the builder on oracle18@25. Full run: 4785 passed, 0 failed, 15 skipped.
+
+**Step 3.** Deleted: `TableDdlBuilder` and 24 driver DDL classes with their csproj entries;
+`MysqlDbLanguageSpecifics.CreateDropIndexBuilder` and its two overrides. `MssqlTableDdlBuilder` is the shim of
+decision 1 (public, no base class, its constructor and `HandleGeometryAfterQuery`, delegating to the SQL Server
+generator). The protected members of the public builders listed in §2.1 item 3 are gone; their fields are private.
+No caller passes `forDdl: true`, and no DDL path doubles quotes by hand. Two hand-doubling spots stay in
+`OracleDbLanguageSpecifics` as public API: the `forDdl` branch of `JsonExtract` (unused now) and the string branch of
+`FormatValue` (pinned by `SqlDbConnectionTest`). Full run: 4785 passed, 0 failed, 15 skipped.

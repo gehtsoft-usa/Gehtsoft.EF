@@ -33,9 +33,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
         /// </summary>
         protected abstract void AppendColumnSrid(StringBuilder builder, GeometryColumnMetadata geo);
 
-        /// <summary>Creates the dialect's <c>DROP INDEX</c> builder.</summary>
-        internal abstract DropIndexBuilder CreateDropIndexBuilder(string table, string name);
-
         /// <summary>
         /// Renders a MySQL / MariaDB geometry column: <c>&lt;SUBTYPE&gt; [NOT NULL] [SRID &lt;srid&gt;]</c>. The
         /// column is forced NOT NULL when a spatial index is declared (both engines require it). The

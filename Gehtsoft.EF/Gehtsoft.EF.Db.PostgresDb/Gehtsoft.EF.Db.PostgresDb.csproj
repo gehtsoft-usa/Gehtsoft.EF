@@ -14,13 +14,9 @@
    <ItemGroup>
     <Compile Include="PostgresSqlGenerator.cs" />
     <Compile Include="PostgresSqlGenerator.Ddl.cs" />
-    <Compile Include="AlterTableQueryBuilder.cs" />
-    <Compile Include="PostgresCreateTableBuilder.cs" />
-    <Compile Include="PostgresDropIndexBuilder.cs" />
     <Compile Include="PostgresQuery.cs" />
     <Compile Include="PostgresConnection.cs" />
     <Compile Include="PostgresLanguageSpecifics.cs" />
-    <Compile Include="PostgresTableDdlBuilder.cs" />
     <Compile Include="PostgresTransaction.cs" />
   </ItemGroup>
 

@@ -1,11 +1,6 @@
 ﻿using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
-using Gehtsoft.EF.Db.SqlDb.Metadata;
-using Gehtsoft.EF.Entities;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -17,16 +12,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class CreateTableBuilder : AQueryBuilder
     {
-        protected virtual TableDdlBuilder DdlBuilder { get; set; }
-        protected readonly List<TableDescriptor> mDescriptors = new List<TableDescriptor>();
-        protected string mQuery;
+        private readonly List<TableDescriptor> mDescriptors = new List<TableDescriptor>();
+        private string mQuery;
 
         [DocgenIgnore]
         public override string Query => mQuery;
 
         internal protected CreateTableBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor tableDescriptor) : base(specifics)
         {
-            mSpecifics = specifics;
             mDescriptors.Add(tableDescriptor);
         }
 
@@ -44,55 +37,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         [DocgenIgnore]
-
         public override void PrepareQuery()
         {
             if (mQuery != null)
                 return;
-            mQuery = DdlFacade.OneCommand(mSpecifics, mDescriptors.Select(descriptor => (QueryModel.SqlDdlStatement)new QueryModel.SqlCreateTable(descriptor)));
-        }
-
-        protected virtual void HandleCompositeIndex(StringBuilder builder, TableDescriptor descriptor, CompositeIndex index)
-        {
-            if (index.IsExcludedFor(mSpecifics.DbName))
-                return;
-
-            if (!mSpecifics.SupportFunctionsInIndexes && index.HasFunction)
-                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-
-            builder.Append("\r\n");
-            builder.Append(mSpecifics.PreQueryInBlock);
-
-            builder
-                .Append("CREATE INDEX ")
-                .Append(mSpecifics.IndexName(descriptor.Name, index.Name))
-                .Append(" ON ")
-                .Append(descriptor.Name)
-                .Append('(');
-            HandleCompositeIndexColumns(builder, descriptor, index);
-            builder.Append(")");
-            if (mSpecifics.TerminateWithSemicolon)
-                builder.Append(';');
-            builder.Append(mSpecifics.PostQueryInBlock);
-        }
-
-        protected virtual void HandleCompositeIndexColumns(StringBuilder builder, TableDescriptor descriptor, CompositeIndex index)
-        {
-            for (int i = 0; i < index.Fields.Count; i++)
-            {
-                var field = index.Fields[i];
-                var name = descriptor.FirstOrDefault(c => c.ID == field.Name || c.Name == field.Name)?.Name ?? field.Name;
-                if (i > 0)
-                    builder.Append(", ");
-                if (field.JsonPath != null)
-                    builder.Append(mSpecifics.JsonExtract(name, field.JsonPath, field.JsonType, true));
-                else if (field.Function != null)
-                    builder.Append(mSpecifics.GetSqlFunction(field.Function.Value, new string[] { name }));
-                else
-                    builder.Append(name);
-                if (field.Direction == SortDir.Desc)
-                    builder.Append(" DESC");
-            }
+            mQuery = DdlFacade.OneCommand(mSpecifics, mDescriptors.Select(descriptor => (SqlDdlStatement)new SqlCreateTable(descriptor)));
         }
     }
 }

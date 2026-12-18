@@ -16,13 +16,8 @@
   <ItemGroup>
     <Compile Include="MssqlSqlGenerator.cs" />
     <Compile Include="MssqlSqlGenerator.Ddl.cs" />
-    <Compile Include="AlterTableQueryBuilder.cs" />
-    <Compile Include="MssqlDropViewBuilder.cs" />
     <Compile Include="MssqlConnection.cs" />
-    <Compile Include="MssqlCreateTableBuilder.cs" />
     <Compile Include="MssqlDbLanguageSpecifics.cs" />
-    <Compile Include="MssqlDropQuertyBuilder.cs" />
-    <Compile Include="MssqlDropIndexBuilder.cs" />
     <Compile Include="MssqlQuery.cs" />
     <Compile Include="MssqlTableDdlBuilder.cs" />
     <Compile Include="MssqlTransaction.cs" />
