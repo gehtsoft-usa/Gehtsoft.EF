@@ -64,6 +64,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
+        /// The text a statement has inside the query that embeds it, compiled on its own for a check of its text.
+        ///
+        /// A source of an enclosing query (a correlated reference) is named, not an error, as in
+        /// [c]ExpressionText[/c]; the text is not a command to run.
+        /// </summary>
+        internal string EmbeddedText(SqlStatement statement, SqlCompileOptions options = null)
+        {
+            if (statement == null)
+                throw new ArgumentNullException(nameof(statement));
+            options = options ?? SqlCompileOptions.Default;
+            SqlStatement rewritten = Rewrite(statement, options);
+            var writer = new SqlWriter(Specifics, options, Array.Empty<string>(), true);
+            RenderRewritten(rewritten, writer);
+            return writer.Prefix == null ? writer.ToString() : writer.Prefix + writer.ToString();
+        }
+
+        /// <summary>
         /// The walk of a hierarchy as a query of its own: its rows (id, parent, level) as the dialect selects them, not
         /// wrapped in a derived table, as the hierarchical builder wrote it (Phase 2, step 4).
         /// </summary>

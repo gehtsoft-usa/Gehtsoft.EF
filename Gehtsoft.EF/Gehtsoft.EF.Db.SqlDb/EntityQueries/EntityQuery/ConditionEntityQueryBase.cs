@@ -168,8 +168,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             CopyParametersFrom(query);
             AQueryBuilder inner = query.EntityQueryBuilder.QueryBuilder;
             SqlQueryStatement statement = inner.EmbeddedStatement();
-            inner.PrepareQuery();
-            text = inner.Query;
+            text = inner.PrepareEmbedded(statement, true);
             return statement;
         }
     }

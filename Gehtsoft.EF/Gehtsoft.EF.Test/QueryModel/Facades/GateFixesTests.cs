@@ -60,8 +60,11 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             SelectQueryBuilder outer = connection.GetSelectQueryBuilder(Categories);
             SelectQueryBuilder inner = connection.GetSelectQueryBuilder(Products);
             inner.AddToResultset(CategoryName, outer.Entities[0]);
-            inner.PrepareQuery();
-            inner.Query.Should().StartWith($"SELECT {outer.Entities[0].Alias}.{CategoryName.Name} FROM ").And.NotContain(" AS column");
+            // alone it refers to a table of another query, which throws (Phase 4, step 7); inside its query it compiles
+            ((Action)(() => inner.PrepareQuery())).Should().Throw<InvalidOperationException>();
+            outer.AddToResultset(inner, System.Data.DbType.String, "cn");
+            outer.PrepareQuery();
+            outer.Query.Should().Contain($"(SELECT {outer.Entities[0].Alias}.{CategoryName.Name} FROM ").And.NotContain(" AS column");
             inner.Resultset[0].Expression.Should().Be($"{outer.Entities[0].Alias}.{CategoryName.Name}");
         }
     }

@@ -426,10 +426,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(SelectQueryBuilder query, DbType type, string alias = null)
         {
-            if (string.IsNullOrEmpty(query.Query))
-                query.PrepareQuery();
             // the query's statement is embedded (Phase 4, step 4), not its text
-            AddSubqueryToResultset(query.BuildStatement(true), query.Query, type, alias, nameof(query));
+            SqlQueryStatement statement = query.BuildStatement(true);
+            AddSubqueryToResultset(statement, query.PrepareEmbedded(statement, string.IsNullOrEmpty(query.Query)), type, alias, nameof(query));
         }
 
         /// <summary>

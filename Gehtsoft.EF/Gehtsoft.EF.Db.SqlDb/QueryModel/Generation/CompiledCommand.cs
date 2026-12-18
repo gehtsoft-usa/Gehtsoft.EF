@@ -158,8 +158,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string GeneratedKeyParameter { get; }
 
         /// <summary>
-        /// Problems found while compiling that do not stop it yet, such as a reference to a source out of scope
-        /// (an error from Phase 2, step 5).
+        /// Problems found while compiling that do not stop it; none since Phase 4, step 7 (a reference to a source
+        /// out of scope throws). To go with the transitional text in Phase 9.
         /// </summary>
         public IReadOnlyList<string> Diagnostics { get; }
 

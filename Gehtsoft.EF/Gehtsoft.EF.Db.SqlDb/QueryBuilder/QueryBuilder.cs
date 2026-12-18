@@ -61,5 +61,34 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// with it. Null for a builder that produces text only, which is embedded as its text.
         /// </summary>
         internal virtual QueryModel.SqlQueryStatement EmbeddedStatement() => null;
+
+        /// <summary>
+        /// The text of the statement of the builder as it is embedded in another query, for the scalar guard: a
+        /// correlated reference to the enclosing query is named, not an error (Phase 4, step 7). Null for a
+        /// text-only builder.
+        /// </summary>
+        internal string EmbeddedText(QueryModel.SqlQueryStatement statement) =>
+            statement == null ? null : mSpecifics.Generator.EmbeddedText(statement, CompileOptions);
+
+        /// <summary>
+        /// Prepares the builder as embedding it always did, and gives its text; a builder that refers to the query
+        /// that encloses it cannot be compiled alone (Phase 4, step 7), and its text is then made as it reads inside
+        /// that query.
+        /// </summary>
+        /// <param name="statement">The statement of the builder that is embedded.</param>
+        /// <param name="always">Prepare even when the builder already has a text.</param>
+        internal string PrepareEmbedded(QueryModel.SqlQueryStatement statement, bool always)
+        {
+            try
+            {
+                if (always || Query == null)
+                    PrepareQuery();
+                return Query;
+            }
+            catch (QueryModel.SqlScopeException)
+            {
+                return EmbeddedText(statement);
+            }
+        }
     }
 }

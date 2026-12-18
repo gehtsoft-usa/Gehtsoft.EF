@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.MssqlDb;
@@ -185,7 +186,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
 
             var stranger = new SqlTableSource(Categories);
             select.Where = SqlFactory.Gt(SqlFactory.Column(stranger, CategoryId), SqlFactory.Param("min"));
-            Standard.Compile(select, Transitional).Diagnostics.Should().ContainSingle("a source out of scope is still a diagnostic in a statement");
+            // a source out of scope throws (Phase 4, step 7; it was a diagnostic until then)
+            ((Action)(() => Standard.Compile(select, Transitional))).Should().Throw<InvalidOperationException>();
         }
 
         // ---- rule 4: the CTE prefix --------------------------------------------------------------------------

@@ -26,7 +26,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         // (by reference: two value nodes that are equal are still two values)
         private Dictionary<SqlValue, string> mValueNames;
         private readonly HashSet<string> mCallerParameterNames;
-        private List<string> mDiagnostics;
         private readonly bool mStandalone;
         private int mNextAlias, mNextCte, mNextParameter, mNextInternal;
 
@@ -34,8 +33,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <param name="options">The options of the compile.</param>
         /// <param name="callerParameterNames">Names generated parameters must not take.</param>
         /// <param name="standalone">
-        /// The text of an expression on its own (<see cref="SqlGenerator.ExpressionText"/>): sources are not declared,
-        /// so a source out of scope is not a diagnostic.
+        /// The text of an expression or of an embedded statement on its own (<see cref="SqlGenerator.ExpressionText"/>,
+        /// <see cref="SqlGenerator.EmbeddedText"/>): a source out of scope is named, not an error.
         /// </param>
         public SqlWriter(SqlDbLanguageSpecifics specifics, SqlCompileOptions options, IEnumerable<string> callerParameterNames, bool standalone = false)
         {
@@ -56,9 +55,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         internal ISqlExprVisitor Visitor { get; set; }
 
         public IReadOnlyList<CompiledParameter> Parameters => (IReadOnlyList<CompiledParameter>)mParameters ?? Array.Empty<CompiledParameter>();
-        public IReadOnlyList<string> Diagnostics => (IReadOnlyList<string>)mDiagnostics ?? Array.Empty<string>();
-
-        private void Diagnostic(string text) => (mDiagnostics ?? (mDiagnostics = new List<string>())).Add(text);
+        // Nothing is reported any more: a source or a CTE out of scope throws (Phase 4, step 7).
+        public IReadOnlyList<string> Diagnostics => Array.Empty<string>();
 
         // Adds a parameter unless one of the name is there.
         private void AddParameter(string name, CompiledParameter parameter)
@@ -172,7 +170,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The alias of a source, looked up from the innermost scope out. A source that is in no enclosing scope is
-        /// recorded as a diagnostic (an error from Phase 2, step 5) and named by its transitional name.
+        /// an error (Phase 4, step 7): the statement refers to a table of another query, or a correlated reference
+        /// is used outside the subquery it belongs to.
         /// </summary>
         public string AliasOf(SqlSource source)
         {
@@ -180,16 +179,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 return name;
             if (mStandalone)
                 return Options.Naming == SqlNamingMode.Own ? Declare(source) : source.TransitionalName;
-            Diagnostic($"The source {source} ({source.TransitionalName}) is not in the scope of the statement that refers to it");
-            return source.TransitionalName;
+            throw new SqlScopeException(
+                $"The query refers to the table {source} ({source.TransitionalName}), which is not a table of the query or of a query that encloses it");
         }
 
         public string NameOf(SqlCte cte)
         {
             if (TryFind(cte, out string name))
                 return name;
-            Diagnostic($"The CTE {cte.TransitionalName} is not declared by an enclosing statement");
-            return cte.TransitionalName;
+            throw new SqlScopeException($"The CTE {cte.TransitionalName} is not declared by an enclosing statement");
         }
 
         private bool TryFind(object key, out string name)
@@ -256,6 +254,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             public bool Equals(SqlValue x, SqlValue y) => ReferenceEquals(x, y);
 
             public int GetHashCode(SqlValue obj) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj);
+        }
+    }
+
+    /// <summary>
+    /// A reference to a table (or a CTE) that is neither in the query nor in a query that encloses it (Phase 4, step 7).
+    /// </summary>
+    internal sealed class SqlScopeException : InvalidOperationException
+    {
+        public SqlScopeException(string message) : base(message)
+        {
         }
     }
 }

@@ -233,10 +233,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, AQueryBuilder nativeSubquery, Type entityType = null, int occurrence = 0, double distance = 0)
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int _);
-            nativeSubquery.PrepareQuery();
             SqlQueryStatement statement = nativeSubquery.EmbeddedStatement();
+            if (statement == null)
+                nativeSubquery.PrepareQuery();
             // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
-            string b = statement == null ? Conditions.Query(nativeSubquery) : "(" + nativeSubquery.Query + ")";
+            string b = statement == null ? Conditions.Query(nativeSubquery) : "(" + nativeSubquery.PrepareEmbedded(statement, true) + ")";
             specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             return SetGeoSide(new SqlGeoPredicate(op, column, statement == null ? ConditionBuilder.Text(b) : new SqlSubquery(statement), distance));
         }
@@ -355,11 +356,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Query(AQueryBuilder builder, DbType? columnType = null)
         {
-            builder.PrepareQuery();
             SqlQueryStatement statement = builder.EmbeddedStatement();
             if (statement == null)
+            {
+                builder.PrepareQuery();
                 return Raw(Builder.Query(builder), columnType);
-            CheckScalar(builder.Query, nameof(builder));
+            }
+            CheckScalar(builder.PrepareEmbedded(statement, true), nameof(builder));
             return SetSide(new SqlSubquery(statement), columnType);
         }
 

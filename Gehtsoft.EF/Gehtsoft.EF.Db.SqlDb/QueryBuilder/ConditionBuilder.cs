@@ -300,9 +300,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (statement == null)
                 return Raw(Builder.Query(builder));
             // the statement is embedded (Phase 4, step 4); its text is still checked as the text was
-            if (builder.Query == null)
-                builder.PrepareQuery();
-            CheckScalar(builder.Query, nameof(builder));
+            CheckScalar(builder.PrepareEmbedded(statement, false), nameof(builder));
             return SetSide(new SqlSubquery(statement));
         }
 
@@ -1075,7 +1073,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public virtual string Query(AQueryBuilder queryBuilder)
         {
-            if (queryBuilder.Query == null)
+            SqlQueryStatement statement = queryBuilder.EmbeddedStatement();
+            if (statement != null)
+            {
+                // a subquery that refers to this query cannot be compiled alone (Phase 4, step 7): its text is then
+                // made as it reads inside this query
+                string embedded = queryBuilder.PrepareEmbedded(statement, false);
+                if (!ReferenceEquals(embedded, queryBuilder.Query))
+                    return "(" + embedded + ")";
+            }
+            else if (queryBuilder.Query == null)
                 queryBuilder.PrepareQuery();
             // a prefix of the subquery (an MSSQL CTE) goes in front of the outer query (Phase 2 plan, rule 4)
             string prefix = queryBuilder.CompiledPrefix;

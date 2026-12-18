@@ -163,8 +163,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var products = new SqlTableSource(Products);
             var stranger = new SqlTableSource(Categories);
             var select = new SqlSelect(products) { Where = SqlFactory.Eq(SqlFactory.Column(products, ProductCategory), SqlFactory.Column(stranger, CategoryId)) };
-            CompiledCommand command = CompileOwn(select);
-            command.Diagnostics.Should().ContainSingle().Which.Should().Contain("nw_cat");
+            // it throws (Phase 4, step 7; it was a diagnostic until then)
+            ((Action)(() => CompileOwn(select))).Should().Throw<InvalidOperationException>().WithMessage("*nw_cat*");
         }
 
         [Fact]
