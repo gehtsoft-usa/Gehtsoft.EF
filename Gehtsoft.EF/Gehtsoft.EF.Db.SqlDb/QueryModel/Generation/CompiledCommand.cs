@@ -175,6 +175,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>The column a reader holds at an ordinal of the result; null for a column a pass added or past the end.</summary>
         public SqlResultColumn ColumnAt(int ordinal)
         {
+            // the ordinals are the positions of the list; the scan is only a guard
+            if (ordinal >= 0 && ordinal < ResultColumns.Count && ResultColumns[ordinal].Ordinal == ordinal)
+                return ResultColumns[ordinal].Root;
             for (int i = 0; i < ResultColumns.Count; i++)
                 if (ResultColumns[i].Ordinal == ordinal)
                     return ResultColumns[i].Root;
