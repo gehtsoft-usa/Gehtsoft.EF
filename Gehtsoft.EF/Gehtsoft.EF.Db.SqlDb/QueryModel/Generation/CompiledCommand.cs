@@ -27,6 +27,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true, TextOnly = true };
 
+        /// <summary>
+        /// How the facades compile when an entity query executes the command (Phase 4): as <see cref="Facade"/>, with
+        /// the result columns described. Shared: never change it.
+        /// </summary>
+        public static readonly SqlCompileOptions Entity = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true };
+
         public SqlNamingMode Naming { get; set; } = SqlNamingMode.Transitional;
 
         /// <summary>

@@ -113,7 +113,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             var update = new SqlUpdate(mEntities[0].Source) { Where = Where.Expression };
             update.Set.AddRange(mFieldSet);
-            mQuery = mSpecifics.Generator.Compile(update, SqlCompileOptions.Facade).Text;
+            Compiled = mSpecifics.Generator.Compile(update, CompileOptions);
+            mQuery = Compiled.Text;
         }
     }
 }

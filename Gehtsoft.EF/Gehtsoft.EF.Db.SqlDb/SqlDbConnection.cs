@@ -219,16 +219,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         internal SqlDbQuery GetQuery(QueryModel.CompiledCommand command)
         {
             var query = ConstructQuery(command.Text);
-            query.Compiled = command;
-            foreach (QueryModel.CompiledParameter parameter in command.Parameters)
-            {
-                if (!parameter.HasValue)
-                    continue;
-                if (parameter.Value == null)
-                    query.BindNull(parameter.Name, parameter.DbType ?? System.Data.DbType.Object);
-                else
-                    query.BindParam(parameter.Name, parameter.DbType ?? System.Data.DbType.Object, parameter.Value);
-            }
+            query.UseCompiled(command);
             return query;
         }
 

@@ -30,7 +30,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public override void PrepareQuery()
         {
             var delete = new SqlDelete(mEntities[0].Source) { Where = Where.Expression };
-            mQuery = mSpecifics.Generator.Compile(delete, SqlCompileOptions.Facade).Text;
+            Compiled = mSpecifics.Generator.Compile(delete, CompileOptions);
+            mQuery = Compiled.Text;
         }
     }
 }

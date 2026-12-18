@@ -50,9 +50,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             // the prefix is always added to the root parameter, as before (a parameter node drops one when rendered)
             SqlExpr root = mRootParameterName == null ? null : new SqlParam(mSpecifics.ParameterInQueryPrefix + mRootParameterName);
             var hierarchy = new SqlHierarchySource(mDescriptor, mReferenceColumn, root, IdOnlyMode);
-            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(hierarchy, SqlCompileOptions.Facade);
+            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(hierarchy, CompileOptions);
             mQuery = command.Text;
             CompiledPrefix = command.Prefix;
+            Compiled = command;
         }
 
         public bool IdOnlyMode { get; set; } = false;

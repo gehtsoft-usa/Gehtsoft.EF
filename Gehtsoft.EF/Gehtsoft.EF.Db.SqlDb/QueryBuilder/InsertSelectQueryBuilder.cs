@@ -59,7 +59,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             insert.Source = mSelect.BuildStatement(true);
             insert.ReturnGeneratedKey = autoIncrement != null && generator.ReturnsGeneratedKeys;
             insert.IdentityMode = mIgnoreAutoIncrement && InsertQueryBuilder.HasAutoIncrementKey(mTable) ? SqlIdentityMode.Explicit : SqlIdentityMode.Generated;
-            mQuery = generator.Compile(insert, SqlCompileOptions.Facade).Text;
+            Compiled = generator.Compile(insert, CompileOptions);
+            mQuery = Compiled.Text;
         }
 
         [DocgenIgnore]

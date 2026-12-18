@@ -42,5 +42,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// subquery takes the prefix as its own.
         /// </summary>
         internal string CompiledPrefix { get; set; }
+
+        /// <summary>
+        /// The command of the last <see cref="PrepareQuery"/> when the builder is a facade over the query model
+        /// (CLAUDE/QUERY_MODEL), or null for a builder that produces text only. Entity queries execute it (Phase 4).
+        /// </summary>
+        internal QueryModel.CompiledCommand Compiled { get; set; }
+
+        /// <summary>
+        /// How a facade compiles: <see cref="QueryModel.SqlCompileOptions.Facade"/>, or
+        /// <see cref="QueryModel.SqlCompileOptions.Entity"/> when an entity query executes the command.
+        /// </summary>
+        internal QueryModel.SqlCompileOptions CompileOptions { get; set; } = QueryModel.SqlCompileOptions.Facade;
     }
 }

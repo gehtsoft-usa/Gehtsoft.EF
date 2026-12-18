@@ -429,6 +429,22 @@ namespace Gehtsoft.EF.Db.SqlDb
         // and result columns. Null for a query made from text or a builder.
         internal QueryModel.CompiledCommand Compiled { get; set; }
 
+        // Keeps the compiled command and binds the values it carries, with their types. The parameters the caller
+        // named himself are the caller's to bind.
+        internal void UseCompiled(QueryModel.CompiledCommand command)
+        {
+            Compiled = command;
+            foreach (QueryModel.CompiledParameter parameter in command.Parameters)
+            {
+                if (!parameter.HasValue)
+                    continue;
+                if (parameter.Value == null)
+                    BindNull(parameter.Name, parameter.DbType ?? DbType.Object);
+                else
+                    BindParam(parameter.Name, parameter.DbType ?? DbType.Object, parameter.Value);
+            }
+        }
+
         // Test hook of the query-model rewrite: when set, it is called with every query about to be executed.
         // The tests record the command text before the name placeholders are resolved (CommandText) and the
         // parameter shapes (ObservedParameters) to compare the SQL sent before and after the rewrite.

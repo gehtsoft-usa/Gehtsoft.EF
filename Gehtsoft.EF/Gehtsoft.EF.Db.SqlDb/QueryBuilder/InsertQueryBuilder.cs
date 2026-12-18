@@ -123,7 +123,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             }
             insert.ReturnGeneratedKey = autoIncrement != null && ReturnAutoincrement && generator.ReturnsGeneratedKeys;
             insert.IdentityMode = mIgnoreAutoIncrement && HasAutoIncrementKey(mTable) ? SqlIdentityMode.Explicit : SqlIdentityMode.Generated;
-            mQuery = generator.Compile(insert, SqlCompileOptions.Facade).Text;
+            Compiled = generator.Compile(insert, CompileOptions);
+            mQuery = Compiled.Text;
         }
 
         // The value of a column: its expression with the parameter put in, the WKB parameter wrapped for a geometry column,

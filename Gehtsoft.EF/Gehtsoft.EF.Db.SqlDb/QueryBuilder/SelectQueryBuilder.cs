@@ -723,9 +723,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
-            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), SqlCompileOptions.Facade);
+            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), CompileOptions);
             mQuery = command.Text;
             CompiledPrefix = command.Prefix;
+            Compiled = command;
         }
 
         /// <summary>The query without paging (the dialect builders that page by themselves start from it).</summary>
@@ -1088,7 +1089,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     throw new InvalidOperationException($"The union has no column {item.Expression} to order by");
                 union.OrderBy.Add(new SqlUnionOrder(column, item.Direction));
             }
-            mQuery = mSpecifics.Generator.Compile(union, SqlCompileOptions.Facade).Text;
+            Compiled = mSpecifics.Generator.Compile(union, CompileOptions);
+            mQuery = Compiled.Text;
         }
 
         [DocgenIgnore]
