@@ -215,8 +215,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 while (mCallerParameterNames != null && mCallerParameterNames.Contains(name));
             }
             else
-                name = QueryNames.Placeholder("qmp");
-            AddParameter(name, new CompiledParameter(name, value.ValueType, ParameterDirection.Input, true, value.Value));
+                name = value.TransitionalName(() => QueryNames.Placeholder("qmp"));
+            object bound = value.Value;
+            if (bound != null && value.JsonEncoding != null)
+                bound = Specifics.JsonEncodeValue(value.JsonEncoding.Value, bound);
+            AddParameter(name, new CompiledParameter(name, value.ValueType, ParameterDirection.Input, true, bound));
             return Reference(name);
         }
 

@@ -34,10 +34,11 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
     }
 
     /// <summary>
-    /// Phase 4 plan §2.1, item 3: INSERT … SELECT of entities whose select has a condition. The insert query takes the
-    /// select's builder without preparing the select, so the select's last (pending) condition never reaches the
-    /// builder and every row is copied; the values of earlier conditions are bound on the select's own query, not on
-    /// the insert query, so the command fails or copies nothing (seen on all six connections, 2026-12-18).
+    /// Phase 4 plan §2.1, item 3: INSERT … SELECT of entities whose select has a condition. Before Phase 4 step 3 the
+    /// select's last (pending) condition never reached the builder, so every row was copied, and the values of earlier
+    /// conditions were bound on the select's own query, not on the insert query, so the command failed or copied
+    /// nothing (seen on all six connections, 2026-12-18). Now the pending condition is pushed and the values are
+    /// compiled into the insert with the select.
     /// </summary>
     public sealed class InsertSelectValuesTest : IClassFixture<SqlConnectionFixtureBase>
     {
@@ -61,11 +62,11 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             }
         }
 
-        [Theory(Skip = "Phase 4 steps 3-4: the select is embedded as a statement with its values; today its pending condition is lost and its values are not bound")]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void TheValuesOfTheSelectCondition_AreSent(string connectionName) => Run(connectionName, false);
 
-        [Theory(Skip = "Phase 4 steps 3-4: the select is embedded as a statement with its values; today its pending condition is lost and its values are not bound")]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void TheValuesOfTheSelectCondition_AreSent_TwoConditions(string connectionName) => Run(connectionName, true);
 

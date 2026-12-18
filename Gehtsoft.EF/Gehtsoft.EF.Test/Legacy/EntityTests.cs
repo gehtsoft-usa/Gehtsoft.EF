@@ -477,13 +477,14 @@ namespace Gehtsoft.EF.Test.Legacy
 
             using (SelectEntitiesQuery query = connection.GetSelectEntitiesQuery(typeof(Sale)))
             {
-                string param = query.Where.Property($"{nameof(Sale.Good)}.{nameof(Good.ID)}").Neq(good2.ID).ParameterName;
+                query.Where.Property($"{nameof(Sale.Good)}.{nameof(Good.ID)}").Neq().Parameter("good");
+                query.BindParam("good", good2.ID);
                 EntityCollection<Sale> coll = query.ReadAll<EntityCollection<Sale>, Sale>();
                 coll.Count.Should().NotBe(0);
                 foreach (Sale sale in coll)
                     sale.Good.ID.Should().NotBe(good2.ID);
 
-                query.BindParam(param, good3);
+                query.BindParam("good", good3);
                 query.Execute();
                 coll = query.ReadAll<EntityCollection<Sale>, Sale>();
                 coll.Count.Should().NotBe(0);

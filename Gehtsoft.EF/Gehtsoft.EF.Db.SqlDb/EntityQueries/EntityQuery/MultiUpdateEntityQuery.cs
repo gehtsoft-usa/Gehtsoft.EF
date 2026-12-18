@@ -131,7 +131,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 List<object> ids = new List<object>();
                 using (SqlDbQuery idQuery = connection.GetQuery(DynamicPropertiesSaver.BuildMatchedIdsSelect(connection, descriptor, ownerWhere)))
                 {
+                    // the dynamic-property parameters are bound on mQuery; the values of the condition are in it
                     idQuery.CopyParametersFrom(mQuery);
+                    idQuery.BindValues(ownerWhere.Values);
                     if (sync)
                         idQuery.ExecuteReader();
                     else

@@ -53,9 +53,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             Left = Right = null;
         }
 
+        /// <summary>
+        /// Always null: a value set by <c>Value</c> has no name until the query is compiled. Kept until Phase 9.
+        /// </summary>
         [DocgenIgnore]
         public string ParameterName { get; private set; }
 
+        /// <summary>
+        /// Always null: values set by <c>Values</c> have no names until the query is compiled. Kept until Phase 9.
+        /// </summary>
         [DocgenIgnore]
         public string[] ParameterNames { get; private set; }
 
@@ -211,14 +217,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, byte[] operandWkb, Type entityType = null, int occurrence = 0, double distance = 0)
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
-            string p = Builder.BaseQuery.NextParam;
-            if (operandWkb == null)
-                Builder.BaseQuery.Query.BindNull(p, DbType.Binary);
-            else
-                Builder.BaseQuery.Query.BindParam(p, DbType.Binary, operandWkb);
-            string b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Builder.Parameter(p), srid: srid));
+            var operand = new SqlValue(operandWkb, DbType.Binary);
+            string b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
             specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
-            var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(p), srid: srid);
+            var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             return SetGeoSide(new SqlGeoPredicate(op, column, wkb, distance));
         }
 
@@ -252,10 +254,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SqlExpr wkb = null;
             if (operandWkb != null)
             {
-                string p = Builder.BaseQuery.NextParam;
-                Builder.BaseQuery.Query.BindParam(p, DbType.Binary, operandWkb);
-                b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Builder.Parameter(p), srid: srid));
-                wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(p), srid: srid);
+                var operand = new SqlValue(operandWkb, DbType.Binary);
+                b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
+                wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             }
             specifics.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
             return SetGeoSide(new SqlGeoFunction(op, a: column, b: wkb, tolerance: tolerance), resultType);
@@ -374,15 +375,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (mParameterType == null)
                 throw new InvalidOperationException("If parameter value is used, the parameter type must be either specified implicitly or be discoverable from the left side of the expression");
 
-            string raw = Builder.BaseQuery.NextParam;
-            if (value == null)
-                Builder.BaseQuery.Query.BindNull(raw, (DbType)mParameterType);
-            else
-                Builder.BaseQuery.Query.BindParam(raw, (DbType)mParameterType, EncodeJson(value));
+            // the value has no name until the query is compiled (Phase 4 plan, decision 1)
+            ParameterName = null;
 
-            ParameterName = raw;
-
-            return SetSide(new SqlParam(raw));
+            return SetSide(new SqlValue(value, (DbType)mParameterType, mJsonEncodeType));
         }
 
         /// <summary>
@@ -423,30 +419,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     values[i++] = o;
             }
 
-            string[] names = new string[values.Length];
+            // the values have no names until the query is compiled (Phase 4 plan, decision 1)
+            ParameterNames = null;
 
-            for (int i = 0; i < values.Length; i++)
-            {
-                names[i] = Builder.BaseQuery.NextParam;
-
-                if (values[i] == null)
-                    Builder.BaseQuery.Query.BindNull(names[i], (DbType)mParameterType);
-                else
-                    Builder.BaseQuery.Query.BindParam(names[i], (DbType)mParameterType, EncodeJson(values[i]));
-            }
-
-            ParameterNames = names;
-
-            return SetSide(new SqlValueList(names.Select(n => new SqlParam(n))));
-        }
-
-        // Encodes a compared value to the JSON extraction's form when the left side is a JSON value
-        // (bool/DateTime); a no-op otherwise.
-        private object EncodeJson(object value)
-        {
-            if (mJsonEncodeType == null)
-                return value;
-            return Builder.BaseQuery.Where.BaseWhere.ConditionBuilder.InfoProvider.Specifics.JsonEncodeValue(mJsonEncodeType.Value, value);
+            DbType type = (DbType)mParameterType;
+            return SetSide(new SqlValueList(values.Select(v => new SqlValue(v, type, mJsonEncodeType))));
         }
 
         internal protected void Push()
@@ -559,6 +536,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         [ExcludeFromCodeCoverage]
         public virtual string Query(SelectEntitiesQueryBase query)
         {
+            query.PrepareQuery();   // its values are bound when it is compiled
             BaseQuery.CopyParametersFrom(query);
             return Query(query.EntityQueryBuilder.QueryBuilder);
         }

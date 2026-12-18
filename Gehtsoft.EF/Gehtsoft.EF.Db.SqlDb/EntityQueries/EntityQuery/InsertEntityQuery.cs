@@ -130,14 +130,18 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     public class InsertSelectEntityQuery : EntityQuery
     {
         private readonly Type mType;
+        private readonly SelectEntitiesQueryBase mSelect;
 
-        internal InsertSelectEntityQuery(SqlDbQuery query, Type type, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement, string[] includeOnlyProperties) : base(query, new InsertSelectEntityQueryBuilder(type, query.Connection, selectQuery, ignoreAutoIncrement, includeOnlyProperties))
+        internal InsertSelectEntityQuery(SqlDbQuery query, Type type, SelectEntitiesQueryBase selectQuery, bool ignoreAutoIncrement, string[] includeOnlyProperties) : base(query, new InsertSelectEntityQueryBuilder(type, query.Connection, selectQuery.SelectBuilder, ignoreAutoIncrement, includeOnlyProperties))
         {
             mType = type;
+            mSelect = selectQuery;
         }
 
         public override void PrepareQuery()
         {
+            // the select is compiled into the insert with its values; the condition being written on it goes in too
+            mSelect.PushPendingConditions();
             base.PrepareQuery();
 
             if (mQuery.Connection.GetLanguageSpecifics().AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter)

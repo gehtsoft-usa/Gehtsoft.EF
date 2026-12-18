@@ -51,7 +51,7 @@ DELETE FROM qms_main WHERE qms_main.id = @p1
 UPDATE qms_dict SET name=@p1 WHERE qms_dict.code = @p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE @p1
 ### insert-select / standard
-INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0
+INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0 WHERE entity0.code = @p1
 ### where-eq-value / mssql
 entity0.intvalue = @p1
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.code AS entity1_code, entity1.name AS entity1_name, entity2.id AS entity2_id, entity2.code AS entity2_code, entity2.name AS entity2_name, entity0.flag AS entity0_flag, entity0.intvalue AS entity0_intvalue, entity0.longvalue AS entity0_longvalue, entity0.realvalue AS entity0_realvalue, entity0.money AS entity0_money, entity0.created AS entity0_created, entity0.optionaldate AS entity0_optionaldate, entity0.text AS entity0_text, entity0.guid AS entity0_guid, entity0.payload AS entity0_payload FROM qms_main AS entity0 INNER JOIN qms_dict AS entity1 ON entity1.id = entity0.dict LEFT JOIN qms_dict AS entity2 ON entity2.id = entity0.optionaldict WHERE entity0.intvalue = @p1
@@ -106,7 +106,7 @@ DELETE FROM qms_main WHERE qms_main.id = @p1
 UPDATE qms_dict SET name=@p1 WHERE qms_dict.code = @p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE @p1
 ### insert-select / mssql
-INSERT INTO qms_dict ( code, name) OUTPUT INSERTED.id SELECT entity0.code, entity0.name FROM qms_dict AS entity0
+INSERT INTO qms_dict ( code, name) OUTPUT INSERTED.id SELECT entity0.code, entity0.name FROM qms_dict AS entity0 WHERE entity0.code = @p1
 ### where-eq-value / oracle
 entity0.intvalue = :p1
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.code AS entity1_code, entity1.name AS entity1_name, entity2.id AS entity2_id, entity2.code AS entity2_code, entity2.name AS entity2_name, entity0.flag AS entity0_flag, entity0.intvalue AS entity0_intvalue, entity0.longvalue AS entity0_longvalue, entity0.realvalue AS entity0_realvalue, entity0.money AS entity0_money, entity0.created AS entity0_created, entity0.optionaldate AS entity0_optionaldate, entity0.text AS entity0_text, entity0.guid AS entity0_guid, entity0.payload AS entity0_payload FROM qms_main entity0 INNER JOIN qms_dict entity1 ON entity1.id = entity0.dict LEFT JOIN qms_dict entity2 ON entity2.id = entity0.optionaldict WHERE entity0.intvalue = :p1
@@ -162,7 +162,7 @@ DELETE FROM qms_main WHERE qms_main.id = :p1
 UPDATE qms_dict SET name=:p1 WHERE qms_dict.code = :p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE :p1
 ### insert-select / oracle
-BEGIN INSERT INTO qms_dict ( code, name, id) SELECT entity0.code, entity0.name, qms_dict_id.nextval AS column1 FROM qms_dict entity0; SELECT qms_dict_id.currval INTO :p1 FROM dual; END;
+BEGIN INSERT INTO qms_dict ( code, name, id) SELECT entity0.code, entity0.name, qms_dict_id.nextval AS column1 FROM qms_dict entity0 WHERE entity0.code = :p1; SELECT qms_dict_id.currval INTO :p2 FROM dual; END;
 ### where-eq-value / pgsql
 entity0.intvalue = @p1
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.code AS entity1_code, entity1.name AS entity1_name, entity2.id AS entity2_id, entity2.code AS entity2_code, entity2.name AS entity2_name, entity0.flag AS entity0_flag, entity0.intvalue AS entity0_intvalue, entity0.longvalue AS entity0_longvalue, entity0.realvalue AS entity0_realvalue, entity0.money AS entity0_money, entity0.created AS entity0_created, entity0.optionaldate AS entity0_optionaldate, entity0.text AS entity0_text, entity0.guid AS entity0_guid, entity0.payload AS entity0_payload FROM qms_main AS entity0 INNER JOIN qms_dict AS entity1 ON entity1.id = entity0.dict LEFT JOIN qms_dict AS entity2 ON entity2.id = entity0.optionaldict WHERE entity0.intvalue = @p1
@@ -218,7 +218,7 @@ DELETE FROM qms_main WHERE qms_main.id = @p1
 UPDATE qms_dict SET name=@p1 WHERE qms_dict.code = @p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE @p1
 ### insert-select / pgsql
-INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0; SELECT last_value from qms_dict_id_seq;
+INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0 WHERE entity0.code = @p1; SELECT last_value from qms_dict_id_seq;
 ### where-eq-value / sqlite
 entity0.intvalue = @p1
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.code AS entity1_code, entity1.name AS entity1_name, entity2.id AS entity2_id, entity2.code AS entity2_code, entity2.name AS entity2_name, entity0.flag AS entity0_flag, entity0.intvalue AS entity0_intvalue, entity0.longvalue AS entity0_longvalue, entity0.realvalue AS entity0_realvalue, entity0.money AS entity0_money, entity0.created AS entity0_created, entity0.optionaldate AS entity0_optionaldate, entity0.text AS entity0_text, entity0.guid AS entity0_guid, entity0.payload AS entity0_payload FROM qms_main AS entity0 INNER JOIN qms_dict AS entity1 ON entity1.id = entity0.dict LEFT JOIN qms_dict AS entity2 ON entity2.id = entity0.optionaldict WHERE entity0.intvalue = @p1
@@ -274,7 +274,7 @@ DELETE FROM qms_main WHERE qms_main.id = @p1
 UPDATE qms_dict SET name=@p1 WHERE qms_dict.code = @p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE @p1
 ### insert-select / sqlite
-INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0; select last_insert_rowid();
+INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0 WHERE entity0.code = @p1; select last_insert_rowid();
 ### where-eq-value / mysql8
 entity0.intvalue = @p1
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.code AS entity1_code, entity1.name AS entity1_name, entity2.id AS entity2_id, entity2.code AS entity2_code, entity2.name AS entity2_name, entity0.flag AS entity0_flag, entity0.intvalue AS entity0_intvalue, entity0.longvalue AS entity0_longvalue, entity0.realvalue AS entity0_realvalue, entity0.money AS entity0_money, entity0.created AS entity0_created, entity0.optionaldate AS entity0_optionaldate, entity0.text AS entity0_text, entity0.guid AS entity0_guid, entity0.payload AS entity0_payload FROM qms_main AS entity0 INNER JOIN qms_dict AS entity1 ON entity1.id = entity0.dict LEFT JOIN qms_dict AS entity2 ON entity2.id = entity0.optionaldict WHERE entity0.intvalue = @p1
@@ -329,7 +329,7 @@ DELETE FROM qms_main WHERE qms_main.id = @p1
 UPDATE qms_dict SET name=@p1 WHERE qms_dict.code = @p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE @p1
 ### insert-select / mysql8
-INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0; SELECT MAX(id) FROM qms_dict;
+INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0 WHERE entity0.code = @p1; SELECT MAX(id) FROM qms_dict;
 ### where-eq-value / mariadb
 entity0.intvalue = @p1
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.code AS entity1_code, entity1.name AS entity1_name, entity2.id AS entity2_id, entity2.code AS entity2_code, entity2.name AS entity2_name, entity0.flag AS entity0_flag, entity0.intvalue AS entity0_intvalue, entity0.longvalue AS entity0_longvalue, entity0.realvalue AS entity0_realvalue, entity0.money AS entity0_money, entity0.created AS entity0_created, entity0.optionaldate AS entity0_optionaldate, entity0.text AS entity0_text, entity0.guid AS entity0_guid, entity0.payload AS entity0_payload FROM qms_main AS entity0 INNER JOIN qms_dict AS entity1 ON entity1.id = entity0.dict LEFT JOIN qms_dict AS entity2 ON entity2.id = entity0.optionaldict WHERE entity0.intvalue = @p1
@@ -384,4 +384,4 @@ DELETE FROM qms_main WHERE qms_main.id = @p1
 UPDATE qms_dict SET name=@p1 WHERE qms_dict.code = @p2
 DELETE FROM qms_dict WHERE qms_dict.code LIKE @p1
 ### insert-select / mariadb
-INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0; SELECT MAX(id) FROM qms_dict;
+INSERT INTO qms_dict ( code, name) SELECT entity0.code, entity0.name FROM qms_dict AS entity0 WHERE entity0.code = @p1; SELECT MAX(id) FROM qms_dict;

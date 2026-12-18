@@ -318,7 +318,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
             expr.ExprOpArg(1).Should().BeParamExpression();
 
-            var paramName = expr.ExprOpArg(1).ExprParamName();
+            query.PrepareQuery();
+            var condition = query.Builder.Query.ParseSql().SelectStatement().SelectWhere().ClauseCondition();
+            var paramName = condition.ExprOpArg(1).ExprParamName();
 
             query.GetParamValue<string>(paramName).Should().Be("Hello");
         }
@@ -342,7 +344,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
             expr.ExprOpArg(1).Should().BeParamExpression();
 
-            var paramName = expr.ExprOpArg(1).ExprParamName();
+            query.PrepareQuery();
+            var condition = query.Builder.Query.ParseSql().SelectStatement().SelectWhere().ClauseCondition();
+            var paramName = condition.ExprOpArg(1).ExprParamName();
 
             query.GetParamValue<int?>(paramName).Should().BeNull();
         }
@@ -372,9 +376,11 @@ namespace Gehtsoft.EF.Test.Entity.Query
             l[1].Should().BeParamExpression();
             l[2].Should().BeParamExpression();
 
-            query.GetParamValue<object>(l[0].ExprParamName()).Should().Be(1);
-            query.GetParamValue<object>(l[1].ExprParamName()).Should().Be("2");
-            query.GetParamValue<object>(l[2].ExprParamName()).Should().Be(3.5);
+            query.PrepareQuery();
+            var sent = query.Builder.Query.ParseSql().SelectStatement().SelectWhere().ClauseCondition().ExprOpArg(1).Children;
+            query.GetParamValue<object>(sent[0].ExprParamName()).Should().Be(1);
+            query.GetParamValue<object>(sent[1].ExprParamName()).Should().Be("2");
+            query.GetParamValue<object>(sent[2].ExprParamName()).Should().Be(3.5);
         }
 
         [Theory]
@@ -452,7 +458,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
             expr.ExprOpArg(1).Should().BeParamExpression();
 
-            var paramName = expr.ExprOpArg(1).ExprParamName();
+            query.PrepareQuery();
+            var condition = query.Builder.Query.ParseSql().SelectStatement().SelectWhere().ClauseCondition();
+            var paramName = condition.ExprOpArg(1).ExprParamName();
 
             query.GetParamValue<object>(paramName).Should().Be(arg);
 

@@ -30,7 +30,7 @@ namespace Gehtsoft.EF.Test.QueryModel
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 5,
-            [Path.Combine("EntityQuery", "EntityQueryConditionBuilder.cs")] = 16,
+            [Path.Combine("EntityQuery", "EntityQueryConditionBuilder.cs")] = 12,
             [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 11,
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 16,
             [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 3,

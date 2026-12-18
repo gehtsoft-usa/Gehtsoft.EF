@@ -61,14 +61,37 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <summary>A bound value. Becomes a parameter at compile; the generator names it.</summary>
     internal sealed class SqlValue : SqlExpr
     {
-        public SqlValue(object value, DbType dbType)
+        /// <param name="value">The value; <c>DBNull</c> is kept as <c>null</c>.</param>
+        /// <param name="dbType">The type it is bound with.</param>
+        /// <param name="jsonEncoding">
+        /// The type of a JSON extraction the value is compared with, or null: the dialect encodes a non-null value to
+        /// the form of that extraction when the parameter is emitted (DESIGN.md §7.2).
+        /// </param>
+        public SqlValue(object value, DbType dbType, DbType? jsonEncoding = null)
         {
             Value = value is DBNull ? null : value;
             ValueType = dbType;
+            JsonEncoding = jsonEncoding;
         }
 
         public object Value { get; }
         public DbType ValueType { get; }
+        public DbType? JsonEncoding { get; }
+
+        private string mTransitionalName;
+
+        /// <summary>
+        /// TRANSITIONAL (removed with the text the callers still copy, Phase 5): the placeholder this value is written
+        /// as in transitional naming, given at its first rendering and kept, so that every text of the same condition
+        /// (its <c>ToString()</c>, the compiled command, the text a caller copies into another query) names it alike.
+        /// Not part of equality.
+        /// </summary>
+        internal string TransitionalName(Func<string> create)
+        {
+            if (mTransitionalName == null)
+                System.Threading.Interlocked.CompareExchange(ref mTransitionalName, create(), null);
+            return mTransitionalName;
+        }
 
         public override DbType? DbType => ValueType;
         public override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
@@ -76,9 +99,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
         protected override bool EqualsNode(SqlExpr other) =>
-            other is SqlValue v && v.ValueType == ValueType && Equals(v.Value, Value);
+            other is SqlValue v && v.ValueType == ValueType && v.JsonEncoding == JsonEncoding && Equals(v.Value, Value);
 
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlValue), ValueType, Value);
+        protected override int HashNode() => SqlHash.Combine(typeof(SqlValue), ValueType, Value, JsonEncoding);
     }
 
     /// <summary>A named parameter the caller binds itself (BindParam).</summary>

@@ -1105,6 +1105,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             base.PrepareQuery();
         }
 
+        // Ends the conditions being written, so that a query which compiles this one into itself gets them.
+        internal void PushPendingConditions()
+        {
+            Where.SetCurrentSingleEntityQueryConditionBuilder(null);
+            Having.SetCurrentSingleEntityQueryConditionBuilder(null);
+        }
+
         [DocgenIgnore]
         public void AddExpressionToResultset(string expression, DbType type, string alias) => mSelectBuilder.AddExpressionToResultset(expression, false, type, alias);
     }

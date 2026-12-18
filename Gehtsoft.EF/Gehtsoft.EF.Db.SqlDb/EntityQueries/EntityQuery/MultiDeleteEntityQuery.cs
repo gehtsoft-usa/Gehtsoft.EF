@@ -122,6 +122,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 using (SqlDbQuery idQuery = connection.GetQuery(DynamicPropertiesSaver.BuildMatchedIdsSelect(mQuery.Connection, EntityQueryBuilder.Descriptor, ownerWhere)))
                 {
                     idQuery.CopyParametersFrom(mQuery);
+                    idQuery.BindValues(ownerWhere.Values);
                     if (sync)
                         idQuery.ExecuteReader();
                     else
@@ -140,6 +141,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                         using (SqlDbQuery propsQuery = connection.GetQuery(BuildPropsSubqueryDelete(ownerWhere)))
                         {
                             propsQuery.CopyParametersFrom(mQuery);
+                            propsQuery.BindValues(ownerWhere.Values);
                             if (sync) propsQuery.ExecuteNoData(); else await propsQuery.ExecuteNoDataAsync(token);
                         }
                     }

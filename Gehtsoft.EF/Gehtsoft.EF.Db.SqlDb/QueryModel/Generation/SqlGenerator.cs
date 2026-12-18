@@ -98,6 +98,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
+        /// TRANSITIONAL (Phase 5 text-copy paths): the values of an expression, as parameters named as its text names
+        /// them (transitional naming), for a command that holds that text.
+        /// </summary>
+        internal IReadOnlyList<CompiledParameter> ExpressionValues(SqlExpr expression)
+        {
+            if (expression == null)
+                return Array.Empty<CompiledParameter>();
+            var writer = new SqlWriter(Specifics, SqlCompileOptions.Default, Array.Empty<string>(), true);
+            writer.PushScope();
+            RenderValue(expression, writer);
+            return writer.Parameters;
+        }
+
+        /// <summary>
         /// The tree passes applied to a statement right before it is rendered (nested statements included, each
         /// when it is rendered). Each pass returns the same instance when it has nothing to do and never changes
         /// its input. A dialect adds its own passes by overriding and calling the base.

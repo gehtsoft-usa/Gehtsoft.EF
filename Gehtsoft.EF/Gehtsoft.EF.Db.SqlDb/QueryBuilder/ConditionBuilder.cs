@@ -889,6 +889,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             Current.Items.Add(new KeyValuePair<LogOp, SqlExpr>(logOp, condition));
         }
 
+        /// <summary>
+        /// TRANSITIONAL (Phase 5 text-copy paths): the values of the condition, named as its text names them, for a
+        /// command that holds that text.
+        /// </summary>
+        internal IReadOnlyList<QueryModel.CompiledParameter> Values => InfoProvider.Specifics.Generator.ExpressionValues(Expression);
+
         /// <summary>The whole condition as an expression of the model; null when it is empty. Open groups are not in it.</summary>
         internal SqlExpr Expression
         {

@@ -572,7 +572,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     "INSERT ... SELECT is not supported for an entity that owns dynamic properties: the " +
                     "select produces column values only and cannot populate the dynamic-property side " +
                     "table. Insert the entities individually (each insert can carry its property bag).");
-            return new InsertSelectEntityQuery(connection.GetQuery(), entityType, selectQuery.SelectBuilder, ignoreAutoIncrement, includeOnlyProperties);
+            return new InsertSelectEntityQuery(connection.GetQuery(), entityType, selectQuery, ignoreAutoIncrement, includeOnlyProperties);
         }
 
         /// <summary>

@@ -434,7 +434,13 @@ namespace Gehtsoft.EF.Db.SqlDb
         internal void UseCompiled(QueryModel.CompiledCommand command)
         {
             Compiled = command;
-            foreach (QueryModel.CompiledParameter parameter in command.Parameters)
+            BindValues(command.Parameters);
+        }
+
+        // Binds the parameters that carry a value (those of SqlValue); the others are bound by the caller.
+        internal void BindValues(IEnumerable<QueryModel.CompiledParameter> parameters)
+        {
+            foreach (QueryModel.CompiledParameter parameter in parameters)
             {
                 if (!parameter.HasValue)
                     continue;
