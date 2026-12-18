@@ -438,15 +438,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 if (!string.IsNullOrEmpty(alias) && alias.ContainsScalar())
                     throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
             }
-            AddNodeToResultset(new SqlSubquery(statement), type, false, alias);
+            // the item's text (Expression) is the subquery's text, as it was
+            AddNodeToResultset(new SqlSubquery(statement), $"({text})", type, false, alias);
         }
 
         /// <summary>An expression of the model added to the resultset; an alias is made up when none is given.</summary>
-        internal void AddNodeToResultset(SqlExpr node, DbType type, bool isAggregate, string alias)
+        internal void AddNodeToResultset(SqlExpr node, string text, DbType type, bool isAggregate, string alias)
         {
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(node, null, alias, isAggregate, type));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, text, alias, isAggregate, type));
         }
 
         protected SelectQueryBuilderByItemCollection mOrderBy = new SelectQueryBuilderByItemCollection();
