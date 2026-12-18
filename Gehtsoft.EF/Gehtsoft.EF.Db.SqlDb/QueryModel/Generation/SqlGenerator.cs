@@ -17,7 +17,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// In Phase 1 the leaves that differ per database (functions, JSON, geometry) are delegated to the string
     /// methods of <see cref="SqlDbLanguageSpecifics"/>.
     /// </remarks>
-    internal class SqlGenerator
+    internal partial class SqlGenerator
     {
         private const string WhereKeyword = " WHERE ";
 
@@ -718,8 +718,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         private string Text(SqlExpr e, SqlWriter w) => e == null ? null : w.Capture(() => RenderValue(e, w));
 
-        protected internal virtual void RenderColumnRef(SqlColumnRef node, SqlWriter w) =>
-            w.Append(w.AliasOf(node.Source)).Append('.').Append(node.Column.Name);
+        protected internal virtual void RenderColumnRef(SqlColumnRef node, SqlWriter w)
+        {
+            if (!w.UnqualifiedColumns)
+                w.Append(w.AliasOf(node.Source)).Append('.');
+            w.Append(node.Column.Name);
+        }
 
         protected internal virtual void RenderOutputRef(SqlOutputRef node, SqlWriter w) =>
             w.Append(w.AliasOf(node.Source)).Append('.').Append(OutputName(node.Source, node.Column));

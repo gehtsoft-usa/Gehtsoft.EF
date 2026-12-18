@@ -46,6 +46,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlDbLanguageSpecifics Specifics { get; }
         public SqlCompileOptions Options { get; }
 
+        /// <summary>A column reference is written as the column name alone (the fields of an index inside DDL).</summary>
+        public bool UnqualifiedColumns { get; set; }
+
         // The generator's visitor bound to this writer, made once per compilation.
         internal ISqlExprVisitor Visitor { get; set; }
 

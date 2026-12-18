@@ -59,6 +59,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         Update,
         Delete,
         Batch,
+        Ddl,
     }
 
     internal enum SqlGeneratedKeyStyle
