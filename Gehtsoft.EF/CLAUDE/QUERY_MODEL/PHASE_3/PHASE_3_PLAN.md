@@ -1,7 +1,7 @@
 # Phase 3 — DDL operations and DDL generators (plan)
 
 *Drafted 2026-12-17. Status: **approved by NG 2026-12-17, with the recommendations of §7 (decisions 1–5; decision 1: the
-`MssqlTableDdlBuilder` shim).** Part of `../PLAN.md` (approved, Gate 1; Phase 2 gate
+`MssqlTableDdlBuilder` shim). Gate accepted by NG 2026-12-18.** Part of `../PLAN.md` (approved, Gate 1; Phase 2 gate
 approved 2026-12-17). The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not changed without
 NG's explicit permission; new tests go into new files.*
 

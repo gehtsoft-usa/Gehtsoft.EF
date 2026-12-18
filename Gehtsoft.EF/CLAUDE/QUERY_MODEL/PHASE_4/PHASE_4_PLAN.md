@@ -1,0 +1,299 @@
+# Phase 4 — Entity layer: references, values, result binding (plan)
+
+*Drafted 2026-12-18. Status: **draft, for NG's approval.** Part of `../PLAN.md` (approved, Gate 1). Phase 3 gate
+accepted by NG 2026-12-18 ("Понятно, продолжай"); the two hand-doubled quotes of `OracleDbLanguageSpecifics` stay as they
+are (no permission to change `SqlDbConnectionTest` was given). Values without a name before compile (§2, decision 1):
+chosen by NG 2026-12-18; the list of tests in §5 still needs NG's explicit approval. The rules of `../PLAN.md` §1 apply;
+in particular §1.2: existing tests are not changed without NG's explicit permission; new tests go into new files.*
+
+## 1. Goal
+
+Entity queries build **expressions and statements** of the model directly, instead of text for the low-level builders:
+
+- a property path becomes a column reference of the entity's source;
+- a compared value becomes a `SqlValue` node that carries its value; the generator names it at compile;
+- a subquery (entity or builder) is embedded as a statement and compiled together with the outer query;
+- an entity query executes the `CompiledCommand` (text, bound values, result columns), not only its text;
+- rows are read through the result-column objects, not through registries keyed by position.
+
+Then, from Phase 2: the public expression API (`SqlExpr` opaque, factory `SqlExpressions`), and the two behaviour
+changes of `../PLAN.md` §1.3 that were waiting for live subqueries: an out-of-scope reference throws, and a query
+changed after it was compiled throws.
+
+Text stays transitional (placeholders `{__ef_entityN}`, resolved by `SqlDbQuery`) until Phase 9.
+
+## 2. Scope
+
+**In:**
+
+- `EntityQueryConditionBuilder` / `SingleEntityQueryConditionBuilder`, `EntityConditionBuilder`,
+  `EntityQueryWithWhereBuilder` (path index), `ConditionEntityQueryBase` (`GetReference`, `InQueryName`),
+  `JsonPropertyConditionBuilder`, `GeoPropertyConditionBuilder`;
+- `SelectEntityQueryBuilderBase`, `SelectEntityQueryBuilder` (`CreateBinder`), `SelectEntityTreeQueryBuilder`,
+  `SelectEntityCountQueryBuilder`, the modify builders of `EntityQueryBuilder/ModifyEntityQuery.cs`;
+- `EntityQuery`, `SelectEntitiesQueryBase`, `SelectEntitiesQuery`, `SelectEntitiesCountQuery`,
+  `SelectEntitiesTreeQuery`, `InsertEntityQuery` / `InsertSelectEntityQuery`, `UpdateEntityQuery`,
+  `DeleteEntityQuery`;
+- `SelectQueryResultBinder` (binding by result-column object), `SqlDbQuery` (executing a compiled command);
+- live subqueries also at the low level: `ConditionBuilder.Query(builder)`, `SelectQueryBuilder.AddToResultset(builder)`,
+  `UpdateQueryBuilder.AddUpdateColumnSubquery`, the view body of `CreateViewBuilder` (Phase 3 decision 2), the select of
+  `InsertSelectQueryBuilder`; with them the MSSQL `WITH` hoisting and the MySQL 8 wrap become structural (Phase 2
+  step 5 left both as text operations);
+- the public expression API (Phase 2 step 8; the factory name `SqlExpressions` was approved with Phase 2 decision 1);
+- the behaviour changes of §2.1.
+
+**Out:**
+
+- **Dynamic properties** (Phase 5): `DynamicPropertyConditionBuilder`, `DynamicPropertyProjection`,
+  `DynamicPropertiesSaver`, `MultiDeleteEntityQuery`, `MultiUpdateEntityQuery`. They keep working on the string API and
+  `CopyParametersFrom`; they are excluded from this phase's count (§6).
+- **LINQ** (Phase 6): `Linq/` keeps its text path (`Where.Add(string)`, `Raw`, `AddExpressionToResultset`,
+  `CopyParametersFrom`, `{__ef_leqN}` names, `TryGetJsonColumn` / `TryGetDynamicPropertyColumn`). Whatever it calls
+  keeps working. Boolean normalisation stays off (`NormalizeBooleans = false`) until LINQ stops doing it itself.
+- **OData, SQL parser, FTS, instance lock, generic accessor** (Phase 7). They reach entity queries and builders through
+  the public API, which keeps working.
+- **The public string API** (`Raw`, `Add(LogOp, string…)`, `AddExpressionToResultset(string…)`, `AddOrderByExpr`,
+  `AddGroupByExpr`, `PropertyName`, `GetAlias`, `InQueryName.Alias`, the string-returning `Parameter` / `Query`
+  helpers, `WhereParamPrefix`, …) stays public and working until Phase 9; only the library's own uses go (§6).
+- **The schema controllers** stay on the DDL builders (Phase 3 decision 4 put them "in Phase 4 or 9"). The DDL text is
+  already the generator's and DDL has no values, so moving them gives nothing here: *proposed for Phase 9*
+  (decision 4).
+- **`GeneratedKey` and statement kind from `CompiledCommand`** (`IsInsert` text sniffing, the generated-key style read
+  from the specifics by `UpdateQueryToTypeBinder`): *proposed for Phase 9*, together with the removal of the
+  placeholder resolution in `SqlDbQuery` (decision 4).
+
+### 2.1 Behaviour changes in this phase
+
+Each is its own step (§4), with new tests committed first:
+
+1. **An out-of-scope reference throws** (`../PLAN.md` §1.3; step 7). Today it reaches the server as an unknown alias.
+   The check sees model references only; a reference pasted as text (`InQueryName.Alias` inside `Raw`) is invisible to
+   it until Phase 9.
+2. **A query changed after it was compiled throws** (`../PLAN.md` §1.3; step 8). Today the change is silently lost.
+   Where exactly it throws: decision 3.
+3. **INSERT … SELECT of entities gets the values of the select's condition** (step 3). Today
+   `GetInsertSelectEntityQuery` takes `selectQuery.SelectBuilder`; the values the select's condition bound on its own
+   `SqlDbQuery` are not copied to the insert query (no `CopyParametersFrom`), so a select condition with `Value(…)`
+   sends unbound parameters. Step 0 confirms it with a new test; with values in the nodes it works (decision 5).
+
+**Not changed:** the rows of any query; the names visible in `ReadOneDynamic` and `Field(name)` (`../PLAN.md` §4,
+item 2); the parameter names the caller gives (`Parameter("p1")`, the property-named parameters of the modify
+queries); the transitional aliases (`QueryBuilderEntity.Alias`, `InQueryName.Alias`, `Where.ToString()`), which tests
+compare.
+
+**Constraints from existing tests** (they may not change, §1.2):
+
+- `Entity/Query/ConditionBuilder.cs` (35 tests) parses `"DEBUG " + query.Where.ToString()` **before** the query is
+  compiled and compares field aliases with `Entities[0].Alias`: `Where.ToString()` keeps rendering the whole condition,
+  subqueries included, with transitional aliases.
+- `Entity/Query/SelectQueries.cs`, `UpdateQueries.cs`, `DynamicPropertiesProjectionSqlTest` parse
+  `query.Builder.Query`; `SelectQueries` feeds `"{e.Alias}.col"` text and reads `ResultColumn(i).Alias`.
+- `Entity/Linq/LinqExtension.cs` and `SelectCompiler.cs` pin parentheses literally through entity `Where` and `On`:
+  `WHERE (@2.name = @1.stringvalue)`, `ON (@2.reference = @1.id)`, and an auto-join **without** them,
+  `ON @2.id = @1.reference`. Step 0 adds text tests for these shapes before the condition stops being one `GetOp` text.
+- The geo SQL tests check fragments of entity text (`.shape, ST_GeomFromWKB(`, `<= 100)`, `.shape) > @`,
+  `.shape) AS area`, `shape=ST_GeomFromWKB(@shape, 4326)`); `GeometryEntityColumnResolutionTest` casts to the internal
+  `EntityQueryWithWhereBuilder`.
+- `UpdateQueries.cs` pins the parameter names `@id`, `@f1`, … of the modify queries and `p1` of a caller parameter.
+- `PagingAndUnionFacadeTests` reads a builder's `Limit` after `PrepareQuery` (a read, not a change; decision 3).
+
+## 3. Rules
+
+1. **One home for a value.** A value given to an entity condition (`Value`, `Values`, `Eq(object)`, the JSON and geo
+   operands) is a `SqlValue` in the expression and nowhere else: no `NextParam`, no `BindParam` when the condition is
+   built. At `PrepareQuery` the compiled command's value parameters are bound on the executing `SqlDbQuery`; a name the
+   caller bound himself (`Parameter("p")` + `BindParam`) is the caller's.
+2. **Embedding is by statement.** A subquery is the inner query's statement, built when it is embedded, so it means
+   what today's text snapshot means (a later change of the inner builder is not seen; step 8 makes such a change throw).
+   Its values travel inside it; `CopyParametersFrom` is not needed.
+3. **Transitional names stay stable** (Phase 2 rule 1): an embedded statement keeps its sources, so caller text that
+   names them (`InQueryName.Alias`, `GetAlias`) still matches.
+4. **No new text.** Library code of this phase builds nodes; the transitional node is reached only from the public
+   string API that forwards caller text (counted, §6).
+5. **Same text for the same model**, and the facade compile options otherwise unchanged (transitional naming,
+   `BuilderLayout`, `NormalizeBooleans = false`). Entity compiles turn `TextOnly` off, so result columns are
+   described; that cost is measured at the step that does it (step 1), not only at the gate.
+
+## 4. Steps
+
+Each step is a commit (or a few), green on the full tier.
+
+### Step 0 — Safety net and measures
+
+- New text tests (standard and per dialect) for the shapes listed in §2 "constraints": parentheses of entity WHERE and
+  ON, the auto-join ON without them, function wraps, `IN` lists, `EXISTS` / `IN` subqueries, JSON and geo condition
+  sides, correlated subqueries through `GetReference`.
+- A new test of INSERT … SELECT of entities with a `Value(…)` condition on the select, run on every connection
+  (expected to show §2.1 item 3; skipped with the reason until step 3).
+- The new count test (§6) with today's numbers.
+- Benchmark reference: the Phase 3 gate run.
+
+### Step 1 — Entity queries execute the compiled command
+
+- `EntityQuery.PrepareQuery` compiles the builder with the entity compile options (`TextOnly` off), sets the text and
+  `SqlDbQuery.Compiled`, and binds the value parameters (rule 1). Nothing produces values yet, so the text and the
+  bindings are today's.
+- The internal `SqlDbConnection.GetQuery(CompiledCommand)` path and `SqlDbQuery.Compiled` become the entity path.
+- Benchmark after this step (rule 5).
+
+### Step 2 — References and conditions as expressions
+
+- The path index (`EntityQueryWithWhereBuilder`) resolves a path to `(column, QueryBuilderEntity)`; the condition sides
+  become `SqlColumnRef`; `InQueryName` carries the reference node (its `Alias` stays, rendered from it).
+- `SingleEntityQueryConditionBuilder` holds expressions: comparisons, `IN`, `IS [NOT] NULL`, `[NOT] EXISTS`, `LIKE`
+  become `SqlBinary` / `SqlIn` / `SqlIsNull` / `SqlExists`; function wraps (`Upper`, `Round`, `Left`, aggregates, …)
+  become `SqlCall` / `SqlAggregate`; JSON sides `SqlJsonValue`; geo predicates and scalars `SqlGeoPredicate` /
+  `SqlGeoFunction` (`../PLAN.md` Phase 4 step 4 is folded in here).
+- ON clauses of `AddEntity` from references; `CreateBinder`, `AddOrderBy`, `AddGroupBy`, the aggregate and count
+  resultset items by path from column references.
+- The caller's own text (`Raw`, `Add(LogOp, string)`, `AddExpressionToResultset(string…)`, …) stays transitional text.
+
+### Step 3 — Values
+
+- Compared values become `SqlValue` (rule 1); the JSON encoding of a compared value is a tag on the `SqlValue`
+  (`../DESIGN.md` §7.2), applied when the parameter is emitted. Geo WKB operands too.
+- `NextParam` and `WhereParamPrefix` are no longer used by the entity layer outside Phase 5 code; `ParameterName` /
+  `ParameterNames` return `null` for an auto value (they stay public until Phase 9; nothing in the library reads them).
+- INSERT … SELECT gets the select's values (§2.1 item 3); the step 0 test loses its skip.
+- The tests of §5 are changed in this step, as approved.
+
+### Step 4 — Live subqueries
+
+- Entity: `.Query(SelectEntitiesQueryBase)`, `.Query(builder)`, `In` / `Exists` / `NotExists` extensions,
+  `AddToResultset(SelectEntitiesQueryBase, …)`, `GeoPredicateOf(subquery)` embed the statement (rule 2).
+  Exception until Phase 5: an inner entity query with a dynamic-property condition still has parameters bound on its
+  own `SqlDbQuery` by name (Phase 5 code binds them eagerly), so embedding it still copies those bound parameters,
+  and only those; the copy moves from the call sites into the one embedding routine. A new test covers an entity
+  subquery with a dynamic-property condition.
+- Low level: `ConditionBuilder.Query(builder)`, `AddToResultset(builder)`, `AddUpdateColumnSubquery`, the view body
+  and the insert-select source embed the statement. MSSQL: the hierarchy's `WITH` is hoisted by the generator from the
+  nested statement (the prefix / body text split of `CompiledCommand` and `ITransitionalPrefixTarget` go). MySQL 8:
+  the SET-subquery wrap becomes a rewrite on the statement.
+- The string-returning helpers (`Query(builder)` returning text) keep returning text.
+
+### Step 5 — Result binding by result-column objects
+
+- `SelectQueryResultBinder` rules hold the `SqlResultColumn`; the ordinal comes from the compiled command.
+  `IgnoreOnDynamic` hides by column object.
+- The registries of `SelectEntitiesQueryBase` (`RegisterJsonColumn`, the dynamic-property column list,
+  `mResultsetTypes`) become decoders and types on the result columns (`../DESIGN.md` §7.2). `TryGetJsonColumn` /
+  `TryGetDynamicPropertyColumn` stay as internal adapters over the result columns for LINQ (Phase 6).
+- `ReadOneDynamic` names from the compiled result columns, by the same rule as today (§2).
+
+### Step 6 — Public expression API
+
+As Phase 2 step 8 describes: public opaque `SqlExpr` (`private protected` constructor, internal members), the static
+factory `SqlExpressions` (values, parameters, numbers, comparisons, AND / OR / NOT, functions, aggregates, CASE),
+column references from the builders that own the sources (`builder.Column(column[, entity])`,
+`query.GetReference(…)` returning an `SqlExpr`), and the overloads of `../DESIGN.md` §11.2 next to the string ones,
+`.Query(statement)` and `.Value(object, DbType)` on the low-level condition builder included. XML documentation by the
+docgen rules (the docgen skill is loaded first). New tests only.
+
+### Step 7 — Behaviour change: an out-of-scope reference throws
+
+First a full-tier run with the diagnostic recorded (every `CompiledCommand.Diagnostics` entry logged with the test
+name), the census written into §9. Then the throw, and negative tests (a reference to a source of another query; a
+correlated reference used outside its subquery).
+
+### Step 8 — Behaviour change: a query changed after compile throws
+
+First a full-tier run with the would-be throws recorded (the scan in the census reached no such test or library call,
+but it is heuristic: fluent chains split over lines escape it). Not a change: `BindParam`, the `Root` setter of the tree
+query, the flush of the pending condition in `PrepareQuery`, a compile of the same builder again without a change
+(`MultiDeleteEntityQuery`, `MultiUpdateEntityQuery`). Then the throw where decision 3 puts it, and new tests.
+
+### Step 9 — Gate
+
+- Full tier twice; corpus diff against the Phase 3 gate corpus. Expected classes: parameter names of entity values
+  (`{__ef_autoN}_k` → generator names), parentheses that the generator now owns inside entity conditions (any
+  difference listed shape by shape), MSSQL `WITH` hoisting text, MySQL 8 wrap text. Any other difference blocks the gate.
+- Schema snapshot compare.
+- Benchmark: Build and Execute within 10 % of the baseline.
+- Coverage and Sonar (quality gate on new code).
+- The count of §6.
+
+## 5. Existing tests to change (needs NG's explicit approval, test by test)
+
+They read the value of an auto parameter by the name it had before compile; after step 3 an auto value has no name
+before compile (decision 1, chosen by NG).
+
+| Test | Today | Proposed | Still covered by |
+|---|---|---|---|
+| `Entity/Query/ConditionBuilder.cs` `Argument_Value` | parses `Where.ToString()`, reads the parameter name, `GetParamValue(name)` | the structure check on `Where.ToString()` unchanged; then `PrepareQuery()`, the parameter name from the parsed `query.Builder.Query`, `GetParamValue(name)` | — (the same test) |
+| `… Argument_ValueNull` | the same, value `null` | the same change | — |
+| `… Argument_Values` | the same, three values of `IN` | the same change | — |
+| `… BinaryOperator_Extension2` (theory) | the same, one value per operator | the same change | — |
+| `Legacy/EntityTests.cs` `TestEntitiesNoHierarchical`, lines 480–490 | `…Neq(good2.ID).ParameterName`, read, `BindParam(param, good3)`, read again | `…Neq().Parameter("good")`, `BindParam("good", good2.ID)`, read, `BindParam("good", good3)`, read again | the rest of the test unchanged |
+
+No other existing test is expected to change. An existing test that turns red is reported to NG with the reason before
+anything is done about it (§1.2).
+
+## 6. Measure of the phase
+
+`TransitionalNodeCountTest` counts constructor calls of the transitional node and reads 1 in `Gehtsoft.EF.Db.SqlDb`
+until Phase 9 (Phase 2 outcome), so it cannot measure this phase. A new test (new file) counts, per file, the calls of
+the low-level string API (`GetAlias`, `Raw`, `Add(LogOp, …string…)`, `AddExpressionToResultset`, `AddOrderByExpr`,
+`AddGroupByExpr`, `PropertyName`, `ParameterName`, `ParameterList`, `Parameter(`, `Parameters(`,
+`AddUpdateColumnExpression`, `AddUpdateColumnByExpression`, `CopyParametersFrom`, `NextParam`, `WhereParamPrefix`) and
+of `Replace` / `Substring` / `IndexOf` / `StartsWith` on SQL text in `EntityQueries/`, excluding:
+
+- `Linq/` (Phase 6);
+- the Phase 5 files: `DynamicPropertyConditionBuilder.cs`, `DynamicPropertyProjection.cs`, `DynamicPropertiesSaver.cs`,
+  `MultiDeleteEntityQuery.cs`, `MultiUpdateEntityQuery.cs`;
+- the public members that forward the caller's text, listed by name in the test (entity `Raw`, `Add(LogOp, string…)`,
+  `AddExpressionToResultset(string…)`, `AddOrderByExpr`, `AddGroupByExpr`, `AddUpdateColumnByExpression`, the
+  string-returning helpers, `ConditionEntityQueryBaseBackwardCompatibility.cs`).
+
+Step 0 records today's number; the gate requires 0. This replaces `../PLAN.md`'s "transitional-node count of
+`EntityQueries` outside `Linq/` is 0" (decision 2).
+
+## 7. Acceptance
+
+- All existing tests pass; no existing test file changed except the tests of §5 that NG approved.
+- Corpus: only the classes of step 9. Schema snapshot identical.
+- The count of §6 is 0. No `CopyParametersFrom`, `NextParam` or `WhereParamPrefix` in the entity layer outside the
+  exclusions of §6; no index-keyed registry in `SelectEntitiesQueryBase` (adapters for LINQ excepted).
+- Benchmark, coverage and Sonar as in step 9. NG approves the gate.
+
+## 8. Decisions for NG
+
+1. **Values have no name before compile** — *chosen by NG, 2026-12-18*. The tests of §5 change in step 3; the list
+   needs approval test by test. (The other way was to keep `NextParam` names and eager binding until Phase 9, with no
+   test change, at the cost of a value living in two places.)
+2. **The measure of the phase** (§6) instead of `../PLAN.md`'s transitional-node count. *Recommendation:* yes; the
+   literal count cannot reach 0 while the public string API forwards caller text, and the dynamic-property files belong
+   to Phase 5.
+3. **Where the freeze throws** (step 8). Today a low-level builder recompiles at every `PrepareQuery`, so a change after
+   `PrepareQuery` is **honoured**; only at the entity level (`EntityQuery` sets its text once) and for an embedded
+   builder (text snapshot) is it **silently lost**. *Recommendation:* throw where a change is lost today — an entity
+   query (and its builders) after its first `PrepareQuery` / `Execute`; a builder after it was embedded in another one
+   (subquery, view body, insert-select source). A low-level builder used alone keeps recompiling after a change, as
+   today. *Alternative:* freeze every builder at its first compile, as `../DESIGN.md` §5.1 says; that breaks code that
+   works today and is outside `../PLAN.md` §1.3.
+4. **Deferred to Phase 9:** the schema controllers on DDL operations (Phase 3 decision 4 said "Phase 4 or 9"), and
+   `GeneratedKey` / statement kind read from `CompiledCommand` instead of `IsInsert` text sniffing and the specifics.
+   *Recommendation:* yes; both belong with the removal of the placeholder resolution, and neither changes what is sent.
+5. **INSERT … SELECT of entities with values in the select's condition** (§2.1 item 3) starts working. *Recommendation:*
+   accept as a fix, with the step 0 test as proof (if step 0 shows it already works, the item is dropped).
+6. **Deviations from `../PLAN.md` Phase 4**, to record there once approved: step 4 of `../PLAN.md` (JSON and geometry
+   onto nodes) is folded into step 2; live subqueries include the low-level builders, the view body and the
+   insert-select source, and make the MSSQL `WITH` hoisting and the MySQL 8 wrap structural; `NextParam`,
+   `WhereParamPrefix` and `CopyParametersFrom` stay in `Linq/`, in `GenericEntityAccessorWithAggregates` (Phase 7) and
+   in the Phase 5 files.
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| The generator's parentheses differ from today's `GetOp` text in entity conditions, and AST or pattern tests see it | step 0 text tests for every shape pinned by existing tests; a red test stops the step |
+| A value bound twice or not at all (own value, caller parameter, value of an embedded query) | rule 1; tests per path: own condition, entity subquery, builder subquery, insert-select, re-execute with rebinding |
+| Result columns described for every entity compile make Build slower (a cause of +22–28 % in Phase 2) | benchmark at step 1 and step 5, not only at the gate; lazy description as in Phase 2 |
+| `ReadOneDynamic` names change | names from the same rule; existing dynamic-row tests run on every connection |
+| LINQ (Phase 6) reads by position and through the registries | adapters over the result columns (step 5); LINQ tests unchanged |
+| The out-of-scope or freeze throw fires on a legal pattern | census with the diagnostic recorded before each throw (steps 7, 8) |
+| MSSQL CTE hoisting or the MySQL 8 wrap differ when structural | hierarchy-as-subquery tests on MSSQL, the MySQL 8 text test and `mysql8@25` in the full tier; corpus class |
+| Phase 5 code (dynamic properties, `Multi*`) still relies on bound values by name and `CopyParametersFrom` | it keeps its own path; embedding copies the eagerly bound parameters of an inner query (step 4); the dynamic-property suite (209) runs at every step |
+
+## 10. Outcome
+
+*(filled in as the steps are done)*
