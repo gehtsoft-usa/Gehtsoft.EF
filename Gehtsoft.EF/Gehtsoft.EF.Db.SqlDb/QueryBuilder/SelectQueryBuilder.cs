@@ -27,17 +27,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Alias
         /// </summary>
-        public string Alias { get; internal set; }
+        public string Alias { get; }
 
         /// <summary>
         /// The flag indicating whether the expression is an aggregate expression
         /// </summary>
-        public bool IsAggregate { get; internal set; }
+        public bool IsAggregate { get; }
 
         /// <summary>
         /// Column type.
         /// </summary>
-        public DbType DbType { get; internal set; }
+        public DbType DbType { get; }
 
         internal SelectQueryBuilderResultsetItem(string expression, string alias, bool aggregate, DbType type)
             : this(ConditionBuilder.Text(expression, false, aggregate), expression, alias, aggregate, type)
@@ -52,10 +52,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             Alias = alias;
             IsAggregate = aggregate;
             DbType = type;
+            Column = new SqlResultColumn(node, alias, type);
         }
 
         // The expression as a node of the model (Phase 2); Expression is its text in transitional names.
         internal SqlExpr Node { get; }
+
+        // The column of the result this item is (Phase 4, step 5): one object for the life of the builder, in every
+        // statement built from it, so that a reader holds it and the compiled command gives its ordinal.
+        internal SqlResultColumn Column { get; }
     }
 
     /// <summary>
@@ -777,7 +782,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 select.From.Add(new SqlFromItem(entity.Source, join ? entity.JoinType : TableJoinType.None, join ? entity.On.Expression : null));
             }
             foreach (SelectQueryBuilderResultsetItem item in mResultset)
-                select.Columns.Add(new SqlResultColumn(item.Node, item.Alias, item.DbType));
+                select.Columns.Add(item.Column);
             // as before: DISTINCT only with a resultset
             select.Distinct = Distinct && mResultset.Count > 0;
             select.Where = Where.Expression;

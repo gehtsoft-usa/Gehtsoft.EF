@@ -39,7 +39,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string Name { get; }
 
         public DbType DbType { get; }
-        public ISqlResultDecoder Decoder { get; }
+        public ISqlResultDecoder Decoder { get; private set; }
+
+        /// <summary>The CLR type the value is read as; null to read it as the driver gives it.</summary>
+        public Type ValueType { get; private set; }
+
+        /// <summary>
+        /// How the value is read (Phase 4, step 5): the type, and a decoder for a value whose stored form is not the
+        /// value (a JSON bool or date, a dynamic property). Set by the owner of the column when it adds it.
+        /// </summary>
+        public SqlResultColumn ReadAs(Type valueType, ISqlResultDecoder decoder = null)
+        {
+            ValueType = valueType;
+            if (decoder != null)
+                Decoder = decoder;
+            return this;
+        }
 
         /// <summary>The column of the first statement this one was copied from; null in the first statement.</summary>
         public SqlResultColumn Origin { get; private set; }
@@ -56,7 +71,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>A copy of this column with another expression, linked to this column's root.</summary>
         public SqlResultColumn Copy(SqlExpr expression) =>
-            new SqlResultColumn(expression, Name, DbType, Decoder) { Origin = Root, Added = Added };
+            new SqlResultColumn(expression, Name, DbType, Decoder) { Origin = Root, Added = Added, ValueType = ValueType };
     }
 
     /// <summary>ORDER BY item.</summary>

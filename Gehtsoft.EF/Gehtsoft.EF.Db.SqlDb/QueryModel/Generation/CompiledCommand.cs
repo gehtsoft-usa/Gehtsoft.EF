@@ -163,6 +163,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         public IReadOnlyList<string> Diagnostics { get; }
 
+        /// <summary>The ordinal of a column of the result, by the object a reader holds (its root); -1 if absent.</summary>
+        public int OrdinalOf(SqlResultColumn column)
+        {
+            for (int i = 0; i < ResultColumns.Count; i++)
+                if (ReferenceEquals(ResultColumns[i].Root, column))
+                    return ResultColumns[i].Ordinal;
+            return -1;
+        }
+
+        /// <summary>The column a reader holds at an ordinal of the result; null for a column a pass added or past the end.</summary>
+        public SqlResultColumn ColumnAt(int ordinal)
+        {
+            for (int i = 0; i < ResultColumns.Count; i++)
+                if (ResultColumns[i].Ordinal == ordinal)
+                    return ResultColumns[i].Root;
+            return null;
+        }
+
         public override string ToString() => Text;
     }
 

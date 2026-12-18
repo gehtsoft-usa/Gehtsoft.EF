@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb
@@ -17,12 +18,24 @@ namespace Gehtsoft.EF.Db.SqlDb
         public IPropertyAccessor PropertyAccessor { get; }
         public bool IsPrimaryKey { get; }
 
+        /// <summary>
+        /// The column of the result the rule reads (Phase 4, step 5), or null for a rule by index or by name. Its
+        /// ordinal is given by the compiled command (<see cref="SelectQueryResultBinder.Resolve"/>).
+        /// </summary>
+        public SqlResultColumn Column { get; }
+
         public SelectQueryResultBinderRule(int columnIndex, string columnName, IPropertyAccessor propertyAccessor, bool isPrimaryKey)
         {
             ColumnIndex = columnIndex;
             ColumnName = columnName;
             PropertyAccessor = propertyAccessor;
             IsPrimaryKey = isPrimaryKey;
+        }
+
+        public SelectQueryResultBinderRule(SqlResultColumn column, string columnName, IPropertyAccessor propertyAccessor, bool isPrimaryKey)
+            : this(-1, columnName, propertyAccessor, isPrimaryKey)
+        {
+            Column = column;
         }
     }
 
@@ -120,9 +133,57 @@ namespace Gehtsoft.EF.Db.SqlDb
         private readonly Type mTargetType;
         private readonly List<SelectQueryResultBinderRule> mRules = new List<SelectQueryResultBinderRule>();
         private readonly List<SelectQueryResultBinderAction> mActions = new List<SelectQueryResultBinderAction>();
+        private readonly List<SelectQueryResultBinder> mChildren = new List<SelectQueryResultBinder>();
+        private CompiledCommand mResolvedFor;
 
         internal IReadOnlyList<SelectQueryResultBinderRule> Rules => mRules;
         internal IReadOnlyList<SelectQueryResultBinderAction> SubBinders => mActions;
+
+        /// <summary>A binding of a column of the result, by the column object (Phase 4, step 5).</summary>
+        internal void AddBinding(SqlResultColumn column, string columnName, IPropertyAccessor accessor, bool isPrimaryKey)
+        {
+            if (column == null)
+                throw new ArgumentNullException(nameof(column));
+            if (accessor == null)
+                throw new ArgumentNullException(nameof(accessor), "The property is not found in the target type");
+
+            mRules.Add(new SelectQueryResultBinderRule(column, columnName, accessor, isPrimaryKey));
+        }
+
+        /// <summary>Whether a rule of this binder (not of the binders of its properties) reads the column.</summary>
+        internal bool Reads(SqlResultColumn column)
+        {
+            if (column == null)
+                return false;
+            for (int i = 0; i < mRules.Count; i++)
+                if (ReferenceEquals(mRules[i].Column, column))
+                    return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Gives the rules that hold a column object the ordinal the command gives that column, here and in the binders
+        /// of the properties. Done once per command.
+        /// </summary>
+        internal void Resolve(CompiledCommand command)
+        {
+            if (ReferenceEquals(command, mResolvedFor))
+                return;
+            for (int i = 0; i < mRules.Count; i++)
+            {
+                SelectQueryResultBinderRule rule = mRules[i];
+                if (rule.Column == null)
+                    continue;
+                if (command == null)
+                    throw new InvalidOperationException("The binder reads columns of a compiled query; the query is not compiled");
+                rule.ColumnIndex = command.OrdinalOf(rule.Column);
+                if (rule.ColumnIndex < 0)
+                    throw new InvalidOperationException($"The column {rule.ColumnName} is not in the result of the query");
+            }
+            for (int i = 0; i < mChildren.Count; i++)
+                mChildren[i].Resolve(command);
+            mResolvedFor = command;
+        }
 
         internal void AddBinding(int columnIndex, string columnName, IPropertyAccessor accessor, bool isPrimaryKey)
         {
@@ -178,11 +239,15 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (accessor == null)
                 throw new ArgumentException("The property is not found", nameof(propertyName));
 
+            mChildren.Add(binder);
             AddAction((o, q) => binder.Read(q), accessor);
         }
 
         internal void AddBinding(SelectQueryResultBinder binder, IPropertyAccessor property)
-            => AddAction((o, q) => binder.Read(q), property);
+        {
+            mChildren.Add(binder);
+            AddAction((o, q) => binder.Read(q), property);
+        }
 
         /// <summary>
         /// Adds binding of a calculated property.
@@ -322,6 +387,8 @@ namespace Gehtsoft.EF.Db.SqlDb
                 var rule = mRules[i];
                 if (rule.ColumnDoesNotExist)
                     continue;
+                if (rule.Column != null && mResolvedFor == null)
+                    throw new InvalidOperationException("The binder reads columns of a compiled query and is not resolved against it");
                 if (rule.ColumnIndex < 0)
                 {
                     rule.ColumnIndex = query.FindField(rule.ColumnName, true);

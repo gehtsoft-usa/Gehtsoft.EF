@@ -82,8 +82,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             set { mSelectBuilder.Limit = value; }
         }
 
-        private readonly List<Type> mResultsetTypes = new List<Type>();
-
         // The dynamic-property side-table joins established in this query, keyed by
         // (entity type, property name, occurrence, value type) - see DynamicPropertyJoinKey.
         private Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> mDynamicPropertyJoins;
@@ -106,35 +104,53 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return mDynamicPropertyJoins.TryGetValue(new DynamicPropertyJoinKey(entityType, name, occurrence, type), out join);
         }
 
-        // Resultset column index -> the declared type used to decode the stored (encoded) value at
-        // read time (ticks -> DateTime, 0/1 -> bool, ...). Populated by the dynamic-property
-        // projection methods; consulted by BindOneDynamic.
-        private Dictionary<int, DynamicPropertyValueType> mDynamicPropertyColumns;
+        // How a column is read (Phase 4, step 5): the type and the decoder belong to the column of the result, not to
+        // a position; a reader finds the column by the ordinal the compiled command gives it (DESIGN.md §7.2).
 
-        // Resultset column index -> the DbType of a projected JSON value that must be decoded on read
-        // (bool / DateTime, whose extracted DB representation differs from the CLR value). Populated by
-        // the JSON projection methods; consulted by BindOneDynamic and the LINQ read path.
-        private Dictionary<int, DbType> mJsonColumns;
-
-        // Whether a projected JSON value of this type needs read-back decoding through the codec.
-        private static bool JsonNeedsDecode(DbType type)
-            => type == DbType.Boolean || type == DbType.DateTime || type == DbType.DateTime2 || type == DbType.Date;
-
-        // Records that the JSON value at the given resultset index must be decoded as the given type.
-        internal void RegisterJsonColumn(int index, DbType type)
+        // A projected JSON value whose extracted form differs from the CLR value (bool / DateTime).
+        internal sealed class JsonResultDecoder : ISqlResultDecoder
         {
-            if (!JsonNeedsDecode(type))
-                return;
-            if (mJsonColumns == null)
-                mJsonColumns = new Dictionary<int, DbType>();
-            mJsonColumns[index] = type;
+            public JsonResultDecoder(DbType type) => Type = type;
+
+            public DbType Type { get; }
+
+            public object Decode(object value, SqlDbLanguageSpecifics specifics) => specifics.JsonDecodeValue(Type, value);
+
+            public static JsonResultDecoder For(DbType type)
+                => type == DbType.Boolean || type == DbType.DateTime || type == DbType.DateTime2 || type == DbType.Date ? new JsonResultDecoder(type) : null;
         }
 
-        // Whether the resultset column at the given index is a JSON value needing decode (and its type).
+        // A dynamic-property value stored encoded (ticks -> DateTime, 0/1 -> bool, ...).
+        internal sealed class DynamicPropertyResultDecoder : ISqlResultDecoder
+        {
+            public DynamicPropertyResultDecoder(DynamicPropertyValueType type) => Type = type;
+
+            public DynamicPropertyValueType Type { get; }
+
+            public object Decode(object value, SqlDbLanguageSpecifics specifics) => DynamicPropertiesValueMapper.Decode(Type, value);
+        }
+
+        // The column just added to the resultset, told how it is read.
+        private void ReadLastAs(Type type, ISqlResultDecoder decoder = null)
+        {
+            SelectQueryBuilderResultset resultset = SelectBuilder.Resultset;
+            resultset[resultset.Count - 1].Column.ReadAs(type, decoder);
+        }
+
+        /// <summary>
+        /// The column of the result at an ordinal of the command being read, as the compiled command gives it; null for
+        /// a column a pass added, or before the query is compiled.
+        /// </summary>
+        internal SqlResultColumn ColumnAt(int ordinal) => mQuery.Compiled?.ColumnAt(ordinal);
+
+        // An adapter for the LINQ read path (Phase 6): whether the column at the ordinal is a JSON value to decode.
         internal bool TryGetJsonColumn(int index, out DbType type)
         {
-            if (mJsonColumns != null)
-                return mJsonColumns.TryGetValue(index, out type);
+            if (ColumnAt(index)?.Decoder is JsonResultDecoder decoder)
+            {
+                type = decoder.Type;
+                return true;
+            }
             type = default;
             return false;
         }
@@ -181,9 +197,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mSelectBuilder.AddToResultset(property, alias);
             InQueryName v = GetReference(property);
             if (!v.Item.Column.ForeignKey)
-                mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
             else
-                mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
         }
 
         /// <summary>
@@ -206,9 +222,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mSelectBuilder.AddToResultset(type, occurrence, property, alias);
             InQueryName v = GetReference(type, occurrence, property);
             if (!v.Item.Column.ForeignKey)
-                mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
             else
-                mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
         }
 
         /// <summary>
@@ -221,14 +237,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mSelectBuilder.AddToResultset(aggregation, property, alias);
             if (aggregation == AggFn.Count)
-                mResultsetTypes.Add(typeof(int));
+                ReadLastAs(typeof(int));
             else
             {
                 InQueryName v = GetReference(property);
                 if (!v.Item.Column.ForeignKey)
-                    mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
                 else
-                    mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
             }
         }
 
@@ -253,14 +269,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mSelectBuilder.AddToResultset(aggregation, type, occurrence, property, alias);
             if (aggregation == AggFn.Count)
-                mResultsetTypes.Add(typeof(int));
+                ReadLastAs(typeof(int));
             else
             {
                 InQueryName v = GetReference(type, occurrence, property);
                 if (!v.Item.Column.ForeignKey)
-                    mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
                 else
-                    mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
             }
         }
 
@@ -275,7 +291,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         internal void AddExpressionToResultset(string expression, bool isaggregate, DbType dbType, Type type, string alias)
         {
             mSelectBuilder.AddExpressionToResultset(expression, isaggregate, dbType, alias);
-            mResultsetTypes.Add(type);
+            ReadLastAs(type);
         }
 
         /// <summary>
@@ -344,32 +360,27 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 AddDynamicPropertyColumn(expression, true, join.ValueColumn.DbType, type, alias);
         }
 
-        // Adds an expression that yields an encoded dynamic-property value to the resultset and
-        // records the resultset index so the value is decoded (per the declared type) when read.
+        // Adds an expression that yields an encoded dynamic-property value to the resultset; the column
+        // decodes the value (per the declared type) when read.
         private void AddDynamicPropertyColumn(string expression, bool isAggregate, DbType dbType, DynamicPropertyValueType type, string alias)
         {
-            int index = ResultsetSize;
-            AddExpressionToResultset(expression, isAggregate, dbType, ClrTypeOf(type), alias);
-            if (mDynamicPropertyColumns == null)
-                mDynamicPropertyColumns = new Dictionary<int, DynamicPropertyValueType>();
-            mDynamicPropertyColumns[index] = type;
+            mSelectBuilder.AddExpressionToResultset(expression, isAggregate, dbType, alias);
+            ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
         }
 
-        // Adds a dynamic-property expression already compiled by the LINQ layer to the resultset and
-        // records its decode type. The LINQ read path (CreateType / ReadOneValue) consults the same
-        // decode registry via TryGetDynamicPropertyColumn.
+        // Adds a dynamic-property expression already compiled by the LINQ layer to the resultset. The LINQ
+        // read path (CreateType / ReadOneValue) finds the column's decoder through TryGetDynamicPropertyColumn.
         internal void AddDynamicExpressionToResultset(string expression, bool isAggregate, DynamicPropertyValueType type, string alias)
             => AddDynamicPropertyColumn(expression, isAggregate, DbType.Object, type, alias);
 
-        // Adds a JSON value expression compiled by the LINQ layer to the resultset and records the
-        // resultset index for read-back decode (bool/DateTime; numeric/string pass through). The LINQ
-        // read path (CreateType / ReadOneValue) and BindOneDynamic consult it via TryGetJsonColumn.
+        // Adds a JSON value expression compiled by the LINQ layer to the resultset; the column decodes
+        // bool/DateTime on read (numeric/string pass through). The LINQ read path (CreateType /
+        // ReadOneValue) finds the decoder through TryGetJsonColumn.
         internal void AddJsonExpressionToResultset(string expression, bool isAggregate, DbType dbType, Type clrType, string alias)
         {
-            RegisterJsonColumn(ResultsetSize, dbType);
-            mResultsetTypes.Add(clrType);
             // add the pre-built JSON extraction directly (its quoted path would trip the scalar guard)
             SelectBuilder.AddRawJsonExpressionToResultset(expression, isAggregate, dbType, alias);
+            ReadLastAs(clrType, JsonResultDecoder.For(dbType));
         }
 
         // Adds a JSON value expression compiled by the LINQ layer to ORDER BY / GROUP BY, bypassing the
@@ -380,12 +391,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         internal void AddJsonExpressionToGroupBy(string expression)
             => SelectBuilder.AddRawJsonExpressionToGroupBy(expression);
 
-        // Whether the resultset column at the given index is a dynamic property (and if so, the type
-        // its stored value must be decoded to). Consulted by the LINQ projection read path.
+        // An adapter for the LINQ read path (Phase 6): whether the column at the ordinal is a dynamic property
+        // (and if so, the type its stored value must be decoded to).
         internal bool TryGetDynamicPropertyColumn(int index, out DynamicPropertyValueType type)
         {
-            if (mDynamicPropertyColumns != null)
-                return mDynamicPropertyColumns.TryGetValue(index, out type);
+            if (ColumnAt(index)?.Decoder is DynamicPropertyResultDecoder decoder)
+            {
+                type = decoder.Type;
+                return true;
+            }
             type = default;
             return false;
         }
@@ -560,9 +574,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddJsonValueToResultset(Type entityType, string property, string jsonPath, DbType type, string alias = null, int occurrence = 0)
         {
             ResolveJsonColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
-            RegisterJsonColumn(ResultsetSize, type);
             SelectBuilder.AddJsonValueToResultset(column, entity, jsonPath, type, alias);
-            mResultsetTypes.Add(ClrTypeOfJson(type));
+            ReadLastAs(ClrTypeOfJson(type), JsonResultDecoder.For(type));
         }
 
         /// <summary>
@@ -584,11 +597,12 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddJsonValueToResultset(AggFn aggregation, Type entityType, string property, string jsonPath, DbType type, string alias = null, int occurrence = 0)
         {
             ResolveJsonColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
-            // Count yields an int row count (never decoded); Min/Max of a DateTime still yield that type.
-            if (aggregation != AggFn.Count)
-                RegisterJsonColumn(ResultsetSize, type);
             SelectBuilder.AddJsonValueToResultset(aggregation, column, entity, jsonPath, type, alias);
-            mResultsetTypes.Add(aggregation == AggFn.Count ? typeof(int) : ClrTypeOfJson(type));
+            // Count yields an int row count (never decoded); Min/Max of a DateTime still yield that type.
+            if (aggregation == AggFn.Count)
+                ReadLastAs(typeof(int));
+            else
+                ReadLastAs(ClrTypeOfJson(type), JsonResultDecoder.For(type));
         }
 
         /// <summary>
@@ -655,7 +669,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             ResolveGeoColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             SelectBuilder.AddGeometryValueToResultset(column, entity, alias, form);
             // Wkb is a portable byte[]; Native is a server-side operand read (if at all) as the driver's object.
-            mResultsetTypes.Add(form == GeometryValueForm.Wkb ? typeof(byte[]) : typeof(object));
+            ReadLastAs(form == GeometryValueForm.Wkb ? typeof(byte[]) : typeof(object));
         }
 
         /// <summary>
@@ -674,7 +688,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             ResolveGeoColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             SelectBuilder.AddGeometryScalarToResultset(op, column, entity, type, alias, parameterName, tolerance);
-            mResultsetTypes.Add(ClrTypeOfJson(type));
+            ReadLastAs(ClrTypeOfJson(type));
         }
 
         /// <summary>
@@ -690,7 +704,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             ResolveGeoColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             SelectBuilder.AddGeometryScalarToResultset(aggregation, op, column, entity, type, alias, parameterName, tolerance);
-            mResultsetTypes.Add(aggregation == AggFn.Count ? typeof(int) : ClrTypeOfJson(type));
+            ReadLastAs(aggregation == AggFn.Count ? typeof(int) : ClrTypeOfJson(type));
         }
 
         /// <summary>
@@ -791,7 +805,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             SqlQueryStatement statement = Embed(query, out string text);
             mSelectBuilder.SelectQueryBuilder.AddSubqueryToResultset(statement, text, DbType.Object, alias);
-            mResultsetTypes.Add(type);
+            ReadLastAs(type);
         }
 
         /// <summary>
@@ -874,7 +888,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     for (int i = 0; i < mQuery.FieldCount; i++)
                     {
                         FieldInfo fieldInfo = mQuery.Field(i);
-                        string name = mQuery.ResolveNames(mSelectBuilder.ResultColumn(i).Alias)?.Trim();
+                        // the name the caller gave the column, as before; the column is the one at the ordinal
+                        string name = mQuery.ResolveNames(ColumnAt(i)?.Name)?.Trim();
                         if (string.IsNullOrEmpty(name))
                             name = fieldInfo.Name?.Trim();
                         if (string.IsNullOrEmpty(name))
@@ -934,13 +949,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             {
                 if (dynamicNames[i].Item2)
                 {
+                    // read as the column says (Phase 4, step 5): its decoder, else its type
                     object value;
-                    if (mJsonColumns != null && mJsonColumns.TryGetValue(i, out DbType jsonType))
-                        value = mQuery.IsNull(i) ? null : SelectBuilder.Specifics.JsonDecodeValue(jsonType, mQuery.GetValue(i));
-                    else if (mDynamicPropertyColumns != null && mDynamicPropertyColumns.TryGetValue(i, out DynamicPropertyValueType dynamicType))
-                        value = mQuery.IsNull(i) ? null : DynamicPropertiesValueMapper.Decode(dynamicType, mQuery.GetValue(i));
-                    else if (mResultsetTypes.Count > i)
-                        value = mQuery.GetValue(i, mResultsetTypes[i]);
+                    SqlResultColumn column = ColumnAt(i);
+                    if (column?.Decoder != null)
+                        value = mQuery.IsNull(i) ? null : column.Decoder.Decode(mQuery.GetValue(i), SelectBuilder.Specifics);
+                    else if (column?.ValueType != null)
+                        value = mQuery.GetValue(i, column.ValueType);
                     else
                         value = mQuery.GetValue(i);
                     dict.Add(dynamicNames[i].Item1, value);
