@@ -11,16 +11,21 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// Expressions are immutable and compare structurally, so they can be shared between statements and
     /// compared without rendering. A reference to a column compares by the source object it names.
     /// </remarks>
-    internal abstract class SqlExpr : IEquatable<SqlExpr>
+    public abstract class SqlExpr : IEquatable<SqlExpr>
     {
+        // only the nodes of the library derive from it; outside it an expression is held and passed, not looked into
+        private protected SqlExpr()
+        {
+        }
+
         /// <summary>The type of the value, when it is known.</summary>
-        public virtual DbType? DbType => null;
+        internal virtual DbType? DbType => null;
 
         /// <summary>True for a condition (a predicate), false for a value.</summary>
-        public virtual bool IsCondition => false;
+        internal virtual bool IsCondition => false;
 
         /// <summary>True when the expression contains an aggregate function.</summary>
-        public virtual bool HasAggregate
+        internal virtual bool HasAggregate
         {
             get
             {
@@ -32,15 +37,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>The direct child expressions (not the expressions inside a nested statement).</summary>
-        public abstract IEnumerable<SqlExpr> Children { get; }
+        internal abstract IEnumerable<SqlExpr> Children { get; }
 
         /// <summary>
         /// Returns the expression with every direct child replaced by <paramref name="map"/> of it, or this same
         /// instance when no child changed.
         /// </summary>
-        public abstract SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map);
+        internal abstract SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map);
 
-        public abstract void Accept(ISqlExprVisitor visitor);
+        internal abstract void Accept(ISqlExprVisitor visitor);
 
         /// <summary>Structural equality: the same kind of node with equal content.</summary>
         public bool Equals(SqlExpr other) =>
@@ -51,16 +56,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public sealed override int GetHashCode() => HashNode();
 
         /// <summary>Equality of the content; <paramref name="other"/> is a node of the same type.</summary>
-        protected abstract bool EqualsNode(SqlExpr other);
+        private protected abstract bool EqualsNode(SqlExpr other);
 
-        protected abstract int HashNode();
+        private protected abstract int HashNode();
 
         /// <summary>Exact equality of two numbers (structural equality of nodes, not arithmetic).</summary>
-        protected static bool SameNumber(double a, double b) => BitConverter.DoubleToInt64Bits(a) == BitConverter.DoubleToInt64Bits(b);
+        private protected static bool SameNumber(double a, double b) => BitConverter.DoubleToInt64Bits(a) == BitConverter.DoubleToInt64Bits(b);
 
         // ---- helpers for the nodes --------------------------------------------------------------------
 
-        protected static SqlExpr Map(SqlExpr expr, Func<SqlExpr, SqlExpr> map, ref bool changed)
+        private protected static SqlExpr Map(SqlExpr expr, Func<SqlExpr, SqlExpr> map, ref bool changed)
         {
             if (expr == null)
                 return null;
@@ -70,7 +75,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return result;
         }
 
-        protected static IReadOnlyList<SqlExpr> Map(IReadOnlyList<SqlExpr> list, Func<SqlExpr, SqlExpr> map, ref bool changed)
+        private protected static IReadOnlyList<SqlExpr> Map(IReadOnlyList<SqlExpr> list, Func<SqlExpr, SqlExpr> map, ref bool changed)
         {
             SqlExpr[] result = null;
             for (int i = 0; i < list.Count; i++)
@@ -91,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return result;
         }
 
-        protected static bool SameList(IReadOnlyList<SqlExpr> a, IReadOnlyList<SqlExpr> b)
+        private protected static bool SameList(IReadOnlyList<SqlExpr> a, IReadOnlyList<SqlExpr> b)
         {
             if (a.Count != b.Count)
                 return false;
@@ -101,7 +106,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return true;
         }
 
-        protected static IReadOnlyList<SqlExpr> Freeze(IEnumerable<SqlExpr> items, string name)
+        private protected static IReadOnlyList<SqlExpr> Freeze(IEnumerable<SqlExpr> items, string name)
         {
             if (items == null)
                 throw new ArgumentNullException(name);
@@ -112,7 +117,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return list.AsReadOnly();
         }
 
-        protected static SqlExpr Required(SqlExpr expr, string name) => expr ?? throw new ArgumentNullException(name);
+        private protected static SqlExpr Required(SqlExpr expr, string name) => expr ?? throw new ArgumentNullException(name);
     }
 
     /// <summary>

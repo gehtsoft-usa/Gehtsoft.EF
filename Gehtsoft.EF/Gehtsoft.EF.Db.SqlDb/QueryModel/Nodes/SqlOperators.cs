@@ -40,9 +40,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public static bool IsComparison(SqlBinaryOp op) => op <= SqlBinaryOp.Like;
 
-        public override bool IsCondition => IsComparison(Op);
+        internal override bool IsCondition => IsComparison(Op);
 
-        public override DbType? DbType
+        internal override DbType? DbType
         {
             get
             {
@@ -54,7 +54,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get
             {
@@ -63,16 +63,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr left = Map(Left, map, ref changed), right = Map(Right, map, ref changed);
             return changed ? new SqlBinary(Op, left, right) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlBinary b && b.Op == Op && Equals(b.Left, Left) && Equals(b.Right, Right);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlBinary), Op, Left, Right);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlBinary b && b.Op == Op && Equals(b.Left, Left) && Equals(b.Right, Right);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlBinary), Op, Left, Right);
     }
 
     internal enum SqlLogicalOp
@@ -111,20 +111,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public bool Parenthesized { get; }
         public IReadOnlyList<SqlExpr> Operands { get; }
 
-        public override bool IsCondition => true;
-        public override DbType? DbType => System.Data.DbType.Boolean;
-        public override IEnumerable<SqlExpr> Children => Operands;
+        internal override bool IsCondition => true;
+        internal override DbType? DbType => System.Data.DbType.Boolean;
+        internal override IEnumerable<SqlExpr> Children => Operands;
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             var operands = Map(Operands, map, ref changed);
             return changed ? new SqlLogical(Op, operands, Parenthesized) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlLogical l && l.Op == Op && SameList(l.Operands, Operands);
-        protected override int HashNode() => SqlHash.Of(Operands, SqlHash.Combine(typeof(SqlLogical), Op));
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlLogical l && l.Op == Op && SameList(l.Operands, Operands);
+        private protected override int HashNode() => SqlHash.Of(Operands, SqlHash.Combine(typeof(SqlLogical), Op));
 
         /// <summary>
         /// Joins conditions with AND / OR; null operands are skipped, one operand is returned as is, none gives null.
@@ -148,24 +148,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlExpr Operand { get; }
 
-        public override bool IsCondition => true;
-        public override DbType? DbType => System.Data.DbType.Boolean;
+        internal override bool IsCondition => true;
+        internal override DbType? DbType => System.Data.DbType.Boolean;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get { yield return Operand; }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr operand = Map(Operand, map, ref changed);
             return changed ? new SqlNot(operand) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlNot n && Equals(n.Operand, Operand);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlNot), Operand);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlNot n && Equals(n.Operand, Operand);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlNot), Operand);
     }
 
     /// <summary>IS [NOT] NULL.</summary>
@@ -180,24 +180,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlExpr Operand { get; }
         public bool Negated { get; }
 
-        public override bool IsCondition => true;
-        public override DbType? DbType => System.Data.DbType.Boolean;
+        internal override bool IsCondition => true;
+        internal override DbType? DbType => System.Data.DbType.Boolean;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get { yield return Operand; }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr operand = Map(Operand, map, ref changed);
             return changed ? new SqlIsNull(operand, Negated) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlIsNull n && n.Negated == Negated && Equals(n.Operand, Operand);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlIsNull), Negated, Operand);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlIsNull n && n.Negated == Negated && Equals(n.Operand, Operand);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlIsNull), Negated, Operand);
     }
 
     /// <summary>[NOT] IN over a value list or a subquery.</summary>
@@ -230,10 +230,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public bool Negated { get; }
 
-        public override bool IsCondition => true;
-        public override DbType? DbType => System.Data.DbType.Boolean;
+        internal override bool IsCondition => true;
+        internal override DbType? DbType => System.Data.DbType.Boolean;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get
             {
@@ -242,7 +242,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr operand = Map(Operand, map, ref changed), right = Map(Right, map, ref changed);
@@ -253,9 +253,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return new SqlIn(operand, right, Negated);
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlIn i && i.Negated == Negated && Equals(i.Operand, Operand) && Equals(i.Right, Right);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlIn), Negated, Operand, Right);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlIn i && i.Negated == Negated && Equals(i.Operand, Operand) && Equals(i.Right, Right);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlIn), Negated, Operand, Right);
     }
 
     /// <summary>
@@ -272,16 +272,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlQueryStatement Query { get; }
 
-        public override DbType? DbType => Query.ResultColumns.Count > 0 ? Query.ResultColumns[0].DbType : (DbType?)null;
+        internal override DbType? DbType => Query.ResultColumns.Count > 0 ? Query.ResultColumns[0].DbType : (DbType?)null;
 
         // an aggregate inside the subquery is the subquery's own business
-        public override bool HasAggregate => false;
+        internal override bool HasAggregate => false;
 
-        public override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlSubquery s && ReferenceEquals(s.Query, Query);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlSubquery), System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Query));
+        internal override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlSubquery s && ReferenceEquals(s.Query, Query);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlSubquery), System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Query));
     }
 
     /// <summary>[NOT] EXISTS (subquery).</summary>
@@ -296,15 +296,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlSubquery Subquery { get; }
         public bool Negated { get; }
 
-        public override bool IsCondition => true;
-        public override DbType? DbType => System.Data.DbType.Boolean;
+        internal override bool IsCondition => true;
+        internal override DbType? DbType => System.Data.DbType.Boolean;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get { yield return Subquery; }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr subquery = Map(Subquery, map, ref changed);
@@ -313,9 +313,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return new SqlExists(subquery as SqlSubquery ?? throw new InvalidOperationException("EXISTS must stay over a subquery"), Negated);
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlExists e && e.Negated == Negated && Equals(e.Subquery, Subquery);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlExists), Negated, Subquery);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlExists e && e.Negated == Negated && Equals(e.Subquery, Subquery);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlExists), Negated, Subquery);
     }
 
     /// <summary>CASE WHEN condition THEN value ... ELSE value END.</summary>
@@ -340,7 +340,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>The ELSE value; null for none (NULL).</summary>
         public SqlExpr Else { get; }
 
-        public override DbType? DbType
+        internal override DbType? DbType
         {
             get
             {
@@ -351,7 +351,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get
             {
@@ -365,7 +365,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             var whens = new List<(SqlExpr, SqlExpr)>(Whens.Count);
@@ -375,9 +375,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return changed ? new SqlCase(whens, otherwise) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        protected override bool EqualsNode(SqlExpr other)
+        private protected override bool EqualsNode(SqlExpr other)
         {
             if (!(other is SqlCase c) || c.Whens.Count != Whens.Count || !Equals(c.Else, Else))
                 return false;
@@ -387,7 +387,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return true;
         }
 
-        protected override int HashNode()
+        private protected override int HashNode()
         {
             int hash = SqlHash.Combine(typeof(SqlCase), Else);
             foreach (var (when, then) in Whens)

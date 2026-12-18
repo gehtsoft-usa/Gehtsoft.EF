@@ -99,6 +99,25 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 mColumnValueExpressions[column] = expression;
         }
 
+        private Dictionary<string, SqlExpr> mColumnValues;
+
+        /// <summary>
+        /// Sets the value inserted into a column to an expression instead of the bound parameter of the column.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink];
+        /// to use the parameter of the column in it, take SqlExpressions.Parameter with the name of the column.
+        /// </summary>
+        /// <param name="column">The name of the column.</param>
+        /// <param name="expression">The value.</param>
+        public void SetColumnValue(string column, SqlExpr expression)
+        {
+            if (column == null)
+                throw new System.ArgumentNullException(nameof(column));
+            if (mColumnValues == null)
+                mColumnValues = new Dictionary<string, SqlExpr>();
+            mColumnValues[column] = expression ?? throw new System.ArgumentNullException(nameof(expression));
+        }
+
         /// <summary>
         /// Builds the INSERT of the model and compiles it (Phase 2, step 5). The autoincrement column is left to the
         /// dialect (a sequence on Oracle) or to the database, unless the keys are given explicitly; how the generated
@@ -131,6 +150,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         // or the parameter. The parameter is named with the prefix always added, as before.
         private SqlExpr ValueOf(TableDescriptor.ColumnInfo info)
         {
+            if (mColumnValues != null && mColumnValues.TryGetValue(info.Name, out SqlExpr value))
+                return value;
             string parameterReference = mSpecifics.ParameterInQueryPrefix + ParameterNameFor(info.Name);
             if (mColumnValueExpressions != null && mColumnValueExpressions.TryGetValue(info.Name, out string valueExpression))
                 return ConditionBuilder.Text(valueExpression.Replace(ParameterToken, parameterReference));

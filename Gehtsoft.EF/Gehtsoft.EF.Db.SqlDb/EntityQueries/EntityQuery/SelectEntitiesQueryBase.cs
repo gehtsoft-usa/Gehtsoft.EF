@@ -816,6 +816,33 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddOrderBy(string property, SortDir direction = SortDir.Asc) => mSelectBuilder.AddOrderBy(property, direction);
 
         /// <summary>
+        /// Adds an expression to the order specification.
+        /// </summary>
+        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].</param>
+        /// <param name="direction">The direction.</param>
+        public void AddOrderBy(SqlExpr expression, SortDir direction = SortDir.Asc) => SelectBuilder.AddOrderBy(expression, direction);
+
+        /// <summary>
+        /// Adds an expression to the group specification.
+        /// </summary>
+        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].</param>
+        public void AddGroupBy(SqlExpr expression) => SelectBuilder.AddGroupBy(expression);
+
+        /// <summary>
+        /// Adds an expression to the resultset.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        /// <param name="type">The type the value is read as.</param>
+        /// <param name="alias">The name of the column; null to make one up.</param>
+        public void AddToResultset(SqlExpr expression, Type type, string alias = null)
+        {
+            SelectBuilder.AddToResultset(expression, alias);
+            ReadLastAs(type);
+        }
+
+        /// <summary>
         /// Adds the property of the first occurrence of the specified type to the order by.
         /// </summary>
         /// <param name="type"></param>

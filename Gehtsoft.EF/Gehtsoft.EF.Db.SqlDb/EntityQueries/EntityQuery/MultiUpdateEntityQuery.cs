@@ -48,6 +48,21 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
+        /// Sets the specified property of all the records to the value of an expression.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="propertyName">The property.</param>
+        /// <param name="expression">The new value.</param>
+        public void AddUpdateColumn(string propertyName, Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr expression)
+        {
+            if (expression == null)
+                throw new ArgumentNullException(nameof(expression));
+            mUpdateBuilder.AddUpdateColumn(propertyName, expression);
+            mHasOwnerColumnUpdates = true;
+        }
+
+        /// <summary>
         /// Add the value to set to all the records for the specified property.
         /// </summary>
         /// <param name="propertyName"></param>

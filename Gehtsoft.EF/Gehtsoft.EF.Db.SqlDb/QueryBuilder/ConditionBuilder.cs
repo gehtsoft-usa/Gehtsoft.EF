@@ -307,6 +307,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
+        /// Sets the left or the right side of the condition to an expression.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        public SingleConditionBuilder Expression(SqlExpr expression)
+            => SetSide(expression ?? throw new ArgumentNullException(nameof(expression)));
+
+        /// <summary>
         /// Adds a comparison.
         /// </summary>
         /// <param name="op"></param>
@@ -479,6 +488,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="value"></param>
         /// <returns></returns>
         public static SingleConditionBuilder Value(this SingleConditionBuilder builder, double value) => builder.SetSide(new SqlLiteral(value));
+
+        /// <summary>
+        /// Sets the left or the right side of the condition to a value bound as a parameter.
+        ///
+        /// The value is bound when the query is executed through
+        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlDbConnection.GetQuery]SqlDbConnection.GetQuery[/clink] with the builder;
+        /// a query created from the text of the builder does not get it.
+        /// </summary>
+        /// <param name="builder">The condition.</param>
+        /// <param name="value">The value.</param>
+        /// <param name="type">The database type of the value.</param>
+        public static SingleConditionBuilder Value(this SingleConditionBuilder builder, object value, System.Data.DbType type) => builder.SetSide(new SqlValue(value, type));
 
         /// <summary>
         /// Adds a string value.
@@ -964,6 +985,25 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return false;
         }
 
+        /// <summary>
+        /// Adds a condition and connects it to the previous one with the specified logical operator.
+        ///
+        /// Build the condition with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="logOp">The logical operator.</param>
+        /// <param name="condition">The condition; a value is rejected.</param>
+        public void Add(LogOp logOp, SqlExpr condition) => AddCondition(logOp, condition);
+
+        // A condition of the model; a value is rejected.
+        internal void AddCondition(LogOp logOp, SqlExpr condition)
+        {
+            if (condition == null)
+                throw new ArgumentNullException(nameof(condition));
+            if (!condition.IsCondition)
+                throw new ArgumentException("A condition is expected, not a value", nameof(condition));
+            AddExpression(logOp, condition);
+        }
+
         // ---- the string API ---------------------------------------------------------------------------
 
         /// <summary>
@@ -1134,6 +1174,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <returns></returns>
         public static SingleConditionBuilder And(this ConditionBuilder builder) => new SingleConditionBuilder(builder, LogOp.And);
+
+        /// <summary>
+        /// Starts a new single condition with an expression as the first argument and connects it to the previous condition with logical and.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="builder">The condition.</param>
+        /// <param name="expression">The expression.</param>
+        public static SingleConditionBuilder Expression(this ConditionBuilder builder, SqlExpr expression) => new SingleConditionBuilder(builder, LogOp.And).Expression(expression);
 
         /// <summary>
         /// Adds a single condition and connects it to the previous condition using logical or.

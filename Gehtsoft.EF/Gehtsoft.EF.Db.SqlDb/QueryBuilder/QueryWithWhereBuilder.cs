@@ -261,6 +261,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="entity">The table involved into the query to which the column belongs to</param>
         /// <returns></returns>
         public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) => new InQueryFieldReference(GetAlias(column, entity));
+
+        /// <summary>
+        /// Gets the expression of a column of a table of the query.
+        ///
+        /// Use it in an expression of this query, or of a subquery of it to refer to the row of this query. The
+        /// expression names the table occurrence, not its alias.
+        /// </summary>
+        /// <param name="column">The column.</param>
+        /// <param name="entity">The table occurrence the column belongs to; null for the first one of its table.</param>
+        public SqlExpr Column(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity = null)
+        {
+            if (column == null)
+                throw new ArgumentNullException(nameof(column));
+            GetAlias(column, entity);      // a table that is not in the query throws, as GetReference does
+            return (this as ISqlColumnSource)?.ColumnReference(column, entity)
+                ?? throw new ArgumentException("The column is not a column of a table of this query", nameof(column));
+        }
     }
 
     [ExcludeFromCodeCoverage]

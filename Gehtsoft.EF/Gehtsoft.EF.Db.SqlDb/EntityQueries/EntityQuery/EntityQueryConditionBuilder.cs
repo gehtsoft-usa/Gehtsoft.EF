@@ -298,6 +298,20 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
+        /// Sets the left or the right side of the condition to an expression.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// A value compared with it is bound with the type of the expression when it is known.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        public SingleEntityQueryConditionBuilder Expression(SqlExpr expression)
+        {
+            if (expression == null)
+                throw new ArgumentNullException(nameof(expression));
+            return SetSide(expression, expression.DbType);
+        }
+
+        /// <summary>
         /// Sets the left or right part of the expression the parameter.
         /// </summary>
         /// <param name="name"></param>
@@ -491,6 +505,19 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             BaseWhere.Add(logOp, rawExpression);
         }
 
+        /// <summary>
+        /// Adds a condition and connects it to the previous one with the specified logical operator.
+        ///
+        /// Build the condition with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="logOp">The logical operator.</param>
+        /// <param name="condition">The condition; a value is rejected.</param>
+        public void Add(LogOp logOp, SqlExpr condition)
+        {
+            SetCurrentSingleEntityQueryConditionBuilder(null);
+            BaseWhere.ConditionBuilder.AddCondition(logOp, condition);
+        }
+
         [DocgenIgnore]
         public virtual void Add(LogOp logOp, string left, CmpOp op, string right)
         {
@@ -610,6 +637,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="builder"></param>
         /// <returns></returns>
         public static SingleEntityQueryConditionBuilder Or(this EntityQueryConditionBuilder builder) => new SingleEntityQueryConditionBuilder(LogOp.Or, builder);
+
+        /// <summary>
+        /// Starts a new single condition with an expression as the first argument and connects it to the previous condition with logical and.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="builder">The condition.</param>
+        /// <param name="expression">The expression.</param>
+        public static SingleEntityQueryConditionBuilder Expression(this EntityQueryConditionBuilder builder, SqlExpr expression) => new SingleEntityQueryConditionBuilder(LogOp.And, builder).Expression(expression);
 
         /// <summary>
         /// Starts a new single negative condition and connects it to other conditions using logical or.

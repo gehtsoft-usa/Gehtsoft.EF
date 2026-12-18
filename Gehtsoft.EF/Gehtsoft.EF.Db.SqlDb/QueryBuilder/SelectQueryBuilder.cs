@@ -432,6 +432,39 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             AddSubqueryToResultset(query.BuildStatement(true), query.Query, type, alias, nameof(query));
         }
 
+        /// <summary>
+        /// Adds an expression to the resultset.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// The column has the type of the expression when it is known.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        /// <param name="alias">The name of the column; null to make one up.</param>
+        public void AddToResultset(SqlExpr expression, string alias = null)
+        {
+            if (expression == null)
+                throw new ArgumentNullException(nameof(expression));
+            if (!string.IsNullOrEmpty(alias) && !SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries &&
+                alias.ContainsScalar())
+                throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
+            AddNodeToResultset(expression, null, expression.DbType ?? DbType.Object, expression.HasAggregate, alias);
+        }
+
+        /// <summary>
+        /// Adds an expression to the order specification.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        /// <param name="direction">The direction.</param>
+        public void AddOrderBy(SqlExpr expression, SortDir direction = SortDir.Asc)
+            => mOrderBy.Add(new SelectQueryBuilderByItem(expression ?? throw new ArgumentNullException(nameof(expression)), null, direction));
+
+        /// <summary>
+        /// Adds an expression to the group specification.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        public void AddGroupBy(SqlExpr expression)
+            => mGroupBy.Add(new SelectQueryBuilderByItem(expression ?? throw new ArgumentNullException(nameof(expression)), null, SortDir.Asc));
+
         /// <summary>A subquery added to the resultset; its text is checked as the text of the subquery was.</summary>
         internal void AddSubqueryToResultset(SqlQueryStatement statement, string text, DbType type, string alias, string parameterName = "query")
         {
@@ -937,7 +970,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         [Obsolete("Upgrade your code to using query Having property")]
         public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, SelectQueryBuilderResultsetItem rsItem, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(logOp, rsItem.Expression, cmpOp, builder.Having.ParameterName(parameterName));
+        {
+            // a column added as an expression has no text: its expression is compared
+            if (rsItem.Expression == null)
+            {
+                SingleConditionBuilder side = builder.Having.Add(logOp).Expression(rsItem.Node).Is(cmpOp);
+                if (parameterName != null)
+                    side.Parameter(parameterName);
+                return;
+            }
+            builder.Having.Add(logOp, rsItem.Expression, cmpOp, builder.Having.ParameterName(parameterName));
+        }
 
         [Obsolete("Upgrade your code to using query Having property")]
         public static OpBracket AddHavingGroup(this SelectQueryBuilder builder, LogOp logOp) => builder.Having.AddGroup(logOp);

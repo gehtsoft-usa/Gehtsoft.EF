@@ -27,10 +27,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlExpr Argument { get; }
         public bool Distinct { get; }
 
-        public override bool HasAggregate => true;
-        public override DbType? DbType => Function == AggFn.Count ? System.Data.DbType.Int32 : Argument.DbType;
+        internal override bool HasAggregate => true;
+        internal override DbType? DbType => Function == AggFn.Count ? System.Data.DbType.Int32 : Argument.DbType;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get
             {
@@ -39,16 +39,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr argument = Map(Argument, map, ref changed);
             return changed ? new SqlAggregate(Function, argument, Distinct) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlAggregate a && a.Function == Function && a.Distinct == Distinct && Equals(a.Argument, Argument);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlAggregate), Function, Distinct, Argument);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlAggregate a && a.Function == Function && a.Distinct == Distinct && Equals(a.Argument, Argument);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlAggregate), Function, Distinct, Argument);
     }
 
     /// <summary>A function of the portable set (<see cref="SqlFunctionId"/>), rendered by the dialect.</summary>
@@ -75,10 +75,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             function == SqlFunctionId.Sum || function == SqlFunctionId.Avg || function == SqlFunctionId.Min ||
             function == SqlFunctionId.Max || function == SqlFunctionId.Count;
 
-        public override bool HasAggregate => IsAggregateFunction(Function) || base.HasAggregate;
-        public override bool IsCondition => Function == SqlFunctionId.Like;
+        internal override bool HasAggregate => IsAggregateFunction(Function) || base.HasAggregate;
+        internal override bool IsCondition => Function == SqlFunctionId.Like;
 
-        public override DbType? DbType
+        internal override DbType? DbType
         {
             get
             {
@@ -122,18 +122,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override IEnumerable<SqlExpr> Children => Arguments;
+        internal override IEnumerable<SqlExpr> Children => Arguments;
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             var arguments = Map(Arguments, map, ref changed);
             return changed ? new SqlCall(Function, arguments, ResultType) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlCall c && c.Function == Function && c.ResultType == ResultType && SameList(c.Arguments, Arguments);
-        protected override int HashNode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlCall), Function, ResultType));
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlCall c && c.Function == Function && c.ResultType == ResultType && SameList(c.Arguments, Arguments);
+        private protected override int HashNode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlCall), Function, ResultType));
     }
 
     /// <summary>
@@ -159,24 +159,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public DbType? ResultType { get; }
         public bool IsAggregate { get; }
 
-        public override DbType? DbType => ResultType;
-        public override bool HasAggregate => IsAggregate || base.HasAggregate;
-        public override IEnumerable<SqlExpr> Children => Arguments;
+        internal override DbType? DbType => ResultType;
+        internal override bool HasAggregate => IsAggregate || base.HasAggregate;
+        internal override IEnumerable<SqlExpr> Children => Arguments;
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             var arguments = Map(Arguments, map, ref changed);
             return changed ? new SqlNamedCall(Name, arguments, ResultType, IsAggregate) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        protected override bool EqualsNode(SqlExpr other) =>
+        private protected override bool EqualsNode(SqlExpr other) =>
             other is SqlNamedCall c && string.Equals(c.Name, Name, StringComparison.OrdinalIgnoreCase) &&
             c.ResultType == ResultType && c.IsAggregate == IsAggregate && SameList(c.Arguments, Arguments);
 
-        protected override int HashNode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlNamedCall), Name.ToUpperInvariant(), ResultType, IsAggregate));
+        private protected override int HashNode() => SqlHash.Of(Arguments, SqlHash.Combine(typeof(SqlNamedCall), Name.ToUpperInvariant(), ResultType, IsAggregate));
     }
 
     /// <summary>A value extracted from a JSON column by a path. The path is checked when the node is created.</summary>
@@ -194,23 +194,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string Path { get; }
         public DbType ValueType { get; }
 
-        public override DbType? DbType => ValueType;
+        internal override DbType? DbType => ValueType;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get { yield return Column; }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr column = Map(Column, map, ref changed);
             return changed ? new SqlJsonValue(column, Path, ValueType) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
-        protected override bool EqualsNode(SqlExpr other) => other is SqlJsonValue j && j.Path == Path && j.ValueType == ValueType && Equals(j.Column, Column);
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlJsonValue), Path, ValueType, Column);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlJsonValue j && j.Path == Path && j.ValueType == ValueType && Equals(j.Column, Column);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlJsonValue), Path, ValueType, Column);
     }
 
     /// <summary>
@@ -239,7 +239,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public double Tolerance { get; }
         public DbType? ResultType { get; }
 
-        public override DbType? DbType
+        internal override DbType? DbType
         {
             get
             {
@@ -265,7 +265,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get
             {
@@ -278,20 +278,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr a = Map(A, map, ref changed), b = Map(B, map, ref changed), parameter = Map(Parameter, map, ref changed);
             return changed ? new SqlGeoFunction(Function, a, b, parameter, Srid, Tolerance, ResultType) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        protected override bool EqualsNode(SqlExpr other) =>
+        private protected override bool EqualsNode(SqlExpr other) =>
             other is SqlGeoFunction g && g.Function == Function && g.Srid == Srid && SameNumber(g.Tolerance, Tolerance) &&
             g.ResultType == ResultType && Equals(g.A, A) && Equals(g.B, B) && Equals(g.Parameter, Parameter);
 
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlGeoFunction), Function, Srid, Tolerance, ResultType, A, B, Parameter);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlGeoFunction), Function, Srid, Tolerance, ResultType, A, B, Parameter);
     }
 
     /// <summary>A geometry predicate (<see cref="SqlGeoPredicateId"/>), rendered by the dialect.</summary>
@@ -312,10 +312,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public double Distance { get; }
         public double Tolerance { get; }
 
-        public override bool IsCondition => true;
-        public override DbType? DbType => System.Data.DbType.Boolean;
+        internal override bool IsCondition => true;
+        internal override DbType? DbType => System.Data.DbType.Boolean;
 
-        public override IEnumerable<SqlExpr> Children
+        internal override IEnumerable<SqlExpr> Children
         {
             get
             {
@@ -324,20 +324,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
         {
             bool changed = false;
             SqlExpr a = Map(A, map, ref changed), b = Map(B, map, ref changed);
             return changed ? new SqlGeoPredicate(Predicate, a, b, Distance, Tolerance) : this;
         }
 
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        protected override bool EqualsNode(SqlExpr other) =>
+        private protected override bool EqualsNode(SqlExpr other) =>
             other is SqlGeoPredicate g && g.Predicate == Predicate && SameNumber(g.Distance, Distance) && SameNumber(g.Tolerance, Tolerance) &&
             Equals(g.A, A) && Equals(g.B, B);
 
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlGeoPredicate), Predicate, Distance, Tolerance, A, B);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlGeoPredicate), Predicate, Distance, Tolerance, A, B);
     }
 
     /// <summary>
@@ -373,17 +373,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public bool TextIsAggregate { get; }
         public bool Verbatim { get; }
 
-        public override DbType? DbType => TextType;
-        public override bool IsCondition => TextIsCondition;
-        public override bool HasAggregate => TextIsAggregate;
-        public override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
-        public override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
-        public override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        internal override DbType? DbType => TextType;
+        internal override bool IsCondition => TextIsCondition;
+        internal override bool HasAggregate => TextIsAggregate;
+        internal override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
 
-        protected override bool EqualsNode(SqlExpr other) =>
+        private protected override bool EqualsNode(SqlExpr other) =>
             other is SqlTransitionalText t && t.Text == Text && t.TextType == TextType && t.TextIsCondition == TextIsCondition &&
             t.TextIsAggregate == TextIsAggregate && t.Verbatim == Verbatim;
 
-        protected override int HashNode() => SqlHash.Combine(typeof(SqlTransitionalText), Text, TextType, TextIsCondition, TextIsAggregate, Verbatim);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlTransitionalText), Text, TextType, TextIsCondition, TextIsAggregate, Verbatim);
     }
 }

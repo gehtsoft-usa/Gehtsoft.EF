@@ -96,6 +96,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             builder.AddUpdateColumn(columnInfo, propertyName);
         }
 
+        public void AddUpdateColumn(string propertyName, QueryModel.SqlExpr expression)
+        {
+            TableDescriptor.ColumnInfo columnInfo = mEntityDescriptor.TableDescriptor[propertyName];
+            UpdateQueryBuilder builder = (mQueryBuilder as UpdateQueryBuilder);
+            builder.AddUpdateColumn(columnInfo, expression);
+        }
+
         public void AddUpdateColumnByExpression(string propertyName, string rawExpression)
         {
             TableDescriptor.ColumnInfo columnInfo = mEntityDescriptor.TableDescriptor[propertyName];

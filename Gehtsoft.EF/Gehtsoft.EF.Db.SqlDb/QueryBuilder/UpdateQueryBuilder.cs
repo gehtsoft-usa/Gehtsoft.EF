@@ -55,6 +55,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
+        /// Adds a column to be updated by the query to the value of an expression.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="column">The column.</param>
+        /// <param name="expression">The new value.</param>
+        public void AddUpdateColumn(TableDescriptor.ColumnInfo column, SqlExpr expression)
+        {
+            if (column == null)
+                throw new ArgumentNullException(nameof(column));
+            mFieldSet.Add(new SqlAssignment(column, expression ?? throw new ArgumentNullException(nameof(expression))));
+        }
+
+        /// <summary>
         /// Adds a column to be updated by the query. The value is set via raw SQL expression.
         /// </summary>
         /// <param name="column"></param>
