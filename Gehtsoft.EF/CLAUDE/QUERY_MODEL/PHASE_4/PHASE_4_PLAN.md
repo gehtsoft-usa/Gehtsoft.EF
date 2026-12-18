@@ -299,6 +299,12 @@ Step 0 records today's number; the gate requires 0. This replaces `../PLAN.md`'s
    insert-select source, and make the MSSQL `WITH` hoisting and the MySQL 8 wrap structural; `NextParam`,
    `WhereParamPrefix` and `CopyParametersFrom` stay in `Linq/`, in `GenericEntityAccessorWithAggregates` (Phase 7) and
    in the Phase 5 files.
+7. **References by alias go in Phase 9, together with the string API** — *decided by NG, 2026-12-18* (after step 6).
+   `GetReference` changes its return type from the alias reference (`IInQueryFieldReference`, `.Alias`) to an object
+   resolved when the query is prepared (what `InQueryName.Expression` is now); `GetAlias(…)` of the builders goes. The
+   alias of a result column (the name of a column of the output) stays. Existing tests that use `.Alias`,
+   `IInQueryFieldReference` or `GetAlias` change then, with NG's approval test by test (at step 6: 14 uses in 3 files and
+   8 uses of `GetAlias` in 6 files, some of them in this branch's own `QueryModel/Facades` tests).
 
 ## 9. Risks
 
