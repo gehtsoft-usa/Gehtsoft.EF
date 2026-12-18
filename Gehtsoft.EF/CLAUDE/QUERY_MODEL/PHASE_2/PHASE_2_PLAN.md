@@ -320,32 +320,37 @@ sites in `Gehtsoft.EF.Db.SqlDb`), so `TransitionalNodeCountTest` reads 1 there u
 Phase 4. Phase 4's acceptance ("count of `EntityQueries` is 0") needs a count of the callers' uses of the string API
 (`Add(LogOp, string)`, `Raw`, `AddExpressionToResultset`, `AddOrderByExpr`, `PropertyName`, …) instead.
 
-### 8.1 Gate (step 9), 2026-12-17, at `1fe0e4c` plus the last writer change
+### 8.1 Gate (step 9), 2026-12-17
 
-- **Full tier twice:** `Gehtsoft.EF.Test` 4712 passed, 15 skipped, 0 failed (both runs); `Sql.Test` 213 passed (both
-  runs). The two Sonar runs after the last writer change passed the same.
+The full gate ran at `1fe0e4c`. After it came the gate fixes (`66369c3`): the writer's scopes as a list, S3241, the
+scalar guard on parameter names, a group of one condition with caller text keeping its parentheses, a correlated
+result column keeping its name. At `66369c3` the full tier ran again in Release with the corpus, and Sonar ran twice.
+
+- **Full tier:** at `1fe0e4c` twice, at `66369c3` once in Release and twice under Sonar. Every run: `Gehtsoft.EF.Test` 0
+  failed, 15 skipped (4712 passed, 4716 with the gate-fix tests); `Sql.Test` 213 passed.
 - **Existing tests:** no existing test file changed. Two tests of this phase's own new files were corrected while
   they were written (an expected text with one space too few). Phase 1 tests are unchanged; where they pinned a
   behaviour the facades need differently (`SET column = value`, the standard generator throwing on a generated
   key, the generator type of mysql8, a hierarchy select as a derived table), the facades got an option or a
   separate entry instead (`BuilderLayout`, `ReturnsGeneratedKeys`, the MySQL 8 hook in `MysqlSqlGenerator`,
   `CompileHierarchy`).
-- **Corpus, second run against the baseline** (`Gehtsoft.EF.Test`): 73185 same, 2694 changed, 0 missing, 1071 extra
-  (the QueryModel tests). Every changed command is in a named class, checked group by group:
+- **Corpus against the baseline** (`Gehtsoft.EF.Test`, at `66369c3`): every changed command is in a named class,
+  checked group by group:
 
   | Class | Commands |
   |---|---:|
-  | whitespace | 2241 |
+  | whitespace | 2224 |
   | Oracle paging: `rownum` wrap → OFFSET / FETCH (step 6) | 304 |
-  | a one-predicate group loses its parentheses (FTS; no AND / OR regrouping, shape by shape) | 124 |
   | hierarchical query, SQLite and PostgreSQL: the standard recursive CTE | 20 |
   | hierarchical query, MSSQL: `level + 1` qualified by the CTE alias, `id, parent, level` instead of `*` | 5 |
 
-  `Sql.Test`: 37 changed, whitespace only.
-- **Schema snapshot:** identical on all 7 connections.
+  The class "a one-predicate group loses its parentheses" (124 commands at `1fe0e4c`) is gone with the gate fixes.
+  The rest of the difference is the known state noise of the sqlite-file catalogue and FTS tests in a first run
+  (PRAGMA commands paired with selects, commands that a first run sends more or fewer times). `Sql.Test`: 37 changed,
+  whitespace only; against the gate run, 0 changed.
+- **Schema snapshot** (at `1fe0e4c`; DDL untouched since): identical on all 7 connections.
 - **Benchmark:** within budget, see `BENCHMARK.md` (Build −0.5 % … +5.5 %, Execute +0.2 % … +3.9 %).
-- **Sonar** (project `EF`): quality gate OK; new code coverage 89.4 % (2710 lines to cover); 0 new issues (one,
-  S3241, fixed before the second run).
+- **Sonar** (project `EF`, at `66369c3`): quality gate OK; new code coverage 89.4 %; 0 new issues.
 - **Transitional node count:** `Gehtsoft.EF.Db.SqlDb` 1 (`ConditionBuilder.Text`), `Gehtsoft.EF.Db.OracleDb` 1 (the
   sequence value), 0 elsewhere.
 
@@ -357,6 +362,13 @@ Phase 4. Phase 4's acceptance ("count of `EntityQueries` is 0") needs a count of
   builder); `MssqlConditionBuilder` went in step 4. Steps 3 and 4 share one commit.
 - Behaviour changes beyond §2.1: none found in the corpus. Known edge, not exercised by any test: on Oracle an
   insert with `IncludeOnly` that leaves out the key now still gets `nextval` and RETURNING.
+- The builder's GROUP BY list is no longer changed by `PrepareQuery` on any dialect (the old base builder added the
+  completed items to it; now the completion is on a copy).
+- `CompiledCommand` still reports the generated-key style as `None`; the binders read it from the specifics, as before.
+- Removed protected virtual members (no subclass left in the repository): select `BuildResultset`, `BuildFrom`,
+  `BuildOrderBy`, `BuildGroupBy`; insert and insert-select `BuildQuery`, `EmptyInsertClause`,
+  `HasExpressionForAutoincrement`, `ExpressionForAutoincrement`; update `TransformSubquery`. `HierarchicalSelectQueryBuilder`
+  is no longer abstract; `SqlDbConnection.GetHierarchicalSelectQueryBuilder` is virtual with a default.
 
 ### 8.3 For NG at the gate
 
