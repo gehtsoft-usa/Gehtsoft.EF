@@ -75,6 +75,21 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             executable.GetParamValue<string>(value.Name).Should().Be("a");
         }
 
+        // The shared target is named by its table, so the select aliases the table by its own name (the text of the
+        // owner condition, a caller's raw text included, reads "table.column" there as in the owner statement).
+        [Fact]
+        public void TheSelect_NamesTheTargetByItsTable()
+        {
+            using var connection = new DummySqlConnection();
+            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmmvOwner));
+            query.Where.Property(nameof(QmmvOwner.Name)).Eq().Value("a");
+
+            var (_, ids) = Build(connection, query);
+            ids.PrepareQuery();
+
+            ids.Query.Should().MatchRegex(@"^SELECT qmmv_owner\.id FROM qmmv_owner (AS )?qmmv_owner WHERE qmmv_owner\.name = @\{__ef_qmp\d+\}$");
+        }
+
         [Fact]
         public void AValueNode_WrittenTwice_IsOneParameter()
         {

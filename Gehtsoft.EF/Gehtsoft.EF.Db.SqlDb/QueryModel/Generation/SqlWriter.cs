@@ -23,7 +23,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private List<CompiledParameter> mParameters;
         private HashSet<string> mParameterNames;
         // The name each value node got in this command: a node that is written twice is one parameter.
-        private List<KeyValuePair<SqlValue, string>> mValueNames;
+        // (by reference: two value nodes that are equal are still two values)
+        private Dictionary<SqlValue, string> mValueNames;
         private readonly HashSet<string> mCallerParameterNames;
         private List<string> mDiagnostics;
         private readonly bool mStandalone;
@@ -208,10 +209,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string ValueParameter(SqlValue value)
         {
             if (mValueNames == null)
-                mValueNames = new List<KeyValuePair<SqlValue, string>>();
-            foreach (KeyValuePair<SqlValue, string> named in mValueNames)
-                if (ReferenceEquals(named.Key, value))
-                    return Reference(named.Value);
+                mValueNames = new Dictionary<SqlValue, string>(NodeIdentity.Instance);
+            else if (mValueNames.TryGetValue(value, out string known))
+                return Reference(known);
 
             string name;
             if (Options.Naming == SqlNamingMode.Own)
@@ -224,7 +224,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
             else
                 name = QueryNames.Placeholder("qmp");
-            mValueNames.Add(new KeyValuePair<SqlValue, string>(value, name));
+            mValueNames.Add(value, name);
             object bound = value.Value;
             if (bound != null && value.JsonEncoding != null)
                 bound = Specifics.JsonEncodeValue(value.JsonEncoding.Value, bound);
@@ -245,5 +245,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         private string Reference(string name) => Specifics.ParameterInQueryPrefix + name;
+
+        private sealed class NodeIdentity : IEqualityComparer<SqlValue>
+        {
+            public static readonly NodeIdentity Instance = new NodeIdentity();
+
+            public bool Equals(SqlValue x, SqlValue y) => ReferenceEquals(x, y);
+
+            public int GetHashCode(SqlValue obj) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj);
+        }
     }
 }
