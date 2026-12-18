@@ -787,9 +787,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return ((ISqlColumnSource)this).ColumnReference(column, entity) ?? ConditionBuilder.Text(text);
         }
 
-        // A column of a table of the query; its text (GetAlias's) is made only when it is read.
-        private SqlExpr ColumnNode(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) =>
-            ((ISqlColumnSource)this).ColumnReference(column, entity) ?? ConditionBuilder.Text(GetAlias(column, entity));
+        // A column of a table of the query; its text (GetAlias's) is made only when it is read. A column of a table of
+        // another query (a correlated column) is a reference to that table's source too, so that it keeps its own name
+        // as a result column (no generated AS), as before.
+        private SqlExpr ColumnNode(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            SqlExpr reference = ((ISqlColumnSource)this).ColumnReference(column, entity);
+            if (reference != null)
+                return reference;
+            string text = GetAlias(column, entity);
+            return entity?.Source != null ? new SqlColumnRef(entity.Source, column) : ConditionBuilder.Text(text);
+        }
 
         // The text of a column reference in transitional names: what GetAlias returned for it.
         internal static string ColumnText(SqlExpr node) =>

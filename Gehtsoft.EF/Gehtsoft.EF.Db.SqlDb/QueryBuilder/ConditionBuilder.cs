@@ -259,7 +259,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         /// <param name="name"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Parameter(string name) => string.IsNullOrEmpty(name) ? Raw(Builder.ParameterName(name)) : SetSide(new SqlParam(name));
+        public SingleConditionBuilder Parameter(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return Raw(Builder.ParameterName(name));
+            // the name goes into the text: guarded as when it went through Raw
+            CheckScalar(Builder.ParameterName(name), nameof(name));
+            return SetSide(new SqlParam(name));
+        }
+
+        // The guard of Raw, for text the builder puts into the SQL itself.
+        private void CheckScalar(string text, string parameterName)
+        {
+            if (!Builder.InfoProvider.SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries &&
+                text.ContainsScalar())
+                throw new ArgumentException("Query should not consists of string scalars", parameterName);
+        }
 
         /// <summary>
         /// Adds a list of the parameters.
@@ -270,6 +285,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (names == null || names.Length == 0 || names.Any(string.IsNullOrEmpty))
                 return Raw(Builder.ParameterList(names));
+            CheckScalar(Builder.ParameterList(names), nameof(names));
             return SetSide(new SqlValueList(names.Select(name => new SqlParam(name))));
         }
 
@@ -906,9 +922,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return terms.Count == 1 ? terms[0] : new SqlLogical(SqlLogicalOp.Or, terms);
         }
 
-        // A group the caller wrote keeps its parentheses (Phase 2 plan, rule 2); a single structured condition needs
-        // none, text may hold anything and keeps them.
-        private static SqlExpr Group(SqlExpr condition)
+        // A group the caller wrote keeps its parentheses (Phase 2 plan, rule 2). A single structured condition needs
+        // none, unless it holds caller text that is more than a name: the text may hold anything (an OR), so the
+        // group keeps the parentheses it had, as text.
+        private SqlExpr Group(SqlExpr condition)
         {
             switch (condition)
             {
@@ -917,8 +934,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 case SqlTransitionalText text:
                     return Text("(" + text.Text + ")", true);
                 default:
-                    return condition;
+                    return HoldsText(condition) ? Text("(" + TextOf(condition) + ")", true) : condition;
             }
+        }
+
+        private static bool HoldsText(SqlExpr expression)
+        {
+            if (expression is SqlTransitionalText text)
+                return !SqlGenerator.IsAtomText(text.Text);
+            foreach (SqlExpr child in expression.Children)
+                if (HoldsText(child))
+                    return true;
+            return false;
         }
 
         // ---- the string API ---------------------------------------------------------------------------

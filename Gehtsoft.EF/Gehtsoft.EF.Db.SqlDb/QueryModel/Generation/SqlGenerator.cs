@@ -636,6 +636,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         // Transitional text that is a plain name, number or parameter needs no parentheses around it.
         private static readonly Regex gAtomText = new Regex(@"\A[A-Za-z0-9_{}@:.$]+\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
+        /// <summary>Whether transitional text is a plain name, number or parameter, which needs no parentheses.</summary>
+        internal static bool IsAtomText(string text) => gAtomText.IsMatch(text);
+
         protected virtual int Precedence(SqlExpr e)
         {
             switch (e)
