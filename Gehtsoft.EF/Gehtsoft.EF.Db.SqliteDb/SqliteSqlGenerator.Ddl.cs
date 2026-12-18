@@ -55,9 +55,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
             steps.Add(new SqlDdlStep($"SELECT AddGeometryColumn('{table.Name}', '{column.Name}', {geo.Srid}, '{subtype}', '{dimension}', {notNull})"));
         }
 
-        protected override void UnregisterGeometryColumn(TableDescriptor table, TableDescriptor.ColumnInfo column, List<SqlDdlStep> steps) =>
-            steps.Add(new SqlDdlStep($"SELECT DiscardGeometryColumn('{table.Name}', '{column.Name}')"));
-
         protected override void CreateSpatialIndex(TableDescriptor table, TableDescriptor.ColumnInfo column, SpatialIndexDefinition index, bool onItsOwn, List<SqlDdlStep> steps) =>
             steps.Add(new SqlDdlStep($"SELECT CreateSpatialIndex('{table.Name}', '{column.Name}')"));
 

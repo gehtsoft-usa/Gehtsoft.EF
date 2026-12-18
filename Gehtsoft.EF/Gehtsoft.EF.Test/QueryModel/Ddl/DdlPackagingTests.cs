@@ -102,5 +102,24 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
                 .Should().Be("CREATE INDEX ddl_dict_ix ON ddl_dict(name, missing)");
             table.Select(c => c.Name).Should().NotContain("missing");
         }
+
+        [Fact]
+        public void SpatialIndex_StandardHasNone()
+        {
+            TableDescriptor.ColumnInfo shape = DdlTestTables.GeometryColumn("shape", false, DdlTestTables.Box("sidx"));
+            var g = new TableDescriptor("g", new[] { shape });
+            SqlIndex index = SqlIndex.ForSpatial(shape, shape.Geometry.Indexes[0]);
+
+            foreach (Action action in new Action[]
+            {
+                () => Standard().DdlSteps(new SqlCreateIndex(g, index)),
+                () => Standard().DdlSteps(new SqlDropIndex(g, index, false)),
+                () => Standard().DdlSteps(new SqlDropColumn(g, shape)),
+            })
+            {
+                action.Should().Throw<Gehtsoft.EF.Db.SqlDb.EfSqlException>()
+                    .Which.ErrorCode.Should().Be(Gehtsoft.EF.Db.SqlDb.EfExceptionCode.FeatureNotSupported);
+            }
+        }
     }
 }

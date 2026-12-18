@@ -92,6 +92,29 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
         }
 
         [Theory]
+        [InlineData("mssql", "DROP INDEX t_ix ON t")]
+        [InlineData("oracle", "DROP INDEX t_ix")]
+        [InlineData("mysql8", "DROP INDEX t_ix ON t")]
+        [InlineData("pgsql", "DROP INDEX t_ix")]
+        [InlineData("sqlite", "DROP INDEX t_ix")]
+        public void DropIndex_Bare(string dialect, string expected)
+        {
+            Each(Dialect(dialect), new SqlDropIndex(Tables().T, SqlIndex.ByName("ix"), false)).Should().Equal(expected);
+        }
+
+        [Theory]
+        [InlineData("mssql", "DROP INDEX g_sidx ON g|ALTER TABLE g DROP COLUMN shape")]
+        [InlineData("oracle", "DROP INDEX g_sidx|DELETE FROM USER_SDO_GEOM_METADATA WHERE TABLE_NAME = 'G' AND COLUMN_NAME = 'SHAPE'|ALTER TABLE g DROP COLUMN shape")]
+        [InlineData("mysql8", "DROP INDEX g_sidx ON g|ALTER TABLE g DROP COLUMN shape")]
+        [InlineData("pgsql", "DROP INDEX g_sidx|ALTER TABLE g DROP COLUMN shape")]
+        public void DropGeometryColumn_DropsItsSpatialIndexesFirst(string dialect, string expected)
+        {
+            TableDescriptor.ColumnInfo shape = DdlTestTables.GeometryColumn("shape", false, DdlTestTables.Box("sidx"));
+            var g = new TableDescriptor("g", new[] { shape });
+            string.Join("|", Each(Dialect(dialect), new SqlDropColumn(g, shape))).Should().Be(expected);
+        }
+
+        [Theory]
         [InlineData("mssql", "IF OBJECT_ID('v', 'V') IS NOT NULL DROP VIEW v")]
         [InlineData("oracle", "BEGIN EXECUTE IMMEDIATE 'DROP VIEW v';EXCEPTION WHEN OTHERS THEN NULL;END")]
         [InlineData("mysql8", "DROP VIEW IF EXISTS v")]

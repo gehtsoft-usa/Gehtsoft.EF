@@ -14,7 +14,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
     /// The tables the Phase 3 DDL tests render: every column shape the DDL generators treat differently. Each call
     /// makes new descriptors (ALTER sets <c>column.Table</c>).
     /// </summary>
-    internal static class DdlTestTables
+    internal static partial class DdlTestTables
     {
         private sealed class IndexList : ICompositeIndexMetadata
         {
@@ -137,12 +137,24 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
         {
             if (text == null)
                 return null;
-            text = Regex.Replace(text, @"\s+", " ");
-            text = Regex.Replace(text, @"\s*;\s*", ";");
-            text = Regex.Replace(text, @"\s*\(\s*", "(");
-            text = Regex.Replace(text, @"\s*\)", ")");
+            text = Whitespace().Replace(text, " ");
+            text = AroundSemicolon().Replace(text, ";");
+            text = AroundOpening().Replace(text, "(");
+            text = BeforeClosing().Replace(text, ")");
             return text.Trim().TrimEnd(';');
         }
+
+        [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Whitespace();
+
+        [GeneratedRegex(@"\s*;\s*", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex AroundSemicolon();
+
+        [GeneratedRegex(@"\s*\(\s*", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex AroundOpening();
+
+        [GeneratedRegex(@"\s*\)", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex BeforeClosing();
 
         public static string[] Normalize(IEnumerable<string> texts)
         {
