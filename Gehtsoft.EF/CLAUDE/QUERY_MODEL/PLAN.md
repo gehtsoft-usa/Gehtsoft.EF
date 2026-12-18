@@ -299,6 +299,15 @@ Must pass unchanged: entity (501), JSON (33), geo (128), catalogue, context, gen
 **Acceptance:** full tier green; corpus diff reviewed; transitional-node count of
 `Gehtsoft.EF.Db.SqlDb/EntityQueries` (outside `Linq/`) is 0.
 
+**Changed by the approved Phase 4 plan** (`PHASE_4/PHASE_4_PLAN.md` §8, NG 2026-12-18): an auto value has no name
+before compile (five existing tests change, approved); the measure is a count of the low-level string API in
+`EntityQueries` outside `Linq/`, the Phase 5 files and the public members that forward caller text; step 4 (JSON and
+geometry) is folded into step 1; live subqueries include the low-level builders, the view body and the insert-select
+source, with the MSSQL `WITH` hoisting and the MySQL 8 wrap structural; the freeze throws where a change is lost today
+(an entity query after its first prepare, a builder after it was embedded), not for a low-level builder used alone; the
+schema controllers on DDL operations and `GeneratedKey` / statement kind from `CompiledCommand` move to Phase 9;
+INSERT … SELECT of entities with values in the select's condition is fixed.
+
 ### Phase 5 — Dynamic properties: lowering and multi-statement plans
 
 **Goal:** design §7.1 and §8.
