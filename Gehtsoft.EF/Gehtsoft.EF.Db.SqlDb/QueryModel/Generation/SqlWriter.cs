@@ -13,8 +13,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlWriter
     {
-        private readonly StringBuilder mText = new StringBuilder();
-        private readonly List<Dictionary<object, string>> mScopes = new List<Dictionary<object, string>>();
+        private readonly StringBuilder mText = new StringBuilder(256);
+
+        // The names declared in the open scopes, innermost last, and where each scope starts in that list: a statement
+        // has a few sources, so a list searched from the end is cheaper than a dictionary per scope.
+        private readonly List<KeyValuePair<object, string>> mNames = new List<KeyValuePair<object, string>>();
+        private readonly List<int> mScopeStarts = new List<int>();
         // made when first needed: most commands of the facades have few parameters and no diagnostics
         private List<CompiledParameter> mParameters;
         private HashSet<string> mParameterNames;
@@ -50,18 +54,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         private void Diagnostic(string text) => (mDiagnostics ?? (mDiagnostics = new List<string>())).Add(text);
 
-        // Adds a parameter unless one of the name is there; false when it was there.
-        private bool AddParameter(string name, CompiledParameter parameter)
+        // Adds a parameter unless one of the name is there.
+        private void AddParameter(string name, CompiledParameter parameter)
         {
             if (mParameterNames == null)
             {
                 mParameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 mParameters = new List<CompiledParameter>();
             }
-            if (!mParameterNames.Add(name))
-                return false;
-            mParameters.Add(parameter);
-            return true;
+            if (mParameterNames.Add(name))
+                mParameters.Add(parameter);
         }
 
         // ---- text --------------------------------------------------------------------------------------
@@ -109,9 +111,29 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         // ---- scopes and aliases ------------------------------------------------------------------------
 
-        public void PushScope() => mScopes.Add(new Dictionary<object, string>());
+        public void PushScope() => mScopeStarts.Add(mNames.Count);
 
-        public void PopScope() => mScopes.RemoveAt(mScopes.Count - 1);
+        public void PopScope()
+        {
+            int start = mScopeStarts[mScopeStarts.Count - 1];
+            mScopeStarts.RemoveAt(mScopeStarts.Count - 1);
+            mNames.RemoveRange(start, mNames.Count - start);
+        }
+
+        // Declares a name in the innermost scope, replacing an earlier one of the same key in that scope.
+        private void DeclareName(object key, string name)
+        {
+            int start = mScopeStarts[mScopeStarts.Count - 1];
+            for (int i = start; i < mNames.Count; i++)
+            {
+                if (ReferenceEquals(mNames[i].Key, key))
+                {
+                    mNames[i] = new KeyValuePair<object, string>(key, name);
+                    return;
+                }
+            }
+            mNames.Add(new KeyValuePair<object, string>(key, name));
+        }
 
         /// <summary>Declares a source in the current scope and returns its alias (or <paramref name="fixedName"/>).</summary>
         public string Declare(SqlSource source, string fixedName = null)
@@ -119,7 +141,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             string name = fixedName ?? (Options.Naming == SqlNamingMode.Own
                 ? "t" + (mNextAlias++).ToString(CultureInfo.InvariantCulture)
                 : source.TransitionalName);
-            mScopes[mScopes.Count - 1][source] = name;
+            DeclareName(source, name);
             return name;
         }
 
@@ -129,7 +151,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             string name = Options.Naming == SqlNamingMode.Own
                 ? "c" + (mNextCte++).ToString(CultureInfo.InvariantCulture)
                 : cte.TransitionalName;
-            mScopes[mScopes.Count - 1][cte] = name;
+            DeclareName(cte, name);
             return name;
         }
 
@@ -163,9 +185,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         private bool TryFind(object key, out string name)
         {
-            for (int i = mScopes.Count - 1; i >= 0; i--)
-                if (mScopes[i].TryGetValue(key, out name))
+            for (int i = mNames.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(mNames[i].Key, key))
+                {
+                    name = mNames[i].Value;
                     return true;
+                }
+            }
             name = null;
             return false;
         }
