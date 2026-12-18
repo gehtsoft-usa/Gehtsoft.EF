@@ -343,3 +343,37 @@ No caller passes `forDdl: true`, and no DDL path doubles quotes by hand. Two han
 packaging (block, each statement with the terminator and a line break, as before); `RenderBatch` ends its statements
 with the same `DirectStepEnd`. Text test of direct steps on MSSQL, Oracle and PostgreSQL. Full run: 4788 passed,
 0 failed, 15 skipped.
+
+**Gate** (at `d03cbb9`; the gate fixes `bba4443` after it).
+- **Full tier** twice with the corpus: `Gehtsoft.EF.Test` 4788 passed, 0 failed, 15 skipped; `Sql.Test` 213 passed.
+  Both runs the same. The transitional node count test passes unchanged (`Gehtsoft.EF.Db.SqlDb` 1,
+  `Gehtsoft.EF.Db.OracleDb` 1).
+- **Existing tests:** no existing test file changed.
+- **Corpus, second run against the Phase 2 final corpus** (`phase2-final/run1`, to see this phase alone),
+  `Gehtsoft.EF.Test`: 593 changed, 340 extra, 0 missing, each group checked:
+
+  | Class | Commands |
+  |---|---:|
+  | DDL layout: a line break between the statements of one create command (`;CREATE` → `; CREATE`), MSSQL, MySQL 8, MariaDB, PostgreSQL, SQLite | 497 |
+  | Oracle block nesting: a single error-ignoring drop is its own block, not wrapped in another `BEGIN … END;` | 94 |
+  | sqlite-file catalogue state noise (the reference is a first run: `PRAGMA TABLE_INFO` commands and a create paired by position) | 2 changed, 330 extra |
+  | new tests of this phase (`OracleDateDefaultTest`) | 10 extra |
+
+  `Sql.Test`: 4 changed, all Oracle block nesting.
+- **Corpus against the baseline** (protocol): `Gehtsoft.EF.Test` 3179 changed, 1081 extra; `Sql.Test` 41 changed.
+  Besides the classes above, only Phase 2's: Oracle paging 304, hierarchical query 25 (SQLite and PostgreSQL 20,
+  MSSQL 5), whitespace. Nothing else.
+- **Schema snapshot:** identical on all 7 connections (mssql, oracle18, mysql8, mariadb, pgsql, sqlite-file,
+  sqlite-spatialite).
+- **Benchmark** against the Phase 2 gate: Build −5.9 % … +2.0 %, Execute −4.9 % … +3.5 % (`Execute_LinqProjection`
+  with a large deviation, median +1.5 %): noise; DML is untouched.
+- **Coverage (first Sonar run):** the DDL files of the dialects 92–100 %. Gaps found and closed by the gate fixes:
+  dropping a geometry column (the spatial indexes go first) had no test since the live differential went; bare index
+  drops on PostgreSQL and SQLite; the standard dialect refusing spatial indexes. `SqliteSqlGenerator.UnregisterGeometryColumn`
+  was unreachable (SQLite refuses to drop a column before it runs, as the old builder did) and is removed. Left
+  uncovered, by reason: argument guards (`null`, an unknown operation or packaging) and the MySQL guard for a
+  dialect without geometry (both MySQL dialects support it).
+- **Sonar** (project `EF`, at `bba4443`, with the full tier: `Gehtsoft.EF.Test` 4798 passed, 0 failed, 15 skipped;
+  `Sql.Test` 213 passed): quality gate OK; new code coverage 89.4 %; 0 new issues (the first run had 4 SYSLIB1045 in
+  the DDL test helper, fixed). DDL files: the five dialect generators, `DdlFacade` and the `MssqlTableDdlBuilder` shim
+  100 % except MySQL 94.9 % (the geometry guard); `SqlGenerator.Ddl` 96 %; `SqlDdl` 81 % (argument guards).
