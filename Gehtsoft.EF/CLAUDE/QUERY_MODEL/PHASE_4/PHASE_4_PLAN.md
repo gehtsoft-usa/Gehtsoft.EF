@@ -72,10 +72,12 @@ Each is its own step (§4), with new tests committed first:
    it until Phase 9.
 2. **A query changed after it was compiled throws** (`../PLAN.md` §1.3; step 8). Today the change is silently lost.
    Where exactly it throws: decision 3.
-3. **INSERT … SELECT of entities gets the values of the select's condition** (step 3). Today
-   `GetInsertSelectEntityQuery` takes `selectQuery.SelectBuilder`; the values the select's condition bound on its own
-   `SqlDbQuery` are not copied to the insert query (no `CopyParametersFrom`), so a select condition with `Value(…)`
-   sends unbound parameters. Step 0 confirms it with a new test; with values in the nodes it works (decision 5).
+3. **INSERT … SELECT of entities gets the select's condition and its values** (steps 3–4). Today
+   `GetInsertSelectEntityQuery` takes `selectQuery.SelectBuilder` without preparing the select: the select's last
+   (pending) condition never reaches the builder, so every row is copied; the values of earlier conditions are bound
+   on the select's own `SqlDbQuery`, not on the insert query, so the command fails (MSSQL, PostgreSQL, Oracle, SQLite)
+   or copies nothing (MySQL, MariaDB). Confirmed in step 0 by `InsertSelectValuesTest` on all six connections. With
+   the select embedded as a statement (the pending condition flushed) and values in the nodes it works (decision 5).
 
 **Not changed:** the rows of any query; the names visible in `ReadOneDynamic` and `Field(name)` (`../PLAN.md` §4,
 item 2); the parameter names the caller gives (`Parameter("p1")`, the property-named parameters of the modify
@@ -297,4 +299,6 @@ Step 0 records today's number; the gate requires 0. This replaces `../PLAN.md`'s
 
 ## 10. Outcome
 
-*(filled in as the steps are done)*
+| Step | Commit | Notes |
+|---|---|---|
+| 0 | *(this commit)* | `EntityTextGoldenTests` (23 cases × 7 dialects, texts in `entity-text.golden.txt`, aliases and parameters normalised; JSON throws on standard, MSSQL, MySQL, MariaDB and geometry on standard, as the dialects declare). `InsertSelectValuesTest` confirms §2.1 item 3 on all six connections, skipped until steps 3–4 (the golden shows the lost WHERE). `EntityStringApiCountTest`: 64 calls in 8 files (ConditionEntityQueryBase 5, EntityQueryConditionBuilder 23, SelectEntitiesQueryBase 11, EntityConditionBuilder 16, EntityQueryWithWhereBuilder 3, ModifyEntityQuery 1, SelectEntityQueryBuilder 2, SelectEntityQueryBuilderBase 3). |
