@@ -8,7 +8,7 @@ namespace Gehtsoft.EF.Db.PostgresDb
     /// The PostgreSQL generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix, alias
     /// keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
     /// </summary>
-    internal class PostgresSqlGenerator : SqlGenerator
+    internal partial class PostgresSqlGenerator : SqlGenerator
     {
         public PostgresSqlGenerator(SqlDbLanguageSpecifics specifics) : base(specifics)
         {

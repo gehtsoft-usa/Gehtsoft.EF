@@ -9,7 +9,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
     /// The SQL Server generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix, alias
     /// keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
     /// </summary>
-    internal class MssqlSqlGenerator : SqlGenerator
+    internal partial class MssqlSqlGenerator : SqlGenerator
     {
         public MssqlSqlGenerator(SqlDbLanguageSpecifics specifics) : base(specifics)
         {

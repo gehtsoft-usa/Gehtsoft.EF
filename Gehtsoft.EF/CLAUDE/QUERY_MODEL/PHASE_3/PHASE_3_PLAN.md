@@ -230,7 +230,8 @@ Each step is a commit (or a few), green on the full tier.
   one-command-per-statement packaging (`NeedIndex` → `NeedsIndex`). `CreateIndexBuilder` keeps returning `""` for an
   index excluded for the dialect, and throws as today where functions in indexes are not supported.
 - The driver connections no longer override the DDL factories; `GetAlterTableQueryBuilder` gets a default.
-- The Oracle `DateTime` default test of step 1 now passes (§2.1, item 2).
+- The Oracle `DateTime` default test of step 1 now passes (§2.1, item 2): remove the `Skip` of
+  `OracleDateDefaultTest.DateDefault_IsCreatedAndApplied` (the skipped count goes back from 16 to 15).
 
 ### Step 3 — Deletion
 
@@ -302,3 +303,24 @@ block, each statement terminated, a line break after each). `SqlGenerator.Render
 ## 9. Outcome
 
 *(filled in as the steps land)*
+
+**Step 0** (`138b927`). DDL operations, steps, three packagings and the standard DDL generator. Parity with the base
+builders on the dummy connection (`StandardDdlParityTests`, temporary) and exact packaging texts
+(`DdlPackagingTests`). Full run: 4734 passed, 0 failed, 15 skipped.
+
+**Step 1.** The DDL of the five dialect generators (partial files `XxxSqlGenerator.Ddl.cs`) and the Oracle packaging.
+- The live differential (`DialectDdlDifferentialTests`, temporary) gives the same normalised texts as the old
+  factory builders on all 6 configured connections (mssql, oracle18, mysql8, mariadb, pgsql, sqlite-file) for
+  create / drop table (with and without a bool default, function, JSON and geometry indexes), create / drop index
+  (composite, function, JSON, guarded drop), create / drop view, ALTER add (int, string and bool defaults, unique,
+  unique FK, self FK, geometry, autoincrement) and drop (FK, sorted, key, geometry), spatial index create / drop
+  (with and without a bounding box) and `NeedsIndex`; where the old builder throws, the generator throws the same
+  `EfSqlException` code. The seventh schema-snapshot connection, sqlite-spatialite, shares
+  `SqliteDbLanguageSpecifics` with sqlite-file.
+- Oracle `ALTER … DEFAULT 'abc'` was single-quoted by the old builder too: no further behaviour change.
+- §2.1 item 2 confirmed live on oracle18@25: the old create builder fails with ORA-06550 / PLS-00103 on a `DATE`
+  default; the generator's script creates the table and the default applies
+  (`OracleDateDefaultTest.DateDefault_GeneratorScript_IsCreatedAndApplied`). The builder variant is skipped until
+  step 2.
+- Text tests per dialect (`DialectDdlTextTests`), Oracle literal guards included.
+- Full run: 4811 passed, 0 failed, 16 skipped.

@@ -8,7 +8,7 @@ namespace Gehtsoft.EF.Db.OracleDb
     /// The Oracle generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix, alias
     /// keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
     /// </summary>
-    internal class OracleSqlGenerator : SqlGenerator
+    internal partial class OracleSqlGenerator : SqlGenerator
     {
         public OracleSqlGenerator(SqlDbLanguageSpecifics specifics) : base(specifics)
         {

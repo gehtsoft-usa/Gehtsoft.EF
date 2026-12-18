@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="MssqlSqlGenerator.cs" />
+    <Compile Include="MssqlSqlGenerator.Ddl.cs" />
     <Compile Include="AlterTableQueryBuilder.cs" />
     <Compile Include="MssqlDropViewBuilder.cs" />
     <Compile Include="MssqlConnection.cs" />

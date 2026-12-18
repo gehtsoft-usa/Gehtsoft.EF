@@ -7,7 +7,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
     /// The SQLite generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix, alias
     /// keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
     /// </summary>
-    internal class SqliteSqlGenerator : SqlGenerator
+    internal partial class SqliteSqlGenerator : SqlGenerator
     {
         public SqliteSqlGenerator(SqlDbLanguageSpecifics specifics) : base(specifics)
         {

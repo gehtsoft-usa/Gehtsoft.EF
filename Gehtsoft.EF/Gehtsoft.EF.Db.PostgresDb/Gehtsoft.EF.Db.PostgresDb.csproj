@@ -13,6 +13,7 @@
 
    <ItemGroup>
     <Compile Include="PostgresSqlGenerator.cs" />
+    <Compile Include="PostgresSqlGenerator.Ddl.cs" />
     <Compile Include="AlterTableQueryBuilder.cs" />
     <Compile Include="PostgresCreateTableBuilder.cs" />
     <Compile Include="PostgresDropIndexBuilder.cs" />

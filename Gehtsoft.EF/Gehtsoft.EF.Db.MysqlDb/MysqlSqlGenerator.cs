@@ -8,7 +8,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
     /// The MySQL / MariaDB generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix,
     /// alias keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
     /// </summary>
-    internal class MysqlSqlGenerator : SqlGenerator
+    internal partial class MysqlSqlGenerator : SqlGenerator
     {
         public MysqlSqlGenerator(SqlDbLanguageSpecifics specifics) : base(specifics)
         {
