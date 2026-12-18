@@ -1015,7 +1015,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         [Obsolete("Upgrade your code to using query Having property")]
         public static void AddHaving(this SelectQueryBuilder builder, SelectQueryBuilderResultsetItem rsItem, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(LogOp.And, rsItem.Expression, cmpOp, builder.Having.ParameterName(parameterName));
+            => AddHaving(builder, LogOp.And, rsItem, cmpOp, parameterName);
 
         [Obsolete("Upgrade your code to using query Having property")]
         public static OpBracket AddHavingGroup(this SelectQueryBuilder builder) => builder.Having.AddGroup(LogOp.And);

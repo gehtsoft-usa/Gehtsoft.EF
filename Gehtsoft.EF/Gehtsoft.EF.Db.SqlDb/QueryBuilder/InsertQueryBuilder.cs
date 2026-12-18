@@ -107,14 +107,19 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink];
         /// to use the parameter of the column in it, take SqlExpressions.Parameter with the name of the column.
         /// </summary>
-        /// <param name="column">The name of the column.</param>
+        /// <param name="column">The name of the column; a name that is not a column of the table is rejected.</param>
         /// <param name="expression">The value.</param>
         public void SetColumnValue(string column, SqlExpr expression)
         {
             if (column == null)
                 throw new System.ArgumentNullException(nameof(column));
+            bool found = false;
+            foreach (TableDescriptor.ColumnInfo info in mTable)
+                found |= string.Equals(info.Name, column, System.StringComparison.OrdinalIgnoreCase);
+            if (!found)
+                throw new System.ArgumentException($"The table has no column {column}", nameof(column));
             if (mColumnValues == null)
-                mColumnValues = new Dictionary<string, SqlExpr>();
+                mColumnValues = new Dictionary<string, SqlExpr>(System.StringComparer.OrdinalIgnoreCase);
             mColumnValues[column] = expression ?? throw new System.ArgumentNullException(nameof(expression));
         }
 

@@ -96,8 +96,17 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             builder.AddUpdateColumn(columnInfo, propertyName);
         }
 
+        /// <summary>
+        /// Adds a property to be updated by the query to the value of an expression.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// </summary>
+        /// <param name="propertyName">The property.</param>
+        /// <param name="expression">The new value.</param>
         public void AddUpdateColumn(string propertyName, QueryModel.SqlExpr expression)
         {
+            if (expression == null)
+                throw new System.ArgumentNullException(nameof(expression));
             TableDescriptor.ColumnInfo columnInfo = mEntityDescriptor.TableDescriptor[propertyName];
             UpdateQueryBuilder builder = (mQueryBuilder as UpdateQueryBuilder);
             builder.AddUpdateColumn(columnInfo, expression);
