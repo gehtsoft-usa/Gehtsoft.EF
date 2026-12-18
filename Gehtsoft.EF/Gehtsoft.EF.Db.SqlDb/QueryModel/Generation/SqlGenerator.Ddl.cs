@@ -97,11 +97,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>One step of a one-command script.</summary>
+        /// <summary>
+        /// What ends a direct step in a one-command script, and a statement of a batch (<see cref="RenderBatch"/>):
+        /// the statement terminator and a line break.
+        /// </summary>
+        protected string DirectStepEnd => Specifics.StatementTerminator + "\r\n";
+
         protected virtual void PackageStep(StringBuilder text, SqlDdlStep step)
         {
             if (step.Direct)
             {
-                text.Append(step.Text).Append(Specifics.StatementTerminator).Append("\r\n");
+                text.Append(step.Text).Append(DirectStepEnd);
                 return;
             }
             NewLine(text);

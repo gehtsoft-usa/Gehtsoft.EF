@@ -338,3 +338,8 @@ generator). The protected members of the public builders listed in §2.1 item 3 
 No caller passes `forDdl: true`, and no DDL path doubles quotes by hand. Two hand-doubling spots stay in
 `OracleDbLanguageSpecifics` as public API: the `forDdl` branch of `JsonExtract` (unused now) and the string branch of
 `FormatValue` (pinned by `SqlDbConnectionTest`). Full run: 4785 passed, 0 failed, 15 skipped.
+
+**Step 4.** `MultiSqlQueryBuilder` packs its sub-queries' texts as direct steps through the generator's one-command
+packaging (block, each statement with the terminator and a line break, as before); `RenderBatch` ends its statements
+with the same `DirectStepEnd`. Text test of direct steps on MSSQL, Oracle and PostgreSQL. Full run: 4788 passed,
+0 failed, 15 skipped.

@@ -207,6 +207,17 @@ namespace Gehtsoft.EF.Test.QueryModel.Ddl
             steps.Should().OnlyContain(s => !s.Text.Contains("''"));
         }
 
+        [Theory]
+        [InlineData("mssql", "DELETE FROM a WHERE s = 'x';\r\nDELETE FROM b;\r\n")]
+        [InlineData("oracle", "BEGIN \r\nDELETE FROM a WHERE s = 'x';\r\nDELETE FROM b;\r\nEND; \r\n")]
+        [InlineData("pgsql", "DELETE FROM a WHERE s = 'x';\r\nDELETE FROM b;\r\n")]
+        public void DirectSteps_AreWrittenAsIs_InTheBlock(string dialect, string expected)
+        {
+            // MultiSqlQueryBuilder: statements are not quoted into EXECUTE IMMEDIATE and never ignore errors
+            var steps = new[] { new SqlDdlStep("DELETE FROM a WHERE s = 'x'", direct: true), new SqlDdlStep("DELETE FROM b", direct: true) };
+            Dialect(dialect).Generator.Package(steps, SqlScriptPackaging.OneCommand).Commands.Single().Text.Should().Be(expected);
+        }
+
         [Fact]
         public void Oracle_Package_DoublesQuotesOnce_AndDateDefaultsToo()
         {

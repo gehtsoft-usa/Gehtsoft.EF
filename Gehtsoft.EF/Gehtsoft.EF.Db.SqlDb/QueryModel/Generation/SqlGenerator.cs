@@ -557,7 +557,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             foreach (SqlStatement statement in batch.Statements)
             {
                 RenderStatement(statement, w);
-                w.Append(Specifics.StatementTerminator).Append("\r\n");
+                w.Append(DirectStepEnd);
             }
             w.Append(Specifics.PostBlock);
         }

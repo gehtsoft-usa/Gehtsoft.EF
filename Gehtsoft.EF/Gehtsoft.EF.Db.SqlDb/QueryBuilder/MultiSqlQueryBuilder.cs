@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Text;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -47,17 +47,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mQuery != null)
                 return;
 
-            StringBuilder builder = new StringBuilder();
-            builder.Append(mSpecifics.PreBlock);
+            var steps = new List<SqlDdlStep>(mQueries.Count);
             foreach (AQueryBuilder query in mQueries)
             {
                 query.PrepareQuery();
-                builder.Append(query.Query);
-                builder.Append(mSpecifics.StatementTerminator);
-                builder.Append("\r\n");
+                steps.Add(new SqlDdlStep(query.Query, direct: true));
             }
-            builder.Append(mSpecifics.PostBlock);
-            mQuery = builder.ToString();
+            mQuery = mSpecifics.Generator.Package(steps, SqlScriptPackaging.OneCommand).Commands[0].Text;
         }
     }
 }
