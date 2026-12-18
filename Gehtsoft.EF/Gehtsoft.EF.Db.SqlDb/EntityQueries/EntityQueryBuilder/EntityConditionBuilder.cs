@@ -13,11 +13,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         string Alias(Type type, int occurrence, string propertyName, out DbType columnType);
 
         /// <summary>
-        /// Resolves a property to its full column metadata and the query entity it belongs to, so a caller
-        /// can read column-level metadata (for example <c>column.Geometry.Srid</c>) that the alias-only
-        /// <see cref="Alias(string, out DbType)"/> path cannot carry. Returns <c>false</c> when the path is
-        /// unknown. This is the richer seam the geometry WHERE methods need; the JSON path keeps using
-        /// <c>Alias</c>.
+        /// Resolves a property to its column and the query entity it belongs to. The conditions of an entity query
+        /// build their column references from it; the alias text of <see cref="Alias(string, out DbType)"/> is kept
+        /// for the public string helpers. Returns <c>false</c> when the path is unknown.
         /// </summary>
         bool TryResolveColumn(string path, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
 

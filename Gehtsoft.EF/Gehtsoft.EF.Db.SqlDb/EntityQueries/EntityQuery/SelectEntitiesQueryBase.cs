@@ -1094,7 +1094,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (referenceRight == null)
                 throw new ArgumentException("Property is not found", nameof(propertyRight));
 
-            r.On.And().Reference(referenceLeft).Is(op).Reference(referenceRight);
+            r.On.And().Property(referenceLeft.Item.Column, referenceLeft.Item.QueryEntity).Is(op).Property(referenceRight.Item.Column, referenceRight.Item.QueryEntity);
             return r;
         }
 

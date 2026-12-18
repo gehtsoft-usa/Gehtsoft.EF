@@ -51,7 +51,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     if (column.Geometry != null)
                         mSelectQueryBuilder.AddGeometryValueToResultset(column, entity, $"{entity.Alias}_{column.Name}", GeometryValueForm.Wkb);
                     else
-                        mSelectQueryBuilder.AddExpressionToResultset($"{entity.Alias}.{column.Name}", column.DbType, false, $"{entity.Alias}_{column.Name}");
+                        mSelectQueryBuilder.AddToResultset(column, entity, $"{entity.Alias}_{column.Name}");
                 }
                 else
                 {
@@ -71,7 +71,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     {
                         var binder1 = new SelectQueryResultBinder(column.PropertyAccessor.PropertyType);
                         binder1.AddBinding(mSelectQueryBuilder.Resultset.Count, column.Name, column.ForeignTable.PrimaryKey.PropertyAccessor, true);
-                        mSelectQueryBuilder.AddExpressionToResultset($"{entity.Alias}.{column.Name}", column.DbType, false, $"{entity.Alias}_{column.Name}");
+                        mSelectQueryBuilder.AddToResultset(column, entity, $"{entity.Alias}_{column.Name}");
                         binder.AddBinding(binder1, column.PropertyAccessor);
                     }
                 }

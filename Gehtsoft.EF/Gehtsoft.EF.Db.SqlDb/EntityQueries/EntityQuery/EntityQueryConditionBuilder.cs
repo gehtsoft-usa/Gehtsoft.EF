@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Sockets;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -29,9 +30,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         private DbType? mJsonEncodeType = null;
         private CmpOp? mCmpOp;
 
-        internal string Left { get; set; }
+        internal SqlExpr Left { get; set; }
 
-        internal string Right { get; set; }
+        internal SqlExpr Right { get; set; }
+
+        // The condition builder the sides are built for (WHERE or HAVING), and the path index of the query.
+        private ConditionBuilder Conditions => Builder.BaseWhere.ConditionBuilder;
+
+        private IEntityInfoProvider Paths => Builder.BaseQuery.Where.BaseWhere.EntityInfoProvider;
 
         internal CmpOp? Op => mCmpOp;
 
@@ -60,25 +66,43 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 if (raw.ContainsScalar())
                     throw new ArgumentException("Query should not consists of string scalars", nameof(raw));
 
+            return SetSide(ConditionBuilder.Text(raw), columnType);
+        }
+
+        // Sets the current side; the type of a left side is the type a following value binds with.
+        private SingleEntityQueryConditionBuilder SetSide(SqlExpr side, DbType? leftType = null)
+        {
             if (mCmpOp == null)
             {
                 if (Left != null)
                     throw new InvalidOperationException("Left side is already set");
-
-                if (columnType != null)
-                    mParameterType = columnType;
-
-                Left = raw;
+                if (leftType != null)
+                    mParameterType = leftType;
+                Left = side;
             }
             else
             {
                 if (Right != null)
                     throw new InvalidOperationException("Right side is already set");
-
-                Right = raw;
+                Right = side;
             }
-
             return this;
+        }
+
+        // A column of the query as a side: a reference to its source (Phase 4).
+        private SingleEntityQueryConditionBuilder ColumnSide(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+            => SetSide(Conditions.ColumnExpression(AggFn.None, entity, column), column.DbType);
+
+        private void Resolve(string path, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity)
+        {
+            if (!Paths.TryResolveColumn(path, out column, out entity))
+                throw new EfSqlException(EfExceptionCode.ColumnNotFound, path);
+        }
+
+        private void Resolve(Type type, int occurrence, string name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity)
+        {
+            if (!Paths.TryResolveColumn(type, occurrence, name, out column, out entity))
+                throw new EfSqlException(EfExceptionCode.ColumnNotFound, name);
         }
 
         /// <summary>
@@ -104,8 +128,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (propertyPath == null)
                 return Raw(null);
 
-            string raw = Builder.BaseQuery.Where.BaseWhere.EntityInfoProvider.Alias(propertyPath, out DbType columnType);
-            return Raw(raw, columnType);
+            Resolve(propertyPath, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
+            return ColumnSide(column, entity);
         }
 
         /// <summary>
@@ -117,8 +141,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public virtual SingleEntityQueryConditionBuilder PropertyOf(string name, Type type = null, int occurrence = 0)
         {
-            string raw = Builder.BaseQuery.Where.BaseWhere.EntityInfoProvider.Alias(type, occurrence, name, out DbType columnType);
-            return Raw(raw, columnType);
+            Resolve(type, occurrence, name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
+            return ColumnSide(column, entity);
         }
 
         /// <summary>
@@ -130,8 +154,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder PropertyOf<T>(string name, int occurrence = 0)
         {
-            string raw = Builder.BaseQuery.Where.BaseWhere.EntityInfoProvider.Alias(typeof(T), occurrence, name, out DbType columnType);
-            return Raw(raw, columnType);
+            Resolve(typeof(T), occurrence, name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
+            return ColumnSide(column, entity);
         }
 
         /// <summary>
@@ -143,8 +167,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="type">The primitive type of the value at the path.</param>
         public virtual SingleEntityQueryConditionBuilder JsonProperty(string propertyPath, string jsonPath, DbType type)
         {
-            string columnAlias = Builder.BaseQuery.Where.BaseWhere.EntityInfoProvider.Alias(propertyPath, out DbType _);
-            return SetJsonSide(columnAlias, jsonPath, type);
+            Resolve(propertyPath, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
+            return SetJsonSide(column, entity, jsonPath, type);
         }
 
         /// <summary>
@@ -153,31 +177,22 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         public virtual SingleEntityQueryConditionBuilder JsonPropertyOf(string name, string jsonPath, DbType type, Type entityType = null, int occurrence = 0)
         {
-            string columnAlias = Builder.BaseQuery.Where.BaseWhere.EntityInfoProvider.Alias(entityType, occurrence, name, out DbType _);
-            return SetJsonSide(columnAlias, jsonPath, type);
+            Resolve(entityType, occurrence, name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
+            return SetJsonSide(column, entity, jsonPath, type);
         }
 
         // Renders the JSON extraction (a framework-generated expression with a quoted path literal)
         // and sets it as the current side directly, bypassing the raw-scalar guard; remembers the
         // value type so a following Value() can bind the parameter.
-        private SingleEntityQueryConditionBuilder SetJsonSide(string columnAlias, string jsonPath, DbType type)
+        private SingleEntityQueryConditionBuilder SetJsonSide(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
-            string expr = Builder.BaseQuery.Where.BaseWhere.ConditionBuilder.InfoProvider.Specifics.JsonExtract(columnAlias, jsonPath, type, false);
-            if (mCmpOp == null)
-            {
-                if (Left != null)
-                    throw new InvalidOperationException("Left side is already set");
-                mParameterType = type;
+            // the dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before
+            SqlExpr columnExpression = Conditions.ColumnExpression(AggFn.None, entity, column);
+            Conditions.InfoProvider.Specifics.JsonExtract(Conditions.TextOf(columnExpression), jsonPath, type, false);
+            var side = new SqlJsonValue(columnExpression, jsonPath, type);
+            if (mCmpOp == null && Left == null)
                 mJsonEncodeType = type;
-                Left = expr;
-            }
-            else
-            {
-                if (Right != null)
-                    throw new InvalidOperationException("Right side is already set");
-                Right = expr;
-            }
-            return this;
+            return SetSide(side, type);
         }
 
         /// <summary>
@@ -195,14 +210,16 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="distance">The distance bound for <see cref="SqlGeoPredicateId.DWithin"/>.</param>
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, byte[] operandWkb, Type entityType = null, int occurrence = 0, double distance = 0)
         {
-            ResolveGeo(name, entityType, occurrence, out _, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
+            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
             string p = Builder.BaseQuery.NextParam;
             if (operandWkb == null)
                 Builder.BaseQuery.Query.BindNull(p, DbType.Binary);
             else
                 Builder.BaseQuery.Query.BindParam(p, DbType.Binary, operandWkb);
             string b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Builder.Parameter(p), srid: srid));
-            return SetGeoSide(specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance)));
+            specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
+            var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(p), srid: srid);
+            return SetGeoSide(new SqlGeoPredicate(op, column, wkb, distance));
         }
 
         /// <summary>
@@ -213,10 +230,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, AQueryBuilder nativeSubquery, Type entityType = null, int occurrence = 0, double distance = 0)
         {
-            ResolveGeo(name, entityType, occurrence, out ConditionBuilder cb, out SqlDbLanguageSpecifics specifics, out string a, out int _);
+            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int _);
             nativeSubquery.PrepareQuery();
-            string b = cb.Query(nativeSubquery);
-            return SetGeoSide(specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance)));
+            string b = Conditions.Query(nativeSubquery);
+            specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
+            return SetGeoSide(new SqlGeoPredicate(op, column, ConditionBuilder.Text(b), distance));
         }
 
         /// <summary>
@@ -229,52 +247,37 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         public virtual SingleEntityQueryConditionBuilder GeoScalarOf(string name, SqlGeoFunctionId op, byte[] operandWkb = null, DbType resultType = DbType.Double, Type entityType = null, int occurrence = 0, double tolerance = 0)
         {
-            ResolveGeo(name, entityType, occurrence, out _, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
+            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
             string b = null;
+            SqlExpr wkb = null;
             if (operandWkb != null)
             {
                 string p = Builder.BaseQuery.NextParam;
                 Builder.BaseQuery.Query.BindParam(p, DbType.Binary, operandWkb);
                 b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Builder.Parameter(p), srid: srid));
+                wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(p), srid: srid);
             }
-            return SetGeoSide(specifics.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance)), resultType);
+            specifics.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
+            return SetGeoSide(new SqlGeoFunction(op, a: column, b: wkb, tolerance: tolerance), resultType);
         }
 
         // Resolves the geometry property to its aliased column reference (identical to what the pure-SQL
         // ConditionBuilder produces) plus the dialect specifics and the declared SRID, via the Phase-5
         // resolution seam. Throws ColumnNotFound (like the Alias path) when the property is unknown.
-        private void ResolveGeo(string name, Type entityType, int occurrence, out ConditionBuilder cb, out SqlDbLanguageSpecifics specifics, out string a, out int srid)
+        private SqlExpr ResolveGeo(string name, Type entityType, int occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid)
         {
-            EntityConditionBuilder where = Builder.BaseQuery.Where.BaseWhere;
-            if (!where.EntityInfoProvider.TryResolveColumn(entityType, occurrence, name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity))
-                throw new EfSqlException(EfExceptionCode.ColumnNotFound, name);
-            cb = where.ConditionBuilder;
-            specifics = cb.InfoProvider.Specifics;
-            a = cb.PropertyName(entity, column);
+            Resolve(entityType, occurrence, name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
+            specifics = Conditions.InfoProvider.Specifics;
+            SqlExpr columnExpression = Conditions.ColumnExpression(AggFn.None, entity, column);
+            a = Conditions.TextOf(columnExpression);
             srid = column.Geometry?.Srid ?? 0;
+            return columnExpression;
         }
 
         // A geometry expression is framework-generated (some carry a quoted literal - the Oracle RELATE
         // mask), so it bypasses the raw-scalar guard, setting the side directly (like SetJsonSide). For a
         // scalar, resultType lets a following comparison value bind without an explicit type.
-        private SingleEntityQueryConditionBuilder SetGeoSide(string expression, DbType? resultType = null)
-        {
-            if (mCmpOp == null)
-            {
-                if (Left != null)
-                    throw new InvalidOperationException("Left side is already set");
-                if (resultType != null)
-                    mParameterType = resultType;
-                Left = expression;
-            }
-            else
-            {
-                if (Right != null)
-                    throw new InvalidOperationException("Right side is already set");
-                Right = expression;
-            }
-            return this;
-        }
+        private SingleEntityQueryConditionBuilder SetGeoSide(SqlExpr expression, DbType? resultType = null) => SetSide(expression, resultType);
 
         /// <summary>
         /// Sets the left or right part of the expression to the reference to a column of another entity.
@@ -288,8 +291,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Reference(ConditionEntityQueryBase.InQueryName reference)
         {
-            string raw = $"{reference.Item.QueryEntity.Alias}.{reference.Item.Column.Name}";
-            return Raw(raw, reference.Item.Column.DbType);
+            return ColumnSide(reference.Item.Column, reference.Item.QueryEntity);
         }
 
         /// <summary>
@@ -299,7 +301,17 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Parameter(string name)
         {
-            return Raw(Builder.Parameter(name));
+            if (string.IsNullOrEmpty(name))
+                return Raw(Builder.Parameter(name));
+            CheckScalar(Builder.Parameter(name), nameof(name));
+            return SetSide(new SqlParam(name));
+        }
+
+        // The guard of Raw, for text the builder puts into the SQL itself.
+        private static void CheckScalar(string text, string parameterName)
+        {
+            if (SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries && text.ContainsScalar())
+                throw new ArgumentException("Query should not consists of string scalars", parameterName);
         }
 
         /// <summary>
@@ -309,7 +321,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Parameters(string[] name)
         {
-            return Raw(Builder.Parameters(name));
+            if (name == null || name.Length == 0 || name.Any(string.IsNullOrEmpty))
+                return Raw(Builder.Parameters(name));
+            CheckScalar(Builder.Parameters(name), nameof(name));
+            return SetSide(new SqlValueList(name.Select(n => new SqlParam(n))));
         }
 
         /// <summary>
@@ -367,7 +382,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             ParameterName = raw;
 
-            return Raw(Builder.Parameter(raw));
+            return SetSide(new SqlParam(raw));
         }
 
         /// <summary>
@@ -422,7 +437,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             ParameterNames = names;
 
-            return Raw(Builder.Parameters(names));
+            return SetSide(new SqlValueList(names.Select(n => new SqlParam(n))));
         }
 
         // Encodes a compared value to the JSON extraction's form when the left side is a JSON value
@@ -436,10 +451,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         internal protected void Push()
         {
-            if (mCmpOp == null)
-                Builder.Add(mLogOp, Left);
-            else
-                Builder.Add(mLogOp, Left, (CmpOp)mCmpOp, Right);
+            ConditionBuilder conditions = Conditions;
+            conditions.AddExpression(mLogOp, mCmpOp == null ? Left : conditions.Comparison(Left, (CmpOp)mCmpOp, Right));
         }
     }
 
@@ -969,21 +982,27 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public static SingleEntityQueryConditionBuilder NotIn(this SingleEntityQueryConditionBuilder builder, SelectEntitiesQueryBase query) => builder.Is(CmpOp.NotIn).Query(query);
 
-        private static string Wrap(this SingleEntityQueryConditionBuilder builder, string arg, SqlFunctionId function, string arg2)
+        // A function over the side, as a call of the model. The dialect is asked for the text first: a function it does
+        // not know leaves the side empty, as before.
+        private static SqlExpr Wrap(this SingleEntityQueryConditionBuilder builder, SqlExpr arg, SqlFunctionId function, int? arg2)
         {
-            if (string.IsNullOrEmpty(arg))
+            ConditionBuilder conditions = builder.Builder.BaseQuery.Where.BaseWhere.ConditionBuilder;
+            SqlExpr[] arguments;
+            if (arg == null)
             {
-                if (function == SqlFunctionId.Count)
-                    return builder.Builder.BaseQuery.Where.BaseWhere.ConditionBuilder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { });
-                throw new InvalidOperationException("Nothing to wrap");
+                if (function != SqlFunctionId.Count)
+                    throw new InvalidOperationException("Nothing to wrap");
+                arguments = Array.Empty<SqlExpr>();
             }
-            else if (!string.IsNullOrEmpty(arg2))
-                return builder.Builder.BaseQuery.Where.BaseWhere.ConditionBuilder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { arg, arg2 });
+            else if (arg2 != null)
+                arguments = new SqlExpr[] { arg, new SqlLiteral(arg2.Value) };
             else
-                return builder.Builder.BaseQuery.Where.BaseWhere.ConditionBuilder.InfoProvider.Specifics.GetSqlFunction(function, new string[] { arg });
+                arguments = new SqlExpr[] { arg };
+            string[] texts = arguments.Select(conditions.TextOf).ToArray();
+            return conditions.InfoProvider.Specifics.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
         }
 
-        internal static SingleEntityQueryConditionBuilder Wrap(this SingleEntityQueryConditionBuilder builder, SqlFunctionId function, string arg2 = null)
+        internal static SingleEntityQueryConditionBuilder Wrap(this SingleEntityQueryConditionBuilder builder, SqlFunctionId function, int? arg2 = null)
         {
             if (builder.Op == null)
                 builder.Left = Wrap(builder, builder.Left, function, arg2);
@@ -1138,7 +1157,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="builder"></param>
         /// <param name="digitsAfterDecimalPoint"></param>
         /// <returns></returns>
-        public static SingleEntityQueryConditionBuilder Round(this SingleEntityQueryConditionBuilder builder, int digitsAfterDecimalPoint = 0) => builder.Wrap(SqlFunctionId.Round, digitsAfterDecimalPoint == 0 ? null : digitsAfterDecimalPoint.ToString());
+        public static SingleEntityQueryConditionBuilder Round(this SingleEntityQueryConditionBuilder builder, int digitsAfterDecimalPoint = 0) => builder.Wrap(SqlFunctionId.Round, digitsAfterDecimalPoint == 0 ? (int?)null : digitsAfterDecimalPoint);
 
         /// <summary>
         /// Wraps argument into Left function
@@ -1146,7 +1165,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="builder"></param>
         /// <param name="characters"></param>
         /// <returns></returns>
-        public static SingleEntityQueryConditionBuilder Left(this SingleEntityQueryConditionBuilder builder, int characters) => builder.Wrap(SqlFunctionId.Left, characters.ToString());
+        public static SingleEntityQueryConditionBuilder Left(this SingleEntityQueryConditionBuilder builder, int characters) => builder.Wrap(SqlFunctionId.Left, characters);
 
         /// <summary>
         /// Wraps argument into Length function
