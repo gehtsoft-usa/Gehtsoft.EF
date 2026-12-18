@@ -32,8 +32,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mQuery != null)
                 return;
 
-            mSelectQuery.PrepareQuery();
-            mQuery = mSpecifics.Generator.CompileDdl(new SqlCreateView(mName, mSelectQuery.Query), SqlScriptPackaging.BareStatement).Commands[0].Text;
+            // the body is the select's statement, written with the DDL (Phase 4, step 4)
+            mQuery = mSpecifics.Generator.CompileDdl(new SqlCreateView(mName, mSelectQuery.BuildStatement(true)), SqlScriptPackaging.BareStatement).Commands[0].Text;
         }
     }
 }

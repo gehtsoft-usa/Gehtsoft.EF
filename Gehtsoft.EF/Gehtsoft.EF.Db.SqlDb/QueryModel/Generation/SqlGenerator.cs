@@ -151,6 +151,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 case SqlUnion union:
                     RenderUnion(union, w);
                     break;
+                case SqlHierarchyQuery hierarchy:
+                    w.PushScope();
+                    try
+                    {
+                        RenderHierarchy(hierarchy.Hierarchy, w);
+                    }
+                    finally
+                    {
+                        w.PopScope();
+                    }
+                    break;
                 case SqlInsert insert:
                     RenderInsert(insert, w);
                     break;
@@ -267,7 +278,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 SqlFromItem item = select.From[i];
                 if (i > 0)
                     w.Append(JoinKeyword(item.JoinType));
-                RenderSource(item.Source, w);
+                if (item.Derived && item.Source is SqlTableSource derived)
+                {
+                    w.Append("(SELECT * FROM ").Append(derived.Table.Name).Append(')');
+                    AppendAlias(w.AliasOf(derived), w);
+                }
+                else
+                    RenderSource(item.Source, w);
                 if (i > 0 && item.JoinType != TableJoinType.None)
                 {
                     w.Append(" ON ");
@@ -342,8 +359,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         protected virtual void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w)
         {
-            string tree = w.InternalName("hier");
-            string step = w.InternalName("hier");
+            string tree = w.InternalName("hier", hierarchy.TransitionalTree);
+            string step = w.InternalName("hier", hierarchy.TransitionalStep);
             string table = hierarchy.Table.Name;
             string id = hierarchy.Table.PrimaryKey.Name;
             string parent = hierarchy.ParentColumn.Name;

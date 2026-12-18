@@ -294,7 +294,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         /// <param name="builder"></param>
         /// <returns></returns>
-        public SingleConditionBuilder Query(AQueryBuilder builder) => Raw(Builder.Query(builder));
+        public SingleConditionBuilder Query(AQueryBuilder builder)
+        {
+            SqlQueryStatement statement = builder.EmbeddedStatement();
+            if (statement == null)
+                return Raw(Builder.Query(builder));
+            // the statement is embedded (Phase 4, step 4); its text is still checked as the text was
+            if (builder.Query == null)
+                builder.PrepareQuery();
+            CheckScalar(builder.Query, nameof(builder));
+            return SetSide(new SqlSubquery(statement));
+        }
 
         /// <summary>
         /// Adds a comparison.
@@ -832,8 +842,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// The condition of a single condition builder. IN, IS NULL and the comparisons are nodes; EXISTS (over a
-        /// subquery, which is text in this phase), a missing side or an unknown operation is the dialect's text, as before.
+        /// The condition of a single condition builder. IN, IS NULL, EXISTS over an embedded statement and the
+        /// comparisons are nodes; EXISTS over text, a missing side or an unknown operation is the dialect's text, as before.
         /// </summary>
         internal SqlExpr Comparison(SqlExpr left, CmpOp op, SqlExpr right)
         {
@@ -858,6 +868,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 case CmpOp.NotNull:
                     if (left != null)
                         return new SqlIsNull(left, op == CmpOp.NotNull);
+                    break;
+                case CmpOp.Exists:
+                case CmpOp.NotExists:
+                    // the dialect's text ignored the left side; so does the node
+                    if (right is SqlSubquery subquery)
+                        return new SqlExists(subquery, op == CmpOp.NotExists);
                     break;
             }
             return Text(InfoProvider.Specifics.GetOp(op, TextOf(left), TextOf(right)), true);

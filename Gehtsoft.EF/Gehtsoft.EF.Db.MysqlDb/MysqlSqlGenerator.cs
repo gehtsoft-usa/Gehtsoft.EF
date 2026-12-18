@@ -44,13 +44,51 @@ namespace Gehtsoft.EF.Db.MysqlDb
             }
         }
 
+        protected internal override SqlStatement Rewrite(SqlStatement statement, SqlCompileOptions options)
+        {
+            statement = base.Rewrite(statement, options);
+            if (statement is SqlUpdate update && Specifics is MySql8LanguageSpecifics)
+                statement = SqlRewrites.MapExpressions(update, (expr, condition) => condition ? expr : ReadTargetThroughDerivedTable(expr, update.Target.Table));
+            return statement;
+        }
+
         /// <summary>
         /// MySQL 8 (not MariaDB) rejects a subquery that reads the table being updated (error 1093: "You can't specify
-        /// target table ... for update in FROM clause"). When a SET subquery scans the update target, its
-        /// <c>FROM &lt;target&gt; AS &lt;alias&gt;</c> is wrapped in a derived table
-        /// (<c>FROM (SELECT * FROM &lt;target&gt;) AS &lt;alias&gt;</c>): the materialized copy is no longer the target
-        /// table, so the restriction does not apply, while a correlated reference to the outer <c>&lt;target&gt;.column</c>
-        /// (which has no trailing <c>AS</c>) is left untouched. As the MySQL 8 update builder did.
+        /// target table ... for update in FROM clause"). When a SET subquery scans the update target, that source is
+        /// read through a derived table (<c>FROM (SELECT * FROM &lt;target&gt;) AS &lt;alias&gt;</c>): the materialized
+        /// copy is no longer the target table, so the restriction does not apply, while a correlated reference to the
+        /// outer target is left untouched. As the MySQL 8 update builder did, now on the statement (Phase 4, step 4).
+        /// </summary>
+        private static SqlExpr ReadTargetThroughDerivedTable(SqlExpr expr, TableDescriptor target)
+        {
+            if (expr is SqlSubquery subquery)
+            {
+                SqlQueryStatement query = ReadTargetThroughDerivedTable(subquery.Query, target);
+                return ReferenceEquals(query, subquery.Query) ? expr : new SqlSubquery(query);
+            }
+            return expr.MapChildren(child => ReadTargetThroughDerivedTable(child, target));
+        }
+
+        private static SqlQueryStatement ReadTargetThroughDerivedTable(SqlQueryStatement query, TableDescriptor target)
+        {
+            if (!(query is SqlSelect select))
+                return query;
+            var mapped = (SqlSelect)SqlRewrites.MapExpressions(select, (expr, condition) => ReadTargetThroughDerivedTable(expr, target));
+            bool reads = false;
+            foreach (SqlFromItem item in mapped.From)
+                reads |= !item.Derived && item.Source is SqlTableSource table && table.Table == target;
+            if (!reads)
+                return mapped;
+            SqlSelect result = ReferenceEquals(mapped, select) ? SqlRewrites.CopySelect(select) : mapped;
+            for (int i = 0; i < result.From.Count; i++)
+                if (result.From[i].Source is SqlTableSource table && table.Table == target)
+                    result.From[i] = result.From[i].AsDerived();
+            return result;
+        }
+
+        /// <summary>
+        /// The same for a SET subquery that is still text (a builder that produces text only): its
+        /// <c>FROM &lt;target&gt; AS &lt;alias&gt;</c> becomes <c>FROM (SELECT * FROM &lt;target&gt;) AS &lt;alias&gt;</c>.
         /// </summary>
         protected internal override string TransitionalSetSubquery(TableDescriptor target, string subquery)
         {

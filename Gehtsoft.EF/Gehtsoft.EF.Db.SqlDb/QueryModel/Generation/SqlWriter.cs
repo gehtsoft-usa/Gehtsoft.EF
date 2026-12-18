@@ -161,11 +161,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return name;
         }
 
-        /// <summary>A name for something the generator itself introduces (the CTE of a hierarchy, its step alias).</summary>
-        public string InternalName(string kind) =>
+        /// <summary>
+        /// A name for something the generator itself introduces (the CTE of a hierarchy, its step alias): in
+        /// transitional mode the name the model gives it.
+        /// </summary>
+        public string InternalName(string kind, string transitional) =>
             Options.Naming == SqlNamingMode.Own
                 ? kind.Substring(0, 1) + (mNextInternal++).ToString(CultureInfo.InvariantCulture)
-                : QueryNames.Placeholder(kind);
+                : transitional;
 
         /// <summary>
         /// The alias of a source, looked up from the innermost scope out. A source that is in no enclosing scope is

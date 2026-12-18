@@ -74,6 +74,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     return CloneSelect(select);
                 case SqlUnion union:
                     return CloneUnion(union);
+                case SqlHierarchyQuery hierarchy:
+                    return new SqlHierarchyQuery((SqlHierarchySource)CloneOwnedSource(hierarchy.Hierarchy));
                 case SqlInsert insert:
                     return CloneInsert(insert);
                 case SqlUpdate update:
@@ -105,7 +107,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             foreach (SqlFromItem item in select.From)
                 sources.Add(CloneOwnedSource(item.Source));
             for (int i = 0; i < select.From.Count; i++)
-                result.From.Add(new SqlFromItem(sources[i], select.From[i].JoinType, CloneExpr(select.From[i].On)));
+            {
+                var item = new SqlFromItem(sources[i], select.From[i].JoinType, CloneExpr(select.From[i].On));
+                result.From.Add(select.From[i].Derived ? item.AsDerived() : item);
+            }
 
             foreach (SqlResultColumn column in select.Columns)
                 result.Columns.Add(CloneColumn(column));

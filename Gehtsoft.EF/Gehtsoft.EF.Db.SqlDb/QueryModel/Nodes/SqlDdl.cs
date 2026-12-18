@@ -105,8 +105,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Body = body ?? throw new ArgumentNullException(nameof(body));
         }
 
+        /// <summary>A view whose body is a statement of the model, written when the DDL is (Phase 4).</summary>
+        public SqlCreateView(string name, SqlQueryStatement query)
+        {
+            Name = name ?? throw new ArgumentNullException(nameof(name));
+            Query = query ?? throw new ArgumentNullException(nameof(query));
+        }
+
         public string Name { get; }
+
+        /// <summary>The body as text; null when it is a statement (<see cref="Query"/>).</summary>
         public string Body { get; }
+
+        /// <summary>The body as a statement; null when it is text.</summary>
+        public SqlQueryStatement Query { get; }
     }
 
     /// <summary>Drops a view if it is there.</summary>

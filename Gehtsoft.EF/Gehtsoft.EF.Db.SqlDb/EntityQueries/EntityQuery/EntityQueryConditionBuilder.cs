@@ -234,9 +234,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int _);
             nativeSubquery.PrepareQuery();
-            string b = Conditions.Query(nativeSubquery);
+            SqlQueryStatement statement = nativeSubquery.EmbeddedStatement();
+            // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
+            string b = statement == null ? Conditions.Query(nativeSubquery) : "(" + nativeSubquery.Query + ")";
             specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
-            return SetGeoSide(new SqlGeoPredicate(op, column, ConditionBuilder.Text(b), distance));
+            return SetGeoSide(new SqlGeoPredicate(op, column, statement == null ? ConditionBuilder.Text(b) : new SqlSubquery(statement), distance));
         }
 
         /// <summary>
@@ -340,7 +342,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public SingleEntityQueryConditionBuilder Query(AQueryBuilder builder, DbType? columnType = null)
         {
             builder.PrepareQuery();
-            return Raw(Builder.Query(builder), columnType);
+            SqlQueryStatement statement = builder.EmbeddedStatement();
+            if (statement == null)
+                return Raw(Builder.Query(builder), columnType);
+            CheckScalar(builder.Query, nameof(builder));
+            return SetSide(new SqlSubquery(statement), columnType);
         }
 
         /// <summary>
@@ -352,10 +358,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Query(SelectEntitiesQueryBase query)
         {
-            query.PrepareQuery();
-            Builder.BaseQuery.CopyParametersFrom(query);
+            SqlQueryStatement statement = Builder.BaseQuery.Embed(query, out string text);
+            CheckScalar(text, nameof(query));
             SelectQueryBuilderResultsetItem firstColumn = query.ResultColumn(0);
-            return Raw(Builder.Query(query.EntityQueryBuilder.QueryBuilder), firstColumn.DbType);
+            return SetSide(new SqlSubquery(statement), firstColumn.DbType);
         }
 
         /// <summary>

@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -788,9 +789,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="alias"></param>
         public void AddToResultset(SelectEntitiesQueryBase query, Type type, string alias = null)
         {
-            query.PrepareQuery();
-            AddExpressionToResultset($"({query.SelectEntityBuilder.QueryBuilder.Query})", false, DbType.Object, type, alias);
-            CopyParametersFrom(query);
+            SqlQueryStatement statement = Embed(query, out string text);
+            mSelectBuilder.SelectQueryBuilder.AddSubqueryToResultset(statement, text, DbType.Object, alias);
+            mResultsetTypes.Add(type);
         }
 
         /// <summary>

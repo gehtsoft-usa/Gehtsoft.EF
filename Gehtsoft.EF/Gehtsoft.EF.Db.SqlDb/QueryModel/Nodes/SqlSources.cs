@@ -102,9 +102,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlHierarchySource : SqlSource
     {
-        public SqlHierarchySource(TableDescriptor table, TableDescriptor.ColumnInfo parentColumn, SqlExpr root, bool idOnly, string transitionalName = null)
+        public SqlHierarchySource(TableDescriptor table, TableDescriptor.ColumnInfo parentColumn, SqlExpr root, bool idOnly, string transitionalName = null,
+                                  string transitionalTree = null, string transitionalStep = null)
             : base(transitionalName ?? QueryNames.Placeholder("hier"))
         {
+            TransitionalTree = transitionalTree ?? QueryNames.Placeholder("hier");
+            TransitionalStep = transitionalStep ?? QueryNames.Placeholder("hier");
             Table = table ?? throw new ArgumentNullException(nameof(table));
             ParentColumn = parentColumn ?? throw new ArgumentNullException(nameof(parentColumn));
             if (table.PrimaryKey == null)
@@ -123,6 +126,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlExpr Root { get; }
 
         public bool IdOnly { get; }
+
+        /// <summary>
+        /// The names, in transitional mode, of the CTE of the walk and of its step: given once, so that the walk is the
+        /// same text wherever it is written (on its own, or nested in a query whose command carries its CTE in front).
+        /// </summary>
+        public string TransitionalTree { get; }
+
+        public string TransitionalStep { get; }
 
         public SqlResultColumn Id { get; }
         public SqlResultColumn Parent { get; }

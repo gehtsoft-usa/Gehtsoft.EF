@@ -78,8 +78,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public void AddUpdateColumnSubquery(TableDescriptor.ColumnInfo column, AQueryBuilder builder)
         {
             builder.PrepareQuery();
-            // a subquery is text in this phase (Phase 2 plan, rule 4)
-            mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text("(" + mSpecifics.Generator.TransitionalSetSubquery(mDescriptor, builder.Query) + ")")));
+            SqlQueryStatement statement = builder.EmbeddedStatement();
+            if (statement != null)
+                mFieldSet.Add(new SqlAssignment(column, new SqlSubquery(statement)));
+            else
+                // a builder that produces text only is embedded as its text (Phase 2 plan, rule 4)
+                mFieldSet.Add(new SqlAssignment(column, ConditionBuilder.Text("(" + mSpecifics.Generator.TransitionalSetSubquery(mDescriptor, builder.Query) + ")")));
         }
 
 

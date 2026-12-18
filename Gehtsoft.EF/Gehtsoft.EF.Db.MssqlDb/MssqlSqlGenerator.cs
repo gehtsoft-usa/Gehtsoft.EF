@@ -84,8 +84,8 @@ namespace Gehtsoft.EF.Db.MssqlDb
         /// </summary>
         protected override void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w)
         {
-            string tree = w.InternalName("hier");
-            string step = w.InternalName("hier");
+            string tree = w.InternalName("hier", hierarchy.TransitionalTree);
+            string step = w.InternalName("hier", hierarchy.TransitionalStep);
             string table = hierarchy.Table.Name;
             string id = hierarchy.Table.PrimaryKey.Name;
             string parent = hierarchy.ParentColumn.Name;

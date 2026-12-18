@@ -29,9 +29,9 @@ namespace Gehtsoft.EF.Test.QueryModel
         // file (relative to EntityQueries) -> the number of calls allowed at this step
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 5,
-            [Path.Combine("EntityQuery", "EntityQueryConditionBuilder.cs")] = 12,
-            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 11,
+            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 6,     // step 4: the one embedding routine copies the parameters bound by name (until Phase 5)
+            [Path.Combine("EntityQuery", "EntityQueryConditionBuilder.cs")] = 10,
+            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 9,
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 16,
             [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 3,
             [Path.Combine("EntityQueryBuilder", "ModifyEntityQuery.cs")] = 1,

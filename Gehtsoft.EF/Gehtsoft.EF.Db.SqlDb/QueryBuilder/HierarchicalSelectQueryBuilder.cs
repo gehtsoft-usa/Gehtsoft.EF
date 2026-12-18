@@ -47,14 +47,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
-            // the prefix is always added to the root parameter, as before (a parameter node drops one when rendered)
-            SqlExpr root = mRootParameterName == null ? null : new SqlParam(mSpecifics.ParameterInQueryPrefix + mRootParameterName);
-            var hierarchy = new SqlHierarchySource(mDescriptor, mReferenceColumn, root, IdOnlyMode);
-            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(hierarchy, CompileOptions);
+            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(Hierarchy(), CompileOptions);
             mQuery = command.Text;
             CompiledPrefix = command.Prefix;
             Compiled = command;
         }
+
+        // The names of the walk's CTE and step, given once: the walk is the same text on its own and nested.
+        private readonly string mTree = QueryNames.Placeholder("hier"), mStep = QueryNames.Placeholder("hier");
+
+        private SqlHierarchySource Hierarchy()
+        {
+            // the prefix is always added to the root parameter, as before (a parameter node drops one when rendered)
+            SqlExpr root = mRootParameterName == null ? null : new SqlParam(mSpecifics.ParameterInQueryPrefix + mRootParameterName);
+            return new SqlHierarchySource(mDescriptor, mReferenceColumn, root, IdOnlyMode, null, mTree, mStep);
+        }
+
+        internal override SqlQueryStatement EmbeddedStatement() => new SqlHierarchyQuery(Hierarchy());
 
         public bool IdOnlyMode { get; set; } = false;
 

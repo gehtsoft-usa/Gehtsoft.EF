@@ -54,5 +54,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <see cref="QueryModel.SqlCompileOptions.Entity"/> when an entity query executes the command.
         /// </summary>
         internal QueryModel.SqlCompileOptions CompileOptions { get; set; } = QueryModel.SqlCompileOptions.Facade;
+
+        /// <summary>
+        /// The statement of the query as it is now, for a query that embeds this one (a subquery, Phase 4 step 4):
+        /// built anew from the builder's state, so it means what the text of the builder means now; its values go
+        /// with it. Null for a builder that produces text only, which is embedded as its text.
+        /// </summary>
+        internal virtual QueryModel.SqlQueryStatement EmbeddedStatement() => null;
     }
 }

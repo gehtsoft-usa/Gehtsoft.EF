@@ -88,7 +88,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public TableJoinType JoinType { get; }
         public SqlExpr On { get; }
 
-        public SqlFromItem WithOn(SqlExpr on) => new SqlFromItem(Source, JoinType, on);
+        /// <summary>
+        /// The table is read through a derived table of all its rows, <c>(SELECT * FROM table) alias</c>: a dialect
+        /// rewrite for a subquery that may not read the table its statement changes (MySQL 8, error 1093).
+        /// </summary>
+        public bool Derived { get; private set; }
+
+        public SqlFromItem WithOn(SqlExpr on) => new SqlFromItem(Source, JoinType, on) { Derived = Derived };
+
+        public SqlFromItem AsDerived() => new SqlFromItem(Source, JoinType, On) { Derived = true };
     }
 
     /// <summary>column = value of INSERT and UPDATE.</summary>
@@ -343,6 +351,25 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             foreach (SqlUnionPart part in Parts)
                 yield return part.Query;
         }
+    }
+
+    /// <summary>
+    /// The walk of a hierarchy as a query of its own (its rows: id, parent, level), as the dialect selects them: the
+    /// statement of the hierarchical builder, which can be nested in another statement.
+    /// </summary>
+    internal sealed class SqlHierarchyQuery : SqlQueryStatement
+    {
+        public SqlHierarchyQuery(SqlHierarchySource hierarchy)
+        {
+            Hierarchy = hierarchy ?? throw new ArgumentNullException(nameof(hierarchy));
+        }
+
+        public SqlHierarchySource Hierarchy { get; }
+
+        public override IReadOnlyList<SqlResultColumn> ResultColumns => Hierarchy.OutputColumns;
+
+        internal override IEnumerable<SqlExpr> OwnExpressions() =>
+            Hierarchy.Root == null ? Array.Empty<SqlExpr>() : new[] { Hierarchy.Root };
     }
 
     internal enum SqlIdentityMode

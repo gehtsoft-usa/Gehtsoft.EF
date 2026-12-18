@@ -155,7 +155,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     RenderDropIndex(drop.Table, drop.Index, drop.IfExists, steps);
                     break;
                 case SqlCreateView view:
-                    steps.Add(new SqlDdlStep($"CREATE VIEW {view.Name} AS {view.Body}"));
+                    steps.Add(new SqlDdlStep($"CREATE VIEW {view.Name} AS {view.Body ?? Compile(view.Query, SqlCompileOptions.Facade).Text}"));
                     break;
                 case SqlDropView view:
                     RenderDropView(view.Name, steps);

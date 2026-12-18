@@ -423,17 +423,30 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (string.IsNullOrEmpty(query.Query))
                 query.PrepareQuery();
+            // the query's statement is embedded (Phase 4, step 4), not its text
+            AddSubqueryToResultset(query.BuildStatement(true), query.Query, type, alias, nameof(query));
+        }
 
+        /// <summary>A subquery added to the resultset; its text is checked as the text of the subquery was.</summary>
+        internal void AddSubqueryToResultset(SqlQueryStatement statement, string text, DbType type, string alias, string parameterName = "query")
+        {
             if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
             {
-                if (query.Query.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(query));
+                if (text.ContainsScalar())
+                    throw new ArgumentException(ScalarInjectionMessage, parameterName);
 
                 if (!string.IsNullOrEmpty(alias) && alias.ContainsScalar())
                     throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
             }
+            AddNodeToResultset(new SqlSubquery(statement), type, false, alias);
+        }
 
-            AddExpressionToResultset($"({query.Query})", type, false, alias);
+        /// <summary>An expression of the model added to the resultset; an alias is made up when none is given.</summary>
+        internal void AddNodeToResultset(SqlExpr node, DbType type, bool isAggregate, string alias)
+        {
+            if (alias == null)
+                alias = $"column{++mColumnAlias}";
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, null, alias, isAggregate, type));
         }
 
         protected SelectQueryBuilderByItemCollection mOrderBy = new SelectQueryBuilderByItemCollection();
@@ -719,6 +732,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         internal void AddRawJsonExpressionToGroupBy(string expression)
             => mGroupBy.Add(new SelectQueryBuilderByItem(expression, SortDir.Asc));
+
+        internal override SqlQueryStatement EmbeddedStatement() => BuildStatement(true);
 
         [DocgenIgnore]
         public override void PrepareQuery()
@@ -1071,6 +1086,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
+            Compiled = mSpecifics.Generator.Compile(BuildStatement(), CompileOptions);
+            mQuery = Compiled.Text;
+        }
+
+        internal override SqlQueryStatement EmbeddedStatement() => BuildStatement();
+
+        private SqlUnion BuildStatement()
+        {
             if (mBuilders.Count < 2)
                 throw new InvalidOperationException("At least two select builders must be added to the query");
 
@@ -1089,8 +1112,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     throw new InvalidOperationException($"The union has no column {item.Expression} to order by");
                 union.OrderBy.Add(new SqlUnionOrder(column, item.Direction));
             }
-            Compiled = mSpecifics.Generator.Compile(union, CompileOptions);
-            mQuery = Compiled.Text;
+            return union;
         }
 
         [DocgenIgnore]
