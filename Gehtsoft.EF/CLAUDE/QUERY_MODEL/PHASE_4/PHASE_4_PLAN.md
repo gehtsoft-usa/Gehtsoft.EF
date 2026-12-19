@@ -347,79 +347,88 @@ a change, logged nothing at all; the second logged only the new `FreezeTests`, w
 | 7 | `28779b8`, `b590338` | An out-of-scope reference throws. Census first (§9): 15 diagnostics over the full tier, none from a legal pattern of the existing suite. The writer throws `SqlScopeException` (internal, an `InvalidOperationException`) where it recorded a diagnostic: a source that is in no enclosing scope (a table of another query, a correlated reference used outside its subquery) and a CTE no enclosing statement declares; `CompiledCommand.Diagnostics` stays, always empty (to go with the transitional text in Phase 9). Embedding no longer needs the inner query to compile alone: where a builder or an entity query is embedded (`Embed`, `SingleConditionBuilder.Query`, the entity `Query(AQueryBuilder)`, `GeoPredicateOf`, `AddUpdateColumnSubquery`, `AddToResultset(SelectQueryBuilder)`, the string helper `ConditionBuilder.Query(AQueryBuilder)`), the inner is prepared as before (its `Query` and `CompiledPrefix` are set, as callers and the `HierarchyFacadeTests` / `Mysql8SetSubqueryTests` read them); only when that throws for scope, the text for the scalar guard is made by `SqlGenerator.EmbeddedText` (the statement compiled with a source of an enclosing query named, as `ExpressionText` does). Limit: a correlated subquery given to the string helper on MSSQL with a CTE prefix keeps the prefix inside the subquery (no test or caller does that; the string API goes in Phase 9). Tests changed (all three written in this branch, Phases 1–2; they asserted the diagnostic step 7 replaces): `TransitionRulesTests.ACompiledStatement_ReportsNoDiagnostics_ForItsOwnSources` and `WriterTests.AReferenceOutOfScope_IsReported` expect the throw; `GateFixesTests.ACorrelatedColumnWithoutAlias_GetsNoGeneratedName` expects the throw alone and checks the name inside the outer query. New: `OutOfScopeReferenceTests` (a reference to another query's table in a condition and in the resultset; a correlated subquery alone throws and in its query compiles; embedded in a query that is not its outer it throws; the string helpers and the resultset subquery; an entity subquery alone throws), `OutOfScopeReferenceDbTests` (a correlated subquery as a column, all connections). Full tier: every failure is on `oracle18@25` — **the Oracle server is full** (`ORA-12954: The request exceeds the maximum allowed database size of 12 GB`; the rest of its failures follow from data that could not be inserted); on the other five connections EF.Test has no failure (4522 passed with Oracle's 412 failed, 14 skipped), Sql.Test 211 passed, its 2 failures are the same Oracle error. **Oracle:** the recycle bin of the test user held 202,400 dropped tables, 11.3 GB of the 12 GB of the XE server (the Oracle driver drops without `PURGE`; years of test runs); purged with NG's consent (43 minutes), and a new assembly fixture of the tests, `OracleRecycleBinFixture`, purges it before and after every run (the server setting `recyclebin = OFF` is NG's to make). MSSQL looked at the same way (read only): the `test` database is FULL recovery without a full backup, so its log is truncated at checkpoint (392 MB, 124 used); `SET RECOVERY SIMPLE` suggested to NG. Full tier again, Oracle included: EF.Test 4934 passed / 15 skipped / 0 failed, Sql.Test 213 passed. |
 | 8 | `4530e88` | A query changed after compile throws, where decision 3 puts it (the plan's recommendation): the builders of an entity query are frozen when the query sets its command (`EntityQuery.PrepareQuery`, the first `PrepareQuery` / `Execute`); a builder is frozen when it is embedded in another query (`AQueryBuilder.StatementToEmbed`: a condition subquery, the entity `Embed`, `SqlExpressions` subqueries, a resultset subquery, an `UPDATE … SET` subquery, the string helper `ConditionBuilder.Query`, the body of a view and the source of an insert-select when they are compiled). A low-level builder used alone recompiles after a change, as before; a union recompiles its parts and does not freeze them. A change of a frozen builder throws `InvalidOperationException` ("The query cannot be changed after … : the change would be lost"). What counts as a change (`AQueryBuilder.BeforeChange`): a condition of `Where`, `Having` or a join, a group, a new single condition when it starts (the low-level and the entity one: a pending condition would otherwise be lost silently, as nothing prepares an embedded builder again), the resultset (`ResetResultset` included), order by, group by, a table, `Distinct` / `Skip` / `Limit`, the assignments of an update, the settings of an insert and an insert-select, the parts and order of a union. Not a change: `BindParam`, the `Root` of the tree query, the flush of the pending condition in `PrepareQuery`, a compile again without a change, embedding the same builder again. Census (§9): nothing in the existing suite or the library. New: `FreezeTests` (entity select, update, delete after compile; a new condition throws as it starts; prepared again without a change; an embedded entity subquery; a low-level builder alone recompiles; a builder embedded as a condition, by the factory, as a column, in an update; the source of an insert-select and the body of a view once compiled; embedding twice), `FreezeDbTests` (an entity select run three times with other values of its parameter, all connections). Full tier: EF.Test 4950 passed / 15 skipped / 0 failed (all six connections), Sql.Test 213 passed. |
 
-**Gate** (at `4530e88`; raw results in `TestResults/query-model/phase4-gate/`, not committed).
+**Gate.** Raw results in `TestResults/query-model/phase4-gate/` (first run) and `phase4-gate2/` (second run), not
+committed.
 
-- **Full tier** twice with the corpus: `Gehtsoft.EF.Test` 4950 passed, 0 failed, 15 skipped; `Sql.Test` 213 passed.
+*First run* (at `4530e88`, results `4d0b715`, `13bf5b4`): three acceptance lines not met. (1) The count of §6 was 30.
+(2) Build `UpdateByCondition` +11–18 % over the baseline. (3) A corpus difference outside the named classes: the
+multi-delete of an owner of dynamic properties by a regular column (19 commands, since step 4a `cf60dcb`) bound the value
+of the owner condition once per statement of its cascade instead of sharing it, and the command carried one more bound
+parameter its text did not use (the owner delete compiled alone first bound it). Sonar: 63 new issues (62 CA2263 in the
+tests of this phase, S4035 on `SqlExpr`), fixed; `SqlExpressions` covered 69 %, `ExpressionFactoryTests` (new).
+
+*NG's decisions* (2026-12-18): fix the multi-delete and the four `Raw` fallbacks of `EntityQueryConditionBuilder` now and
+run the gate again; the builder-level `EntityConditionBuilder` goes to Phase 7 (with FTS, its user); the benchmark of
+`UpdateByCondition` is accepted.
+
+*The fixes.*
+- Multi-delete: the parts of a `MultiSqlQueryBuilder` compile with one map of value names
+  (`SqlCompileOptions.SharedValueNames`), so a value node written in two statements of the command is one parameter, as
+  when the parts shared the text of the condition; `MultiDeleteEntityQuery.RunCascade` takes back the values the owner
+  delete compiled alone bound (or the previous run's cascade) before it binds the cascade's (`SqlDbQuery.UnbindValues`,
+  the driver's parameter removed too, so a second run does not meet the name again). New: `MultiDeleteCascadeParametersTest`
+  (one parameter, used by the text, after a first and a second run; all connections).
+- `EntityQueryConditionBuilder`: a null property path or a null parameter name is a missing side, as its text was; a
+  parameter with an empty name, and a list that is null, empty or has an empty name, throw `ArgumentException` /
+  `ArgumentNullException` where they are given (their text was SQL no server runs: `@`, `()`, `(@a, @)`; no test or
+  caller passes them); a builder of text (raw SQL, the FTS select: no statement) is embedded as its text node, guarded as
+  before. New: `EntityConditionEdgeTests`.
+
+*Second run* (the fixes on `13bf5b4`, committed with this record).
+- **Full tier** twice with the corpus: `Gehtsoft.EF.Test` 4965 passed, 0 failed, 15 skipped; `Sql.Test` 213 passed.
   Both runs the same.
-- **Existing tests:** since the branch point (`091f3ad`) two existing test files changed, both in step 3 and both on
-  the §5 list NG approved (`Entity/Query/ConditionBuilder.cs`, `Legacy/EntityTests.cs`); no other existing test file.
+- **Existing tests:** since the branch point (`091f3ad`) two existing test files changed, both in step 3 and both on the
+  §5 list NG approved (`Entity/Query/ConditionBuilder.cs`, `Legacy/EntityTests.cs`); no other existing test file.
 - **Corpus, second run against the Phase 3 gate** (`phase3-gate/run2`, to see this phase alone), `Gehtsoft.EF.Test`:
-  1127 changed, 891 extra, 0 missing. 1108 changed commands are in the classes step 9 names (checked by a
-  normalising compare, group by group: the same statement once aliases, parameter names and parentheses are set
-  aside); **19 are not** (below):
+  1127 changed, 968 extra, 0 missing. Every changed command is in a class step 9 names (checked group by group with a
+  normalising compare: the same statement once aliases, parameter names and parentheses are set aside, and the same
+  parameters):
 
   | Class | Commands |
   |---|---:|
   | Parentheses the generator owns inside entity conditions: a single comparison that is the last operand of an `OR` loses its own parentheses (`…)OR(A.N > @p))` → `…)OR A.N > @p)`, the generic accessor's sequence reader, all six connections) | 900 |
   | The same: a condition of one `IN` subquery loses the parentheses around it (`WHERE(A.ID IN(…))` → `WHERE A.ID IN(…)`, FTS, all six) | 124 |
-  | The matched-ids select of multi-delete / multi-update: the owner table aliased by its own name instead of `entityN` (and the property subqueries renumbered) | 72 |
+  | The matched-ids select of multi-delete / multi-update: the owner table aliased by its own name instead of `entityN` (and the property subqueries renumbered); the value of the owner condition shared by both statements, as before | 91 |
   | Parameter names of entity values: `@AUTOPARAMSQn` (the generic accessor's `WhereParamPrefix`) → generator names | 12 |
-  | new tests of this phase (`ExpressionApiDbTests`, `LiveSubqueryDbTests`, `InsertSelectValuesTest`, `MultiModifyRegularValueConditionTest`, `FreezeDbTests`, `OutOfScopeReferenceDbTests`, `ResultColumnBindingDbTests`) | 888 extra |
+  | new tests of this phase (`ExpressionApiDbTests`, `LiveSubqueryDbTests`, `InsertSelectValuesTest`, `MultiModifyRegularValueConditionTest`, `MultiDeleteCascadeParametersTest`, `FreezeDbTests`, `OutOfScopeReferenceDbTests`, `ResultColumnBindingDbTests`) | 966 extra |
   | the Oracle recycle-bin fixture (`PURGE RECYCLEBIN` before and after the run) | 2 extra |
-  | `LeaseInstanceLockTest.ContendedLock_TimesOut_ThenSucceedsAfterRelease`: one more attempt while it waits (timing) | 1 extra |
 
-  No MSSQL `WITH` hoisting or MySQL 8 wrap difference: their text did not change. `Sql.Test`: 0 changed.
-- **Deviation, blocks the gate until NG decides (19 commands):** multi-delete by a regular column
-  (`DynamicPropertiesMultiDeleteTest`, `DynamicPropertiesApplicationScenarioTest.S14`, all six connections). The
-  owner condition is referenced in both statements of the cascade, so its value is bound once per statement (`@gp0`,
-  `@gp1`) instead of shared, and the command carries one more bound parameter that its text does not use
-  (`{__ef_qmpN}`): `MultiDeleteEntityQuery.RunCascade` prepares the owner delete alone first (its value is bound), then
-  binds the values of the cascade, compiled again, on the same query. The rows deleted are the same (the tests pass on
-  all six connections); a value is sent twice and once unused. Since step 4a (`cf60dcb`, the owner condition
-  referenced, a Phase 4 change); multi-update does not do it. The new `MultiModifyRegularValueConditionTest` shows the
-  same (10 commands, extra).
-- **Corpus against the baseline** (protocol): `Gehtsoft.EF.Test` 3390 changed, 1972 extra; `Sql.Test` 41 changed (the
-  Oracle block nesting of Phase 3). Not read group by group: it follows from the Phase 3 gate's
-  diff against the baseline (only the classes of Phases 2 and 3) and the diff above.
+  No MSSQL `WITH` hoisting or MySQL 8 wrap difference: their text did not change. A bound parameter the text does not
+  use: 75 commands, the same tests as at the Phase 3 gate (none of this phase). `Sql.Test`: 0 changed.
+- **Corpus against the baseline** (protocol): `Gehtsoft.EF.Test` 3390 changed, 2049 extra; `Sql.Test` 41 changed (the
+  Oracle block nesting of Phase 3). Not read group by group: it follows from the Phase 3 gate's diff against the
+  baseline (only the classes of Phases 2 and 3) and the diff above.
 - **Schema snapshot:** identical on all 7 connections.
-- **Benchmark** (two runs of Build, one of Execute) against the Phase 0 baseline: Execute +0.4 … +3.7 %. Build
-  `SelectById` +4.4 … +8.9 %, `SelectJoinWhere` +7.4 … +12.0 %, `SelectTreeAggregate` −0.7 … +3.8 %,
-  `LinqProjection` −1.0 … +2.9 %, **`UpdateByCondition` +11.3 … +17.7 %** (1.90–2.00 µs against 1.70; 10.19 KB against
-  9.03). Over the 10 % budget: `UpdateByCondition` in both runs, `SelectJoinWhere` in the first. Measured at the Phase 3
-  gate commit on the same day, `UpdateByCondition` is 1.78 µs / 9.68 KB; commit by commit (the allocation is exact,
-  the time is ±0.05 µs): step 0 1.80 µs / 9.68 KB; step 1 (entity compiles describe the result, `TextOnly` off)
-  1.84 µs / 10.02 KB; step 2 1.86 µs / 10.02 KB; step 3 (values as `SqlValue`, named at compile, decision 1) 1.92 µs /
-  10.04 KB; step 4 10.18 KB (the owner condition of the multi-update referenced, 4a); steps 5–8 1.84–1.91 µs / 10.18 KB.
-  No single step: about 0.1 µs and 0.5 KB on a 2 µs build, from steps 1, 3 and 4.
-- **§6, the measure:** not 0. The counter now leaves out the bodies of the public members that forward the caller's
-  text, by name, as §6 says (18 calls), and `ConditionEntityQueryBaseBackwardCompatibility.cs` (0). What is left, 30,
-  file by file in the test with the reason:
+- **Benchmark** (two runs of Build, one of Execute) against the Phase 0 baseline: Execute +0.7 … +4.3 %. Build
+  `SelectById` +4.8 … +5.2 %, `SelectJoinWhere` +7.0 … +7.9 %, `SelectTreeAggregate` −0.5 … −0.2 %, `LinqProjection`
+  −0.4 … +2.8 %, `UpdateByCondition` +12.0 … +12.2 % (1.91 µs against 1.70; 10.19 KB against 9.03; **accepted by NG**).
+  Commit by commit (first run; the allocation is exact, the time ±0.05 µs): Phase 3 gate 1.78 µs / 9.68 KB; step 0
+  1.80 / 9.68; step 1 (entity compiles describe the result, `TextOnly` off) 1.84 / 10.02; step 2 1.86 / 10.02; step 3
+  (values as `SqlValue`, named at compile, decision 1) 1.92 / 10.04; step 4 10.18 KB (the owner condition referenced,
+  4a); steps 5–8 1.84–1.91 / 10.18. No single step: about 0.1 µs and 0.5 KB on a 2 µs build, from steps 1, 3 and 4.
+- **§6, the measure:** 26, not 0; accepted with the phases below. The counter leaves out the bodies of the public
+  members that forward the caller's text, by name, as §6 says (18 calls), and
+  `ConditionEntityQueryBaseBackwardCompatibility.cs` (0). What is left, file by file in the test with the reason:
 
   | File | Calls | What | Where it goes |
   |---|---:|---|---|
   | `ConditionEntityQueryBase` | 3 | the declarations of `WhereParamPrefix` and `NextParam` (a declaration, not a use) | — |
   | | 1 | `GetReference` renders the alias by `GetAlias` | Phase 9 (NG, 2026-12-18) |
   | | 2 | `Embed` copies the parameters bound by name (`CopyParametersFrom`) | Phase 5 |
-  | `EntityQueryConditionBuilder` | 4 | fallbacks through the public `Raw`: a null property path, a null or empty parameter name or list, a builder that is not a select | could go now (small) |
   | `SelectEntitiesQueryBase` | 2 | internal `AddExpressionToResultset` / `AddGroupByExpr`, called only by `Linq/` | Phase 6 |
   | | 5 | a dynamic property as a column, an order, a group, a HAVING side | Phase 5 |
-  | `EntityConditionBuilder` (builder level) | 11 | the builder-level condition builder: `Property`, `PropertyOf`, `Parameter`, `Query`… make text; used by FTS on its builders and by any user of the entity builders. In §2 scope; step 2 left it unchanged | Phase 7 (with FTS) or Phase 9 |
+  | `EntityConditionBuilder` (builder level) | 11 | `Property`, `PropertyOf`, `Parameter`, `Query`… make text; used by FTS on its builders and by any user of the entity builders. In §2 scope; step 2 left it unchanged | Phase 7 (NG, 2026-12-18) |
   | `EntityQueryWithWhereBuilder` | 1 | `GetAlias`, under `GetReference` | Phase 9 |
   | `SelectEntityQueryBuilderBase` | 1 | internal `AddGroupByExpr` under the Linq adapter | Phase 6 |
 
   No index-keyed registry in `SelectEntitiesQueryBase` (one dictionary, of the dynamic-property joins, keyed by
   property). `CopyParametersFrom`, `NextParam`, `WhereParamPrefix` in the entity layer outside §6's exclusions: the
   declarations and `Embed`, above.
-- **Coverage and Sonar** (project `EF`, with the full tier: `Gehtsoft.EF.Test` 4951 passed, 0 failed, 15 skipped;
-  `Sql.Test` 213 passed). First run: quality gate **failed**, 63 new issues: 62 CA2263 (a call with `typeof(X)` where
-  a generic overload exists) in the test files of this phase, and S4035 on `SqlExpr` (public since step 6, it implements
-  `IEquatable` and cannot be sealed: it is the base of the nodes; equality compares the exact type of the node). Fixed:
-  the tests call the generic overloads (two `Moq` set-ups of `GetValue(int, Type)` keep the type, under a pragma: the
-  binder calls that overload), S4035 is suppressed on `SqlExpr` with the reason, as `EntityCollection` does. Second
-  run: quality gate **OK**, 0 new issues, new code coverage 88.2 % (284 lines uncovered of 3351). The largest gap of
-  this phase was `SqlExpressions` (69 %: the factory members no test called, and the argument checks); closed by
-  `ExpressionFactoryTests` (new). Third run, at the commit of the gate: quality gate **OK**, 0 new issues, new code
-  coverage 88.9 % (258 uncovered), `SqlExpressions` 98 % (0 new lines uncovered). The rest: the benchmark and corpus tools (not run by tests), argument guards
-  and the visitor members of nodes no dialect reaches.
-- **Library code changed after the corpus, the snapshot and the benchmark:** only the pragma on `SqlExpr`; verified by
-  the full tier under Sonar.
+- **Coverage and Sonar** (project `EF`, the second run's code, with the full tier: `Gehtsoft.EF.Test` 4965 passed,
+  0 failed, 15 skipped; `Sql.Test` 213 passed): quality gate **OK**, 0 new issues, new code coverage 89.0 %. The code of
+  the fixes is covered except the two lines that keep a null property path or parameter name a missing side (the
+  behaviour of before, no test reaches it). Left uncovered elsewhere, by reason: the benchmark and corpus tools (not
+  run by tests), argument guards, and visitor members of nodes no dialect reaches.
+- **Acceptance (§7):** all existing tests pass, no existing test file changed outside §5; the corpus only in the named
+  classes; schema snapshot identical; the count of §6 and the benchmark of `UpdateByCondition` as NG accepted them;
+  Sonar quality gate OK. For NG to approve the gate.

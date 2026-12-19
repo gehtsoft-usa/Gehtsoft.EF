@@ -25,6 +25,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         // cap. Dynamic properties are for flexible storage + occasional filtering, not mass deletes.
         private const int IdBatchSize = 50;
 
+        // the values the last cascade bound on the query, taken back before the next one binds its own
+        private IEnumerable<QueryModel.CompiledParameter> mBoundCascadeValues;
+
         internal MultiDeleteEntityQuery(SqlDbQuery query, DeleteEntityQueryBuilder builder) : base(query, builder)
         {
         }
@@ -65,10 +68,17 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             ConditionBuilder ownerWhere = mConditionQueryBuilder.Where.ConditionBuilder;
 
+            // the owner delete alone bound its values (or an earlier run its cascade), and nothing runs it alone: the
+            // cascade compiles it again, with names of its own, and the materialized way copies only what the caller
+            // and the property conditions bound by name
+            mQuery.UnbindValues(mBoundCascadeValues ?? mBuilder.QueryBuilder.Compiled.Parameters);
+            mBoundCascadeValues = null;
+
             int affected;
             if (ownerWhere.IsEmpty || !DynamicPropertiesSaver.ConditionReferencesProps(EntityQueryBuilder.Descriptor, ownerWhere))
             {
                 MultiSqlQueryBuilder cascade = BuildCombinedCascade(ownerWhere);
+                mBoundCascadeValues = cascade.Compiled.Parameters;
                 mQuery.CommandText = cascade.Query;
                 // the values of the command, as its parts were compiled for it (the owner delete again)
                 mQuery.BindValues(cascade.Compiled.Parameters);

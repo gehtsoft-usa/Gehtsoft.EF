@@ -50,14 +50,27 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
             var steps = new List<SqlDdlStep>(mQueries.Count);
             var values = new List<CompiledParameter>();
+            var valueNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // a value written in two parts (the owner condition of a multi-delete in both of its statements) is one
+            // parameter of the command, as it was when the parts shared the text of the condition
+            var shared = new Dictionary<SqlValue, string>(SqlWriter.NodeIdentity.Instance);
             foreach (AQueryBuilder query in mQueries)
             {
-                query.PrepareQuery();
+                SqlCompileOptions own = query.CompileOptions;
+                query.CompileOptions = own.SharingValueNames(shared);
+                try
+                {
+                    query.PrepareQuery();
+                }
+                finally
+                {
+                    query.CompileOptions = own;
+                }
                 steps.Add(new SqlDdlStep(query.Query, direct: true));
                 // the values each part carries, as that part's compile named them in its text
                 if (query.Compiled != null)
                     foreach (CompiledParameter parameter in query.Compiled.Parameters)
-                        if (parameter.HasValue)
+                        if (parameter.HasValue && valueNames.Add(parameter.Name))
                             values.Add(parameter);
             }
             mQuery = mSpecifics.Generator.Package(steps, SqlScriptPackaging.OneCommand).Commands[0].Text;

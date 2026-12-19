@@ -215,17 +215,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 return Reference(known);
 
             string name;
-            if (Options.Naming == SqlNamingMode.Own)
+            if (Options.SharedValueNames != null && Options.SharedValueNames.TryGetValue(value, out string shared))
+                name = shared;      // named by an earlier statement of the same command: the same parameter
+            else if (Options.Naming == SqlNamingMode.Own)
             {
                 do
                 {
                     name = "qmp" + (mNextParameter++).ToString(CultureInfo.InvariantCulture);
                 }
-                while (mCallerParameterNames != null && mCallerParameterNames.Contains(name));
+                while ((mCallerParameterNames != null && mCallerParameterNames.Contains(name)) ||
+                       (Options.SharedValueNames != null && Options.SharedValueNames.ContainsValue(name)));
             }
             else
                 name = QueryNames.Placeholder("qmp");
             mValueNames.Add(value, name);
+            if (Options.SharedValueNames != null)
+                Options.SharedValueNames[value] = name;
             object bound = value.Value;
             if (bound != null && value.JsonEncoding != null)
                 bound = Specifics.JsonEncodeValue(value.JsonEncoding.Value, bound);
@@ -247,7 +252,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         private string Reference(string name) => Specifics.ParameterInQueryPrefix + name;
 
-        private sealed class NodeIdentity : IEqualityComparer<SqlValue>
+        internal sealed class NodeIdentity : IEqualityComparer<SqlValue>
         {
             public static readonly NodeIdentity Instance = new NodeIdentity();
 

@@ -132,7 +132,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual SingleEntityQueryConditionBuilder Property(string propertyPath)
         {
             if (propertyPath == null)
-                return Raw(null);
+                return SetSide(null);   // no side, as the text of a null path was
 
             Resolve(propertyPath, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             return ColumnSide(column, entity);
@@ -319,8 +319,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Parameter(string name)
         {
-            if (string.IsNullOrEmpty(name))
-                return Raw(Builder.Parameter(name));
+            if (name == null)
+                return SetSide(null);   // no side, as the text of a null name was
+            if (name.Length == 0)
+                throw new ArgumentException("A parameter needs a name", nameof(name));
             CheckScalar(Builder.Parameter(name), nameof(name));
             return SetSide(new SqlParam(name));
         }
@@ -339,8 +341,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Parameters(string[] name)
         {
-            if (name == null || name.Length == 0 || name.Any(string.IsNullOrEmpty))
-                return Raw(Builder.Parameters(name));
+            if (name == null)
+                throw new ArgumentNullException(nameof(name));
+            if (name.Length == 0 || name.Any(string.IsNullOrEmpty))
+                throw new ArgumentException("A list of parameters needs at least one name, and every parameter a name", nameof(name));
             CheckScalar(Builder.Parameters(name), nameof(name));
             return SetSide(new SqlValueList(name.Select(n => new SqlParam(n))));
         }
@@ -359,8 +363,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SqlQueryStatement statement = builder.StatementToEmbed();
             if (statement == null)
             {
+                // a builder of text (raw SQL, the FTS select): it has no statement, its text is the subquery
                 builder.PrepareQuery();
-                return Raw(Builder.Query(builder), columnType);
+                string text = Builder.Query(builder);
+                CheckScalar(text, nameof(builder));
+                return SetSide(ConditionBuilder.Text(text), columnType);
             }
             CheckScalar(builder.PrepareEmbedded(statement, true), nameof(builder));
             return SetSide(new SqlSubquery(statement), columnType);

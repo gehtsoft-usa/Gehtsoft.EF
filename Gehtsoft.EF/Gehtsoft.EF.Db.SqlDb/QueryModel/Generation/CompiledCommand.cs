@@ -56,6 +56,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>The caller reads only the text (the facades of Phase 2): the result columns are not described.</summary>
         public bool TextOnly { get; set; }
+
+        /// <summary>
+        /// The names given to the value nodes by the compiles that share it: the statements of one command compiled
+        /// one by one (<c>MultiSqlQueryBuilder</c>), so a value written in two of them is one parameter. Null: each
+        /// compile names its values alone.
+        /// </summary>
+        public Dictionary<SqlValue, string> SharedValueNames { get; set; }
+
+        /// <summary>These options, with the value names shared with other compiles.</summary>
+        public SqlCompileOptions SharingValueNames(Dictionary<SqlValue, string> names) => new SqlCompileOptions
+        {
+            Naming = Naming,
+            Freeze = Freeze,
+            NormalizeBooleans = NormalizeBooleans,
+            BuilderLayout = BuilderLayout,
+            TextOnly = TextOnly,
+            SharedValueNames = names,
+        };
     }
 
     internal enum SqlCommandKind

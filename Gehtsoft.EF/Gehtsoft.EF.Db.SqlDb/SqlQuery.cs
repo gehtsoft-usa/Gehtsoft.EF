@@ -437,6 +437,21 @@ namespace Gehtsoft.EF.Db.SqlDb
             BindValues(command.Parameters);
         }
 
+        // Takes back the values a compiled command bound (those of SqlValue): the query runs another command now.
+        internal void UnbindValues(IEnumerable<QueryModel.CompiledParameter> parameters)
+        {
+            foreach (QueryModel.CompiledParameter parameter in parameters)
+            {
+                if (parameter.HasValue && ParametersDictionary.TryGetValue(parameter.Name, out Param param))
+                {
+                    ParametersDictionary.Remove(parameter.Name);
+                    Parameters.Remove(param);
+                    if (param.DbParameter != null)
+                        mCommand.Parameters.Remove(param.DbParameter);
+                }
+            }
+        }
+
         // Binds the parameters that carry a value (those of SqlValue); the others are bound by the caller.
         internal void BindValues(IEnumerable<QueryModel.CompiledParameter> parameters)
         {
