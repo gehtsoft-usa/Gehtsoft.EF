@@ -16,7 +16,13 @@ namespace Gehtsoft.EF.QueryModel.Tools
   corpus-diff <baseline.jsonl> <current.jsonl> <report.md> [exclusions.txt]
       Compares two recorded SQL corpora after normalisation. Exit code 1 when they differ.
       The exclusions file lists regular expressions of test names to leave out, one per line;
-      lines starting with # are comments.";
+      lines starting with # are comments. Each changed group is marked equivalent or different
+      (SqlEquivalence on the texts as sent, and the same parameters).
+  equivalent <old golden> <new golden> <report.md>
+      Compares two text goldens (### case / dialect blocks) text by text with SqlEquivalence.
+      Exit code 1 when a block is missing, has another number of texts, or a text is not equivalent.
+  canonical <file>
+      Prints the canonical form of each line of a file (### and !throws lines as they are).";
 
         private static int Main(string[] args)
         {
@@ -26,6 +32,10 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     return TrxSummary.Run(args[1], args[2], args.Length > 3 ? args[3] : null);
                 if ((args.Length == 4 || args.Length == 5) && args[0] == "corpus-diff")
                     return CorpusDiff.Run(args[1], args[2], args[3], args.Length == 5 ? args[4] : null);
+                if (args.Length == 4 && args[0] == "equivalent")
+                    return GoldenEquivalence.Run(args[1], args[2], args[3]);
+                if (args.Length == 2 && args[0] == "canonical")
+                    return GoldenEquivalence.Canonical(args[1]);
                 Console.Error.WriteLine(Usage);
                 return 2;
             }

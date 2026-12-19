@@ -13,7 +13,8 @@ namespace Gehtsoft.EF.QueryModel.Tools
     /// </summary>
     /// <remarks>
     /// Commands are compared per test as a multiset; what is left on each side is paired in order. Equal
-    /// changes are grouped, so a class of change is reviewed once. Equivalent SQL may differ in text: the report is a review tool.
+    /// changes are grouped, so a class of change is reviewed once. A changed command is marked equivalent or different
+    /// (SqlEquivalence on the texts as sent, and the same parameters); the different groups come first.
     /// </remarks>
     internal static partial class CorpusDiff
     {
@@ -23,6 +24,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             public string Connection { get; init; }
             public int N { get; init; }
             public string Sql { get; init; }
+            public string RawSql { get; init; }
             public string Parameters { get; init; }
         }
 
@@ -31,7 +33,13 @@ namespace Gehtsoft.EF.QueryModel.Tools
             public Command Old { get; init; }
             public Command New { get; init; }
             public List<string> Tests { get; } = new List<string>();
+            public bool Different { get; set; }
         }
+
+        // a changed command is equivalent when the texts as sent are the same statement (SqlEquivalence) and the
+        // parameters are the same: the text alone cannot show a swap of the type or the null of two values
+        internal static bool Equivalent(Command old, Command now) =>
+            old.Parameters == now.Parameters && SqlEquivalence.Equivalent(old.RawSql, now.RawSql);
 
         private const int ExamplesPerGroup = 5;
 
@@ -45,7 +53,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             var changed = new Dictionary<string, Group>(StringComparer.Ordinal);
             var missing = new Dictionary<string, Group>(StringComparer.Ordinal);
             var extra = new Dictionary<string, Group>(StringComparer.Ordinal);
-            int same = 0, changedCount = 0, missingCount = 0, extraCount = 0;
+            int same = 0, changedCount = 0, missingCount = 0, extraCount = 0, differentCount = 0;
 
             // Within a test the commands are compared as a multiset, so one command more or less does not shift
             // the rest. What is left on each side is paired in order and reported as changed; the surplus of the
@@ -91,7 +99,12 @@ namespace Gehtsoft.EF.QueryModel.Tools
                 {
                     changedCount++;
                     Command old = removed[i], now = added[i];
-                    Add(changed, Key(old) + "\n=>\n" + Key(now), test, () => new Group { Old = old, New = now });
+                    Group group = Add(changed, Key(old) + "\n=>\n" + Key(now), test, () => new Group { Old = old, New = now });
+                    if (!Equivalent(old, now))
+                    {
+                        differentCount++;
+                        group.Different = true;
+                    }
                 }
                 foreach (Command old in removed.Skip(pairs))
                 {
@@ -112,14 +125,16 @@ namespace Gehtsoft.EF.QueryModel.Tools
             text.AppendLine($"- current: `{currentFile}`, {current.Count} commands ({currentDuplicates} duplicate keys ignored)");
             text.AppendLine($"- excluded: {excluded} commands of tests matching `{exclusionsFile ?? "(none)"}`");
             text.AppendLine($"- same: {same}; changed: {changedCount} in {changed.Count} groups; missing: {missingCount} in {missing.Count} groups; extra: {extraCount} in {extra.Count} groups");
+            text.AppendLine($"- changed and equivalent: {changedCount - differentCount} in {changed.Values.Count(g => !g.Different)} groups; changed and different: {differentCount} in {changed.Values.Count(g => g.Different)} groups");
             text.AppendLine();
 
-            WriteGroups(text, "Changed", changed.Values.Select(g => (g.Tests, Body: $"before:\n{Show(g.Old)}\nafter:\n{Show(g.New)}")));
+            WriteGroups(text, "Changed, different", changed.Values.Where(g => g.Different).Select(g => (g.Tests, Body: $"before:\n{Show(g.Old)}\nafter:\n{Show(g.New)}")));
+            WriteGroups(text, "Changed, equivalent", changed.Values.Where(g => !g.Different).Select(g => (g.Tests, Body: $"before:\n{Show(g.Old)}\nafter:\n{Show(g.New)}")));
             WriteGroups(text, "Missing (in the baseline only)", missing.Values.Select(g => (g.Tests, Body: Show(g.Old))));
             WriteGroups(text, "Extra (in the current corpus only)", extra.Values.Select(g => (g.Tests, Body: Show(g.New))));
 
             File.WriteAllText(report, text.ToString());
-            Console.WriteLine($"same: {same}; changed: {changedCount}; missing: {missingCount}; extra: {extraCount}; report: {report}");
+            Console.WriteLine($"same: {same}; changed: {changedCount} (equivalent {changedCount - differentCount}, different {differentCount}); missing: {missingCount}; extra: {extraCount}; report: {report}");
             return changedCount + missingCount + extraCount == 0 ? 0 : 1;
         }
 
@@ -161,11 +176,12 @@ namespace Gehtsoft.EF.QueryModel.Tools
             return tests;
         }
 
-        private static void Add(Dictionary<string, Group> groups, string key, string test, Func<Group> create)
+        private static Group Add(Dictionary<string, Group> groups, string key, string test, Func<Group> create)
         {
             if (!groups.TryGetValue(key, out Group group))
                 groups[key] = group = create();
             group.Tests.Add(test);
+            return group;
         }
 
         private static string Show(Command command) => $"```sql\n{command.Sql}\n```\nparameters: {(command.Parameters.Length == 0 ? "none" : command.Parameters)}";
@@ -225,6 +241,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     Connection = root.GetProperty("connection").GetString(),
                     N = n,
                     Sql = sql,
+                    RawSql = rawSql,
                     Parameters = string.Join(", ", parameters),
                 };
                 if (!commands.TryAdd((test, n), command))
