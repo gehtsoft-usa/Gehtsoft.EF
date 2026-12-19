@@ -294,11 +294,13 @@ namespace Gehtsoft.EF.QueryModel.Tools
         }
 
         // A parameter name the library generates: made of a name placeholder ({__ef_auto5}_1, {__ef_qmp9},
-        // {__ef_leq3}, ...) or the generator's own-mode pattern (qmp0). Names chosen by callers do not match.
-        [GeneratedRegex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])qmp\d+(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, 1000)]
+        // {__ef_leq3}, ...), the generator's own-mode pattern (qmp0) or a counter of a consumer (Phase 7 step 0: the
+        // SQL parser's p_param_p_0, OData's const_param_0, the generic accessor's autoparamsq0). Names chosen by
+        // callers do not match.
+        [GeneratedRegex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])(?:qmp|p_param_p_|const_param_|autoparamsq)\d+(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex GeneratedParameter();
 
-        [GeneratedRegex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|qmp\d+(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant, 1000)]
+        [GeneratedRegex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|(?:qmp|p_param_p_|const_param_|autoparamsq)\d+(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex ParameterReference();
 
         private static readonly Regex gGeneratedParameter = GeneratedParameter();

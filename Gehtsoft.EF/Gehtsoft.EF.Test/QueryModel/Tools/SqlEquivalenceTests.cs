@@ -89,6 +89,29 @@ namespace Gehtsoft.EF.Test.QueryModel.Tools
                 .Should().Be("SELECT A FROM T WHERE AND(=(A, ?0), =(B, @USER), =(C, ?1))");
         }
 
+        [Fact]
+        public void TheCountersOfTheConsumers_AreGeneratedParameters()
+        {
+            // Phase 7 step 0: the SQL parser, OData and the generic accessor name their values by counters of their own
+            SqlEquivalence.Canonical("SELECT a FROM t WHERE a = @p_param_p_3 AND b = :const_param_0 AND c = @autoparamsq12 AND d = @p_param_x")
+                .Should().Be("SELECT A FROM T WHERE AND(=(A, ?0), =(B, ?1), =(C, ?2), =(D, @P_PARAM_X))");
+            SqlEquivalence.Equivalent("SELECT a FROM t WHERE a = @p_param_p_0 AND b = @const_param_1", "SELECT a FROM t WHERE a = @{__ef_qmp4} AND b = @{__ef_qmp5}")
+                .Should().BeTrue();
+            // FTS and the default prefix of the entity queries name theirs by a placeholder with a counter
+            SqlEquivalence.Equivalent("SELECT a FROM t WHERE a = @{__ef_ftsparam3}_0 AND b = @{__ef_auto7}_2", "SELECT a FROM t WHERE a = @{__ef_qmp4} AND b = @{__ef_qmp5}")
+                .Should().BeTrue();
+            SqlEquivalence.Equivalent("SELECT a FROM t WHERE a = @{__ef_ftsparam3}_0 AND b = @{__ef_ftsparam3}_1", "SELECT a FROM t WHERE a = @{__ef_qmp4} AND b = @{__ef_qmp4}")
+                .Should().BeFalse();
+
+            var names = CorpusDiff.GeneratedParameters("SELECT a FROM t WHERE a = @p_param_p_3 AND b = :const_param_0 AND c = @autoparamsq12 AND d = @p_param_x AND e = @p_param_p_3");
+            names.Should().BeEquivalentTo(new Dictionary<string, string>
+            {
+                ["p_param_p_3"] = "<gp0>",
+                ["const_param_0"] = "<gp1>",
+                ["autoparamsq12"] = "<gp2>",
+            });
+        }
+
         private static string GoldenFolder()
         {
             var folder = new DirectoryInfo(AppContext.BaseDirectory);

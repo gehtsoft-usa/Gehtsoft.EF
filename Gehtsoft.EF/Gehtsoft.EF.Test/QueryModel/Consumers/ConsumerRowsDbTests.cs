@@ -99,14 +99,21 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
             return result;
         }
 
+        // on Oracle OData names a property by the column as the server returns it (NAME) and leaves a null a DBNull, a
+        // defect of its own found at step 0 (reported to NG), not what these tests check; elsewhere the name is exact
+        private static object Property(SqlDbConnection connection, IDictionary<string, object> record, string name)
+        {
+            object value = connection.ConnectionType == UniversalSqlDbFactory.ORACLE
+                ? record.First(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase)).Value
+                : record[name];
+            return value is DBNull ? null : value;
+        }
+
         private static List<string> Names(SqlDbConnection connection, string filter)
         {
             var result = (IDictionary<string, object>)Select(connection, "/Qm7Good?$filter=" + filter);
-            // the name of the property is not looked up exactly: on Oracle OData names it by the column as the server
-            // returns it (NAME) and leaves its null a DBNull, a defect of its own found at step 0 (reported to NG), not
-            // what these tests check
             return ((IEnumerable<object>)result["value"])
-                .Select(row => ((IDictionary<string, object>)row).First(p => string.Equals(p.Key, "Name", StringComparison.OrdinalIgnoreCase)).Value as string ?? "(null)")
+                .Select(row => Property(connection, (IDictionary<string, object>)row, "Name") as string ?? "(null)")
                 .OrderBy(n => n, StringComparer.Ordinal)
                 .ToList();
         }
@@ -129,11 +136,15 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
             Names(s.Connection, "Made in (2020-01-02,2021-03-04)").Should().Equal("a", "b'c");
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void ODataBareBoolean_IsACondition(string connectionName)
         {
-            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            var connection = mFixture.GetInstance(connectionName);
+            // the column is pasted as the condition today, which SQL Server and Oracle refuse
+            if (connection.ConnectionType == UniversalSqlDbFactory.MSSQL || connection.ConnectionType == UniversalSqlDbFactory.ORACLE)
+                Assert.Skip(Step3);
+            using var s = new Seeded(connection);
             Names(s.Connection, "Active").Should().Equal("a", "c");
             Names(s.Connection, "not Active").Should().Equal("(null)", "b'c");
         }
@@ -153,7 +164,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
         {
             using var s = new Seeded(mFixture.GetInstance(connectionName));
             var record = (IDictionary<string, object>)Select(s.Connection, "/Qm7Code('X2')");
-            record["Title"].Should().Be("two");
+            Property(s.Connection, record, "Title").Should().Be("two");
         }
 
         [Theory]
@@ -163,7 +174,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
             using var s = new Seeded(mFixture.GetInstance(connectionName));
             // ODataProcessor runs the count while the reader of the page is still open, which only SQLite allows, and casts
             // the count to long, which fails for the decimal of Oracle: a defect found at step 0, reported to NG
-            if (s.Connection.ConnectionType != "sqlite")
+            if (s.Connection.ConnectionType != UniversalSqlDbFactory.SQLITE)
                 Assert.Skip("the count of $count=true runs while the reader of the page is open (defect found at Phase 7 step 0)");
             var result = (IDictionary<string, object>)Select(s.Connection, "/Qm7Good?$filter=Price gt 1&$orderby=Id&$top=1&$skip=1&$count=true");
             Convert.ToInt64(result["odata.count"]).Should().Be(3);

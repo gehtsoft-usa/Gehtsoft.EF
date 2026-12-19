@@ -12,14 +12,21 @@ using Xunit;
 
 namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
 {
+    [CollectionDefinition(nameof(ParserRowsDbTests), DisableParallelization = true)]
+    public sealed class ParserRowsDbTestsCollection
+    {
+    }
+
     /// <summary>
     /// The safety net of Phase 7 step 0 (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md): the rows of what the phase changes
     /// in the SQL parser, on every enabled connection (as <see cref="MultiDriverRunnerRun"/>): a self-join, whose fields
     /// are taken by table today instead of by correlation name (§2.1 item 1), and a qualified join left of an AUTO JOIN
     /// (KNOWN_BUGS.md item 4: the runner adds the ON of a qualified join only when the join is not under an AUTO JOIN,
     /// <c>SelectRunner.ReDiveTableSpecification</c>, so the join has no ON). The expected rows are read through the
-    /// entity queries. Skipped until step 4, which fixes both.
+    /// entity queries. Skipped until step 4, which fixes both. The tests run alone (a collection without parallelization),
+    /// because <see cref="MultiDriverRunnerRun"/> creates the same Northwind tables on the same connections.
     /// </summary>
+    [Collection(nameof(ParserRowsDbTests))]
     public sealed class ParserRowsDbTests
     {
         public static IEnumerable<object[]> Connections() => MultiDriverRunnerRun.Connections();

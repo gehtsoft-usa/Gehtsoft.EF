@@ -63,17 +63,35 @@ behaviour:
    today a field is found by its table (`GetAlias(column)`), so `b.f` reads the column of `a`; with the correlation name
    the field is the column of its own FROM item. Rows change for such queries (they are wrong today).
 2. **`KNOWN_BUGS.md` item 4** (a qualified JOIN as the left side of an AUTO JOIN): throws today on execution; works
-   after the phase if the cause is in the runner (step 0 finds the cause, decision 6).
+   after the phase if the cause is in the runner (step 0 finds the cause, decision 6). Found at step 0: the cause is in
+   the runner, not the Code DOM. The second pass over FROM (`SelectRunner.ReDiveTableSpecification`) recurses only into
+   a `SqlQualifiedJoinedTable`. When the top FROM item is a `SqlAutoJoinedTable` whose left table is a qualified join,
+   the ON of that join is never added. Since the joins became nodes (Phase 5) the builder throws
+   `A join needs an ON condition` (before: `no such column: INNER`). The single FROM pass of step 4 fixes it.
 3. **OData literals become values**: a collection in `in (…)` (`LiteralText` pasted as text) becomes a list of
    values; the key of `RemoveRecord` and of the read before an update (`id.ToString()` pasted) becomes a value. Rows are
-   the same; a collection of dates, GUIDs or strings with quotes works where the pasted text does not.
+   the same; a collection of dates, GUIDs or strings with quotes works where the pasted text does not. Confirmed at
+   step 0: `in (2020-01-02,2021-03-04)` is pasted unquoted and fails on all six connections; a string key
+   (`/Customer('ALFKI')`) fails on all of them with `Query should not consists of string scalars`, because the key
+   segment calls the raw `Value(string)` overload. The key becomes a value and both work.
 4. **A bare boolean where a condition is expected** (OData `$filter=Flag`, `not Flag`; a boolean field alone in a WHERE
    of the SQL parser, if the grammar takes it): today the column is pasted (works on SQLite, PostgreSQL, MySQL, fails on
    SQL Server and Oracle); after decision 2 it is `flag = @true` (rows the same where it works, works everywhere).
+   Confirmed at step 0: the OData filter fails on SQL Server and Oracle today.
 5. **A condition used as a value** in OData or in the SQL parser, if any expression makes one: `CASE` on the dialects
    without a boolean value, as LINQ since Phase 6 (decision 2).
 6. **FTS**: the values of the words and types are bound by the generator; `FtsSelectQueryBuilder.Params` / `BindTo`
    (decision 4).
+
+Found at step 0, not in the scope of the phase (reported to NG; no change unless NG decides otherwise):
+
+- OData `$count=true` runs the count query while the reader of the page is still open. Only SQLite allows that, so
+  the request fails on the five other connections. On Oracle the count is also cast to `long` from a `decimal`. Step 3
+  rewrites that count query (decision 5), but the rows can be checked only on SQLite until this is fixed.
+- OData on Oracle names the properties of a record by the column as the server returns it (`NAME`, not `Name`) and
+  leaves a null as `DBNull`.
+- Both are as on master: the OData project is unchanged on the branch (`git diff 091f3ad -- Gehtsoft.EF.Db.SqlDb.OData`
+  is empty); not run on master.
 
 Not a change: the error messages of the parser (`Not found global parameter …`, `Left operand missed`, …), which
 `GetStrExpression` raises today from a null operand; the types the values are bound with (rule 3); the rows of every
@@ -228,9 +246,14 @@ One that turns red is reported to NG with the reason before anything is done abo
    `Gehtsoft.EF.Db.SqlDb.Sql`, `Gehtsoft.EF.Db.SqlDb.OData`, `Gehtsoft.EF.FTS`, `InstanceLock/`,
    `EntityGenericAccessor/`. Lines at drafting: Sql 27 (`StatementRunners` 19, `SelectRunner` 5, `UpdateRunner` 2,
    `DeleteRunner` 1), OData 21 (`ODataToQuery` 14, `ODataProcessor` 7), FTS 5, instance lock 5, accessor 1 (exact
-   numbers at step 0) → 0 each.
+   numbers at step 0) → 0 each. At step 0 (`ConsumerTextCountTest`): Sql 24 (`StatementRunners` 16, `SelectRunner` 5,
+   `UpdateRunner` 2, `DeleteRunner` 1), OData 19 (`ODataToQuery` 12, `ODataProcessor` 7), FTS 5, instance lock 5,
+   accessor 0. They are below the drafting numbers because the test counts a line once and the regular expression
+   leaves out what is not text: the declaration of `GetAlias`; `BindParams.Add` and the counters, which item 2 counts
+   (`StatementRunners`, `ODataToQuery` const values); the `WhereParamPrefix` assignment of the accessor (item 2);
+   `.Query(builder)`, which embeds the statement since Phase 4 (the FTS select, which has none yet, is step 2; only `{builder.Query}` pasted into a string counts).
 2. **Values named and bound by the library** in the same projects (`BindParams.Add`, `p_param_p_`, `const_param_`,
-   `ftsparam`, `WhereParamPrefix =`, `BindTo`): → 0.
+   `ftsparam`, `WhereParamPrefix =`, `BindTo`): → 0. At step 0: Sql 6, OData 12, FTS 4, accessor 1.
 3. `EntityStringApiCountTest`: `EntityConditionBuilder` 11 → 0; total 19 → 8 (`ConditionEntityQueryBase` 6,
    `EntityQueryWithWhereBuilder` 1, `EntityOperationPlan` 1 left for Phase 9).
 4. Commands of these consumers in the corpus whose text changed: 100 % equivalent by the tool, apart from the classes
@@ -280,7 +303,8 @@ One that turns red is reported to NG with the reason before anything is done abo
    making it.
 7. **An OData null constant** (`$filter=Name eq null`): the translation adds it to the values with null, and
    `ODataProcessor.BindParams` calls `ToString()` on it (no null branch), so such a query seems to fail today (to be
-   confirmed by a test at step 0). *Recommendation:* if it fails, `eq null` / `ne null` become `IS NULL` /
+   confirmed by a test at step 0; confirmed: `eq null` fails on all six connections with a `NullReferenceException`,
+   so the recommendation applies). *Recommendation:* if it fails, `eq null` / `ne null` become `IS NULL` /
    `IS NOT NULL` (the OData meaning); a null elsewhere is a null value. *Alternative:* a null value (`= NULL`, no rows).
 8. **`ODataToQuery.BindParams` in two existing tests.** `Query_Filter_CmpOp` and `Query_Filter_Like_ConstantParameter`
    find the name of a parameter in the prepared text and look its value up in `BindParams`; with values as nodes the
@@ -307,7 +331,7 @@ One that turns red is reported to NG with the reason before anything is done abo
 
 | Step | Commit | Result |
 |---|---|---|
-| 0 | | |
+| 0 | `0db12a1`, `03bbaf8`, this commit | Golden of the texts: `consumer-text.golden.txt` (OData, FTS, the lock, the accessor) and `parser-text.golden.txt` (Sql.Test), each on the dialects. Rows on six connections: `ConsumerRowsDbTests` (OData: four theories skipped until step 3, red today as §2.1 says: dates in `in`, `eq null`, a string key on all six, a bare boolean on SQL Server and Oracle; `$count=true` skipped outside SQLite for the defect of §2.1 that no step fixes); `ParserRowsDbTests` 12 skipped until step 4 (all red today). Item 4: the cause is in the runner (§2.1 item 2). The equivalence tool knows `p_param_p_N`, `const_param_N`, `autoparamsqN` (`{__ef_ftsparamN}_M` and `{__ef_autoN}_M` it knew). `ConsumerTextCountTest` at step 0: text sql 24, odata 19, fts 5, lock 5; values sql 6, odata 12, fts 4, accessor 1. |
 | 1 | | |
 | 2 | | |
 | 3 | | |

@@ -20,6 +20,8 @@ Both validation error messages read `"Parameter of OPEN CURSOR ..."` — copy-pa
 
 `SELECT ... FROM A INNER JOIN B ON ... AUTO JOIN C` parses and builds a valid Code DOM (the AUTO JOIN's left side is the qualified join — `SqlAutoJoinedTable:35-37`), but executing it throws `SQLite Error 1: 'no such column: INNER'` — the join-type keyword leaks into the generated SQL. This is a SQL-generation defect in `SelectRunner`, not in the parse/DOM layer, so it is out of scope for the Hime→ANTLR walker rewrite. Characterization test `NestedQualifiedJoin_AsLeftOfAutoJoin_Parses` asserts only that Code-DOM construction succeeds.
 
+**Cause (found in query-model Phase 7 step 0):** the second pass over FROM, `SelectRunner.ReDiveTableSpecification`, recurses only into a `SqlQualifiedJoinedTable`. When the top FROM item is a `SqlAutoJoinedTable` whose left table is a qualified join, the ON of that join is never added. On the `query-model` branch the builder now throws `A join needs an ON condition` instead. Rows test: `QueryModel/Rows/ParserRowsDbTests.AQualifiedJoinLeftOfAnAutoJoin_Runs` (skipped until Phase 7 step 4).
+
 ## Fixed
 
 ### Qualified JOIN without an explicit join type failed to parse
