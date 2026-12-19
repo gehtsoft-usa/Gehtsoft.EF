@@ -104,6 +104,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Tools
             "Entity/entity-text.golden.txt",
             "DynamicProps/dynamic-property-text.golden.txt",
             "Linq/linq-text.golden.txt",
+            "Linq/linq-text.step0.golden.txt",
         };
 
         // every text of the goldens of 7 dialects is parsed with no token left unplaced, so the check compares them as
@@ -138,12 +139,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Tools
         private static partial Regex ParenthesizedComparison();
 
         // what step 2 does to the LINQ golden: without the parentheses LINQ writes around a comparison every text is
-        // equivalent, and with a comparison turned round none is
+        // equivalent, and with a comparison turned round none is. The golden of step 0 is kept as it was recorded
+        // (linq-text.step0.golden.txt), the old side of the check at step 2.
         [Fact]
         public void TheLinqGolden_WithoutTheParenthesesOfLinq_IsEquivalent()
         {
             int changed = 0;
-            foreach (string line in File.ReadLines(Path.Combine(GoldenFolder(), "Linq/linq-text.golden.txt")))
+            foreach (string line in File.ReadLines(Path.Combine(GoldenFolder(), "Linq/linq-text.step0.golden.txt")))
             {
                 if (line.StartsWith("###", StringComparison.Ordinal) || line.StartsWith("!throws", StringComparison.Ordinal) || line.Length == 0)
                     continue;

@@ -78,8 +78,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- the equivalence check of the query-model tools (CLAUDE/QUERY_MODEL/PHASE_6/PHASE_6_PLAN.md step 1), compiled in for its tests and the golden checks -->
-    <Compile Include="..\Gehtsoft.EF.QueryModel.Tools\SqlEquivalence.cs" Link="QueryModel\Tools\SqlEquivalence.cs" />
+    <!-- the equivalence check of the query-model tools (CLAUDE/QUERY_MODEL/PHASE_6/PHASE_6_PLAN.md step 1), for its tests and the golden checks -->
+    <ProjectReference Include="..\Gehtsoft.EF.QueryModel.Tools\Gehtsoft.EF.QueryModel.Tools.csproj" />
   </ItemGroup>
 
   <ItemGroup>
