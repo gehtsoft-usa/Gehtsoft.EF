@@ -1,7 +1,7 @@
 # Phase 5 — Dynamic properties: lowering and multi-statement plans (plan)
 
-*Drafted 2026-12-19. Status: **approved by NG 2026-12-19 with the recommendations of §8 (decisions 1, 2, 4–7); the
-five tests of §5 approved for change; decision 3 open (explained to NG).** Part of `../PLAN.md` (approved, Gate 1). Phase 4 gate
+*Drafted 2026-12-19. Status: **approved by NG 2026-12-19 with the recommendations of §8 (decisions 1–7; decision 3 after
+an explanation: a text leaf always takes the materialized way); the five tests of §5 approved for change.** Part of `../PLAN.md` (approved, Gate 1). Phase 4 gate
 accepted by NG 2026-12-19 ("Одобряем фазу 4"). The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests
 are not changed without NG's explicit permission; new tests go into new files.*
 

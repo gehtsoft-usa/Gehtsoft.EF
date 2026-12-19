@@ -334,6 +334,13 @@ an internal switch so those tests keep passing.
 
 **Acceptance:** full tier green; no `Replace` / `Contains` on SQL text left in `EntityDiscovery/`.
 
+**Changed by the approved Phase 5 plan** (`PHASE_5/PHASE_5_PLAN.md` §8, NG 2026-12-19): LINQ keeps the eager join of
+`EnsureJoin` until Phase 6 (the lowering reuses it for the same key); update of one entity with properties is onto a plan
+too; parameters the caller bound by name are still copied where a statement runs on another query; a condition with a
+text leaf always takes the materialized way of multi-delete / multi-update (the search of the text for the side table
+goes); no public expression for a dynamic property before Phase 8; the five tests of the plan's §5 change (approved);
+`RealignQualifier` was already removed in Phase 4.
+
 ### Phase 6 — LINQ
 
 **Goal:** `ExpressionCompiler` produces nodes; `QueryableEntityProvider` reads through result-column
