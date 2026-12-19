@@ -1,6 +1,7 @@
 # Phase 7 — SQL parser, OData, FTS, instance lock, generic accessor (plan)
 
-*Drafted 2026-12-19. Status: **draft, waiting for NG's approval**. Part of `../PLAN.md` (approved, Gate 1).
+*Drafted 2026-12-19. Status: **approved by NG 2026-12-19** ("Окей, делаем фазу 7") with decisions 1–8 as
+recommended. Part of `../PLAN.md` (approved, Gate 1).
 Phase 6 gate approved by NG 2026-12-19. The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not
 changed without NG's explicit permission; new tests go into new files.*
 
