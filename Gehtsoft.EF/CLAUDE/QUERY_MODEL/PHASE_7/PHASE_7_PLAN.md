@@ -87,10 +87,12 @@ query not named above.
    one, the only item of the table) names, kept by the runner as a map from the item of the Code DOM to its
    `QueryBuilderEntity`; never found again by table.
 3. **One value, one node, typed as today**: every constant, global parameter, OData constant, FTS word or type is one
-   `SqlValue`, with the `DbType` it is bound with today: `int` → `Int32`, `double` → `Double`, `bool` → `Boolean`,
-   `DateTime` → `DateTime`, `DateTimeOffset` → its `LocalDateTime` as `DateTime`, null → `String`, anything else its
-   `ToString()` as `String` (`ApplyBindParams`, `ODataProcessor.BindParams`). A parameter the caller binds by name
-   (`@lease`, `@name` of the lock, `objID` of FTS) stays a parameter node.
+   `SqlValue`, with the value and `DbType` it is bound with today. Both binders: `int` → `Int32`, `double` →
+   `Double`, `bool` → `Boolean`, `DateTime` → `DateTime`, `DateTimeOffset` → its `LocalDateTime` as `DateTime`,
+   anything else its `ToString()` as `String`. The parser (`ApplyBindParams`) also: null → a null `String`. OData
+   (`ODataProcessor.BindParams`) also: `DateOnly` → `DateTime` at midnight, unspecified kind; a null has no branch there
+   (decision 7). FTS words and types: `String`. A parameter the caller binds by name (`@lease`, `@name` of the lock,
+   `objID` of FTS) stays a parameter node.
 4. **Subqueries are embedded statements** (`StatementToEmbed`): an `IN (SELECT …)` and a scalar subquery of the parser,
    the FTS subqueries, the FTS select in `AddFtsSearch`; never prepared and pasted. The shared `IBindParamsOwner` goes:
    each statement carries its own values.
@@ -125,7 +127,8 @@ New tests (new files), green on today's code:
   - the three commands of the instance lock; the multi-delete of the generic accessor with aggregates.
 - **Rows** on all six connections for what §2.1 changes: a self-join in the parser (red today, committed skipped until
   step 4), an OData `in (…)` of strings and of dates, `RemoveRecord`, an OData bare bool filter (SQL Server and Oracle
-  red today, skipped until step 3), FTS search / count / `AddFtsSearch` of each kind.
+  red today, skipped until step 3), an OData `eq null` / `ne null` (decision 7), FTS search / count / `AddFtsSearch`
+  of each kind, the aggregate multi-delete of the generic accessor with a filter value.
 - **`KNOWN_BUGS.md` item 4**: reproduced by a new test (skipped), its cause found and written down here before step 4;
   decision 6 if the cause is in the Code DOM.
 - **The equivalence tool** knows the library's old value names (`p_param_p_N`, `const_param_N`, `{__ef_ftsparam}_N`,
@@ -137,8 +140,11 @@ New tests (new files), green on today's code:
 - Instance lock: the expiry is `SqlBinary(Add, SqlCall(LinuxSeconds), parameter "lease")`, the comparison
   `expires < LinuxSeconds()` a condition of nodes, the release `owner = NULL`, `expires = 0` assignments of a null and
   a literal (`AddUpdateColumn(column, node)`, `Where.AddCondition`).
-- Generic accessor: the `WhereParamPrefix` assignment goes (the filter binds values as nodes since Phase 4, so the
-  prefix names nothing; verified by the golden: the text is the same).
+- Generic accessor: the `WhereParamPrefix` assignment goes. The filter (`GenericEntityAccessorFilter.BindToQuery`)
+  uses the fluent `.Value(...)` / `.Values(...)`, which make value nodes since Phase 4; `NextParam` (which the prefix
+  feeds) is reached only by the public string `Value(object, DbType)` of `EntityQueryConditionBuilder` (Phase 9). To
+  be confirmed at step 0 by the golden (the text is the same) and by rows: the aggregate multi-delete with a filter value
+  of each kind, so a collision of names between the subquery and the outer query would show.
 
 ### Step 2 — FTS
 
@@ -155,17 +161,17 @@ New tests (new files), green on today's code:
 
 - `GetStrExpression` becomes a translation to `SqlExpr`: a property is the column of its source, a constant a
   `SqlValue` (rule 3), a collection a list of values, an operator `SqlBinary` / `SqlLogical` / `SqlNot` /
-  `SqlUnary(Negate)`, a function `SqlCall` (`contains` / `startswith` / `endswith` as `LIKE` with the `%` in the value
-  for a constant and a concatenation with a `'%'` literal for an expression, as today), `in` `SqlIn`.
-  `ProcessFilter` adds it with `Where.AddCondition`; `BindParams`, `ProcessLikeParam`'s rewrite of a bound value and
-  `GetArifOp` go.
+  `SqlUnary(Negate)`, a function `SqlCall`, `in` `SqlIn`. `contains` / `startswith` / `endswith` are `LIKE` as today:
+  with a constant the `%` goes into the value (`'%a%'`, one value); with an expression it is a left-nested
+  `SqlBinary(Concat)` of the `'%'` string literal and the expression (`('%' || f) || '%'`), which is the shape
+  `Query_Filter_Like_FieldParameter` asserts (a constant `'%'`, not a value). `ProcessFilter` adds it with
+  `Where.AddCondition`; the dictionary of values the translation names (`const_param_N`), `ProcessLikeParam`'s rewrite
+  of a bound value and `GetArifOp` go.
 - The key segment, `RemoveRecord` and the read before an update compare with a value; the primary key of the paging
   limit is found in the resultset by node, not by alias text.
 - The count of `$count=true` per decision 5.
 - Booleans per decision 2; OData's assembly sees the internals of `Gehtsoft.EF.Db.SqlDb` per decision 3.
-- The existing OData tests that read `ODataToQuery.BindParams` by the name in the text (`Entity/OData/ModelBuilder.cs`,
-  `Query_Filter_*`) keep passing unchanged: `BindParams` stays as an internal read-only view of the values the
-  prepared statement binds, by their name in the text.
+- `ODataToQuery.BindParams`, read by two existing tests, per decision 8.
 
 ### Step 4 — SQL parser
 
@@ -176,8 +182,9 @@ New tests (new files), green on today's code:
 - `SelectRunner`: FROM in one pass (the ON is translated when its join is added, both sides known by the map of
   rule 2); the select list, WHERE, ORDER BY, GROUP BY through the node API (`AddToResultset(node, alias)`,
   `AddOrderBy(node)`, `AddGroupBy(node)`, `Where.AddCondition`); `BindRecord` by the result columns as today.
-- `UpdateRunner`, `DeleteRunner`, `InsertRunner`: assignments and conditions of nodes; the insert-select embeds the
-  select.
+- `UpdateRunner`, `DeleteRunner`: assignments (`AddUpdateColumn(column, node)`) and conditions of nodes.
+  `InsertRunner`: the values and defaults it binds by name today become `SetColumnValue(column, value)` (the public
+  node entry of `InsertQueryBuilder`); the insert-select embeds the select.
 - `ApplyBindParams`, `BindParams`, `IBindParamsOwner` go. The tests of step 0 for the self-join and item 4 unskipped.
 
 ### Step 5 — Gate
@@ -202,7 +209,9 @@ None is expected. The tests most exposed:
   assertion on `Query` / the command text). The characterization test of item 4
   (`NestedQualifiedJoin_AsLeftOfAutoJoin_Parses`) asserts only the Code DOM and keeps passing.
 - OData (54: `Entity/OData`, `Legacy/ODataModelTests`, `Legacy/ODataProcessorTests`): `ModelBuilder.cs` parses the
-  prepared text and reads `ODataToQuery.BindParams` by the parameter name it finds (kept by the view of step 3).
+  prepared text and asserts its tree: comparisons, `AND` / `OR`, `NOT`, `LIKE` with a parameter, `LIKE` with
+  `('%' || f) || '%'` (the shapes of step 3 keep them); `Query_Filter_CmpOp` and `Query_Filter_Like_ConstantParameter`
+  also read `ODataToQuery.BindParams` by the parameter name they find in the text (decision 8).
 - FTS (`SqlDb/FtsTest.cs`, `Legacy/FtsTests.cs`), instance lock (12), generic accessor
   (`Entity/Query/QueryiesOnDb_GenericAccessor.cs`, `Legacy/AggregatesTests.cs`, `Legacy/EntityTests.cs`): public API and
   rows only.
@@ -257,14 +266,27 @@ One that turns red is reported to NG with the reason before anything is done abo
    *Recommendation:* remove them now, without an `[Obsolete]` stage (as for the string API). *Alternative:* keep them as
    an empty array and a no-op until Phase 9.
 5. **The OData count.** Today `$count=true` parses the URI again without `$skip`, `$top` and `$skiptoken`, builds the
-   whole query again without sorting, then replaces the resultset by `COUNT(*)`. *Recommendation:* one build: the
-   statement is cloned as soon as the path, `$select` and `$filter` are in it (before the ORDER BY, the paging and the
-   skip-token conditions are added), with `COUNT(*)` as its resultset; the same rows are counted, one parse and one
-   translation less. *Alternative:* keep the second build, translated as the first.
+   whole query again without sorting, then replaces the resultset by `COUNT(*)` (`ResetResultset`). A clone of the
+   statement cannot be run today: `GetQuery` takes a builder, and no builder runs a given statement.
+   *Recommendation:* keep the second build, translated as the first, and make the `COUNT(*)` resultset there instead
+   of `ResetResultset` (a deviation from `../PLAN.md`'s "count as a clone"; the same rows are counted).
+   *Alternative:* one build: the statement cloned as soon as the path, `$select` and `$filter` are in it (before the
+   ORDER BY, the paging and the skip-token conditions), with `COUNT(*)` as its resultset, run through a new internal
+   builder over a statement.
 6. **`KNOWN_BUGS.md` item 4 if its cause is in the Code DOM.** `../PLAN.md` puts the fix in this phase on the
    assumption that the runner leaks the join keyword into the text. *Recommendation:* if step 0 shows the cause in the
    runner, the translation fixes it (step 4); if it is in the Code DOM, I report the cause and the fix to NG before
    making it.
+7. **An OData null constant** (`$filter=Name eq null`): the translation adds it to the values with null, and
+   `ODataProcessor.BindParams` calls `ToString()` on it (no null branch), so such a query seems to fail today (to be
+   confirmed by a test at step 0). *Recommendation:* if it fails, `eq null` / `ne null` become `IS NULL` /
+   `IS NOT NULL` (the OData meaning); a null elsewhere is a null value. *Alternative:* a null value (`= NULL`, no rows).
+8. **`ODataToQuery.BindParams` in two existing tests.** `Query_Filter_CmpOp` and `Query_Filter_Like_ConstantParameter`
+   find the name of a parameter in the prepared text and look its value up in `BindParams`; with values as nodes the
+   translation names nothing. *Recommendation:* keep `BindParams` as an internal read-only view of the values of the
+   builder's prepared command (read when asked, after the test's `PrepareQuery`), keyed by the name exactly as the text
+   writes it; a member kept for the tests only, removed when the tests are rewritten. *Alternative:* allow changing
+   those two tests to read the value from the prepared command (§5).
 
 ## 9. Risks
 
