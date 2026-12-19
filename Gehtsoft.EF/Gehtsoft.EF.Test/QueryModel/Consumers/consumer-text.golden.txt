@@ -1,0 +1,1575 @@
+### odata-key-int / mssql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-key-string / mssql
+!error : Query should not consists of string scalars (Parameter 'rawExpression')
+### odata-navigation-single / mssql
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-navigation-collection / mssql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+### odata-count-segment / mssql
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
+!error ResourceNotFound: Resource not found for the segment Product
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-property / mssql
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-expand / mssql
+SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-select-paging / mssql
+SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 ORDER BY entity0.productID OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
+SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 ORDER BY entity0.productID OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
+### odata-filter-comparisons / mssql
+SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+  p4 Int32 = 4 (Int32)
+  p5 Double = 5.5 (Double)
+  p6 Double = 6 (Double)
+### odata-filter-logic / mssql
+SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 5 (Int32)
+  p3 String = 'x'
+### odata-filter-arithmetic / mssql
+SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+  p1 Double = 1 (Double)
+  p2 Double = 2 (Double)
+  p3 Double = 3 (Double)
+SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+  p1 Double = 0 (Double)
+### odata-filter-functions / mssql
+SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((LTRIM(RTRIM(entity0.productName))) = @p3)) AND ((CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+  p1 String = 'A'
+  p2 String = 'a'
+  p3 String = 'a'
+  p4 String = 'ab'
+  p5 Double = 2 (Double)
+### odata-filter-date-functions / mssql
+SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((DATEPART(HOUR, entity0.orderDate)) = @p4)) AND ((DATEPART(MINUTE, entity0.orderDate)) = @p5)) AND ((DATEPART(SECOND, entity0.orderDate)) = @p6));
+  p1 Int32 = 2020 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 2 (Int32)
+  p4 Int32 = 3 (Int32)
+  p5 Int32 = 4 (Int32)
+  p6 Int32 = 5 (Int32)
+### odata-filter-date-constant / mssql
+SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+  p1 DateTime = 2020-01-02T03:04:05.0000000/Local
+### odata-filter-like-constant / mssql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = 'a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a'
+### odata-filter-like-field / mssql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName));
+### odata-filter-in / mssql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+### odata-filter-bool / mssql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-filter-null / mssql
+!error : Object reference not set to an instance of an object.
+!error : Object reference not set to an instance of an object.
+### odata-filter-navigation / mssql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-orderby / mssql
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
+SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID ORDER BY entity1.categoryName;
+### odata-top-skip / mssql
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID OFFSET 5 ROW FETCH NEXT 10 ROWS ONLY;
+### odata-count-true / mssql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID OFFSET 5 ROW FETCH NEXT 10 ROWS ONLY;
+  p1 Double = 5 (Double)
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+### odata-skiptoken / mssql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
+  p1 Int32 = 5 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.productID > @p2 ORDER BY entity0.productName OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
+  p1 String = 'abc'
+  p2 Int32 = 5 (Int32)
+### odata-remove / mssql
+DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+!result
+### odata-update / mssql
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+!result Object reference not set to an instance of an object. (error)
+### odata-add / mssql
+INSERT INTO nw_cat ( categoryName, description) OUTPUT INSERTED.categoryID VALUES (@p1, @p2 ) ;
+  p1 String = 'x'
+  p2 String = DBNull
+!result {"CategoryName":"x","CategoryID":1,"_candelete_":true}
+### fts-set-text / mssql
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) OUTPUT INSERTED.id VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 'o1'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) OUTPUT INSERTED.id VALUES (@p1 ) ;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) OUTPUT INSERTED.id VALUES (@p1, @p2 ) ;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'BETA'
+INSERT INTO fts_words ( word) OUTPUT INSERTED.id VALUES (@p1 ) ;
+  p1 String = 'BETA'
+INSERT INTO fts_words2objects ( word, object) OUTPUT INSERTED.id VALUES (@p1, @p2 ) ;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-set-text-sorter / mssql
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) OUTPUT INSERTED.id VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 's'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) OUTPUT INSERTED.id VALUES (@p1 ) ;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) OUTPUT INSERTED.id VALUES (@p1, @p2 ) ;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-delete-object / mssql
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+### fts-cleanup / mssql
+DELETE FROM fts_words WHERE fts_words.id IN (SELECT entity0.id FROM fts_words AS entity0 LEFT JOIN fts_words2objects AS entity1 ON entity1.word = entity0.id GROUP BY entity0.id HAVING MAX(entity1.id) IS NULL);
+### fts-count / mssql
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2)));
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type = @p3;
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word LIKE @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type IN (@p3, @p4);
+  p1 String = 'ALP%'
+  p2 String = 'BETA'
+  p3 String = 't1'
+  p4 String = 't2'
+### fts-get-objects / mssql
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter OFFSET 5 ROW FETCH NEXT 10 ROWS ONLY;
+  p1 String = 'ALPHA'
+  p2 String = 't1'
+### fts-get-words / mssql
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word LIKE @p1 ORDER BY entity0.word OFFSET 0 ROW FETCH NEXT 10 ROWS ONLY;
+  p1 String = 'AL%'
+### fts-query-types / mssql
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter OFFSET 0 ROW FETCH NEXT 10 ROWS ONLY;
+SELECT DISTINCT entity0.object_id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.id OFFSET 0 ROW FETCH NEXT 10 ROWS ONLY;
+SELECT DISTINCT CONVERT(int, object_id) AS id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.id OFFSET 0 ROW FETCH NEXT 10 ROWS ONLY;
+SELECT DISTINCT entity0.object_id, entity0.object_type FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.id OFFSET 0 ROW FETCH NEXT 10 ROWS ONLY;
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2;
+### fts-search-int-key-AnyWordInclude / mssql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CONVERT(int, object_id) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordInclude / mssql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsInclude / mssql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CONVERT(int, object_id) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsInclude / mssql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AnyWordExclude / mssql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CONVERT(int, object_id) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordExclude / mssql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsExclude / mssql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CONVERT(int, object_id) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsExclude / mssql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### instance-lock / mssql
+CREATE TABLE ef_catalog_lock (name nvarchar(128) PRIMARY KEY,owner nvarchar(128),expires_at bigint NOT NULL);
+SELECT COUNT(*) AS column1 FROM ef_catalog_lock AS entity0 WHERE entity0.name = @p1;
+  p1 String = 'the-lock'
+INSERT INTO ef_catalog_lock ( name, owner, expires_at) VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 'the-lock'
+  p2 String = DBNull
+  p3 Int64 = 0 (Int64)
+UPDATE ef_catalog_lock SET owner=@p1, expires_at=DATEDIFF_BIG(SECOND, '19700101', SYSUTCDATETIME()) + @p2 WHERE ef_catalog_lock.name = @p3 AND (ef_catalog_lock.owner IS NULL OR ef_catalog_lock.expires_at < DATEDIFF_BIG(SECOND, '19700101', SYSUTCDATETIME()));
+  p1 String = <token>
+  p2 Int64 = 30 (Int64)
+  p3 String = 'the-lock'
+UPDATE ef_catalog_lock SET owner=NULL, expires_at=0 WHERE ef_catalog_lock.name = @p1 AND ef_catalog_lock.owner = @p2;
+  p1 String = 'the-lock'
+  p2 String = <token>
+### accessor-delete-multiple / mssql
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregating WHERE laggregating.name <> @p1;
+  p1 String = 'agg1'
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> @p2;
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+### odata-key-int / oracle
+SELECT * FROM nw_prod entity0 WHERE entity0.productID = 5
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-key-string / oracle
+!error : Query should not consists of string scalars (Parameter 'rawExpression')
+### odata-navigation-single / oracle
+SELECT * FROM nw_cat entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod entity1 WHERE entity1.productID = 5)
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-navigation-collection / oracle
+SELECT * FROM nw_prod entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat entity1 WHERE entity1.categoryID = 1)
+### odata-count-segment / oracle
+SELECT COUNT(*) AS column1 FROM nw_prod entity0
+!error ResourceNotFound: Resource not found for the segment Product
+SELECT COUNT(*) AS column1 FROM nw_prod entity0 WHERE (entity0.unitPrice > :p1)
+  p1 Double = 5 (Double)
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-property / oracle
+SELECT entity0.productName FROM nw_prod entity0 WHERE entity0.productID = 5
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-expand / oracle
+SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod entity0 INNER JOIN nw_cat entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp entity2 ON entity2.supplierID = entity0.supplierID
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat entity0 INNER JOIN nw_prod entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-select-paging / oracle
+SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod entity0 FETCH NEXT 5 ROWS ONLY
+SELECT entity0.productID, entity0.productName FROM nw_prod entity0 FETCH NEXT 5 ROWS ONLY
+### odata-filter-comparisons / oracle
+SELECT * FROM nw_prod entity0 WHERE ((((((entity0.productID = :p1) OR (entity0.productID <> :p2)) OR (entity0.productID > :p3)) OR (entity0.productID < :p4)) OR (entity0.unitPrice >= :p5)) OR (entity0.unitPrice <= :p6))
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+  p4 Int32 = 4 (Int32)
+  p5 Double = 5.5 (Double)
+  p6 Double = 6 (Double)
+### odata-filter-logic / oracle
+SELECT * FROM nw_prod entity0 WHERE (((entity0.productID > :p1) AND (entity0.productID < :p2)) OR NOT ((entity0.productName = :p3)))
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 5 (Int32)
+  p3 String = 'x'
+### odata-filter-arithmetic / oracle
+SELECT * FROM nw_prod entity0 WHERE ((entity0.unitPrice + :p1) > ((entity0.unitsInStock * :p2) - (entity0.unitsOnOrder / :p3)))
+  p1 Double = 1 (Double)
+  p2 Double = 2 (Double)
+  p3 Double = 3 (Double)
+SELECT * FROM nw_prod entity0 WHERE ( -(entity0.unitPrice) < :p1)
+  p1 Double = 0 (Double)
+### odata-filter-functions / oracle
+SELECT * FROM nw_prod entity0 WHERE ((((((UPPER(entity0.productName)) = :p1) AND ((LOWER(entity0.productName)) = :p2)) AND ((TRIM(entity0.productName)) = :p3)) AND ((entity0.productName || entity0.quantityPerUnit) = :p4)) AND ((ROUND(entity0.unitPrice, 0)) = :p5))
+  p1 String = 'A'
+  p2 String = 'a'
+  p3 String = 'a'
+  p4 String = 'ab'
+  p5 Double = 2 (Double)
+### odata-filter-date-functions / oracle
+SELECT * FROM nw_ord entity0 WHERE (((((((EXTRACT(YEAR FROM entity0.orderDate)) = :p1) AND ((EXTRACT(MONTH FROM entity0.orderDate)) = :p2)) AND ((EXTRACT(DAY FROM entity0.orderDate)) = :p3)) AND ((EXTRACT(HOUR FROM entity0.orderDate)) = :p4)) AND ((EXTRACT(MINUTE FROM entity0.orderDate)) = :p5)) AND ((EXTRACT(SECOND FROM entity0.orderDate)) = :p6))
+  p1 Int32 = 2020 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 2 (Int32)
+  p4 Int32 = 3 (Int32)
+  p5 Int32 = 4 (Int32)
+  p6 Int32 = 5 (Int32)
+### odata-filter-date-constant / oracle
+SELECT * FROM nw_ord entity0 WHERE (entity0.orderDate > :p1)
+  p1 DateTime = 2020-01-02T03:04:05.0000000/Local
+### odata-filter-like-constant / oracle
+SELECT * FROM nw_prod entity0 WHERE (entity0.productName LIKE :p1)
+  p1 String = '%a%'
+SELECT * FROM nw_prod entity0 WHERE (entity0.productName LIKE :p1)
+  p1 String = 'a%'
+SELECT * FROM nw_prod entity0 WHERE (entity0.productName LIKE :p1)
+  p1 String = '%a'
+### odata-filter-like-field / oracle
+SELECT * FROM nw_prod entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName || '%')
+SELECT * FROM nw_prod entity0 WHERE (entity0.quantityPerUnit LIKE entity0.productName || '%')
+SELECT * FROM nw_prod entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName)
+### odata-filter-in / oracle
+SELECT * FROM nw_prod entity0 WHERE entity0.productID IN (1,2,3)
+SELECT * FROM nw_prod entity0 WHERE entity0.productName IN ('a','b''c')
+SELECT * FROM nw_ord entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04)
+### odata-filter-bool / oracle
+SELECT * FROM nw_prod entity0 WHERE entity0.discontinued
+SELECT * FROM nw_prod entity0 WHERE NOT (entity0.discontinued)
+SELECT * FROM nw_prod entity0 WHERE (entity0.discontinued = :p1)
+  p1 Int32 = 1 (Int32)
+### odata-filter-null / oracle
+!error : Object reference not set to an instance of an object.
+!error : Object reference not set to an instance of an object.
+### odata-filter-navigation / oracle
+SELECT * FROM nw_prod entity0 WHERE (entity0.categoryID = :p1)
+  p1 Int32 = 1 (Int32)
+### odata-orderby / oracle
+SELECT * FROM nw_prod entity0 ORDER BY entity0.productName DESC, entity0.productID
+SELECT * FROM nw_prod entity0 INNER JOIN nw_cat entity1 ON entity1.categoryID = entity0.categoryID ORDER BY entity1.categoryName
+### odata-top-skip / oracle
+SELECT * FROM nw_prod entity0 ORDER BY entity0.productID OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY
+### odata-count-true / oracle
+SELECT * FROM nw_prod entity0 WHERE (entity0.unitPrice > :p1) ORDER BY entity0.productID OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY
+  p1 Double = 5 (Double)
+SELECT COUNT(*) AS column1 FROM nw_prod entity0 WHERE (entity0.unitPrice > :p1)
+  p1 Double = 5 (Double)
+### odata-skiptoken / oracle
+SELECT * FROM nw_prod entity0 WHERE entity0.productID > :p1 ORDER BY entity0.productID FETCH NEXT 5 ROWS ONLY
+  p1 Int32 = 5 (Int32)
+SELECT * FROM nw_prod entity0 WHERE entity0.productName >= :p1 AND entity0.productID > :p2 ORDER BY entity0.productName FETCH NEXT 5 ROWS ONLY
+  p1 String = 'abc'
+  p2 Int32 = 5 (Int32)
+### odata-remove / oracle
+DELETE FROM nw_prod WHERE nw_prod.productID = 5
+!result
+### odata-update / oracle
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat entity0 WHERE entity0.categoryID = 5
+!result Object reference not set to an instance of an object. (error)
+### odata-add / oracle
+INSERT INTO nw_cat ( categoryID, categoryName, description) VALUES (nw_cat_categoryID.nextval, :p1, :p2 ) RETURNING categoryID INTO :p3
+  p1 String = 'x'
+  p2 String = DBNull
+  p3 Int32 = DBNull
+!result {"CategoryName":"x","CategoryID":0,"_candelete_":true}
+### fts-set-text / oracle
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects entity0 WHERE entity0.object_id = :p1 AND entity0.object_type = :p2
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( id, object_type, object_id, sorter) VALUES (fts_objects_id.nextval, :p1, :p2, :p3 ) RETURNING id INTO :p4
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 'o1'
+  p4 Int32 = DBNull
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = :p1
+  p1 Int32 = 0 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words entity0 WHERE entity0.word = :p1
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( id, word) VALUES (fts_words_id.nextval, :p1 ) RETURNING id INTO :p2
+  p1 String = 'ALPHA'
+  p2 Int32 = DBNull
+INSERT INTO fts_words2objects ( id, word, object) VALUES (fts_words2objects_id.nextval, :p1, :p2 ) RETURNING id INTO :p3
+  p1 Int32 = 0 (Int32)
+  p2 Int32 = 0 (Int32)
+  p3 Int32 = DBNull
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words entity0 WHERE entity0.word = :p1
+  p1 String = 'BETA'
+INSERT INTO fts_words ( id, word) VALUES (fts_words_id.nextval, :p1 ) RETURNING id INTO :p2
+  p1 String = 'BETA'
+  p2 Int32 = DBNull
+INSERT INTO fts_words2objects ( id, word, object) VALUES (fts_words2objects_id.nextval, :p1, :p2 ) RETURNING id INTO :p3
+  p1 Int32 = 0 (Int32)
+  p2 Int32 = 0 (Int32)
+  p3 Int32 = DBNull
+### fts-set-text-sorter / oracle
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects entity0 WHERE entity0.object_id = :p1 AND entity0.object_type = :p2
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( id, object_type, object_id, sorter) VALUES (fts_objects_id.nextval, :p1, :p2, :p3 ) RETURNING id INTO :p4
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 's'
+  p4 Int32 = DBNull
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = :p1
+  p1 Int32 = 0 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words entity0 WHERE entity0.word = :p1
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( id, word) VALUES (fts_words_id.nextval, :p1 ) RETURNING id INTO :p2
+  p1 String = 'ALPHA'
+  p2 Int32 = DBNull
+INSERT INTO fts_words2objects ( id, word, object) VALUES (fts_words2objects_id.nextval, :p1, :p2 ) RETURNING id INTO :p3
+  p1 Int32 = 0 (Int32)
+  p2 Int32 = 0 (Int32)
+  p3 Int32 = DBNull
+### fts-delete-object / oracle
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects entity0 WHERE entity0.object_id = :p1 AND entity0.object_type = :p2
+  p1 String = 'o1'
+  p2 String = 't1'
+### fts-cleanup / oracle
+DELETE FROM fts_words WHERE fts_words.id IN (SELECT entity0.id FROM fts_words entity0 LEFT JOIN fts_words2objects entity1 ON entity1.word = entity0.id GROUP BY entity0.id HAVING MAX(entity1.id) IS NULL)
+### fts-count / oracle
+SELECT COUNT(*) AS column1 FROM fts_objects entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words entity4 WHERE entity4.word = :p2)))
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+SELECT COUNT(*) AS column1 FROM fts_objects entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.id IN (SELECT entity3.object FROM fts_words2objects entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words entity4 WHERE entity4.word = :p2))) AND entity0.object_type = :p3
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+SELECT COUNT(*) AS column1 FROM fts_objects entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word LIKE :p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words entity4 WHERE entity4.word = :p2))) AND entity0.object_type IN (:p3, :p4)
+  p1 String = 'ALP%'
+  p2 String = 'BETA'
+  p3 String = 't1'
+  p4 String = 't2'
+### fts-get-objects / oracle
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.object_type = :p2 ORDER BY entity0.object_type, entity0.sorter OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY
+  p1 String = 'ALPHA'
+  p2 String = 't1'
+### fts-get-words / oracle
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words entity0 WHERE entity0.word LIKE :p1 ORDER BY entity0.word FETCH NEXT 10 ROWS ONLY
+  p1 String = 'AL%'
+### fts-query-types / oracle
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.object_type = :p2 ORDER BY entity0.object_type, entity0.sorter FETCH NEXT 10 ROWS ONLY
+SELECT DISTINCT entity0.object_id FROM fts_objects entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.object_type = :p2 FETCH NEXT 10 ROWS ONLY
+SELECT DISTINCT CAST(object_id AS NUMBER) AS id FROM fts_objects entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.object_type = :p2 FETCH NEXT 10 ROWS ONLY
+SELECT DISTINCT entity0.object_id, entity0.object_type FROM fts_objects entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.object_type = :p2 FETCH NEXT 10 ROWS ONLY
+SELECT COUNT(*) AS column1 FROM fts_objects entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words entity2 WHERE entity2.word = :p1)) AND entity0.object_type = :p2
+### fts-search-int-key-AnyWordInclude / oracle
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod entity0 INNER JOIN nw_supp entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS NUMBER) AS id FROM fts_objects entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words entity7 WHERE entity7.word = :p2))) AND entity3.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordInclude / oracle
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words entity3 WHERE entity3.word = :p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p2))) AND entity1.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsInclude / oracle
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod entity0 INNER JOIN nw_supp entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS NUMBER) AS id FROM fts_objects entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words entity7 WHERE entity7.word = :p2))) AND entity3.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsInclude / oracle
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words entity3 WHERE entity3.word = :p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p2))) AND entity1.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AnyWordExclude / oracle
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod entity0 INNER JOIN nw_supp entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS NUMBER) AS id FROM fts_objects entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words entity7 WHERE entity7.word = :p2))) AND entity3.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordExclude / oracle
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words entity3 WHERE entity3.word = :p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p2))) AND entity1.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsExclude / oracle
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod entity0 INNER JOIN nw_supp entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS NUMBER) AS id FROM fts_objects entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words entity7 WHERE entity7.word = :p2))) AND entity3.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsExclude / oracle
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words entity3 WHERE entity3.word = :p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words entity5 WHERE entity5.word = :p2))) AND entity1.object_type = :p3)
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### instance-lock / oracle
+BEGIN EXECUTE IMMEDIATE 'CREATE TABLE ef_catalog_lock (name nvarchar2(128) PRIMARY KEY NOT NULL,owner nvarchar2(128),expires_at number(38) NOT NULL)'; END;
+SELECT COUNT(*) AS column1 FROM ef_catalog_lock entity0 WHERE entity0.name = :p1
+  p1 String = 'the-lock'
+INSERT INTO ef_catalog_lock ( name, owner, expires_at) VALUES (:p1, :p2, :p3 )
+  p1 String = 'the-lock'
+  p2 String = DBNull
+  p3 Int64 = 0 (Int64)
+UPDATE ef_catalog_lock SET owner=:p1, expires_at=ROUND((CAST(SYS_EXTRACT_UTC(SYSTIMESTAMP) AS DATE) - DATE '1970-01-01') * 86400) + :p2 WHERE ef_catalog_lock.name = :p3 AND (ef_catalog_lock.owner IS NULL OR ef_catalog_lock.expires_at < ROUND((CAST(SYS_EXTRACT_UTC(SYSTIMESTAMP) AS DATE) - DATE '1970-01-01') * 86400))
+  p1 String = <token>
+  p2 Int64 = 30 (Int64)
+  p3 String = 'the-lock'
+UPDATE ef_catalog_lock SET owner=NULL, expires_at=0 WHERE ef_catalog_lock.name = :p1 AND ef_catalog_lock.owner = :p2
+  p1 String = 'the-lock'
+  p2 String = <token>
+### accessor-delete-multiple / oracle
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating entity0 WHERE entity0.name <> :p1)
+  p1 String = 'agg1'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating entity0 WHERE entity0.name <> :p1)
+  p1 String = 'agg1'
+DELETE FROM laggregating WHERE laggregating.name <> :p1
+  p1 String = 'agg1'
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating entity0 WHERE entity0.name = :p1 AND entity0.name <> :p2)
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating entity0 WHERE entity0.name = :p1 AND entity0.name <> :p2)
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregating WHERE laggregating.name = :p1 AND laggregating.name <> :p2
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+### odata-key-int / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-key-string / pgsql
+!error : Query should not consists of string scalars (Parameter 'rawExpression')
+### odata-navigation-single / pgsql
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-navigation-collection / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+### odata-count-segment / pgsql
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
+!error ResourceNotFound: Resource not found for the segment Product
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-property / pgsql
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-expand / pgsql
+SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-select-paging / pgsql
+SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
+SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
+### odata-filter-comparisons / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+  p4 Int32 = 4 (Int32)
+  p5 Double = 5.5 (Double)
+  p6 Double = 6 (Double)
+### odata-filter-logic / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 5 (Int32)
+  p3 String = 'x'
+### odata-filter-arithmetic / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+  p1 Double = 1 (Double)
+  p2 Double = 2 (Double)
+  p3 Double = 3 (Double)
+SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+  p1 Double = 0 (Double)
+### odata-filter-functions / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((entity0.productName || entity0.quantityPerUnit) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+  p1 String = 'A'
+  p2 String = 'a'
+  p3 String = 'a'
+  p4 String = 'ab'
+  p5 Double = 2 (Double)
+### odata-filter-date-functions / pgsql
+SELECT * FROM nw_ord AS entity0 WHERE (((((((EXTRACT(YEAR FROM entity0.orderDate)) = @p1) AND ((EXTRACT(MONTH FROM entity0.orderDate)) = @p2)) AND ((EXTRACT(DAY FROM entity0.orderDate)) = @p3)) AND ((EXTRACT(HOUR FROM entity0.orderDate)) = @p4)) AND ((EXTRACT(MINUTE FROM entity0.orderDate)) = @p5)) AND ((EXTRACT(SECOND FROM entity0.orderDate)) = @p6));
+  p1 Int32 = 2020 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 2 (Int32)
+  p4 Int32 = 3 (Int32)
+  p5 Int32 = 4 (Int32)
+  p6 Int32 = 5 (Int32)
+### odata-filter-date-constant / pgsql
+SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+  p1 DateTime = 2020-01-02T03:04:05.0000000/Local
+### odata-filter-like-constant / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = 'a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a'
+### odata-filter-like-field / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName || '%');
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE entity0.productName || '%');
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName);
+### odata-filter-in / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+### odata-filter-bool / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+  p1 Boolean = True (Boolean)
+### odata-filter-null / pgsql
+!error : Object reference not set to an instance of an object.
+!error : Object reference not set to an instance of an object.
+### odata-filter-navigation / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-orderby / pgsql
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
+SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID ORDER BY entity1.categoryName;
+### odata-top-skip / pgsql
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+### odata-count-true / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+  p1 Double = 5 (Double)
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+### odata-skiptoken / pgsql
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
+  p1 Int32 = 5 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.productID > @p2 ORDER BY entity0.productName LIMIT 5;
+  p1 String = 'abc'
+  p2 Int32 = 5 (Int32)
+### odata-remove / pgsql
+DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+!result
+### odata-update / pgsql
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+!result Object reference not set to an instance of an object. (error)
+### odata-add / pgsql
+INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; SELECT last_value from nw_cat_categoryID_seq;
+  p1 String = 'x'
+  p2 String = DBNull
+!result {"CategoryName":"x","CategoryID":1,"_candelete_":true}
+### fts-set-text / pgsql
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; SELECT last_value from fts_objects_id_seq;
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 'o1'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT last_value from fts_words_id_seq;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT last_value from fts_words2objects_id_seq;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'BETA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT last_value from fts_words_id_seq;
+  p1 String = 'BETA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT last_value from fts_words2objects_id_seq;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-set-text-sorter / pgsql
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; SELECT last_value from fts_objects_id_seq;
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 's'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT last_value from fts_words_id_seq;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT last_value from fts_words2objects_id_seq;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-delete-object / pgsql
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+### fts-cleanup / pgsql
+DELETE FROM fts_words WHERE fts_words.id IN (SELECT entity0.id FROM fts_words AS entity0 LEFT JOIN fts_words2objects AS entity1 ON entity1.word = entity0.id GROUP BY entity0.id HAVING MAX(entity1.id) IS NULL);
+### fts-count / pgsql
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2)));
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type = @p3;
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word LIKE @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type IN (@p3, @p4);
+  p1 String = 'ALP%'
+  p2 String = 'BETA'
+  p3 String = 't1'
+  p4 String = 't2'
+### fts-get-objects / pgsql
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10 OFFSET 5;
+  p1 String = 'ALPHA'
+  p2 String = 't1'
+### fts-get-words / pgsql
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word LIKE @p1 ORDER BY entity0.word LIMIT 10;
+  p1 String = 'AL%'
+### fts-query-types / pgsql
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10;
+SELECT DISTINCT entity0.object_id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT CAST(object_id AS INT) AS id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT entity0.object_id, entity0.object_type FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2;
+### fts-search-int-key-AnyWordInclude / pgsql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS INT) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordInclude / pgsql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsInclude / pgsql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS INT) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsInclude / pgsql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AnyWordExclude / pgsql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS INT) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordExclude / pgsql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsExclude / pgsql
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS INT) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsExclude / pgsql
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### instance-lock / pgsql
+CREATE TABLE ef_catalog_lock (name varchar(128) PRIMARY KEY,owner varchar(128),expires_at bigint NOT NULL);
+SELECT COUNT(*) AS column1 FROM ef_catalog_lock AS entity0 WHERE entity0.name = @p1;
+  p1 String = 'the-lock'
+INSERT INTO ef_catalog_lock ( name, owner, expires_at) VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 'the-lock'
+  p2 String = DBNull
+  p3 Int64 = 0 (Int64)
+UPDATE ef_catalog_lock SET owner=@p1, expires_at=CAST(EXTRACT(EPOCH FROM now()) AS BIGINT) + @p2 WHERE ef_catalog_lock.name = @p3 AND (ef_catalog_lock.owner IS NULL OR ef_catalog_lock.expires_at < CAST(EXTRACT(EPOCH FROM now()) AS BIGINT));
+  p1 String = <token>
+  p2 Int64 = 30 (Int64)
+  p3 String = 'the-lock'
+UPDATE ef_catalog_lock SET owner=NULL, expires_at=0 WHERE ef_catalog_lock.name = @p1 AND ef_catalog_lock.owner = @p2;
+  p1 String = 'the-lock'
+  p2 String = <token>
+### accessor-delete-multiple / pgsql
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregating WHERE laggregating.name <> @p1;
+  p1 String = 'agg1'
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> @p2;
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+### odata-key-int / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-key-string / sqlite
+!error : Query should not consists of string scalars (Parameter 'rawExpression')
+### odata-navigation-single / sqlite
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-navigation-collection / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+### odata-count-segment / sqlite
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
+!error ResourceNotFound: Resource not found for the segment Product
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-property / sqlite
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-expand / sqlite
+SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-select-paging / sqlite
+SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
+SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
+### odata-filter-comparisons / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+  p4 Int32 = 4 (Int32)
+  p5 Double = 5.5 (Double)
+  p6 Double = 6 (Double)
+### odata-filter-logic / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 5 (Int32)
+  p3 String = 'x'
+### odata-filter-arithmetic / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+  p1 Double = 1 (Double)
+  p2 Double = 2 (Double)
+  p3 Double = 3 (Double)
+SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+  p1 Double = 0 (Double)
+### odata-filter-functions / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((entity0.productName || entity0.quantityPerUnit) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+  p1 String = 'A'
+  p2 String = 'a'
+  p3 String = 'a'
+  p4 String = 'ab'
+  p5 Double = 2 (Double)
+### odata-filter-date-functions / sqlite
+SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((HOUR(entity0.orderDate)) = @p4)) AND ((MINUTE(entity0.orderDate)) = @p5)) AND ((SECOND(entity0.orderDate)) = @p6));
+  p1 Int32 = 2020 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 2 (Int32)
+  p4 Int32 = 3 (Int32)
+  p5 Int32 = 4 (Int32)
+  p6 Int32 = 5 (Int32)
+### odata-filter-date-constant / sqlite
+SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+  p1 Double = 43831.91950231481 (Double)
+### odata-filter-like-constant / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = 'a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a'
+### odata-filter-like-field / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName || '%');
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE entity0.productName || '%');
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName);
+### odata-filter-in / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+### odata-filter-bool / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-filter-null / sqlite
+!error : Object reference not set to an instance of an object.
+!error : Object reference not set to an instance of an object.
+### odata-filter-navigation / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-orderby / sqlite
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
+SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID ORDER BY entity1.categoryName;
+### odata-top-skip / sqlite
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+### odata-count-true / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+  p1 Double = 5 (Double)
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+### odata-skiptoken / sqlite
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
+  p1 Int32 = 5 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.productID > @p2 ORDER BY entity0.productName LIMIT 5;
+  p1 String = 'abc'
+  p2 Int32 = 5 (Int32)
+### odata-remove / sqlite
+DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+!result
+### odata-update / sqlite
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+!result Object reference not set to an instance of an object. (error)
+### odata-add / sqlite
+INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; select last_insert_rowid();
+  p1 String = 'x'
+  p2 String = DBNull
+!result {"CategoryName":"x","CategoryID":1,"_candelete_":true}
+### fts-set-text / sqlite
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; select last_insert_rowid();
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 'o1'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; select last_insert_rowid();
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; select last_insert_rowid();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'BETA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; select last_insert_rowid();
+  p1 String = 'BETA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; select last_insert_rowid();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-set-text-sorter / sqlite
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; select last_insert_rowid();
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 's'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; select last_insert_rowid();
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; select last_insert_rowid();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-delete-object / sqlite
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+### fts-cleanup / sqlite
+DELETE FROM fts_words WHERE fts_words.id IN (SELECT entity0.id FROM fts_words AS entity0 LEFT JOIN fts_words2objects AS entity1 ON entity1.word = entity0.id GROUP BY entity0.id HAVING MAX(entity1.id) IS NULL);
+### fts-count / sqlite
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2)));
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type = @p3;
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word LIKE @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type IN (@p3, @p4);
+  p1 String = 'ALP%'
+  p2 String = 'BETA'
+  p3 String = 't1'
+  p4 String = 't2'
+### fts-get-objects / sqlite
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10 OFFSET 5;
+  p1 String = 'ALPHA'
+  p2 String = 't1'
+### fts-get-words / sqlite
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word LIKE @p1 ORDER BY entity0.word LIMIT 10;
+  p1 String = 'AL%'
+### fts-query-types / sqlite
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10;
+SELECT DISTINCT entity0.object_id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT CAST(object_id AS INTEGER) AS id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT entity0.object_id, entity0.object_type FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2;
+### fts-search-int-key-AnyWordInclude / sqlite
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS INTEGER) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordInclude / sqlite
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsInclude / sqlite
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS INTEGER) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsInclude / sqlite
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AnyWordExclude / sqlite
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS INTEGER) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordExclude / sqlite
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsExclude / sqlite
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS INTEGER) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsExclude / sqlite
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### instance-lock / sqlite
+CREATE TABLE ef_catalog_lock (name TEXT PRIMARY KEY,owner TEXT,expires_at INTEGER NOT NULL);
+SELECT COUNT(*) AS column1 FROM ef_catalog_lock AS entity0 WHERE entity0.name = @p1;
+  p1 String = 'the-lock'
+INSERT INTO ef_catalog_lock ( name, owner, expires_at) VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 'the-lock'
+  p2 String = DBNull
+  p3 Int64 = 0 (Int64)
+UPDATE ef_catalog_lock SET owner=@p1, expires_at=CAST(STRFTIME('%s', 'now') AS INTEGER) + @p2 WHERE ef_catalog_lock.name = @p3 AND (ef_catalog_lock.owner IS NULL OR ef_catalog_lock.expires_at < CAST(STRFTIME('%s', 'now') AS INTEGER));
+  p1 String = <token>
+  p2 Int64 = 30 (Int64)
+  p3 String = 'the-lock'
+UPDATE ef_catalog_lock SET owner=NULL, expires_at=0 WHERE ef_catalog_lock.name = @p1 AND ef_catalog_lock.owner = @p2;
+  p1 String = 'the-lock'
+  p2 String = <token>
+### accessor-delete-multiple / sqlite
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregating WHERE laggregating.name <> @p1;
+  p1 String = 'agg1'
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> @p2;
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+### odata-key-int / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-key-string / mysql8
+!error : Query should not consists of string scalars (Parameter 'rawExpression')
+### odata-navigation-single / mysql8
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-navigation-collection / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+### odata-count-segment / mysql8
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
+!error ResourceNotFound: Resource not found for the segment Product
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-property / mysql8
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-expand / mysql8
+SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-select-paging / mysql8
+SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
+SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
+### odata-filter-comparisons / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+  p4 Int32 = 4 (Int32)
+  p5 Double = 5.5 (Double)
+  p6 Double = 6 (Double)
+### odata-filter-logic / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 5 (Int32)
+  p3 String = 'x'
+### odata-filter-arithmetic / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+  p1 Double = 1 (Double)
+  p2 Double = 2 (Double)
+  p3 Double = 3 (Double)
+SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+  p1 Double = 0 (Double)
+### odata-filter-functions / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+  p1 String = 'A'
+  p2 String = 'a'
+  p3 String = 'a'
+  p4 String = 'ab'
+  p5 Double = 2 (Double)
+### odata-filter-date-functions / mysql8
+SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((HOUR(entity0.orderDate)) = @p4)) AND ((MINUTE(entity0.orderDate)) = @p5)) AND ((SECOND(entity0.orderDate)) = @p6));
+  p1 Int32 = 2020 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 2 (Int32)
+  p4 Int32 = 3 (Int32)
+  p5 Int32 = 4 (Int32)
+  p6 Int32 = 5 (Int32)
+### odata-filter-date-constant / mysql8
+SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+  p1 DateTime = 2020-01-02T03:04:05.0000000/Local
+### odata-filter-like-constant / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = 'a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a'
+### odata-filter-like-field / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName));
+### odata-filter-in / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+### odata-filter-bool / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+  p1 Int16 = 1 (Int32)
+### odata-filter-null / mysql8
+!error : Object reference not set to an instance of an object.
+!error : Object reference not set to an instance of an object.
+### odata-filter-navigation / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-orderby / mysql8
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
+SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID ORDER BY entity1.categoryName;
+### odata-top-skip / mysql8
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+### odata-count-true / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+  p1 Double = 5 (Double)
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+### odata-skiptoken / mysql8
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
+  p1 Int32 = 5 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.productID > @p2 ORDER BY entity0.productName LIMIT 5;
+  p1 String = 'abc'
+  p2 Int32 = 5 (Int32)
+### odata-remove / mysql8
+DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+!result
+### odata-update / mysql8
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+!result Object reference not set to an instance of an object. (error)
+### odata-add / mysql8
+INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'x'
+  p2 String = DBNull
+!result {"CategoryName":"x","CategoryID":1,"_candelete_":true}
+### fts-set-text / mysql8
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 'o1'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'BETA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'BETA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-set-text-sorter / mysql8
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 's'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-delete-object / mysql8
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+### fts-cleanup / mysql8
+SELECT entity0.id FROM fts_words AS entity0 LEFT JOIN fts_words2objects AS entity1 ON entity1.word = entity0.id GROUP BY entity0.id HAVING MAX(entity1.id) IS NULL;
+### fts-count / mysql8
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2)));
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type = @p3;
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word LIKE @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type IN (@p3, @p4);
+  p1 String = 'ALP%'
+  p2 String = 'BETA'
+  p3 String = 't1'
+  p4 String = 't2'
+### fts-get-objects / mysql8
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10 OFFSET 5;
+  p1 String = 'ALPHA'
+  p2 String = 't1'
+### fts-get-words / mysql8
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word LIKE @p1 ORDER BY entity0.word LIMIT 10;
+  p1 String = 'AL%'
+### fts-query-types / mysql8
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10;
+SELECT DISTINCT entity0.object_id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT entity0.object_id, entity0.object_type FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2;
+### fts-search-int-key-AnyWordInclude / mysql8
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordInclude / mysql8
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsInclude / mysql8
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsInclude / mysql8
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AnyWordExclude / mysql8
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordExclude / mysql8
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsExclude / mysql8
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsExclude / mysql8
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### instance-lock / mysql8
+CREATE TABLE ef_catalog_lock (name varchar(128) PRIMARY KEY NOT NULL,owner varchar(128),expires_at bigint NOT NULL);
+SELECT COUNT(*) AS column1 FROM ef_catalog_lock AS entity0 WHERE entity0.name = @p1;
+  p1 String = 'the-lock'
+INSERT INTO ef_catalog_lock ( name, owner, expires_at) VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 'the-lock'
+  p2 String = DBNull
+  p3 Int64 = 0 (Int64)
+UPDATE ef_catalog_lock SET owner=@p1, expires_at=UNIX_TIMESTAMP() + @p2 WHERE ef_catalog_lock.name = @p3 AND (ef_catalog_lock.owner IS NULL OR ef_catalog_lock.expires_at < UNIX_TIMESTAMP());
+  p1 String = <token>
+  p2 Int64 = 30 (Int64)
+  p3 String = 'the-lock'
+UPDATE ef_catalog_lock SET owner=NULL, expires_at=0 WHERE ef_catalog_lock.name = @p1 AND ef_catalog_lock.owner = @p2;
+  p1 String = 'the-lock'
+  p2 String = <token>
+### accessor-delete-multiple / mysql8
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregating WHERE laggregating.name <> @p1;
+  p1 String = 'agg1'
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> @p2;
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+### odata-key-int / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-key-string / mariadb
+!error : Query should not consists of string scalars (Parameter 'rawExpression')
+### odata-navigation-single / mariadb
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-navigation-collection / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+### odata-count-segment / mariadb
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
+!error ResourceNotFound: Resource not found for the segment Product
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-property / mariadb
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+!error ResourceNotFound: Resource not found for the segment Product
+### odata-expand / mariadb
+SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+!error ResourceNotFound: Resource not found for the segment Category
+### odata-select-paging / mariadb
+SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
+SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
+### odata-filter-comparisons / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+  p4 Int32 = 4 (Int32)
+  p5 Double = 5.5 (Double)
+  p6 Double = 6 (Double)
+### odata-filter-logic / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 5 (Int32)
+  p3 String = 'x'
+### odata-filter-arithmetic / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+  p1 Double = 1 (Double)
+  p2 Double = 2 (Double)
+  p3 Double = 3 (Double)
+SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+  p1 Double = 0 (Double)
+### odata-filter-functions / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+  p1 String = 'A'
+  p2 String = 'a'
+  p3 String = 'a'
+  p4 String = 'ab'
+  p5 Double = 2 (Double)
+### odata-filter-date-functions / mariadb
+SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((HOUR(entity0.orderDate)) = @p4)) AND ((MINUTE(entity0.orderDate)) = @p5)) AND ((SECOND(entity0.orderDate)) = @p6));
+  p1 Int32 = 2020 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 2 (Int32)
+  p4 Int32 = 3 (Int32)
+  p5 Int32 = 4 (Int32)
+  p6 Int32 = 5 (Int32)
+### odata-filter-date-constant / mariadb
+SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+  p1 DateTime = 2020-01-02T03:04:05.0000000/Local
+### odata-filter-like-constant / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = 'a%'
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+  p1 String = '%a'
+### odata-filter-like-field / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName));
+### odata-filter-in / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+### odata-filter-bool / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+  p1 Int16 = 1 (Int32)
+### odata-filter-null / mariadb
+!error : Object reference not set to an instance of an object.
+!error : Object reference not set to an instance of an object.
+### odata-filter-navigation / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
+### odata-orderby / mariadb
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
+SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID ORDER BY entity1.categoryName;
+### odata-top-skip / mariadb
+SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+### odata-count-true / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+  p1 Double = 5 (Double)
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+  p1 Double = 5 (Double)
+### odata-skiptoken / mariadb
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
+  p1 Int32 = 5 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.productID > @p2 ORDER BY entity0.productName LIMIT 5;
+  p1 String = 'abc'
+  p2 Int32 = 5 (Int32)
+### odata-remove / mariadb
+DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+!result
+### odata-update / mariadb
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+!result Object reference not set to an instance of an object. (error)
+### odata-add / mariadb
+INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'x'
+  p2 String = DBNull
+!result {"CategoryName":"x","CategoryID":1,"_candelete_":true}
+### fts-set-text / mariadb
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 'o1'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'BETA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'BETA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-set-text-sorter / mariadb
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+INSERT INTO fts_objects ( object_type, object_id, sorter) VALUES (@p1, @p2, @p3 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 't1'
+  p2 String = 'o1'
+  p3 String = 's'
+DELETE FROM fts_words2objects WHERE fts_words2objects.object = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word = @p1;
+  p1 String = 'ALPHA'
+INSERT INTO fts_words ( word) VALUES (@p1 ) ; SELECT LAST_INSERT_ID();
+  p1 String = 'ALPHA'
+INSERT INTO fts_words2objects ( word, object) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 1 (Int32)
+### fts-delete-object / mariadb
+SELECT entity0.id AS entity0_id, entity0.object_type AS entity0_object_type, entity0.object_id AS entity0_object_id, entity0.sorter AS entity0_sorter FROM fts_objects AS entity0 WHERE entity0.object_id = @p1 AND entity0.object_type = @p2;
+  p1 String = 'o1'
+  p2 String = 't1'
+### fts-cleanup / mariadb
+SELECT entity0.id FROM fts_words AS entity0 LEFT JOIN fts_words2objects AS entity1 ON entity1.word = entity0.id GROUP BY entity0.id HAVING MAX(entity1.id) IS NULL;
+### fts-count / mariadb
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2)));
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type = @p3;
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE (entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word LIKE @p1)) OR entity0.id IN (SELECT entity3.object FROM fts_words2objects AS entity3 WHERE entity3.word IN (SELECT entity4.id FROM fts_words AS entity4 WHERE entity4.word = @p2))) AND entity0.object_type IN (@p3, @p4);
+  p1 String = 'ALP%'
+  p2 String = 'BETA'
+  p3 String = 't1'
+  p4 String = 't2'
+### fts-get-objects / mariadb
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10 OFFSET 5;
+  p1 String = 'ALPHA'
+  p2 String = 't1'
+### fts-get-words / mariadb
+SELECT entity0.id AS entity0_id, entity0.word AS entity0_word FROM fts_words AS entity0 WHERE entity0.word LIKE @p1 ORDER BY entity0.word LIMIT 10;
+  p1 String = 'AL%'
+### fts-query-types / mariadb
+SELECT DISTINCT entity0.id, entity0.object_id, entity0.object_type, entity0.sorter FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 ORDER BY entity0.object_type, entity0.sorter LIMIT 10;
+SELECT DISTINCT entity0.object_id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT DISTINCT entity0.object_id, entity0.object_type FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2 LIMIT 10;
+SELECT COUNT(*) AS column1 FROM fts_objects AS entity0 WHERE entity0.id IN (SELECT entity1.object FROM fts_words2objects AS entity1 WHERE entity1.word IN (SELECT entity2.id FROM fts_words AS entity2 WHERE entity2.word = @p1)) AND entity0.object_type = @p2;
+### fts-search-int-key-AnyWordInclude / mariadb
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordInclude / mariadb
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsInclude / mariadb
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsInclude / mariadb
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AnyWordExclude / mariadb
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) OR entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AnyWordExclude / mariadb
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) OR entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-int-key-AllWordsExclude / mariadb
+SELECT entity0.productID AS entity0_productID, entity0.productName AS entity0_productName, entity1.supplierID AS entity1_supplierID, entity1.companyName AS entity1_companyName, entity1.contactName AS entity1_contactName, entity1.contactTitle AS entity1_contactTitle, entity1.address AS entity1_address, entity1.city AS entity1_city, entity1.region AS entity1_region, entity1.postalCode AS entity1_postalCode, entity1.country AS entity1_country, entity1.phone AS entity1_phone, entity1.fax AS entity1_fax, entity1.homePage AS entity1_homePage, entity2.categoryID AS entity2_categoryID, entity2.categoryName AS entity2_categoryName, entity2.description AS entity2_description, entity0.quantityPerUnit AS entity0_quantityPerUnit, entity0.unitPrice AS entity0_unitPrice, entity0.unitsInStock AS entity0_unitsInStock, entity0.unitsOnOrder AS entity0_unitsOnOrder, entity0.reorderLevel AS entity0_reorderLevel, entity0.discontinued AS entity0_discontinued FROM nw_prod AS entity0 INNER JOIN nw_supp AS entity1 ON entity1.supplierID = entity0.supplierID INNER JOIN nw_cat AS entity2 ON entity2.categoryID = entity0.categoryID WHERE entity0.productID NOT IN (SELECT DISTINCT CAST(object_id AS SIGNED) AS id FROM fts_objects AS entity3 WHERE (entity3.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p1)) AND entity3.id IN (SELECT entity6.object FROM fts_words2objects AS entity6 WHERE entity6.word IN (SELECT entity7.id FROM fts_words AS entity7 WHERE entity7.word = @p2))) AND entity3.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### fts-search-string-key-AllWordsExclude / mariadb
+SELECT entity0.customerID AS entity0_customerID, entity0.companyName AS entity0_companyName, entity0.contactName AS entity0_contactName, entity0.contactTitle AS entity0_contactTitle, entity0.address AS entity0_address, entity0.city AS entity0_city, entity0.region AS entity0_region, entity0.postalCode AS entity0_postalCode, entity0.country AS entity0_country, entity0.phone AS entity0_phone, entity0.fax AS entity0_fax FROM nw_cust AS entity0 WHERE entity0.customerID NOT IN (SELECT DISTINCT entity1.object_id FROM fts_objects AS entity1 WHERE (entity1.id IN (SELECT entity2.object FROM fts_words2objects AS entity2 WHERE entity2.word IN (SELECT entity3.id FROM fts_words AS entity3 WHERE entity3.word = @p1)) AND entity1.id IN (SELECT entity4.object FROM fts_words2objects AS entity4 WHERE entity4.word IN (SELECT entity5.id FROM fts_words AS entity5 WHERE entity5.word = @p2))) AND entity1.object_type = @p3);
+  p1 String = 'ALPHA'
+  p2 String = 'BETA'
+  p3 String = 't1'
+### instance-lock / mariadb
+CREATE TABLE ef_catalog_lock (name varchar(128) PRIMARY KEY NOT NULL,owner varchar(128),expires_at bigint NOT NULL);
+SELECT COUNT(*) AS column1 FROM ef_catalog_lock AS entity0 WHERE entity0.name = @p1;
+  p1 String = 'the-lock'
+INSERT INTO ef_catalog_lock ( name, owner, expires_at) VALUES (@p1, @p2, @p3 ) ;
+  p1 String = 'the-lock'
+  p2 String = DBNull
+  p3 Int64 = 0 (Int64)
+UPDATE ef_catalog_lock SET owner=@p1, expires_at=UNIX_TIMESTAMP() + @p2 WHERE ef_catalog_lock.name = @p3 AND (ef_catalog_lock.owner IS NULL OR ef_catalog_lock.expires_at < UNIX_TIMESTAMP());
+  p1 String = <token>
+  p2 Int64 = 30 (Int64)
+  p3 String = 'the-lock'
+UPDATE ef_catalog_lock SET owner=NULL, expires_at=0 WHERE ef_catalog_lock.name = @p1 AND ef_catalog_lock.owner = @p2;
+  p1 String = 'the-lock'
+  p2 String = <token>
+### accessor-delete-multiple / mariadb
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name <> @p1);
+  p1 String = 'agg1'
+DELETE FROM laggregating WHERE laggregating.name <> @p1;
+  p1 String = 'agg1'
+DELETE FROM laggregated1 WHERE laggregated1.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregated2 WHERE laggregated2.container IN (SELECT entity0.id AS entity0_id FROM laggregating AS entity0 WHERE entity0.name = @p1 AND entity0.name <> @p2);
+  p1 String = 'agg2'
+  p2 String = 'agg3'
+DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> @p2;
+  p1 String = 'agg2'
+  p2 String = 'agg3'
