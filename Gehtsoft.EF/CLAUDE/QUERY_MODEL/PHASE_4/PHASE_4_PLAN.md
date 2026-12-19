@@ -354,36 +354,43 @@ a change, logged nothing at all; the second logged only the new `FreezeTests`, w
 - **Existing tests:** since the branch point (`091f3ad`) two existing test files changed, both in step 3 and both on
   the §5 list NG approved (`Entity/Query/ConditionBuilder.cs`, `Legacy/EntityTests.cs`); no other existing test file.
 - **Corpus, second run against the Phase 3 gate** (`phase3-gate/run2`, to see this phase alone), `Gehtsoft.EF.Test`:
-  1127 changed, 891 extra, 0 missing; every changed command is the same statement once aliases, parameter names and
-  parentheses are set aside (checked by a normalising compare, group by group):
+  1127 changed, 891 extra, 0 missing. 1108 changed commands are in the classes step 9 names (checked by a
+  normalising compare, group by group: the same statement once aliases, parameter names and parentheses are set
+  aside); **19 are not** (below):
 
   | Class | Commands |
   |---|---:|
   | Parentheses the generator owns inside entity conditions: a single comparison that is the last operand of an `OR` loses its own parentheses (`…)OR(A.N > @p))` → `…)OR A.N > @p)`, the generic accessor's sequence reader, all six connections) | 900 |
   | The same: a condition of one `IN` subquery loses the parentheses around it (`WHERE(A.ID IN(…))` → `WHERE A.ID IN(…)`, FTS, all six) | 124 |
   | The matched-ids select of multi-delete / multi-update: the owner table aliased by its own name instead of `entityN` (and the property subqueries renumbered) | 72 |
-  | The same, multi-delete by a regular column: the owner condition is referenced in both statements of the cascade, so its value is bound once per statement (`@gp0`, `@gp1`) instead of shared | 19 |
   | Parameter names of entity values: `@AUTOPARAMSQn` (the generic accessor's `WhereParamPrefix`) → generator names | 12 |
-  | new tests of this phase (`ExpressionApiDbTests`, `LiveSubqueryDbTests`, `InsertSelectValuesTest`, `MultiModifyRegularValueConditionTest`, `FreezeDbTests`, `OutOfScopeReferenceDbTests`, `ResultColumnBindingDbTests`) | 889 extra |
+  | new tests of this phase (`ExpressionApiDbTests`, `LiveSubqueryDbTests`, `InsertSelectValuesTest`, `MultiModifyRegularValueConditionTest`, `FreezeDbTests`, `OutOfScopeReferenceDbTests`, `ResultColumnBindingDbTests`) | 888 extra |
   | the Oracle recycle-bin fixture (`PURGE RECYCLEBIN` before and after the run) | 2 extra |
   | `LeaseInstanceLockTest.ContendedLock_TimesOut_ThenSucceedsAfterRelease`: one more attempt while it waits (timing) | 1 extra |
 
   No MSSQL `WITH` hoisting or MySQL 8 wrap difference: their text did not change. `Sql.Test`: 0 changed.
-- **Found by the corpus:** in the 19 commands above (and in the new `MultiModifyRegularValueConditionTest`) the
-  command carries one more bound parameter that its text does not use (`{__ef_qmpN}`): `MultiDeleteEntityQuery.RunCascade`
-  prepares the owner delete alone first (its value is bound), then binds the values of the cascade, compiled again, on
-  the same query. Harmless on all six connections (the tests pass); a value is sent twice. Since step 4; the file is
-  Phase 5's.
+- **Deviation, blocks the gate until NG decides (19 commands):** multi-delete by a regular column
+  (`DynamicPropertiesMultiDeleteTest`, `DynamicPropertiesApplicationScenarioTest.S14`, all six connections). The
+  owner condition is referenced in both statements of the cascade, so its value is bound once per statement (`@gp0`,
+  `@gp1`) instead of shared, and the command carries one more bound parameter that its text does not use
+  (`{__ef_qmpN}`): `MultiDeleteEntityQuery.RunCascade` prepares the owner delete alone first (its value is bound), then
+  binds the values of the cascade, compiled again, on the same query. The rows deleted are the same (the tests pass on
+  all six connections); a value is sent twice and once unused. Since step 4a (`cf60dcb`, the owner condition
+  referenced, a Phase 4 change); multi-update does not do it. The new `MultiModifyRegularValueConditionTest` shows the
+  same (10 commands, extra).
 - **Corpus against the baseline** (protocol): `Gehtsoft.EF.Test` 3390 changed, 1972 extra; `Sql.Test` 41 changed (the
-  Oracle block nesting of Phase 3). Besides the classes above, only those of Phases 2 and 3.
+  Oracle block nesting of Phase 3). Not read group by group: it follows from the Phase 3 gate's
+  diff against the baseline (only the classes of Phases 2 and 3) and the diff above.
 - **Schema snapshot:** identical on all 7 connections.
 - **Benchmark** (two runs of Build, one of Execute) against the Phase 0 baseline: Execute +0.4 … +3.7 %. Build
   `SelectById` +4.4 … +8.9 %, `SelectJoinWhere` +7.4 … +12.0 %, `SelectTreeAggregate` −0.7 … +3.8 %,
   `LinqProjection` −1.0 … +2.9 %, **`UpdateByCondition` +11.3 … +17.7 %** (1.90–2.00 µs against 1.70; 10.19 KB against
   9.03). Over the 10 % budget: `UpdateByCondition` in both runs, `SelectJoinWhere` in the first. Measured at the Phase 3
-  gate commit on the same day, `UpdateByCondition` is 1.78 µs / 9.68 KB; step by step (allocation is exact):
-  step 3 (values as `SqlValue`) 1.92 µs / 10.04 KB, step 4 10.18 KB, steps 5–8 unchanged (1.84–1.91 µs). The cost is
-  the value node and its naming at compile (decision 1), about 0.15 µs and 0.5 KB on a 2 µs build.
+  gate commit on the same day, `UpdateByCondition` is 1.78 µs / 9.68 KB; commit by commit (the allocation is exact,
+  the time is ±0.05 µs): step 0 1.80 µs / 9.68 KB; step 1 (entity compiles describe the result, `TextOnly` off)
+  1.84 µs / 10.02 KB; step 2 1.86 µs / 10.02 KB; step 3 (values as `SqlValue`, named at compile, decision 1) 1.92 µs /
+  10.04 KB; step 4 10.18 KB (the owner condition of the multi-update referenced, 4a); steps 5–8 1.84–1.91 µs / 10.18 KB.
+  No single step: about 0.1 µs and 0.5 KB on a 2 µs build, from steps 1, 3 and 4.
 - **§6, the measure:** not 0. The counter now leaves out the bodies of the public members that forward the caller's
   text, by name, as §6 says (18 calls), and `ConditionEntityQueryBaseBackwardCompatibility.cs` (0). What is left, 30,
   file by file in the test with the reason:
@@ -410,8 +417,9 @@ a change, logged nothing at all; the second logged only the new `FreezeTests`, w
   the tests call the generic overloads (two `Moq` set-ups of `GetValue(int, Type)` keep the type, under a pragma: the
   binder calls that overload), S4035 is suppressed on `SqlExpr` with the reason, as `EntityCollection` does. Second
   run: quality gate **OK**, 0 new issues, new code coverage 88.2 % (284 lines uncovered of 3351). The largest gap of
-  this phase was `SqlExpressions` (69 %: the factory members no test called, and the argument checks); closed after the
-  run by `ExpressionFactoryTests` (new). The rest: the benchmark and corpus tools (not run by tests), argument guards
+  this phase was `SqlExpressions` (69 %: the factory members no test called, and the argument checks); closed by
+  `ExpressionFactoryTests` (new). Third run, at the commit of the gate: quality gate **OK**, 0 new issues, new code
+  coverage 88.9 % (258 uncovered), `SqlExpressions` 98 % (0 new lines uncovered). The rest: the benchmark and corpus tools (not run by tests), argument guards
   and the visitor members of nodes no dialect reaches.
 - **Library code changed after the corpus, the snapshot and the benchmark:** only the pragma on `SqlExpr`; verified by
   the full tier under Sonar.
