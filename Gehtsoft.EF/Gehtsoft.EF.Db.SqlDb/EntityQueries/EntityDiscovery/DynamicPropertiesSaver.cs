@@ -114,8 +114,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         // ---- shared by the multi-row (by-condition) operations: MultiDelete / MultiUpdate ----
 
         /// <summary>
-        /// Whether the owner WHERE reads the side table (i.e. filters on a dynamic property): a reference to it or a
-        /// source of it in a nested statement, or its name in a text leaf (a text subquery, a caller's raw text).
+        /// Whether the owner WHERE reads the side table (i.e. filters on a dynamic property): a dynamic property of the
+        /// owner, a reference to the side table or a source of it in a nested statement, or its name in a text leaf (a
+        /// text subquery, a caller's raw text).
         /// </summary>
         public static bool ConditionReferencesProps(EntityDescriptor descriptor, ConditionBuilder ownerWhere)
         {
@@ -129,6 +130,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             {
                 switch (node)
                 {
+                    case SqlDynamicPropertyRef property when property.SideTable == table:
+                        return true;
                     case SqlColumnRef reference when reference.Source.Table == table:
                         return true;
                     case SqlTransitionalText text when text.Text.Contains(table.Name):
@@ -170,6 +173,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             from.Alias = owner.Target.TransitionalName;
             idsSelect.AddToResultset(descriptor.PrimaryKey);
             idsSelect.Where.AddExpression(LogOp.And, ownerWhere.Expression);
+            // the condition holds the dynamic properties of the owner statement: lowered as the select's (Phase 5)
+            idsSelect.NeedsLowering = owner.NeedsLowering;
             return idsSelect;
         }
 

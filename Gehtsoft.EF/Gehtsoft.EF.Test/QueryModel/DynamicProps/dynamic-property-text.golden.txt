@@ -10,7 +10,7 @@ SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT en
 ### where-projected-first / standard
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
 ### where-projected-after / standard
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2
 ### where-projected-other-type / standard
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
 ### resultset-every-type / standard
@@ -22,11 +22,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / standard
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / standard
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 ORDER BY entity1.v_int
 ### group-not-projected / standard
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 GROUP BY entity1.v_str
 ### having-not-projected / standard
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 HAVING SUM(entity1.v_int) > @p2
 ### in-entity-subquery / standard
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
 ### exists-entity-subquery / standard
@@ -51,7 +51,7 @@ SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT en
 ### where-projected-first / mssql
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
 ### where-projected-after / mssql
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2
 ### where-projected-other-type / mssql
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
 ### resultset-every-type / mssql
@@ -63,11 +63,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / mssql
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / mssql
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 ORDER BY entity1.v_int
 ### group-not-projected / mssql
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 GROUP BY entity1.v_str
 ### having-not-projected / mssql
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 HAVING SUM(entity1.v_int) > @p2
 ### in-entity-subquery / mssql
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
 ### exists-entity-subquery / mssql
@@ -92,7 +92,7 @@ SELECT entity0.id FROM qmdp_owner entity0 WHERE NOT (entity0.id IN (SELECT entit
 ### where-projected-first / oracle
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_str = :p2 AND NOT (entity1.v_str = :p3)
 ### where-projected-after / oracle
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_str = :p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_str = :p2
 ### where-projected-other-type / oracle
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_int = :p3)
 ### resultset-every-type / oracle
@@ -104,11 +104,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / oracle
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner entity2 LEFT JOIN qmdp_owner_props entity0 ON entity0.owner = entity2.id AND entity0.name = :p1 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity2.id AND entity1.name = :p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > :p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / oracle
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 ORDER BY entity1.v_int
 ### group-not-projected / oracle
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 GROUP BY entity1.v_str
 ### having-not-projected / oracle
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 HAVING SUM(entity1.v_int) > :p2
 ### in-entity-subquery / oracle
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item entity0 INNER JOIN qmdp_owner entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props entity3 WHERE entity3.name = :p1 AND entity3.v_str = :p2))
 ### exists-entity-subquery / oracle
@@ -133,7 +133,7 @@ SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT en
 ### where-projected-first / pgsql
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
 ### where-projected-after / pgsql
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2
 ### where-projected-other-type / pgsql
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
 ### resultset-every-type / pgsql
@@ -145,11 +145,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / pgsql
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / pgsql
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 ORDER BY entity1.v_int
 ### group-not-projected / pgsql
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 GROUP BY entity1.v_str
 ### having-not-projected / pgsql
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 HAVING SUM(entity1.v_int) > @p2
 ### in-entity-subquery / pgsql
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
 ### exists-entity-subquery / pgsql
@@ -174,7 +174,7 @@ SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT en
 ### where-projected-first / sqlite
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
 ### where-projected-after / sqlite
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2
 ### where-projected-other-type / sqlite
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
 ### resultset-every-type / sqlite
@@ -186,11 +186,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / sqlite
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / sqlite
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 ORDER BY entity1.v_int
 ### group-not-projected / sqlite
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 GROUP BY entity1.v_str
 ### having-not-projected / sqlite
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 HAVING SUM(entity1.v_int) > @p2
 ### in-entity-subquery / sqlite
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
 ### exists-entity-subquery / sqlite
@@ -215,7 +215,7 @@ SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT en
 ### where-projected-first / mysql8
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
 ### where-projected-after / mysql8
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2
 ### where-projected-other-type / mysql8
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
 ### resultset-every-type / mysql8
@@ -227,11 +227,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / mysql8
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / mysql8
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 ORDER BY entity1.v_int
 ### group-not-projected / mysql8
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 GROUP BY entity1.v_str
 ### having-not-projected / mysql8
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 HAVING SUM(entity1.v_int) > @p2
 ### in-entity-subquery / mysql8
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
 ### exists-entity-subquery / mysql8
@@ -256,7 +256,7 @@ SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT en
 ### where-projected-first / mariadb
 SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
 ### where-projected-after / mariadb
-SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2
 ### where-projected-other-type / mariadb
 SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
 ### resultset-every-type / mariadb
@@ -268,11 +268,11 @@ SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS
 ### order-group-having-after-projection / mariadb
 SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
 ### order-not-projected / mariadb
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT entity0.id FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 ORDER BY entity1.v_int
 ### group-not-projected / mariadb
-!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 GROUP BY entity1.v_str
 ### having-not-projected / mariadb
-!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+SELECT COUNT(DISTINCT entity0.id) AS cnt FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 HAVING SUM(entity1.v_int) > @p2
 ### in-entity-subquery / mariadb
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
 ### exists-entity-subquery / mariadb

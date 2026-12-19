@@ -56,6 +56,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         internal QueryModel.SqlCompileOptions CompileOptions { get; set; } = QueryModel.SqlCompileOptions.Facade;
 
         /// <summary>
+        /// The builder holds a logical node of the entity layer (a dynamic property, Phase 5); the statements it
+        /// builds are marked, so the generator lowers them first. Set by the entity layer when it adds one.
+        /// </summary>
+        internal bool NeedsLowering { get; set; }
+
+        /// <summary>
         /// The statement of the query as it is now, for a query that embeds this one (a subquery, Phase 4 step 4):
         /// built anew from the builder's state, so it means what the text of the builder means now; its values go
         /// with it. Null for a builder that produces text only, which is embedded as its text.

@@ -122,6 +122,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual SqlStatement Rewrite(SqlStatement statement, SqlCompileOptions options)
         {
             options = options ?? SqlCompileOptions.Default;
+            // first the logical nodes of the entity layer (Phase 5): a statement that holds one is marked when it is built
+            if (statement.NeedsLowering)
+                statement = EntityQueries.DynamicPropertyLowering.Lower(statement);
             // by text too: a column and the same column written as transitional text are one GROUP BY item; always
             // in transitional names, which differ per source (a standalone text in own names starts at t0 every time)
             statement = SqlRewrites.CompleteGroupBy(statement, Specifics, mGroupByText ?? (mGroupByText = e => ExpressionText(e, SqlCompileOptions.Default)));
@@ -974,6 +977,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             public void Visit(SqlGeoFunction node) => mGenerator.RenderGeoFunction(node, mWriter);
             public void Visit(SqlGeoPredicate node) => mGenerator.RenderGeoPredicate(node, mWriter);
             public void Visit(SqlTransitionalText node) => mGenerator.RenderTransitionalText(node, mWriter);
+
+            // a logical node: the entity layer lowers it before the statement is rendered (DESIGN.md §7)
+            public void Visit(SqlDynamicPropertyRef node) =>
+                throw new InvalidOperationException($"The dynamic property '{node.Name}' reached the generator: the statement that holds it was not lowered");
         }
     }
 }

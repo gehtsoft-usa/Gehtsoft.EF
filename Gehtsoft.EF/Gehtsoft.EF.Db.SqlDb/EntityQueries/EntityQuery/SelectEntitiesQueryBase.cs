@@ -82,28 +82,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             set { mSelectBuilder.Limit = value; }
         }
 
-        // The dynamic-property side-table joins established in this query, keyed by
-        // (entity type, property name, occurrence, value type) - see DynamicPropertyJoinKey.
-        private Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> mDynamicPropertyJoins;
-
-        internal Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> DynamicPropertyJoins
-            => mDynamicPropertyJoins ?? (mDynamicPropertyJoins = new Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin>());
-
-        /// <summary>
-        /// Looks up a dynamic-property side-table join already established in this query (by a prior
-        /// projection). Used to filter the property directly on the joined column instead of a
-        /// correlated `owner IN (SELECT ...)` sub-query.
-        /// </summary>
-        internal bool TryGetDynamicPropertyJoin(Type entityType, string name, int occurrence, DynamicPropertyValueType type, out DynamicPropertyJoin join)
-        {
-            if (mDynamicPropertyJoins == null)
-            {
-                join = null;
-                return false;
-            }
-            return mDynamicPropertyJoins.TryGetValue(new DynamicPropertyJoinKey(entityType, name, occurrence, type), out join);
-        }
-
+        // The dynamic-property side-table joins the LINQ layer established in this query (it joins eagerly until
+        // Phase 6), keyed by (entity type, property name, occurrence, value type) - see DynamicPropertyJoinKey. The
+        // fluent API does not use them: it adds references the generator lowers (Phase 5).
+        private Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> mDynamicPropertyJoins;
+
+        internal Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> DynamicPropertyJoins
+            => mDynamicPropertyJoins ?? (mDynamicPropertyJoins = new Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin>());
+
         // How a column is read (Phase 4, step 5): the type and the decoder belong to the column of the result, not to
         // a position; a reader finds the column by the ordinal the compiled command gives it (DESIGN.md §7.2).
 
@@ -297,10 +283,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// Adds a dynamic property to the resultset.
         ///
-        /// The property's side table is joined (once per property/occurrence/type) and its value
-        /// column is added to the resultset. Because the query has no CLR operand to infer the type
-        /// from, the value type is specified explicitly - it selects the value column and how the
-        /// stored value is decoded when read.
+        /// The property's side table is joined (once per property, occurrence and type, whatever reads it) and its
+        /// value column is added to the resultset. Because the query has no CLR operand to infer the type from, the
+        /// value type is specified explicitly: it selects the value column and how the stored value is decoded when read.
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
@@ -320,9 +305,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToResultset(Type entityType, string name, DynamicPropertyValueType type, string alias = null, int occurrence = 0)
         {
-            DynamicPropertyJoin join = DynamicPropertyProjection.EnsureJoin(this, entityType, name, occurrence, type);
-            AddDynamicPropertyColumn(join.ColumnAlias, false, join.ValueColumn.DbType, type, alias);
+            SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
+            SelectBuilder.AddNodeToResultset(reference, null, reference.ValueColumn.DbType, false, alias);
+            ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
         }
+
+        // A reference to a dynamic property of an occurrence of an entity of the query (Phase 5): lowered into a join of
+        // the side table when the query is compiled.
+        private SqlDynamicPropertyRef DynamicPropertyOf(Type entityType, string name, int occurrence, DynamicPropertyValueType type)
+            => DynamicPropertyReferences.Of(Where, entityType, name, occurrence, type);
 
         /// <summary>
         /// Adds a dynamic property aggregated with the specified function to the resultset.
@@ -351,27 +342,28 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToResultset(AggFn aggregation, Type entityType, string name, DynamicPropertyValueType type, string alias = null, int occurrence = 0)
         {
-            DynamicPropertyJoin join = DynamicPropertyProjection.EnsureJoin(this, entityType, name, occurrence, type);
-            string expression = SelectBuilder.Specifics.GetAggFn(aggregation, join.ColumnAlias);
+            SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
 
+            // the count of the distinct values, as the dialect's COUNT of an argument always was
             if (aggregation == AggFn.Count)
-                AddExpressionToResultset(expression, true, DbType.Int32, typeof(int), alias);
+            {
+                SelectBuilder.AddNodeToResultset(new SqlAggregate(AggFn.Count, reference, true), null, DbType.Int32, true, alias);
+                ReadLastAs(typeof(int));
+            }
             else
-                AddDynamicPropertyColumn(expression, true, join.ValueColumn.DbType, type, alias);
-        }
-
-        // Adds an expression that yields an encoded dynamic-property value to the resultset; the column
-        // decodes the value (per the declared type) when read.
-        private void AddDynamicPropertyColumn(string expression, bool isAggregate, DbType dbType, DynamicPropertyValueType type, string alias)
-        {
-            mSelectBuilder.AddExpressionToResultset(expression, isAggregate, dbType, alias);
-            ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
+            {
+                SelectBuilder.AddNodeToResultset(new SqlAggregate(aggregation, reference), null, reference.ValueColumn.DbType, true, alias);
+                ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
+            }
         }
 
         // Adds a dynamic-property expression already compiled by the LINQ layer to the resultset. The LINQ
         // read path (CreateType / ReadOneValue) finds the column's decoder through TryGetDynamicPropertyColumn.
         internal void AddDynamicExpressionToResultset(string expression, bool isAggregate, DynamicPropertyValueType type, string alias)
-            => AddDynamicPropertyColumn(expression, isAggregate, DbType.Object, type, alias);
+        {
+            mSelectBuilder.AddExpressionToResultset(expression, isAggregate, DbType.Object, alias);
+            ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
+        }
 
         // Adds a JSON value expression compiled by the LINQ layer to the resultset; the column decodes
         // bool/DateTime on read (numeric/string pass through). The LINQ read path (CreateType /
@@ -425,24 +417,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
         }
 
-        // Returns the join a dynamic property was projected under, or throws: ORDER BY / GROUP BY /
-        // HAVING can only reference a property that was already added to the resultset.
-        private DynamicPropertyJoin RequireDynamicPropertyJoin(Type entityType, string name, int occurrence, DynamicPropertyValueType type)
-        {
-            if (!TryGetDynamicPropertyJoin(entityType, name, occurrence, type, out DynamicPropertyJoin join))
-                throw new InvalidOperationException($"The dynamic property '{name}' (type '{type}') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY");
-            return join;
-        }
-
         /// <summary>
         /// Adds a dynamic property to the order by.
         ///
-        /// The property must already have been added to the resultset (with the same type and
-        /// occurrence) via <see cref="AddDynamicPropertyToResultset{T}(string, DynamicPropertyValueType, string, int)"/>.
+        /// The property's side table is joined once per property, occurrence and type, whether or not the property is
+        /// in the resultset; an owner without the property sorts as a null.
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="direction">The sort direction.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToOrderBy<T>(string name, DynamicPropertyValueType type, SortDir direction = SortDir.Asc, int occurrence = 0)
@@ -453,21 +436,21 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="entityType">The entity type that owns the dynamic property.</param>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="direction">The sort direction.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToOrderBy(Type entityType, string name, DynamicPropertyValueType type, SortDir direction = SortDir.Asc, int occurrence = 0)
-            => AddOrderByExpr(RequireDynamicPropertyJoin(entityType, name, occurrence, type).ColumnAlias, direction);
+            => SelectBuilder.AddOrderBy(DynamicPropertyOf(entityType, name, occurrence, type), direction);
 
         /// <summary>
         /// Adds a dynamic property to the group by.
         ///
-        /// The property must already have been added to the resultset (with the same type and
-        /// occurrence) via <see cref="AddDynamicPropertyToResultset{T}(string, DynamicPropertyValueType, string, int)"/>.
+        /// The property's side table is joined once per property, occurrence and type, whether or not the property is
+        /// in the resultset; the owners without the property make one group.
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToGroupBy<T>(string name, DynamicPropertyValueType type, int occurrence = 0)
             => AddDynamicPropertyToGroupBy(typeof(T), name, type, occurrence);
@@ -477,17 +460,16 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="entityType">The entity type that owns the dynamic property.</param>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToGroupBy(Type entityType, string name, DynamicPropertyValueType type, int occurrence = 0)
-            => AddGroupByExpr(RequireDynamicPropertyJoin(entityType, name, occurrence, type).ColumnAlias);
+            => SelectBuilder.AddGroupBy(DynamicPropertyOf(entityType, name, occurrence, type));
 
         /// <summary>
         /// Starts a HAVING condition on a dynamic property.
         ///
-        /// The property must already have been added to the resultset (with the same type and
-        /// occurrence) via <see cref="AddDynamicPropertyToResultset{T}(string, DynamicPropertyValueType, string, int)"/>.
-        /// The returned builder is positioned on the joined value column; chain an aggregate wrapper
+        /// The property's side table is joined once per property, occurrence and type, whether or not the property is
+        /// in the resultset. The returned builder is positioned on the value of the property; chain an aggregate wrapper
         /// and a comparison, e.g. `HavingDynamicPropertyOf&lt;T&gt;("price", Real).Sum().Gt(100.0)`.
         ///
         /// The comparison value is compared against the stored (encoded) column, so for `DateTime`
@@ -496,7 +478,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public SingleEntityQueryConditionBuilder HavingDynamicPropertyOf<T>(string name, DynamicPropertyValueType type, int occurrence = 0)
             => HavingDynamicPropertyOf(typeof(T), name, type, occurrence);
@@ -506,13 +488,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="entityType">The entity type that owns the dynamic property.</param>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public SingleEntityQueryConditionBuilder HavingDynamicPropertyOf(Type entityType, string name, DynamicPropertyValueType type, int occurrence = 0)
         {
-            DynamicPropertyJoin join = RequireDynamicPropertyJoin(entityType, name, occurrence, type);
+            SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
             SingleEntityQueryConditionBuilder single = new SingleEntityQueryConditionBuilder(LogOp.And, Having);
-            single.Raw(join.ColumnAlias, join.ValueColumn.DbType);
+            single.Expression(reference);
             return single;
         }
 

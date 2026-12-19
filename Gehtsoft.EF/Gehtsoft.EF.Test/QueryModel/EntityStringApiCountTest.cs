@@ -35,9 +35,9 @@ namespace Gehtsoft.EF.Test.QueryModel
             // renders the alias by GetAlias (Phase 9, NG 2026-12-18); the copy of the parameters bound by name in
             // Embed and its helper (2, until Phase 5)
             [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 6,
-            // the internal adapters that only Linq calls (AddExpressionToResultset, AddGroupByExpr: Phase 6); the
-            // dynamic property as a column, an order, a group and a HAVING side (5, Phase 5)
-            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 7,
+            // the internal adapters that only Linq calls (AddExpressionToResultset, AddGroupByExpr, and the dynamic
+            // property column Linq compiled, which shared its line with the fluent one until Phase 5 step 1: Phase 6)
+            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 3,
             // the builder-level condition builder, used by FTS on a delete builder (Phase 7)
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 11,
             // GetAlias, under GetReference (Phase 9)

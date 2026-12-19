@@ -180,6 +180,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     {
         public bool IsFrozen { get; private set; }
 
+        /// <summary>
+        /// The statement holds a logical node of the entity layer (a dynamic property, Phase 5), which the generator
+        /// lowers before anything else; set by the builder that made it. A statement nested in it carries its own mark.
+        /// </summary>
+        public bool NeedsLowering { get; set; }
+
         public void Freeze()
         {
             if (IsFrozen)

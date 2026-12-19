@@ -66,6 +66,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         // which starts a new cloner with an empty map.
         public SqlStatement CloneStatement(SqlStatement statement)
         {
+            SqlStatement clone = CloneStatementCore(statement);
+            if (clone != null)
+                clone.NeedsLowering = statement.NeedsLowering;
+            return clone;
+        }
+
+        private SqlStatement CloneStatementCore(SqlStatement statement)
+        {
             switch (statement)
             {
                 case null:
@@ -94,7 +102,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         private SqlSelect CloneSelect(SqlSelect select)
         {
-            var result = new SqlSelect();
+            // a union clones its parts here, not through CloneStatement: the mark goes with each part
+            var result = new SqlSelect { NeedsLowering = select.NeedsLowering };
             foreach (SqlCte cte in select.With)
             {
                 var clone = new SqlCte((SqlQueryStatement)CloneStatement(cte.Query), cte.Recursive);

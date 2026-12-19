@@ -1135,7 +1135,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override string ToString()
         {
-            SqlExpr expression = Expression;
+            // a dynamic property is lowered as a condition read alone: there is no statement to join it into (Phase 5)
+            SqlExpr expression = EntityQueries.DynamicPropertyLowering.LowerCondition(Expression);
             return expression == null ? string.Empty : TextOf(expression);
         }
 

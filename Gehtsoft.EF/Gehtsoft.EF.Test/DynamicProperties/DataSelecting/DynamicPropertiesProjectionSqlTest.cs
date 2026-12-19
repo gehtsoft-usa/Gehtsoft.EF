@@ -236,40 +236,6 @@ namespace Gehtsoft.EF.Test.DynamicProperties.DataSelecting
         }
 
         [Fact]
-        public void OrderBy_NotProjected_Throws()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQueryBase<Owner>();
-            query.AddToResultset(typeof(Owner));
-
-            Assert.Throws<InvalidOperationException>(() =>
-                query.AddDynamicPropertyToOrderBy<Owner>("size", DynamicPropertyValueType.Integer));
-        }
-
-        [Fact]
-        public void GroupBy_NotProjected_Throws()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQueryBase<Owner>();
-            query.AddToResultset(typeof(Owner));
-
-            Assert.Throws<InvalidOperationException>(() =>
-                query.AddDynamicPropertyToGroupBy<Owner>("color", DynamicPropertyValueType.String));
-        }
-
-        [Fact]
-        public void OrderBy_ProjectedDifferentType_Throws()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQueryBase<Owner>();
-            // projected as String; ordering by the Integer form has no matching join
-            query.AddDynamicPropertyToResultset<Owner>("size", DynamicPropertyValueType.String, "s");
-
-            Assert.Throws<InvalidOperationException>(() =>
-                query.AddDynamicPropertyToOrderBy<Owner>("size", DynamicPropertyValueType.Integer));
-        }
-
-        [Fact]
         public void Having_ReferencesAggregateOfJoinedColumn()
         {
             using var connection = new DummySqlConnection();
@@ -287,17 +253,6 @@ namespace Gehtsoft.EF.Test.DynamicProperties.DataSelecting
             condition.ExprOpArg(0).Should().BeCallExpression("SUM");
             condition.ExprOpArg(0).ExprFnCallArg(0).Should().BeFieldExpression().And.HaveFieldAlias(propsAlias).And.HaveFieldName("v_int");
             condition.ExprOpArg(1).Should().BeParamExpression();
-        }
-
-        [Fact]
-        public void Having_NotProjected_Throws()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQueryBase<Owner>();
-            query.AddToResultset(typeof(Owner));
-
-            Assert.Throws<InvalidOperationException>(() =>
-                query.HavingDynamicPropertyOf<Owner>("size", DynamicPropertyValueType.Integer));
         }
 
         [Fact]

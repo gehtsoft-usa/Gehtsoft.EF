@@ -24,7 +24,6 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
     /// </summary>
     public sealed class DynamicPropertyRowsDbTests : IClassFixture<SqlConnectionFixtureBase>
     {
-        private const string Step1 = "Phase 5 step 1: ORDER BY, GROUP BY and HAVING without a prior projection";
         private const string Step3 = "Phase 5 step 3: NOT over a dynamic-property comparison treats an absent property as NULL";
 
         private readonly SqlConnectionFixtureBase mFixture;
@@ -342,7 +341,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
 
         // ---- enabled by step 1: the order of calls does not matter ----
 
-        [Theory(Skip = Step1)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AnOrder_ByAPropertyNotProjected(string connectionName)
         {
@@ -363,7 +362,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             }
         }
 
-        [Theory(Skip = Step1)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AGroup_ByAPropertyNotProjected(string connectionName)
         {
@@ -374,7 +373,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             Ids(query).OrderBy(n => n).Should().Equal(1, 1, 2);
         }
 
-        [Theory(Skip = Step1)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AHaving_OnAPropertyNotProjected(string connectionName)
         {
@@ -386,7 +385,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             Ids(query).OrderBy(n => n).Should().Equal(1, 2);
         }
 
-        [Theory(Skip = Step1)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AnOrder_ByAPropertyProjectedUnderAnotherType(string connectionName)
         {
