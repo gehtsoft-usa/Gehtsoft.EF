@@ -184,10 +184,23 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="value"></param>
         public void BindParam<T>(string name, T value) => BindParam(name, typeof(T), value);
 
-        internal void CopyParametersFrom(SqlDbQuery query)
+        internal void CopyParametersFrom(SqlDbQuery query) => CopyParametersFrom(query, false);
+
+        // Copies the parameters bound on another query; with callerBoundOnly, only those the caller bound by name: the
+        // values the compiled command of that query bound (its value nodes) belong to that command, not to this one.
+        internal void CopyParametersFrom(SqlDbQuery query, bool callerBoundOnly)
         {
+            HashSet<string> compiled = null;
+            if (callerBoundOnly && query.Compiled != null)
+            {
+                compiled = new HashSet<string>(StringComparer.Ordinal);
+                foreach (QueryModel.CompiledParameter parameter in query.Compiled.Parameters)
+                    if (parameter.HasValue)
+                        compiled.Add(parameter.Name);
+            }
             foreach (Param param in query.Parameters)
-                BindParam(param.Name, param.DbType, param.Direction, param.Value);
+                if (compiled == null || !compiled.Contains(param.Name))
+                    BindParam(param.Name, param.DbType, param.Direction, param.Value);
         }
 
         /// <summary>
@@ -435,21 +448,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         {
             Compiled = command;
             BindValues(command.Parameters);
-        }
-
-        // Takes back the values a compiled command bound (those of SqlValue): the query runs another command now.
-        internal void UnbindValues(IEnumerable<QueryModel.CompiledParameter> parameters)
-        {
-            foreach (QueryModel.CompiledParameter parameter in parameters)
-            {
-                if (parameter.HasValue && ParametersDictionary.TryGetValue(parameter.Name, out Param param))
-                {
-                    ParametersDictionary.Remove(parameter.Name);
-                    Parameters.Remove(param);
-                    if (param.DbParameter != null)
-                        mCommand.Parameters.Remove(param.DbParameter);
-                }
-            }
         }
 
         // Binds the parameters that carry a value (those of SqlValue); the others are bound by the caller.

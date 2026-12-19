@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
@@ -51,26 +50,23 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         // unlike insert - there is no reader to close before this runs.)
         private void SaveDynamicProperties(object entity)
         {
-            (DynamicPropertyBag bag, SqlDbQuery query) = PrepareUpdate(entity);
-            if (query != null)
-                using (query)
-                    query.ExecuteNoData();
+            (DynamicPropertyBag bag, EntityOperationPlan plan) = PrepareUpdate(entity);
+            plan?.Run();
             bag?.AcceptChanges();
         }
 
         private async Task SaveDynamicPropertiesAsync(object entity, CancellationToken? token)
         {
-            (DynamicPropertyBag bag, SqlDbQuery query) = PrepareUpdate(entity);
-            if (query != null)
-                using (query)
-                    await query.ExecuteNoDataAsync(token);
+            (DynamicPropertyBag bag, EntityOperationPlan plan) = PrepareUpdate(entity);
+            if (plan != null)
+                await plan.RunAsync(token);
             bag?.AcceptChanges();
         }
 
-        // Returns (bag, query): the bag whose changes to accept, and the combined command applying the
-        // net changes (null when there is nothing to apply). A null bag = nothing to do; a NEW bag is
+        // Returns (bag, plan): the bag whose changes to accept, and the plan that applies the net changes (added: insert,
+        // changed: update, removed: delete; null when there is nothing to apply). A null bag = nothing to do; a NEW bag is
         // rejected (it belongs to an insert, and on update signals a never-loaded bag).
-        private (DynamicPropertyBag bag, SqlDbQuery query) PrepareUpdate(object entity)
+        private (DynamicPropertyBag bag, EntityOperationPlan plan) PrepareUpdate(object entity)
         {
             EntityDescriptor descriptor = EntityQueryBuilder.Descriptor;
             DynamicPropertyBag bag = DynamicPropertiesSaver.GetBag(descriptor, entity);
@@ -82,49 +78,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (!bag.AnyModified)
                 return (bag, null);
 
-            return (bag, BuildUpdate(descriptor, entity, bag));
-        }
-
-        // Added -> INSERT, Changed -> UPDATE, Removed -> DELETE, combined in one command. Each change
-        // gets a unique row index (so its suffixed parameters are unique); the owner is a single
-        // shared parameter. Values/names are bound after the command is built.
-        private SqlDbQuery BuildUpdate(EntityDescriptor descriptor, object entity, DynamicPropertyBag bag)
-        {
             SqlDbConnection connection = mQuery.Connection;
-            TableDescriptor propsTable = descriptor.DynamicPropertiesTable;
-            object ownerPk = descriptor.PrimaryKey.PropertyAccessor.GetValue(entity);
-
-            MultiSqlQueryBuilder multi = new MultiSqlQueryBuilder(connection.GetLanguageSpecifics());
-            List<(int Row, string Name, object Value)> valueRows = new List<(int, string, object)>();
-            List<(int Row, string Name)> nameRows = new List<(int, string)>();
-            int row = 0;
-
-            foreach ((string name, object value) in bag.Added)
-            {
-                DynamicPropertiesSaver.AddInsert(multi, connection, propsTable, row);
-                valueRows.Add((row, name, value));
-                row++;
-            }
-            foreach ((string name, object value) in bag.Changed)
-            {
-                DynamicPropertiesSaver.AddUpdate(multi, connection, propsTable, row);
-                valueRows.Add((row, name, value));
-                row++;
-            }
-            foreach (string name in bag.Removed)
-            {
-                DynamicPropertiesSaver.AddDelete(multi, connection, propsTable, row);
-                nameRows.Add((row, name));
-                row++;
-            }
-
-            SqlDbQuery query = connection.GetQuery(multi);
-            DynamicPropertiesSaver.BindOwner(query, ownerPk);
-            foreach ((int r, string name, object value) in valueRows)
-                DynamicPropertiesSaver.BindValueRow(query, r, name, value);
-            foreach ((int r, string name) in nameRows)
-                DynamicPropertiesSaver.BindNameRow(query, r, name);
-            return query;
+            AQueryBuilder changes = DynamicPropertiesPlanner.ChangeRows(connection, descriptor, descriptor.PrimaryKey.PropertyAccessor.GetValue(entity), bag);
+            return (bag, new EntityOperationPlan(connection).Execute(() => changes));
         }
     }
 }

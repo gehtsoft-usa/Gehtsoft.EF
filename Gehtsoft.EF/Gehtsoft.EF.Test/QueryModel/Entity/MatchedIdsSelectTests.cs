@@ -23,7 +23,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         {
             query.Where.SetCurrentSingleEntityQueryConditionBuilder(null);
             ConditionBuilder ownerWhere = query.Where.BaseWhere.ConditionBuilder;
-            return (ownerWhere, DynamicPropertiesSaver.BuildMatchedIdsSelect(connection, AllEntities.Get<QmmvOwner>(), ownerWhere));
+            return (ownerWhere, DynamicPropertiesPlanner.MatchedIdsSelect(connection, AllEntities.Get<QmmvOwner>(), ownerWhere));
         }
 
         [Fact]

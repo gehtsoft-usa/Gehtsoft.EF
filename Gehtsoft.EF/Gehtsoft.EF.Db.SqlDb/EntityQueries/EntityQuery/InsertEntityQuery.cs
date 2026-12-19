@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
@@ -58,25 +56,23 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         // the new flag). A no-op when the entity has no bag.
         private void SaveDynamicProperties(object entity)
         {
-            (DynamicPropertyBag bag, SqlDbQuery query) = PrepareInsert(entity);
-            if (query != null)
-                using (query)
-                    query.ExecuteNoData();
+            (DynamicPropertyBag bag, EntityOperationPlan plan) = PrepareInsert(entity);
+            plan?.Run();
             bag?.AcceptChanges();
         }
 
         private async Task SaveDynamicPropertiesAsync(object entity, CancellationToken? token)
         {
-            (DynamicPropertyBag bag, SqlDbQuery query) = PrepareInsert(entity);
-            if (query != null)
-                using (query)
-                    await query.ExecuteNoDataAsync(token);
+            (DynamicPropertyBag bag, EntityOperationPlan plan) = PrepareInsert(entity);
+            if (plan != null)
+                await plan.RunAsync(token);
             bag?.AcceptChanges();
         }
 
-        // Returns (bag, query): the bag whose changes to accept after execution, and the combined
-        // insert command to execute (null when there is nothing to insert). Both null == nothing to do.
-        private (DynamicPropertyBag bag, SqlDbQuery query) PrepareInsert(object entity)
+        // Returns (bag, plan): the bag whose changes to accept after execution, and the plan that inserts its property
+        // rows (null when there is nothing to insert). Both null == nothing to do. Throws (e.g. NoPrimaryKeyInTable) if
+        // the entity's side table cannot be resolved.
+        private (DynamicPropertyBag bag, EntityOperationPlan plan) PrepareInsert(object entity)
         {
             EntityDescriptor descriptor = EntityQueryBuilder.Descriptor;
             DynamicPropertyBag bag = DynamicPropertiesSaver.GetBag(descriptor, entity);
@@ -85,37 +81,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             DynamicPropertiesSaver.RequireNewBag(bag);
 
-            List<(string Name, object Value)> props = Materialize(bag);
-            SqlDbQuery query = props.Count > 0 ? BuildInsert(descriptor, entity, props) : null;
-            return (bag, query);
-        }
-
-        private static List<(string Name, object Value)> Materialize(DynamicPropertyBag bag)
-        {
-            List<(string Name, object Value)> list = new List<(string Name, object Value)>();
-            foreach ((string name, object value) in bag)
-                list.Add((name, value));
-            return list;
-        }
-
-        // Builds one combined command that inserts all property rows, using the shared change-statement
-        // builders. The owner value is a single shared parameter; each row's values are row-suffixed.
-        // Throws (e.g. NoPrimaryKeyInTable) if the entity's side table cannot be resolved.
-        private SqlDbQuery BuildInsert(EntityDescriptor descriptor, object entity, List<(string Name, object Value)> props)
-        {
             SqlDbConnection connection = mQuery.Connection;
-            TableDescriptor propsTable = descriptor.DynamicPropertiesTable;
-            object ownerPk = descriptor.PrimaryKey.PropertyAccessor.GetValue(entity);
-
-            MultiSqlQueryBuilder multi = new MultiSqlQueryBuilder(connection.GetLanguageSpecifics());
-            for (int row = 0; row < props.Count; row++)
-                DynamicPropertiesSaver.AddInsert(multi, connection, propsTable, row);
-
-            SqlDbQuery query = connection.GetQuery(multi);
-            DynamicPropertiesSaver.BindOwner(query, ownerPk);
-            for (int row = 0; row < props.Count; row++)
-                DynamicPropertiesSaver.BindValueRow(query, row, props[row].Name, props[row].Value);
-            return query;
+            AQueryBuilder rows = DynamicPropertiesPlanner.InsertRows(connection, descriptor, descriptor.PrimaryKey.PropertyAccessor.GetValue(entity), bag);
+            return (bag, rows == null ? null : new EntityOperationPlan(connection).Execute(() => rows));
         }
     }
 

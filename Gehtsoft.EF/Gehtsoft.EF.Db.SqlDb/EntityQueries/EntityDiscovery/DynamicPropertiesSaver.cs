@@ -1,5 +1,6 @@
+using System.Collections.Generic;
 using System.Data;
-using System.Globalization;
+using System.Linq;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
@@ -7,14 +8,13 @@ using Gehtsoft.EF.Entities;
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 {
     /// <summary>
-    /// Query-agnostic helpers shared by the entity queries that persist a dynamic property bag:
-    /// bag access/guards, and the building blocks for the combined multi-statement command that
-    /// writes property-row changes. The per-operation orchestration (which changes to apply, when
-    /// to accept them) lives in the respective entity query classes (insert, update, ...).
+    /// Query-agnostic helpers shared by the entity queries that persist a dynamic property bag: bag access and guards,
+    /// and the statements that write property rows. Which rows to write, in which plan, is decided by
+    /// <see cref="DynamicPropertiesPlanner"/>.
     ///
-    /// Combined-command convention: every property change is one sub-query added to a
-    /// <see cref="MultiSqlQueryBuilder"/>; the owner PK is a single shared `owner` parameter (bound
-    /// once via <see cref="BindOwner"/>), and each change's own columns use row-suffixed parameters.
+    /// Every value of a statement is a value node (CLAUDE/QUERY_MODEL/PHASE_5/PHASE_5_PLAN.md, rule 1): a node written in
+    /// several statements of one command (the owner of the rows, the name of a property) is one parameter of the
+    /// command, named by the generator.
     /// </summary>
     internal static class DynamicPropertiesSaver
     {
@@ -49,197 +49,96 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 throw new EfSqlException(EfExceptionCode.DynamicPropertiesBagIsNew);
         }
 
-        public static string Suffixed(string column, int row) => column + "_" + row.ToString(CultureInfo.InvariantCulture);
+        /// <summary>The value node of an owner's key.</summary>
+        public static SqlValue Key(TableDescriptor propsTable, object key)
+            => new SqlValue(key, propsTable[DynamicPropertiesTableBuilder.OwnerColumnId].DbType);
 
-        /// <summary>Adds an INSERT of one property row (no id read-back; owner shared, columns row-suffixed).</summary>
-        public static void AddInsert(MultiSqlQueryBuilder multi, SqlDbConnection connection, TableDescriptor propsTable, int row)
+        /// <summary>The value node of a property name.</summary>
+        public static SqlValue Name(string name) => new SqlValue(name, DbType.String);
+
+        /// <summary>INSERT of one property row (no id read back).</summary>
+        /// <param name="connection">The connection.</param>
+        /// <param name="propsTable">The side table.</param>
+        /// <param name="owner">The owner.</param>
+        /// <param name="name">The name.</param>
+        /// <param name="values">The type and value columns of the value, see <see cref="ValueColumns"/>.</param>
+        public static InsertQueryBuilder InsertRow(SqlDbConnection connection, TableDescriptor propsTable, SqlValue owner, SqlValue name,
+                                                   IReadOnlyList<(TableDescriptor.ColumnInfo Column, SqlValue Node)> values)
         {
             InsertQueryBuilder insert = connection.GetInsertQueryBuilder(propsTable);
             // The generated property-row id is never used, and the per-row read-back tail
             // ("; SELECT LAST_INSERT_ID();" / "RETURNING id INTO :id") breaks the combined command
             // on MySQL/Oracle - so suppress it.
             insert.ReturnAutoincrement = false;
-            insert.SetParameterNames(
-                (DynamicPropertiesTableBuilder.NameColumn, Suffixed(DynamicPropertiesTableBuilder.NameColumn, row)),
-                (DynamicPropertiesTableBuilder.PropTypeColumn, Suffixed(DynamicPropertiesTableBuilder.PropTypeColumn, row)),
-                (DynamicPropertiesTableBuilder.StringValueColumn, Suffixed(DynamicPropertiesTableBuilder.StringValueColumn, row)),
-                (DynamicPropertiesTableBuilder.IntValueColumn, Suffixed(DynamicPropertiesTableBuilder.IntValueColumn, row)),
-                (DynamicPropertiesTableBuilder.RealValueColumn, Suffixed(DynamicPropertiesTableBuilder.RealValueColumn, row)));
-            multi.Add(insert);
+            insert.SetColumnValue(DynamicPropertiesTableBuilder.OwnerColumn, owner);
+            insert.SetColumnValue(DynamicPropertiesTableBuilder.NameColumn, name);
+            foreach ((TableDescriptor.ColumnInfo column, SqlValue node) in values)
+                insert.SetColumnValue(column.Name, node);
+            return insert;
         }
 
-        /// <summary>Adds an UPDATE of one property row: SET the value columns WHERE owner=@owner AND name=@name_row.</summary>
-        public static void AddUpdate(MultiSqlQueryBuilder multi, SqlDbConnection connection, TableDescriptor propsTable, int row)
+        /// <summary>UPDATE of one property row: its type and value columns, by the owner and the name.</summary>
+        public static UpdateQueryBuilder UpdateRow(SqlDbConnection connection, TableDescriptor propsTable, SqlValue owner, SqlValue name, object value)
         {
             UpdateQueryBuilder update = connection.GetUpdateQueryBuilder(propsTable);
-            update.AddUpdateColumn(propsTable[DynamicPropertiesTableBuilder.PropTypeColumnId], Suffixed(DynamicPropertiesTableBuilder.PropTypeColumn, row));
-            update.AddUpdateColumn(propsTable[DynamicPropertiesTableBuilder.StringValueColumnId], Suffixed(DynamicPropertiesTableBuilder.StringValueColumn, row));
-            update.AddUpdateColumn(propsTable[DynamicPropertiesTableBuilder.IntValueColumnId], Suffixed(DynamicPropertiesTableBuilder.IntValueColumn, row));
-            update.AddUpdateColumn(propsTable[DynamicPropertiesTableBuilder.RealValueColumnId], Suffixed(DynamicPropertiesTableBuilder.RealValueColumn, row));
-            update.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId]).Is(CmpOp.Eq).Parameter(DynamicPropertiesTableBuilder.OwnerColumn);
-            update.Where.Property(propsTable[DynamicPropertiesTableBuilder.NameColumnId]).Is(CmpOp.Eq).Parameter(Suffixed(DynamicPropertiesTableBuilder.NameColumn, row));
-            multi.Add(update);
+            foreach ((TableDescriptor.ColumnInfo column, SqlValue node) in ValueColumns(propsTable, value))
+                update.AddUpdateColumn(column, node);
+            update.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId]).Is(CmpOp.Eq).Expression(owner);
+            update.Where.Property(propsTable[DynamicPropertiesTableBuilder.NameColumnId]).Is(CmpOp.Eq).Expression(name);
+            return update;
         }
 
-        /// <summary>Adds a DELETE of one property row: WHERE owner=@owner AND name=@name_row.</summary>
-        public static void AddDelete(MultiSqlQueryBuilder multi, SqlDbConnection connection, TableDescriptor propsTable, int row)
+        /// <summary>DELETE of the rows of one owner: all of them, or the row of one name.</summary>
+        /// <param name="connection">The connection.</param>
+        /// <param name="propsTable">The side table.</param>
+        /// <param name="owner">The owner.</param>
+        /// <param name="name">The name; null: every property of the owner.</param>
+        public static DeleteQueryBuilder DeleteRows(SqlDbConnection connection, TableDescriptor propsTable, SqlValue owner, SqlValue name = null)
         {
             DeleteQueryBuilder delete = connection.GetDeleteQueryBuilder(propsTable);
-            delete.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId]).Is(CmpOp.Eq).Parameter(DynamicPropertiesTableBuilder.OwnerColumn);
-            delete.Where.Property(propsTable[DynamicPropertiesTableBuilder.NameColumnId]).Is(CmpOp.Eq).Parameter(Suffixed(DynamicPropertiesTableBuilder.NameColumn, row));
-            multi.Add(delete);
+            delete.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId]).Is(CmpOp.Eq).Expression(owner);
+            if (name != null)
+                delete.Where.Property(propsTable[DynamicPropertiesTableBuilder.NameColumnId]).Is(CmpOp.Eq).Expression(name);
+            return delete;
         }
 
-        /// <summary>Binds the single shared owner parameter (referenced by every sub-query).</summary>
-        public static void BindOwner(SqlDbQuery query, object ownerPk)
-            => query.BindParam(DynamicPropertiesTableBuilder.OwnerColumn, ownerPk.GetType(), ownerPk);
-
-        /// <summary>Binds one property row's name, type and value (for an INSERT or UPDATE sub-query).</summary>
-        public static void BindValueRow(SqlDbQuery query, int row, string name, object value)
+        /// <summary>DELETE of the rows of several owners: all of them, or the rows of one name.</summary>
+        public static DeleteQueryBuilder DeleteRows(SqlDbConnection connection, TableDescriptor propsTable, IReadOnlyList<SqlValue> owners, SqlValue name = null)
         {
-            (DynamicPropertyValueType type, string column, object encoded) = DynamicPropertiesValueMapper.Encode(value);
-            query.BindParam<string>(Suffixed(DynamicPropertiesTableBuilder.NameColumn, row), name);
-            query.BindParam<int>(Suffixed(DynamicPropertiesTableBuilder.PropTypeColumn, row), (int)type);
-            BindValueColumns(query,
-                Suffixed(DynamicPropertiesTableBuilder.StringValueColumn, row),
-                Suffixed(DynamicPropertiesTableBuilder.IntValueColumn, row),
-                Suffixed(DynamicPropertiesTableBuilder.RealValueColumn, row),
-                column, encoded);
+            DeleteQueryBuilder delete = ByKeys(connection, propsTable, propsTable[DynamicPropertiesTableBuilder.OwnerColumnId], owners);
+            if (name != null)
+                delete.Where.Property(propsTable[DynamicPropertiesTableBuilder.NameColumnId]).Is(CmpOp.Eq).Expression(name);
+            return delete;
         }
 
-        /// <summary>Binds one property row's name only (for a DELETE sub-query).</summary>
-        public static void BindNameRow(SqlDbQuery query, int row, string name)
-            => query.BindParam<string>(Suffixed(DynamicPropertiesTableBuilder.NameColumn, row), name);
+        /// <summary>DELETE FROM the table WHERE the column IN (the keys).</summary>
+        public static DeleteQueryBuilder ByKeys(SqlDbConnection connection, TableDescriptor table, TableDescriptor.ColumnInfo column, IReadOnlyList<SqlValue> keys)
+        {
+            DeleteQueryBuilder delete = connection.GetDeleteQueryBuilder(table);
+            delete.Where.Property(column).Is(CmpOp.In).Expression(new SqlValueList(keys));
+            return delete;
+        }
 
-        // ---- shared by the multi-row (by-condition) operations: MultiDelete / MultiUpdate ----
+        /// <summary>The value nodes of a list of keys of one type.</summary>
+        public static List<SqlValue> Keys(IEnumerable<object> keys, DbType type) => keys.Select(key => new SqlValue(key, type)).ToList();
 
         /// <summary>
-        /// Whether the owner WHERE reads the side table (i.e. filters on a dynamic property): a dynamic property of the
-        /// owner, a reference to the side table or a source of it in a nested statement, or its name in a text leaf (a
-        /// text subquery, a caller's raw text).
+        /// The type and the three value columns of a row, as value nodes: the column the value is encoded into gets the
+        /// encoded value, the other two NULL of their type.
         /// </summary>
-        public static bool ConditionReferencesProps(EntityDescriptor descriptor, ConditionBuilder ownerWhere)
+        public static IReadOnlyList<(TableDescriptor.ColumnInfo Column, SqlValue Node)> ValueColumns(TableDescriptor propsTable, object value)
         {
-            SqlExpr condition = ownerWhere.Expression;
-            return condition != null && ReadsTable(condition, descriptor.DynamicPropertiesTable);
-        }
-
-        private static bool ReadsTable(SqlExpr expression, TableDescriptor table)
-        {
-            foreach (SqlExpr node in SqlWalk.Expressions(expression))
+            (DynamicPropertyValueType type, string valueColumn, object encoded) = DynamicPropertiesValueMapper.Encode(value);
+            return new[]
             {
-                switch (node)
-                {
-                    case SqlDynamicPropertyRef property when property.SideTable == table:
-                        return true;
-                    case SqlColumnRef reference when reference.Source.Table == table:
-                        return true;
-                    case SqlTransitionalText text when text.Text.Contains(table.Name):
-                        return true;
-                    case SqlSubquery subquery when StatementReadsTable(subquery.Query, table):
-                        return true;
-                }
-            }
-            return false;
+                (propsTable[DynamicPropertiesTableBuilder.PropTypeColumnId], new SqlValue((int)type, DbType.Int32)),
+                Column(propsTable[DynamicPropertiesTableBuilder.StringValueColumnId], DbType.String, valueColumn, encoded),
+                Column(propsTable[DynamicPropertiesTableBuilder.IntValueColumnId], DbType.Int64, valueColumn, encoded),
+                Column(propsTable[DynamicPropertiesTableBuilder.RealValueColumnId], DbType.Double, valueColumn, encoded),
+            };
         }
 
-        private static bool StatementReadsTable(SqlStatement statement, TableDescriptor table)
-        {
-            foreach (SqlStatement nested in SqlWalk.Statements(statement))
-            {
-                if (nested is SqlSelect select)
-                    foreach (SqlFromItem item in select.From)
-                        if (item.Source is SqlTableSource source && source.Table == table)
-                            return true;
-                foreach (SqlExpr root in nested.OwnExpressions())
-                    if (ReadsTable(root, table))
-                        return true;
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// SELECT &lt;owner&gt;.&lt;pk&gt; FROM &lt;owner&gt; WHERE &lt;the condition of the owner statement&gt;. The
-        /// select takes the target source of the owner statement as its own, so the condition, whose references point
-        /// at that source, is its condition as it is: the same nodes, not a copy. Each command that holds it names and
-        /// binds its values when it compiles.
-        /// </summary>
-        public static SelectQueryBuilder BuildMatchedIdsSelect(SqlDbConnection connection, EntityDescriptor descriptor, ConditionBuilder ownerWhere)
-        {
-            var owner = (SingleTableQueryWithWhereBuilder)ownerWhere.InfoProvider;
-            SelectQueryBuilder idsSelect = connection.GetSelectQueryBuilder(descriptor.TableDescriptor);
-            QueryBuilderEntity from = idsSelect.Entities[0];
-            from.Source = owner.Target;
-            from.Alias = owner.Target.TransitionalName;
-            idsSelect.AddToResultset(descriptor.PrimaryKey);
-            idsSelect.Where.AddExpression(LogOp.And, ownerWhere.Expression);
-            // the condition holds the dynamic properties of the owner statement: lowered as the select's (Phase 5)
-            idsSelect.NeedsLowering = owner.NeedsLowering;
-            return idsSelect;
-        }
-
-        /// <summary>
-        /// &lt;column&gt; IN (the select of matched ids), as a condition of <paramref name="builder"/>: the select is
-        /// a statement nested in the condition, not its text.
-        /// </summary>
-        public static void AddInMatchedIds(QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo column, SelectQueryBuilder idsSelect)
-        {
-            SqlExpr operand = builder.Where.ColumnExpression(AggFn.None, null, column);
-            builder.Where.AddExpression(LogOp.And, new SqlIn(operand, new SqlSubquery(idsSelect.BuildStatement(false))));
-        }
-
-        /// <summary>
-        /// Adds a "bulk" INSERT of one property row where <b>every</b> column is row-suffixed - including
-        /// owner. Used to set a property for many different owners in one command (MultiUpdate), where the
-        /// owner differs per row (unlike the single-entity insert, where owner is a shared parameter).
-        /// </summary>
-        public static void AddBulkInsert(MultiSqlQueryBuilder multi, SqlDbConnection connection, TableDescriptor propsTable, int row)
-        {
-            InsertQueryBuilder insert = connection.GetInsertQueryBuilder(propsTable);
-            insert.ReturnAutoincrement = false;
-            insert.SetParameterNames(
-                (DynamicPropertiesTableBuilder.OwnerColumn, Suffixed(DynamicPropertiesTableBuilder.OwnerColumn, row)),
-                (DynamicPropertiesTableBuilder.NameColumn, Suffixed(DynamicPropertiesTableBuilder.NameColumn, row)),
-                (DynamicPropertiesTableBuilder.PropTypeColumn, Suffixed(DynamicPropertiesTableBuilder.PropTypeColumn, row)),
-                (DynamicPropertiesTableBuilder.StringValueColumn, Suffixed(DynamicPropertiesTableBuilder.StringValueColumn, row)),
-                (DynamicPropertiesTableBuilder.IntValueColumn, Suffixed(DynamicPropertiesTableBuilder.IntValueColumn, row)),
-                (DynamicPropertiesTableBuilder.RealValueColumn, Suffixed(DynamicPropertiesTableBuilder.RealValueColumn, row)));
-            multi.Add(insert);
-        }
-
-        /// <summary>Binds a bulk INSERT row: owner, name, type and value (all row-suffixed).</summary>
-        public static void BindBulkInsert(SqlDbQuery query, int row, object ownerPk, string name, object value)
-        {
-            (DynamicPropertyValueType type, string column, object encoded) = DynamicPropertiesValueMapper.Encode(value);
-            query.BindParam(Suffixed(DynamicPropertiesTableBuilder.OwnerColumn, row), ownerPk.GetType(), ownerPk);
-            query.BindParam<string>(Suffixed(DynamicPropertiesTableBuilder.NameColumn, row), name);
-            query.BindParam<int>(Suffixed(DynamicPropertiesTableBuilder.PropTypeColumn, row), (int)type);
-            BindValueColumns(query,
-                Suffixed(DynamicPropertiesTableBuilder.StringValueColumn, row),
-                Suffixed(DynamicPropertiesTableBuilder.IntValueColumn, row),
-                Suffixed(DynamicPropertiesTableBuilder.RealValueColumn, row),
-                column, encoded);
-        }
-
-        /// <summary>
-        /// Binds one property's value into the three value columns of the side table: the column
-        /// selected by <paramref name="valueColumn"/> gets the encoded value, the other two are
-        /// bound to null. The caller supplies the parameter names (they differ per operation - e.g.
-        /// row-suffixed for a multi-row insert).
-        /// </summary>
-        public static void BindValueColumns(SqlDbQuery query, string stringParameter, string intParameter, string realParameter, string valueColumn, object encoded)
-        {
-            BindColumn(query, stringParameter, DbType.String, valueColumn == DynamicPropertiesTableBuilder.StringValueColumn, encoded);
-            BindColumn(query, intParameter, DbType.Int64, valueColumn == DynamicPropertiesTableBuilder.IntValueColumn, encoded);
-            BindColumn(query, realParameter, DbType.Double, valueColumn == DynamicPropertiesTableBuilder.RealValueColumn, encoded);
-        }
-
-        private static void BindColumn(SqlDbQuery query, string parameter, DbType type, bool isTarget, object encoded)
-        {
-            if (isTarget)
-                query.BindParam(parameter, type, encoded);
-            else
-                query.BindNull(parameter, type);
-        }
+        private static (TableDescriptor.ColumnInfo Column, SqlValue Node) Column(TableDescriptor.ColumnInfo column, DbType type, string valueColumn, object encoded)
+            => (column, new SqlValue(column.Name == valueColumn ? encoded : null, type));
     }
 }

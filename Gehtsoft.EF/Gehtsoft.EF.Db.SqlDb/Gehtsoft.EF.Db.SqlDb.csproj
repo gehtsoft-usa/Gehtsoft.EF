@@ -75,6 +75,7 @@
     <Compile Include="EntityQueries\EntityDiscovery\DynamicEntityDiscoverer.cs" />
     <Compile Include="EntityQueries\EntityDiscovery\DynamicPropertiesTableBuilder.cs" />
     <Compile Include="EntityQueries\EntityDiscovery\DynamicPropertiesLoader.cs" />
+    <Compile Include="EntityQueries\EntityDiscovery\DynamicPropertiesPlanner.cs" />
     <Compile Include="EntityQueries\EntityDiscovery\DynamicPropertiesSaver.cs" />
     <Compile Include="EntityQueries\EntityDiscovery\DynamicPropertiesValueMapper.cs" />
     <Compile Include="EntityQueries\EntityDiscovery\EntityDescriptor.cs" />
@@ -98,6 +99,7 @@
     <Compile Include="EntityQueries\EntityQuery\DeleteEntityQuery.cs" />
     <Compile Include="EntityQueries\EntityQuery\DynamicPropertyConditionBuilder.cs" />
     <Compile Include="EntityQueries\EntityQuery\DynamicPropertyLowering.cs" />
+    <Compile Include="EntityQueries\EntityQuery\EntityOperationPlan.cs" />
     <Compile Include="EntityQueries\EntityQuery\JsonPropertyConditionBuilder.cs" />
     <Compile Include="EntityQueries\EntityQuery\GeoPropertyConditionBuilder.cs" />
     <Compile Include="EntityQueries\EntityQuery\JsonExpressionParser.cs" />

@@ -39,14 +39,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 base.Execute(entity);
                 return;
             }
-
-            using (SqlDbTransaction transaction = mQuery.Connection.BeginTransaction())
-            {
-                using (SqlDbQuery query = BuildDeleteOwned(entity))
-                    query.ExecuteNoData();
-                base.Execute(entity);
-                transaction.Commit();
-            }
+            Plan(entity).Run();
         }
 
         /// <summary>
@@ -61,32 +54,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 await base.ExecuteAsync(entity, token);
                 return;
             }
-
-            using (SqlDbTransaction transaction = mQuery.Connection.BeginTransaction())
-            {
-                using (SqlDbQuery query = BuildDeleteOwned(entity))
-                    await query.ExecuteNoDataAsync(token);
-                await base.ExecuteAsync(entity, token);
-                await transaction.CommitAsync();
-            }
+            await Plan(entity).RunAsync(token);
         }
 
-        // Builds "DELETE FROM <table>_props WHERE owner = @owner" for the entity's PK. Independent of
-        // the bag - it works whether or not the properties were ever loaded.
-        private SqlDbQuery BuildDeleteOwned(object entity)
+        // In a transaction: the property rows of the entity (whether its bag was ever read or not), then the entity row.
+        private EntityOperationPlan Plan(object entity)
         {
             EntityDescriptor descriptor = EntityQueryBuilder.Descriptor;
-            TableDescriptor propsTable = descriptor.DynamicPropertiesTable;
-            object ownerPk = descriptor.PrimaryKey.PropertyAccessor.GetValue(entity);
-
-            DeleteQueryBuilder delete = mQuery.Connection.GetDeleteQueryBuilder(propsTable);
-            delete.Where.Property(propsTable[DynamicPropertiesTableBuilder.OwnerColumnId])
-                        .Is(CmpOp.Eq)
-                        .Parameter(DynamicPropertiesTableBuilder.OwnerColumn);
-
-            SqlDbQuery query = mQuery.Connection.GetQuery(delete);
-            query.BindParam(DynamicPropertiesTableBuilder.OwnerColumn, ownerPk.GetType(), ownerPk);
-            return query;
+            SqlDbConnection connection = mQuery.Connection;
+            object ownerKey = descriptor.PrimaryKey.PropertyAccessor.GetValue(entity);
+            return new EntityOperationPlan(connection)
+                .InTransaction()
+                .Execute(() => DynamicPropertiesPlanner.DeleteRows(connection, descriptor, ownerKey))
+                .Call(async (sync, token) =>
+                {
+                    if (sync)
+                        base.Execute(entity);
+                    else
+                        await base.ExecuteAsync(entity, token);
+                    return 0;
+                });
         }
     }
 }

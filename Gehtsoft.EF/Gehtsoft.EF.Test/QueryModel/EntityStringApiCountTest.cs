@@ -11,19 +11,17 @@ namespace Gehtsoft.EF.Test.QueryModel
     /// <summary>
     /// The measure of Phase 4 (CLAUDE/QUERY_MODEL/PHASE_4/PHASE_4_PLAN.md §6): the entity layer stops composing text for
     /// the low-level builders. The test counts, per file of <c>EntityQueries</c>, the calls of the low-level string API and
-    /// holds each file to the number the current step allows. Not counted: <c>Linq/</c> (Phase 6) and the files of the
-    /// dynamic properties (Phase 5). At the gate only the public members that forward the caller's own text are left.
+    /// holds each file to the number the current step allows. Not counted: <c>Linq/</c> and the LINQ adapter of the dynamic
+    /// properties (Phase 6); the other files of the dynamic properties are counted from Phase 5 step 4. At the gate only
+    /// the public members that forward the caller's own text are left.
     /// </summary>
     public partial class EntityStringApiCountTest
     {
         private static readonly string[] gExcluded =
         {
             "Linq" + Path.DirectorySeparatorChar,
-            "DynamicPropertyConditionBuilder.cs",
+            // the LINQ adapter of the dynamic properties (Phase 6)
             "DynamicPropertyProjection.cs",
-            "DynamicPropertiesSaver.cs",
-            "MultiDeleteEntityQuery.cs",
-            "MultiUpdateEntityQuery.cs",
             "ConditionEntityQueryBaseBackwardCompatibility.cs",
         };
 
@@ -38,6 +36,9 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the internal adapters that only Linq calls (AddExpressionToResultset, AddGroupByExpr, and the dynamic
             // property column Linq compiled, which shared its line with the fluent one until Phase 5 step 1: Phase 6)
             [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 3,
+            // the copy of the parameters the caller bound by name to the statements of a plan that hold the caller's
+            // condition or values (Phase 5, decision 2)
+            [Path.Combine("EntityQuery", "EntityOperationPlan.cs")] = 1,
             // the builder-level condition builder, used by FTS on a delete builder (Phase 7)
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 11,
             // GetAlias, under GetReference (Phase 9)
