@@ -1,7 +1,7 @@
 # Phase 4 — Entity layer: references, values, result binding (plan)
 
 *Drafted 2026-12-18. Status: **approved by NG 2026-12-18, with the recommendations of §8; the five tests of §5
-approved for change.** Part of `../PLAN.md` (approved, Gate 1). Phase 3 gate
+approved for change. Gate accepted by NG 2026-12-19.** Part of `../PLAN.md` (approved, Gate 1). Phase 3 gate
 accepted by NG 2026-12-18 ("Понятно, продолжай"); the two hand-doubled quotes of `OracleDbLanguageSpecifics` stay as they
 are (no permission to change `SqlDbConnectionTest` was given). Values without a name before compile (decision 1):
 chosen by NG 2026-12-18. The rules of `../PLAN.md` §1 apply;

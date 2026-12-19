@@ -1,0 +1,267 @@
+# Phase 5 — Dynamic properties: lowering and multi-statement plans (plan)
+
+*Drafted 2026-12-19. Status: **draft, for NG's approval.** Part of `../PLAN.md` (approved, Gate 1). Phase 4 gate
+accepted by NG 2026-12-19 ("Одобряем фазу 4"). The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests
+are not changed without NG's explicit permission; new tests go into new files.*
+
+## 1. Goal
+
+`../DESIGN.md` §7.1 and §8:
+
+- a dynamic property is an **expression of the model** (a logical node), not text and not a join made at the moment a
+  method is called; a common pass of the entity layer (**lowering**) turns it into a join of the side table or a
+  subquery, deciding on the **whole statement** when it is compiled;
+- so the order of calls no longer matters: ORDER BY, GROUP BY and HAVING on a dynamic property do not need it in the
+  resultset first;
+- the fluent condition gets `IsNull` / `NotNull`;
+- **behaviour change** of `../PLAN.md` §1.3: `NOT (property op value)` treats an absent property as NULL;
+- the operations that need several statements (multi-delete, multi-update, insert / update / delete of one entity with
+  properties) run an **execution plan** of statements of the model with values as value nodes, instead of builders with
+  parameters named and bound by the library.
+
+Text stays transitional (placeholders, resolved by `SqlDbQuery`) until Phase 9.
+
+## 2. Scope
+
+**In:**
+
+- `DynamicPropertyConditionBuilder` (the fluent condition), the dynamic-property members of `SelectEntitiesQueryBase`
+  (`AddDynamicPropertyToResultset` plain and aggregated, `AddDynamicPropertyToOrderBy`, `AddDynamicPropertyToGroupBy`,
+  `HavingDynamicPropertyOf`), `DynamicPropertyProjection` (the fluent use of `EnsureJoin`).
+- The lowering: every path that compiles or embeds an entity statement (§3 rule 2).
+- `MultiDeleteEntityQuery`, `MultiUpdateEntityQuery`, the property rows of `InsertEntityQuery`, `UpdateEntityQuery`,
+  `DeleteEntityQuery`; `DynamicPropertiesSaver` (`ConditionReferencesProps`, `BuildMatchedIdsSelect`, the row
+  builders and binders).
+- `Embed` (`ConditionEntityQueryBase`): it stops copying the bindings of dynamic-property conditions (they are value
+  nodes after step 1).
+
+**Out:**
+
+- LINQ (`Linq/`, Phase 6). `ExpressionCompiler.ProcessDynamicPropertyGet` keeps the eager join of `EnsureJoin` and its
+  alias text until Phase 6 (decision 4); the lowering reuses such a join for the same key (§3 rule 4).
+- `DynamicPropertiesLoader` (the batch read of the bags): a select with a list of owner ids; it binds them by name, as
+  `GetQuery(builder)` callers do. Not a condition, not text; no change.
+- A public `SqlExpr` for a dynamic property (decision 5).
+- The table management of the side table (Phase 3 is done; nothing changes).
+
+### 2.1 Behaviour changes in this phase
+
+1. **`NOT` over a dynamic-property comparison** (`../PLAN.md` §1.3), own step (step 3). With three owners (A has
+   `color = 5`, B has `color = 7`, C has no `color`), `AndNot().DynamicPropertyOf<T>("color").Eq(5)` returns B, not B
+   and C. Positive comparisons do not change. In a select the comparison reads the joined column; in an UPDATE or
+   DELETE (no FROM to join into) the negation goes inside the subquery (§4, step 3).
+   *Today the result already depends on the order of calls:* when the property was projected **before** the `Where`,
+   the condition reads the joined column and `NOT` gives B; otherwise B and C. Step 1 makes the choice independent of
+   the order (the join is used when the key is joined at all), so this one case (`NOT`, projected after the `Where`)
+   moves to the new result already in step 1; step 3 makes it general.
+2. **ORDER BY, GROUP BY, HAVING without a prior projection** work instead of throwing `InvalidOperationException`
+   (step 1; four existing tests assert the throw, §5).
+3. Not a change: an absent property in the fluent `IsNull` means "the owner has no row with this name, whatever its
+   type" (`../DESIGN.md` §7.1, confirmed by NG 2026-12-17). New API, nothing changes for existing callers.
+
+Nothing else changes behaviour: the rows of every query, the `Execute` result of every operation (multi-delete: the
+driver's count of the command, 4 or −1 on an Oracle block, as today; multi-update: the matched count), the values read
+back (decoders), the comparison of a HAVING value with the **encoded** stored value (documented today on
+`HavingDynamicPropertyOf`; no encoding added there).
+
+## 3. Rules
+
+1. **One value, one node.** A value of a condition is a `SqlValue` node, and every statement that holds the condition
+   holds the **same node** (by identity). Lowering and the plans never copy a value node: the lowered statement is a new
+   tree over the same leaves. So the writer's rule "a value node written twice in one command is one parameter" and the
+   gate fix `SqlCompileOptions.SharedValueNames` keep working. Pins: `MultiDeleteCascadeParametersTest` (two
+   `Execute`s), `MultiModifyRegularValueConditionTest`, `LiveSubqueryDbTests`.
+2. **One choke point for lowering.** A builder that takes a dynamic-property node is **marked**; embedding a marked
+   builder marks the outer one (`Embed`, `Query(builder)`, the select of matched ids, the insert-select source, a union
+   part, a view body, the count query). The compile of a marked builder lowers its statement first; an unmarked builder
+   pays nothing (no walk; Build `SelectJoinWhere` is at +7–8 % of the 10 % budget). The generator **throws** on a
+   dynamic-property node, so a path that misses the lowering fails loudly (a test pins it).
+3. **Lowering never changes its input.** It returns a new statement; the builder's statement stays as the caller built
+   it, so a second compile (paging changed before the first compile, a second `Execute`) lowers again and gives the same
+   text. Result columns of the lowered statement keep their `Origin`, so the decoders and `ReadOneDynamic` names are
+   found as in Phase 4.
+4. **Per key** (owner source, property name, value type), on the whole statement, nested statements each on their own:
+   - a join (`LEFT JOIN props ON owner = pk AND name = @name`), once, when the key occurs anywhere but a simple WHERE
+     comparison (resultset, ORDER BY, GROUP BY, HAVING, inside a function or an aggregate), or when the key already has
+     a join (an eager LINQ join, until Phase 6); every occurrence then reads the joined column;
+   - otherwise each simple WHERE comparison becomes `pk IN (SELECT owner FROM props WHERE name = @name AND column op
+     @value)`; under a `NOT`, see step 3;
+   - in an UPDATE or DELETE only the subquery form exists; a key anywhere else there throws (as it cannot be built
+     today).
+5. **The compared value is encoded when the condition is built**, as today (`DynamicPropertiesValueMapper.Encode`: the
+   value picks the value column and the key's type); a projected column decodes by its declared type, as today.
+6. **Plans compile their own statements** (step 4). The owner statement is not prepared alone to be thrown away, and
+   no statement of a plan binds a parameter named by the library; the values the caller bound by name (`Parameter(name)`
+   then `BindParam(name, …)`, `AddUpdateColumn<T>(property, value)`) are the only ones copied (decision 2).
+
+## 4. Steps
+
+Every step: build, the fast tier, the dynamic-property suite (209 test methods in `DynamicProperties/`) and
+`QueryModel/` on all connections; the full tier at the end of steps 1, 3 and 4.
+
+### Step 0 — Safety net and measures
+
+New tests (new files), green on today's code:
+
+- text of every dynamic-property shape the fluent API makes today, on all 7 dialects (golden, as Phase 4's
+  `EntityTextGoldenTests`): WHERE subquery, WHERE on a projected key, resultset plain / aggregated / `COUNT`, ORDER BY,
+  GROUP BY and HAVING after a projection, two types of one property, the condition inside an entity subquery, the
+  combined multi-delete, the matched-ids select of the materialized multi-delete and of multi-update, the property rows
+  of insert / update / delete;
+- rows on all six connections: a condition before and after a projection of the same key, `AND` / `OR` / groups of
+  property and regular conditions, the property condition in an entity subquery (`In`, `Exists`), multi-delete and
+  multi-update by a property condition and by a regular one, two `Execute`s of each;
+- the three-owner tests of §2.1 item 1 for a select, a multi-delete and a multi-update, and the order-independence
+  tests (the same query built in different call orders gives the same rows), committed **skipped** with the step that
+  enables them (as `InsertSelectValuesTest` was in Phase 4);
+- `ENTITY_WHERE_PROBLEM.md`'s case on `mysql8@25` and `mariadb@25`: one predicate in two statements of one command
+  (multi-delete by a regular condition with a value), and by a property condition (the materialized way).
+
+The measure of §6: its numbers at step 0.
+
+### Step 1 — The logical node and its lowering
+
+- `SqlDynamicPropertyRef` (internal node: owner source, name, value type, side table): equality, clone, walk; the
+  generator throws on it.
+- The lowering (entity layer), rules 2–4; the mark on builders and its propagation.
+- The fluent API onto the node: `DynamicPropertyConditionBuilder` compares the node with a `SqlValue`; the resultset
+  members add a column of the node (an aggregate wraps it; `COUNT` stays `COUNT(DISTINCT …)`) with its decoder; ORDER BY,
+  GROUP BY and HAVING take the node. The projection-first requirement is lifted (§5 items 1–4; behind an internal switch
+  until NG approves them).
+- Under a `NOT` in step 1: the subquery form, unless the key is joined (§2.1 item 1).
+- `NextParam` and the eager `BindParam` of the fluent paths are gone; `TryGetDynamicPropertyJoin` and the join
+  registry serve only the LINQ adapter (`EnsureJoin`, decision 4).
+- `Embed` stops copying the bindings of dynamic-property conditions; it still copies what the caller bound by name
+  (decision 2).
+
+Tests: the order-independence tests unskipped; a dynamic-property node reaching the generator throws; a lowered
+statement compiled twice gives the same text; the builder's statement is unchanged by a compile.
+
+### Step 2 — `IsNull` / `NotNull`
+
+`DynamicPropertyConditionBuilder.IsNull()` → `pk NOT IN (SELECT owner FROM props WHERE name = @name)`, `NotNull()` →
+`pk IN (…)`; two-valued, so the same form in every position and statement, under `NOT` too. Tests on all six
+connections (with a property of each type, absent, and under `AndNot`), multi-delete and multi-update by them.
+
+### Step 3 — Behaviour change: `NOT` over a dynamic-property comparison
+
+- Select: a comparison under a `NOT` reads the joined column (the key is joined).
+- UPDATE, DELETE: the `NOT` is pushed down to the comparisons (De Morgan; in SQL's three-valued logic it gives the same
+  truth value), and a negated property comparison becomes `pk IN (SELECT owner FROM props WHERE name = @name AND NOT
+  (column op @value))`. After the push-down the condition has no `NOT` above an `IN`, so an UNKNOWN that the join would
+  give and the FALSE that the subquery gives exclude the same rows.
+- The three-owner tests of step 0 unskipped (red on step 2's code: recorded in §10); §5 item 5.
+
+### Step 4 — Execution plans
+
+- `EntityOperationPlan` (internal, `../DESIGN.md` §8): ordered steps `Execute(statement or batch)`,
+  `MaterializeKeys(select)`, `ForEachBatch(keys, size, statement template)`, optionally in a nested transaction; one
+  implementation for sync and async.
+- Onto plans: `MultiDeleteEntityQuery` (combined command; or materialized keys, then property rows and owners by key
+  batches, the one-statement props delete where the dialect allows self-reference), `MultiUpdateEntityQuery` (keys, the
+  owner update by the condition, property changes by key batches), and the property rows of insert, update and delete of
+  one entity. Values are value nodes: the row-suffixed names (`name_0`, `v_int_0`, …, `muown_0`, `mdid_0`) and the
+  shared `owner` parameter go.
+- "Reads the side table" is a walk of the model: a dynamic-property node, a nested statement over the side table, or a
+  text leaf (decision 3). `ConditionReferencesProps` and `BuildMatchedIdsSelect` move into the planner; the
+  `SqlDbQuery.UnbindValues` of the Phase 4 gate goes (the plan does not prepare the owner statement alone).
+- **Deviation from `../PLAN.md`:** step 4 there names insert and delete of one entity; update of one entity is in too
+  (decision 6). The owner condition is already referenced, not copied (Phase 4, step 4a).
+
+### Step 5 — Gate
+
+- Full tier twice; corpus diff against the Phase 4 gate corpus (`phase4-gate2/run2`). Expected classes:
+  - the WHERE of a key that is also projected reads the joined column whatever the order of calls (before: a subquery
+    when the `Where` came first);
+  - the side-table joins after the other sources in FROM (they are added at compile, not at the call);
+  - the names of the name / value parameters of the property subqueries and of the property rows (library names →
+    generator names), and the numbering of the subquery aliases;
+  - `NOT` over a property comparison (step 3): the joined column in a select, the negation inside the subquery in an
+    UPDATE or DELETE;
+  - a multi-delete or multi-update whose condition has a text leaf takes the materialized way (decision 3);
+  - the new tests.
+  Any other difference blocks the gate.
+- Schema snapshot compare (nothing expected).
+- Benchmark: Build and Execute within 10 % of the baseline (`UpdateByCondition` as NG accepted it at the Phase 4 gate,
+  1.91 µs; not worse).
+- Coverage and Sonar (quality gate on new code); the measure of §6.
+
+## 5. Existing tests to change (needs NG's explicit approval, test by test)
+
+| # | Test | Today | Proposed | Still covered by |
+|---|---|---|---|---|
+| 1 | `DynamicProperties/DataSelecting/DynamicPropertiesProjectionSqlTest.cs` `OrderBy_NotProjected_Throws` | ORDER BY of a property not in the resultset throws | delete | new: the ORDER BY of a key not projected joins the side table once and orders by its column (text and rows) |
+| 2 | `… GroupBy_NotProjected_Throws` | the same for GROUP BY | delete | new: the same for GROUP BY |
+| 3 | `… OrderBy_ProjectedDifferentType_Throws` | ORDER BY under a type other than the projected one throws | delete | new: a second join for the second type, the order reads it |
+| 4 | `… Having_NotProjected_Throws` | HAVING on a property not in the resultset throws | delete | new: the HAVING joins the side table and aggregates its column |
+| 5 | `DynamicProperties/DataManagement/DynamicPropertiesFilterTest.cs` `AndNot_IncludesUnset` | `AndNot()…Eq("red")` returns blue, green **and the owner with no color** | the expected set `{ Blue10, Green }`, the comment says an absent property is NULL; name `AndNot_TreatsUnsetAsNull` | the three-owner tests of step 0 (select, multi-delete, multi-update, all connections) |
+
+Items 1–4 go red in step 1, item 5 in step 3. Until NG approves an item, its change waits behind an internal switch
+(`../PLAN.md` §1.3) and the test stays as it is. No other existing test is expected to change; one that turns red is
+reported to NG with the reason before anything is done about it (§1.2).
+
+## 6. Measure of the phase
+
+1. `EntityStringApiCountTest` (branch test) no longer excludes `DynamicPropertyConditionBuilder.cs`,
+   `DynamicPropertiesSaver.cs`, `MultiDeleteEntityQuery.cs`, `MultiUpdateEntityQuery.cs`. Today they hold 10 calls of
+   the low-level string API (`DynamicPropertyConditionBuilder` 4, `MultiDeleteEntityQuery` 2, `MultiUpdateEntityQuery`
+   4, of them 1 in a public forwarder); `DynamicPropertyProjection.cs` (2) stays excluded as the LINQ adapter (Phase 6).
+   Allowed at the gate: `SelectEntitiesQueryBase` 7 → 2 (the two LINQ adapters, Phase 6); `ConditionEntityQueryBase`
+   6 → 6 and one copy in the plan executor (decision 2); the four files 0 apart from that copy. Total 26 → 22 or less.
+2. Parameters named and bound by the library in the dynamic-property paths (`BindParam` / `BindNull` with a name made
+   by the library in the files of §2 "In"): 18 today → 0. Left: `AddUpdateColumn<T>(property, value)` binds the value
+   by the property's name, public behaviour, unchanged.
+3. `Replace` / `Contains` / `IndexOf` / `Substring` / `StartsWith` on SQL text in `EntityDiscovery/`: 1 today
+   (`ConditionReferencesProps`, `text.Text.Contains(table.Name)`) → 0 (decision 3).
+
+## 7. Acceptance
+
+- All existing tests pass; no existing test file changed except the tests of §5 that NG approved.
+- Corpus: only the classes of step 5. Schema snapshot identical.
+- The numbers of §6. No dynamic-property join made at a call outside the LINQ adapter; the generator never sees a
+  dynamic-property node.
+- Benchmark, coverage and Sonar as in step 5. NG approves the gate.
+
+## 8. Decisions for NG
+
+1. **The five tests of §5**, test by test. *Recommendation:* approve all five now, so no internal switch is needed: items
+   1–4 assert the requirement the phase lifts (`../PLAN.md` Phase 5 names them); item 5 asserts the result that
+   `../PLAN.md` §1.3 changes.
+2. **Parameters the caller bound by name are still copied** where a statement runs on another `SqlDbQuery` (`Embed`;
+   the plan's statements inside a transaction, which need a query created inside it). They are not text: the public API
+   keeps `Parameter(name)` + `BindParam(name, …)`. *Recommendation:* accept; the measure counts the copies with the
+   reason (§6 item 1). *Alternative:* a named parameter becomes a node that carries its binding, which changes when a
+   caller's `BindParam` after `Embed` takes effect; not worth it before Phase 9.
+3. **A text leaf in the condition of a multi-delete or multi-update** (a caller's raw text, string API until Phase 9).
+   Today the text is searched for the side table's name to choose the way. *Recommendation:* a text leaf always takes
+   the materialized way (always correct, one more round trip for such a condition); the search goes. *Alternative:* keep
+   the search until Phase 9 (the measure's item 3 stays 1).
+4. **LINQ keeps the eager join until Phase 6** (`EnsureJoin` and its alias text, used by `ExpressionCompiler` only).
+   `../PLAN.md` Phase 5 says `EnsureJoin` is replaced; LINQ builds text until Phase 6 and needs the alias when it
+   builds. *Recommendation:* yes; the lowering reuses a LINQ join of the same key, so a LINQ query never gets a second
+   join of a key.
+5. **No public expression for a dynamic property** in this phase (a `SqlExpr` usable inside `SqlExpressions`).
+   *Recommendation:* not now; nobody asked for it, and the fluent members cover resultset, order, group, having and
+   where. Phase 8 (the expression API for callers) can add it.
+6. **Update of one entity with properties onto a plan** too (`../PLAN.md` names insert and delete). *Recommendation:*
+   yes; it uses the same row builders as insert and the same named parameters that the step removes.
+7. **Deviations from `../PLAN.md` Phase 5**, to record there once approved: decisions 4 and 6; `RealignQualifier` was
+   already removed in Phase 4 (step 4a); "no `Replace` / `Contains` on SQL text in `EntityDiscovery/`" depends on
+   decision 3.
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| A path compiles or embeds an entity statement without lowering it | rule 2: the mark travels with embedding; the generator throws on the node; tests per path (own query, entity subquery, builder subquery, count, insert-select, matched-ids select) |
+| A value is copied by the lowering or a plan, and gets two parameters again (the Phase 4 gate deviation) | rule 1; the pins of rule 1; the corpus scan for bound parameters the text does not use (75 at the Phase 4 gate, none of this phase) |
+| Build gets slower | unmarked builders pay nothing (rule 2); benchmark at step 1 and step 4, not only at the gate |
+| A join changes the rows: several rows of one owner and name | the library keeps one row per owner and name (update clears then inserts); the projection and LINQ join this way today |
+| The `NOT` push-down in UPDATE / DELETE gives other rows than the join would | the three-owner tests on all connections for select, multi-delete and multi-update, and groups (`NOT (p = v AND q = w)`, `NOT (p = v OR name = x)`) |
+| MySQL rejects a statement that reads the table it changes (error 1093) | the plan keeps today's shapes per capability (`SelfReferenceInDeleteAllowed`); `ENTITY_WHERE_PROBLEM.md` case on `mysql8@25` and `mariadb@25` |
+| Oracle blocks and MySQL multi-statement commands of the property rows | packaging unchanged (`MultiSqlQueryBuilder`); `DynamicPropertiesMultiStatementDebugTest` and the CRUD suite on all connections |
+| Decoders lost when the resultset is rebuilt by the lowering | `Origin` of the result columns (rule 3); projection tests of every type on all connections |
+
+## 10. Outcome
+
+*(filled in step by step)*
