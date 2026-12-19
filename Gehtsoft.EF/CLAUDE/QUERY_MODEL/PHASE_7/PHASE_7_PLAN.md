@@ -1,0 +1,292 @@
+# Phase 7 — SQL parser, OData, FTS, instance lock, generic accessor (plan)
+
+*Drafted 2026-12-19. Status: **draft, waiting for NG's approval**. Part of `../PLAN.md` (approved, Gate 1).
+Phase 6 gate approved by NG 2026-12-19. The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not
+changed without NG's explicit permission; new tests go into new files.*
+
+## 1. Goal
+
+`../PLAN.md` Phase 7 and `../DESIGN.md` §13 (SQL parser, OData, FTS, `GenericEntityAccessor`, instance lock): the
+remaining consumers of the builders build **nodes of the model**, not text:
+
+- the runners of the SQL parser (`Gehtsoft.EF.Db.SqlDb.Sql`) translate the Code DOM into nodes; their own string
+  renderer `GetStrExpression` goes; a field is the column of the source its correlation name names (the self-join and
+  `KNOWN_BUGS.md` item 4); constants are values, not parameters the runner names and binds;
+- OData (`ODataToQuery`, `ODataProcessor`) translates the URI into nodes; its `GetStrExpression` goes; literals pasted
+  into the text (`LiteralText`, `id.ToString()`) become values; the count variant is a clone of the statement;
+- FTS builds its conditions, its `HAVING` and its `ToInteger(column)` as nodes; its values are values, not the
+  `ftsparam` parameters it names and binds; its select embeds as a statement;
+- the instance lock writes `LinuxSeconds() + @lease`, `NULL`, `0` as nodes (a call, a null, a literal);
+- the generic accessor no longer sets `WhereParamPrefix`.
+
+After the phase none of these consumers calls the string API or `SqlDbLanguageSpecifics` for text. The string API itself
+and its transitional node stay for Phase 9.
+
+## 2. Scope
+
+**In:**
+
+- `Gehtsoft.EF.Db.SqlDb.Sql`: `StatementRunners.cs` (`GetStrExpression` and its helpers, `ApplyBindParams`, the
+  shared `IBindParamsOwner`), `SelectRunner.cs` (FROM, the select list, the ON of the joins, WHERE, ORDER BY,
+  GROUP BY, the double pass over FROM at `SelectRunner.cs:96-98`), `DeleteRunner.cs`, `UpdateRunner.cs`,
+  `InsertRunner.cs` (the insert-select); `CodeDom/SqlField.cs` keeps which FROM item it was resolved against.
+- `Gehtsoft.EF.Db.SqlDb.OData`: `ODataToQuery.cs` (`BuildQuery`, `ProcessFilter`, `BuildFunctionCall`,
+  `ProcessLikeParam`, `GetStrExpression`, `GetArifOp`, `ParseToken`, the key segment, the primary key of the paging
+  limit), `ODataProcessor.cs` (the count, `RemoveRecord`, the read of the record before an update, `BindParams`).
+- `Gehtsoft.EF.FTS/FtsConnection.cs`: `FtsCleanupWordsCore` (`HAVING MAX(…) IS NULL`), `FtsAddWhereToQuery`,
+  `FtsBuildQuery` (`ToInteger`), `FtsSelectQueryBuilder`, `FtsQueryExtension.AddFtsSearch`, the two deletes through
+  the builder-level `EntityConditionBuilder`.
+- `Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/EntityConditionBuilder.cs`: its string API (FTS is its only
+  caller).
+- `Gehtsoft.EF.Db.SqlDb/InstanceLock/SqlDbConnection.InstanceLock.cs`;
+  `Gehtsoft.EF.Db.SqlDb/EntityGenericAccessor/GenericEntityAccessorWithAggregates.cs`.
+
+**Out:**
+
+- The public string API of the builders and of the entity queries (Phase 9: `ConditionEntityQueryBase` 6,
+  `EntityQueryWithWhereBuilder` 1 of `EntityStringApiCountTest`), `ConditionBuilder.Text` and the transitional node,
+  `QueryNames` and the placeholder resolution (Phase 9).
+- The Code DOM as a parse tree, the parser, the grammar, the calculation of expressions in memory
+  (`CalculateExpression`, `IsCalculable`): no change except `SqlField` (above).
+- `KNOWN_BUGS.md` items 1 and 2 (Code DOM, not SQL generation).
+- `RawSqlQueryBuilder`: it stays a text builder; it remains the only builder embedded as text.
+
+### 2.1 Behaviour in this phase
+
+The text of the queries of these consumers changes: the generator names the values (`{__ef_qmpN}` instead of
+`p_param_p_N`, `const_param_N`, `{__ef_ftsparam}_N`) and writes parentheses by precedence. The statement is the same,
+which the equivalence check of Phase 6 proves command by command (step 0 teaches it the old names). What changes in
+behaviour:
+
+1. **A self-join in the SQL parser** (`FROM T a INNER JOIN T b ON a.x = b.y`, `a.f` and `b.f` in the select list):
+   today a field is found by its table (`GetAlias(column)`), so `b.f` reads the column of `a`; with the correlation name
+   the field is the column of its own FROM item. Rows change for such queries (they are wrong today).
+2. **`KNOWN_BUGS.md` item 4** (a qualified JOIN as the left side of an AUTO JOIN): throws today on execution; works
+   after the phase if the cause is in the runner (step 0 finds the cause, decision 6).
+3. **OData literals become values**: a collection in `in (…)` (`LiteralText` pasted as text) becomes a list of
+   values; the key of `RemoveRecord` and of the read before an update (`id.ToString()` pasted) becomes a value. Rows are
+   the same; a collection of dates, GUIDs or strings with quotes works where the pasted text does not.
+4. **A bare boolean where a condition is expected** (OData `$filter=Flag`, `not Flag`; a boolean field alone in a WHERE
+   of the SQL parser, if the grammar takes it): today the column is pasted (works on SQLite, PostgreSQL, MySQL, fails on
+   SQL Server and Oracle); after decision 2 it is `flag = @true` (rows the same where it works, works everywhere).
+5. **A condition used as a value** in OData or in the SQL parser, if any expression makes one: `CASE` on the dialects
+   without a boolean value, as LINQ since Phase 6 (decision 2).
+6. **FTS**: the values of the words and types are bound by the generator; `FtsSelectQueryBuilder.Params` / `BindTo`
+   (decision 4).
+
+Not a change: the error messages of the parser (`Not found global parameter …`, `Left operand missed`, …), which
+`GetStrExpression` raises today from a null operand; the types the values are bound with (rule 3); the rows of every
+query not named above.
+
+## 3. Rules
+
+1. **The consumer translates, the generator renders.** A runner, OData and FTS decide what an expression means (which
+   column of which source, which function, a value decided now); they never write text and never call
+   `SqlDbLanguageSpecifics` for text (`GetOp`, `GetLogOp`, `GetSqlFunction`, `GetAggFn`, `ParameterInQueryPrefix`).
+2. **A field is a column of a source** (`../DESIGN.md` §13): the source is the FROM item the correlation name (or, without
+   one, the only item of the table) names, kept by the runner as a map from the item of the Code DOM to its
+   `QueryBuilderEntity`; never found again by table.
+3. **One value, one node, typed as today**: every constant, global parameter, OData constant, FTS word or type is one
+   `SqlValue`, with the `DbType` it is bound with today: `int` → `Int32`, `double` → `Double`, `bool` → `Boolean`,
+   `DateTime` → `DateTime`, `DateTimeOffset` → its `LocalDateTime` as `DateTime`, null → `String`, anything else its
+   `ToString()` as `String` (`ApplyBindParams`, `ODataProcessor.BindParams`). A parameter the caller binds by name
+   (`@lease`, `@name` of the lock, `objID` of FTS) stays a parameter node.
+4. **Subqueries are embedded statements** (`StatementToEmbed`): an `IN (SELECT …)` and a scalar subquery of the parser,
+   the FTS subqueries, the FTS select in `AddFtsSearch`; never prepared and pasted. The shared `IBindParamsOwner` goes:
+   each statement carries its own values.
+5. **Equivalent, not identical**: every changed text is checked by the equivalence tool against today's (the golden of
+   step 0, the corpus of the gate); a change it does not accept is a class of §2.1 or a bug.
+6. **Errors stay**: where `GetStrExpression` returns null and the caller turns it into an exception, the translation
+   throws the same exception with the same message.
+
+## 4. Steps
+
+Every step: build, the fast tier, the tests of the consumer of the step on all connections, `QueryModel/`; the full
+tier at the end of steps 3 and 4. Ordered from the smallest consumer to the largest; steps 1–4 do not depend on each
+other beyond step 0.
+
+### Step 0 — Safety net and measures
+
+New tests (new files), green on today's code:
+
+- **Golden of the texts on all 7 dialects** (as the LINQ golden of Phase 6):
+  - SQL parser: select with an alias, a correlation name, an inner / left / auto join, a self-join, a qualified join
+    left of an auto join (the throw recorded); WHERE with every comparison, `AND` / `OR` / `NOT`, `IS [NOT] NULL`,
+    arithmetic, unary minus and plus, `||`, every function (`TRIM` … `TOTIMESTAMP`), `LIKE` / `NOT LIKE` /
+    `STARTSWITH` / `ENDSWITH` / `CONTAINS` with a constant and with a field, `IN` / `NOT IN` of a list and of a select, a
+    scalar subquery, a global parameter, an alias of the select list used in WHERE / ORDER BY; aggregates, GROUP BY,
+    ORDER BY, DISTINCT, LIMIT / OFFSET; update (a value, an expression, a subquery), delete, insert, insert-select;
+  - OData: a key (int, string), navigation (single, collection), `$count`, a property, `$select` with the paging limit,
+    `$filter` with each operator and function, `in (…)`, `not`, a bare bool, `$orderby` over a navigation, `$skip` /
+    `$top`, `$skiptoken` (value and property forms), the count query of `$count=true`, `RemoveRecord`, the read before
+    an update;
+  - FTS: each `QueryType`, all / any words, one / several types, a mask, `AddFtsSearch` of each kind, the cleanup (both
+    forms), the delete of the links of an object;
+  - the three commands of the instance lock; the multi-delete of the generic accessor with aggregates.
+- **Rows** on all six connections for what §2.1 changes: a self-join in the parser (red today, committed skipped until
+  step 4), an OData `in (…)` of strings and of dates, `RemoveRecord`, an OData bare bool filter (SQL Server and Oracle
+  red today, skipped until step 3), FTS search / count / `AddFtsSearch` of each kind.
+- **`KNOWN_BUGS.md` item 4**: reproduced by a new test (skipped), its cause found and written down here before step 4;
+  decision 6 if the cause is in the Code DOM.
+- **The equivalence tool** knows the library's old value names (`p_param_p_N`, `const_param_N`, `{__ef_ftsparam}_N`,
+  `autoparamsqN`, `{__ef_auto}_N`) as generated names, mapped one to one as `{__ef_qmpN}` is; tests of it (new) for each.
+- **The measure** of §6 (a new branch test) with its numbers at step 0.
+
+### Step 1 — Instance lock and generic accessor
+
+- Instance lock: the expiry is `SqlBinary(Add, SqlCall(LinuxSeconds), parameter "lease")`, the comparison
+  `expires < LinuxSeconds()` a condition of nodes, the release `owner = NULL`, `expires = 0` assignments of a null and
+  a literal (`AddUpdateColumn(column, node)`, `Where.AddCondition`).
+- Generic accessor: the `WhereParamPrefix` assignment goes (the filter binds values as nodes since Phase 4, so the
+  prefix names nothing; verified by the golden: the text is the same).
+
+### Step 2 — FTS
+
+- `FtsSelectQueryBuilder` embeds as the statement of its select (`EmbeddedStatement` forwards to `QueryBuilder`) and
+  takes its `Compiled` after `PrepareQuery`, so `GetQuery` binds its values; `AddFtsSearch` adds
+  `SqlIn(primary key column, statement)` through `EntityQueryConditionBuilder.AddCondition` (no `Raw`, no alias text).
+- The words and types are `SqlValue`s; the type list is `SqlIn(column, values)` (the `ParameterGroupQueryBuilder`
+  goes from FTS); `Params`, `BindTo`, `QueryParameter` per decision 4.
+- `ToInteger(column)` is `SqlCall(ToInteger, column of the source)` (today the bare column name); the cleanup's
+  `HAVING MAX(id) IS NULL` is `SqlIsNull(SqlAggregate(Max, column))`.
+- The two deletes of links use the model condition; the string API of `EntityConditionBuilder` goes (count 11 → 0).
+
+### Step 3 — OData
+
+- `GetStrExpression` becomes a translation to `SqlExpr`: a property is the column of its source, a constant a
+  `SqlValue` (rule 3), a collection a list of values, an operator `SqlBinary` / `SqlLogical` / `SqlNot` /
+  `SqlUnary(Negate)`, a function `SqlCall` (`contains` / `startswith` / `endswith` as `LIKE` with the `%` in the value
+  for a constant and a concatenation with a `'%'` literal for an expression, as today), `in` `SqlIn`.
+  `ProcessFilter` adds it with `Where.AddCondition`; `BindParams`, `ProcessLikeParam`'s rewrite of a bound value and
+  `GetArifOp` go.
+- The key segment, `RemoveRecord` and the read before an update compare with a value; the primary key of the paging
+  limit is found in the resultset by node, not by alias text.
+- The count of `$count=true` per decision 5.
+- Booleans per decision 2; OData's assembly sees the internals of `Gehtsoft.EF.Db.SqlDb` per decision 3.
+- The existing OData tests that read `ODataToQuery.BindParams` by the name in the text (`Entity/OData/ModelBuilder.cs`,
+  `Query_Filter_*`) keep passing unchanged: `BindParams` stays as an internal read-only view of the values the
+  prepared statement binds, by their name in the text.
+
+### Step 4 — SQL parser
+
+- `GetStrExpression` becomes a translation to `SqlExpr` over the Code DOM: a field is the column of its source
+  (rule 2; `SqlField` keeps the FROM item it was resolved against); an alias of the select list used elsewhere is the
+  node of its select item; constants and global parameters are `SqlValue`s (rule 3); operators, functions, aggregates,
+  `LIKE` and friends, `IN` lists, `IN (SELECT …)` and scalar subqueries (rule 4) as nodes.
+- `SelectRunner`: FROM in one pass (the ON is translated when its join is added, both sides known by the map of
+  rule 2); the select list, WHERE, ORDER BY, GROUP BY through the node API (`AddToResultset(node, alias)`,
+  `AddOrderBy(node)`, `AddGroupBy(node)`, `Where.AddCondition`); `BindRecord` by the result columns as today.
+- `UpdateRunner`, `DeleteRunner`, `InsertRunner`: assignments and conditions of nodes; the insert-select embeds the
+  select.
+- `ApplyBindParams`, `BindParams`, `IBindParamsOwner` go. The tests of step 0 for the self-join and item 4 unskipped.
+
+### Step 5 — Gate
+
+- Full tier twice; corpus diff against the Phase 6 gate corpus (`phase6-gate`). Expected classes:
+  - every command of these consumers: the value names and the parentheses only, **equivalent** by the tool;
+  - the parser's self-join (new tests only, the old tests have none, verified at step 0);
+  - OData `in (…)`, `RemoveRecord`, the read before an update: a value instead of the pasted literal;
+  - FTS: `ToInteger` over the qualified column; the type list as `IN` of values;
+  - the OData count per decision 5; booleans per decision 2;
+  - the new tests.
+  Any other difference blocks the gate.
+- Schema snapshot compare (nothing expected). Benchmark: Build and Execute within 10 % of the baseline (none of these
+  consumers is benchmarked; the five benchmarks must not move).
+- Coverage and Sonar (quality gate on new code); the measure of §6.
+
+## 5. Existing tests to change (needs NG's explicit approval, test by test)
+
+None is expected. The tests most exposed:
+
+- `Gehtsoft.EF.Db.SqlDb.Sql.Test` (213): they run statements and check rows; none asserts the text (checked: no
+  assertion on `Query` / the command text). The characterization test of item 4
+  (`NestedQualifiedJoin_AsLeftOfAutoJoin_Parses`) asserts only the Code DOM and keeps passing.
+- OData (54: `Entity/OData`, `Legacy/ODataModelTests`, `Legacy/ODataProcessorTests`): `ModelBuilder.cs` parses the
+  prepared text and reads `ODataToQuery.BindParams` by the parameter name it finds (kept by the view of step 3).
+- FTS (`SqlDb/FtsTest.cs`, `Legacy/FtsTests.cs`), instance lock (12), generic accessor
+  (`Entity/Query/QueryiesOnDb_GenericAccessor.cs`, `Legacy/AggregatesTests.cs`, `Legacy/EntityTests.cs`): public API and
+  rows only.
+
+One that turns red is reported to NG with the reason before anything is done about it (§1.2).
+
+## 6. Measure of the phase
+
+1. **Text built by the consumers** (new branch test `ConsumerTextCountTest`, as `LinqTextCountTest`): calls of the string
+   API (`Where.Add(LogOp, string)`, `Raw`, `PropertyName`, `ParameterName`, `GetAlias`, `AddExpressionToResultset`,
+   `AddOrderByExpr`, `AddGroupByExpr`, `AddUpdateColumnExpression`, `ResetResultset`, a pasted `.Query`) and of
+   `SqlDbLanguageSpecifics` for text (`GetOp`, `GetLogOp`, `GetSqlFunction`, `GetAggFn`, `ParameterInQueryPrefix`) in
+   `Gehtsoft.EF.Db.SqlDb.Sql`, `Gehtsoft.EF.Db.SqlDb.OData`, `Gehtsoft.EF.FTS`, `InstanceLock/`,
+   `EntityGenericAccessor/`. Lines at drafting: Sql 27 (`StatementRunners` 19, `SelectRunner` 5, `UpdateRunner` 2,
+   `DeleteRunner` 1), OData 21 (`ODataToQuery` 14, `ODataProcessor` 7), FTS 5, instance lock 5, accessor 1 (exact
+   numbers at step 0) → 0 each.
+2. **Values named and bound by the library** in the same projects (`BindParams.Add`, `p_param_p_`, `const_param_`,
+   `ftsparam`, `WhereParamPrefix =`, `BindTo`): → 0.
+3. `EntityStringApiCountTest`: `EntityConditionBuilder` 11 → 0; total 19 → 8 (`ConditionEntityQueryBase` 6,
+   `EntityQueryWithWhereBuilder` 1, `EntityOperationPlan` 1 left for Phase 9).
+4. Commands of these consumers in the corpus whose text changed: 100 % equivalent by the tool, apart from the classes
+   of step 5.
+5. `TransitionalNodeCountTest` unchanged (`Gehtsoft.EF.Db.SqlDb` 1, `Gehtsoft.EF.Db.OracleDb` 1, the consumers 0):
+   decision 1.
+
+## 7. Acceptance
+
+- All existing tests pass unchanged: `Sql.Test` (213), OData (54), FTS, instance lock (12), generic accessor.
+- Corpus: only the classes of step 5. Schema snapshot identical.
+- The numbers of §6; the new tests of §2.1 green on all connections (item 4 per decision 6).
+- Benchmark, coverage and Sonar as in step 5. NG approves the gate.
+
+## 8. Decisions for NG
+
+1. **What "transitional-node count in the library is 0" means at this gate.** `../PLAN.md` Phase 7 asks for it, but
+   `TransitionalNodeCountTest` counts the places that create the node: the consumers have 0 already; the 2 left are the
+   facades of the string API in `Gehtsoft.EF.Db.SqlDb` (`ConditionBuilder.Text`) and the Oracle sequence value, both
+   Phase 9. *Recommendation:* read it as "no consumer reaches the transitional node": the measure of §6 items 1–3 at 0;
+   the count of `TransitionalNodeCountTest` stays as it is, 0 in Phase 9. *Alternative:* move the facades now, which
+   is the removal of the string API (Phase 9).
+2. **Booleans in OData and the parser.** The node API takes only a condition where a condition is expected; a bare
+   boolean column is pasted today. *Recommendation:* the translation writes `column = @true` for a bare boolean where a
+   condition is expected (as LINQ does, Phase 6 decision 3), and the statements of OData and of the parser carry the
+   `NormalizesBooleans` mark, so a condition used as a value becomes `CASE` on the dialects without a boolean value
+   (§2.1 items 4, 5). *Alternative:* throw for a bare boolean (a query that works on three dialects today fails).
+3. **OData and the internals.** The translation needs the internal node API (`Where.AddCondition`, `SqlUnary`, the
+   values of a prepared statement), and OData is not in the `InternalsVisibleTo` of `Gehtsoft.EF.Db.SqlDb`
+   (`Attributes.cs`; FTS and the parser are). *Recommendation:* add it, as `../DESIGN.md` §13 foresees.
+   *Alternative:* OData uses only the public `SqlExpressions`, which then needs a unary minus (a public addition).
+4. **The public surface of FTS.** `FtsSelectQueryBuilder.Params`, `BindTo` and `QueryParameter` are public; with the
+   values in the statement they have nothing to hold. No test and no other project uses them (checked).
+   *Recommendation:* remove them now, without an `[Obsolete]` stage (as for the string API). *Alternative:* keep them as
+   an empty array and a no-op until Phase 9.
+5. **The OData count.** Today `$count=true` parses the URI again without `$skip`, `$top` and `$skiptoken`, builds the
+   whole query again without sorting, then replaces the resultset by `COUNT(*)`. *Recommendation:* one build: the
+   statement is cloned as soon as the path, `$select` and `$filter` are in it (before the ORDER BY, the paging and the
+   skip-token conditions are added), with `COUNT(*)` as its resultset; the same rows are counted, one parse and one
+   translation less. *Alternative:* keep the second build, translated as the first.
+6. **`KNOWN_BUGS.md` item 4 if its cause is in the Code DOM.** `../PLAN.md` puts the fix in this phase on the
+   assumption that the runner leaks the join keyword into the text. *Recommendation:* if step 0 shows the cause in the
+   runner, the translation fixes it (step 4); if it is in the Code DOM, I report the cause and the fix to NG before
+   making it.
+
+## 9. Risks
+
+- **The double pass over FROM** (`SelectRunner.cs:96-98`) may exist for a reason other than the alias text (an auto
+  join that needs every entity of FROM); step 4 keeps the order of adding the entities if the golden shows a
+  difference in join order.
+- **The parser's subqueries share the values of the outer runner today** (`IBindParamsOwner`); a correlated subquery
+  that refers to an outer field needs the outer source in the map of rule 2 (the outer reference of Phase 4).
+- **`ODataToQuery.BindParams` read by existing tests**: the view of step 3 must give the name exactly as the text
+  writes it (the placeholder `{__ef_qmpN}` the test grammar takes).
+- **`FtsSelectQueryBuilder` as a wrapper**: anything reading `Compiled` from an `AQueryBuilder` must see the inner
+  select's (the result columns, the values); covered by the FTS golden and rows of step 0.
+- **Global parameters** are resolved once and cached in the Code DOM (`SetInnerExpression`); a value node made from
+  them is made each time the runner builds, as today's binding.
+
+## 10. Outcome
+
+| Step | Commit | Result |
+|---|---|---|
+| 0 | | |
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 (gate) | | |
