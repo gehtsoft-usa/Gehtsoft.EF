@@ -339,6 +339,106 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             PropertyRows(s.Connection).Should().Be(8);
         }
 
+        // ---- step 2: the absence check ----
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void IsNullAndNotNull_SelectByThePresenceOfAPropertyOfAnyType(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            // C gets a boolean and a date, so that every type is present somewhere
+            using (var update = s.Connection.GetMultiUpdateEntityQuery<QmdpOwner>())
+            {
+                update.SetDynamicProperty("flag", true);
+                update.SetDynamicProperty("since", new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+                update.Where.Property(nameof(QmdpOwner.Name)).Eq("c");
+                update.Execute();
+            }
+
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("color").IsNull()).Should().BeEquivalentTo(new[] { s.C });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("color").NotNull()).Should().BeEquivalentTo(new[] { s.A, s.B, s.D });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("size").NotNull()).Should().BeEquivalentTo(new[] { s.A, s.B, s.D });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("weight").NotNull()).Should().BeEquivalentTo(new[] { s.D });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("flag").NotNull()).Should().BeEquivalentTo(new[] { s.C });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("since").IsNull()).Should().BeEquivalentTo(new[] { s.A, s.B, s.D });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("absent").IsNull()).Should().BeEquivalentTo(new[] { s.A, s.B, s.C, s.D });
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("absent").NotNull()).Should().BeEmpty();
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void IsNullAndNotNull_UnderANegation_AndWithOtherConditions(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            // two-valued: NOT IsNull is NotNull, whatever the order of calls and the projections
+            Owners(s.Connection, w => w.AndNot().DynamicPropertyOf<QmdpOwner>("weight").IsNull()).Should().BeEquivalentTo(new[] { s.D });
+            Owners(s.Connection, w => w.AndNot().DynamicPropertyOf<QmdpOwner>("weight").NotNull()).Should().BeEquivalentTo(new[] { s.A, s.B, s.C });
+            Owners(s.Connection, w =>
+            {
+                w.DynamicPropertyOf<QmdpOwner>("color").Eq("red");
+                w.And().DynamicPropertyOf<QmdpOwner>("weight").IsNull();
+            }).Should().BeEquivalentTo(new[] { s.A });
+            Owners(s.Connection, w =>
+            {
+                w.DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                w.Or().DynamicPropertyOf<QmdpOwner>("size").Gt(8);
+            }).Should().BeEquivalentTo(new[] { s.C, s.D });
+
+            using (var projected = Owners(s.Connection))
+            {
+                projected.AddDynamicPropertyToResultset<QmdpOwner>("color", Vt.String, "c");
+                projected.Where.AndNot().DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                Ids(projected).Should().BeEquivalentTo(new[] { s.A, s.B, s.D });
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void AMultiDelete_ByIsNullAndByNotNull(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            using (var query = s.Connection.GetMultiDeleteEntityQuery<QmdpOwner>())
+            {
+                query.Where.DynamicPropertyOf<QmdpOwner>("weight").NotNull();
+                query.Execute().Should().Be(1);
+            }
+            Names(s.Connection).Should().Equal("a", "b", "c");
+            PropertyRows(s.Connection).Should().Be(4);
+
+            using (var query = s.Connection.GetMultiDeleteEntityQuery<QmdpOwner>())
+            {
+                query.Where.DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                query.Execute().Should().Be(1);
+                query.Execute().Should().Be(0);
+            }
+            Names(s.Connection).Should().Equal("a", "b");
+            PropertyRows(s.Connection).Should().Be(4);
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void AMultiUpdate_ByIsNullAndByNotNull(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            using (var query = s.Connection.GetMultiUpdateEntityQuery<QmdpOwner>())
+            {
+                query.AddUpdateColumn(nameof(QmdpOwner.Name), "n");
+                query.SetDynamicProperty("color", "none");
+                query.Where.DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                query.Execute().Should().Be(1);
+            }
+            Names(s.Connection).Should().Equal("a", "b", "n", "d");
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("color").IsNull()).Should().BeEmpty();
+
+            using (var query = s.Connection.GetMultiUpdateEntityQuery<QmdpOwner>())
+            {
+                query.RemoveDynamicProperty("size");
+                query.Where.DynamicPropertyOf<QmdpOwner>("weight").NotNull();
+                query.Execute().Should().Be(1);
+            }
+            Owners(s.Connection, w => w.DynamicPropertyOf<QmdpOwner>("size").NotNull()).Should().BeEquivalentTo(new[] { s.A, s.B });
+        }
+
         // ---- enabled by step 1: the order of calls does not matter ----
 
         [Theory]

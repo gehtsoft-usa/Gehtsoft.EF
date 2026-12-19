@@ -39,6 +39,12 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qm
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
 ### multi-update-owner-statement / standard
 UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### is-null-not-null / standard
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p3))
+### is-null-with-a-projection / standard
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2)
+### is-null-multi-delete-owner-statement / standard
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1)
 ### where-subquery / mssql
 SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
 ### where-operators-and-types / mssql
@@ -80,6 +86,12 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qm
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
 ### multi-update-owner-statement / mssql
 UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### is-null-not-null / mssql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p3))
+### is-null-with-a-projection / mssql
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2)
+### is-null-multi-delete-owner-statement / mssql
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1)
 ### where-subquery / oracle
 SELECT entity0.id FROM qmdp_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2)
 ### where-operators-and-types / oracle
@@ -121,6 +133,12 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner entity0 LEFT JOIN qmdp_
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props entity0 WHERE entity0.name = :p1 AND entity0.v_str = :p2) AND qmdp_owner.name = :p3
 ### multi-update-owner-statement / oracle
 UPDATE qmdp_owner SET name=:p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props entity0 WHERE entity0.name = :p2 AND entity0.v_int >= :p3)
+### is-null-not-null / oracle
+SELECT entity0.id FROM qmdp_owner entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props entity3 WHERE entity3.name = :p3))
+### is-null-with-a-projection / oracle
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2)
+### is-null-multi-delete-owner-statement / oracle
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props entity0 WHERE entity0.name = :p1)
 ### where-subquery / pgsql
 SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
 ### where-operators-and-types / pgsql
@@ -162,6 +180,12 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qm
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
 ### multi-update-owner-statement / pgsql
 UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### is-null-not-null / pgsql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p3))
+### is-null-with-a-projection / pgsql
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2)
+### is-null-multi-delete-owner-statement / pgsql
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1)
 ### where-subquery / sqlite
 SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
 ### where-operators-and-types / sqlite
@@ -203,6 +227,12 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qm
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
 ### multi-update-owner-statement / sqlite
 UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### is-null-not-null / sqlite
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p3))
+### is-null-with-a-projection / sqlite
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2)
+### is-null-multi-delete-owner-statement / sqlite
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1)
 ### where-subquery / mysql8
 SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
 ### where-operators-and-types / mysql8
@@ -244,6 +274,12 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qm
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
 ### multi-update-owner-statement / mysql8
 UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### is-null-not-null / mysql8
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p3))
+### is-null-with-a-projection / mysql8
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2)
+### is-null-multi-delete-owner-statement / mysql8
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1)
 ### where-subquery / mariadb
 SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
 ### where-operators-and-types / mariadb
@@ -285,3 +321,9 @@ SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qm
 DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
 ### multi-update-owner-statement / mariadb
 UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### is-null-not-null / mariadb
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2) AND NOT (entity0.id NOT IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p3))
+### is-null-with-a-projection / mariadb
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id NOT IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2)
+### is-null-multi-delete-owner-statement / mariadb
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1)

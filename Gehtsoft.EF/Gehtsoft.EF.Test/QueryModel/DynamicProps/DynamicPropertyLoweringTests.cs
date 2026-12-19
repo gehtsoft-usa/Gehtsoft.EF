@@ -201,6 +201,22 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
         }
 
         [Fact]
+        public void TheAbsenceCheck_IsAPlainCondition_ThatNeedsNoLowering()
+        {
+            using var connection = new DummySqlConnection();
+            using var query = Owners(connection);
+            query.Where.DynamicPropertyOf<QmdpOwner>("color").IsNull();
+            query.Where.AndNot().DynamicPropertyOf<QmdpOwner>("size").NotNull();
+
+            SqlSelect statement = Built(query);
+            statement.NeedsLowering.Should().BeFalse();
+            Count<SqlDynamicPropertyRef>(statement).Should().Be(0);
+            SqlIn[] checks = SqlWalk.Expressions(statement.Where).OfType<SqlIn>().ToArray();
+            checks.Select(c => c.Negated).Should().Equal(true, false);
+            Generator(connection).Compile(statement).Text.Should().Contain("NOT IN (SELECT");
+        }
+
+        [Fact]
         public void AConditionReadAlone_IsItsSubqueries()
         {
             using var connection = new DummySqlConnection();

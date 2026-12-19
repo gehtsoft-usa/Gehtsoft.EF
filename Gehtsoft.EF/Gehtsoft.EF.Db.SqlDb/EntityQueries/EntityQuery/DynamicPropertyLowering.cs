@@ -113,8 +113,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 // LEFT JOIN side ON side.owner = owner.pk AND side.name = @name
                 var source = new SqlTableSource(reference.SideTable);
                 SqlExpr on = new SqlLogical(SqlLogicalOp.And,
-                    new SqlBinary(SqlBinaryOp.Eq, OwnerOf(source, reference), reference.OwnerKey),
-                    NameIs(source, reference));
+                    new SqlBinary(SqlBinaryOp.Eq, OwnerOf(source, reference.SideTable), reference.OwnerKey),
+                    NameIs(source, reference.SideTable, reference.NameValue));
                 result.From.Add(new SqlFromItem(source, TableJoinType.Left, on));
                 joined[reference] = new SqlColumnRef(source, reference.ValueColumn);
             }
@@ -197,11 +197,25 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             var source = new SqlTableSource(reference.SideTable);
             var select = new SqlSelect(source);
-            select.Columns.Add(new SqlResultColumn(OwnerOf(source, reference)));
+            select.Columns.Add(new SqlResultColumn(OwnerOf(source, reference.SideTable)));
             select.Where = new SqlLogical(SqlLogicalOp.And,
-                NameIs(source, reference),
+                NameIs(source, reference.SideTable, reference.NameValue),
                 new SqlBinary(comparison.Op, new SqlColumnRef(source, reference.ValueColumn), comparison.Right));
             return new SqlIn(reference.OwnerKey, new SqlSubquery(select));
+        }
+
+        /// <summary>
+        /// The owners that have a property of the name, a value of any type (the absence check, DESIGN.md §7.1):
+        /// <c>owner IN (SELECT side.owner FROM side WHERE side.name = @name)</c>; <c>NOT IN</c> for the owners
+        /// that do not. Two-valued: the key of an owner and the owner column of the side table are never null.
+        /// </summary>
+        public static SqlIn OwnersWithName(SqlExpr ownerKey, TableDescriptor side, SqlValue name, bool negated)
+        {
+            var source = new SqlTableSource(side);
+            var select = new SqlSelect(source);
+            select.Columns.Add(new SqlResultColumn(OwnerOf(source, side)));
+            select.Where = NameIs(source, side, name);
+            return new SqlIn(ownerKey, new SqlSubquery(select), negated);
         }
 
         // (SELECT side.column FROM side WHERE side.owner = owner AND side.name = @name)
@@ -211,17 +225,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             var select = new SqlSelect(source);
             select.Columns.Add(new SqlResultColumn(new SqlColumnRef(source, reference.ValueColumn)));
             select.Where = new SqlLogical(SqlLogicalOp.And,
-                new SqlBinary(SqlBinaryOp.Eq, OwnerOf(source, reference), reference.OwnerKey),
-                NameIs(source, reference));
+                new SqlBinary(SqlBinaryOp.Eq, OwnerOf(source, reference.SideTable), reference.OwnerKey),
+                NameIs(source, reference.SideTable, reference.NameValue));
             return new SqlSubquery(select);
         }
 
-        private static SqlColumnRef OwnerOf(SqlTableSource side, SqlDynamicPropertyRef reference) =>
-            new SqlColumnRef(side, reference.SideTable[DynamicPropertiesTableBuilder.OwnerColumnId]);
+        private static SqlColumnRef OwnerOf(SqlTableSource source, TableDescriptor side) =>
+            new SqlColumnRef(source, side[DynamicPropertiesTableBuilder.OwnerColumnId]);
 
-        private static SqlBinary NameIs(SqlTableSource side, SqlDynamicPropertyRef reference) =>
-            new SqlBinary(SqlBinaryOp.Eq,
-                new SqlColumnRef(side, reference.SideTable[DynamicPropertiesTableBuilder.NameColumnId]),
-                reference.NameValue);
+        private static SqlBinary NameIs(SqlTableSource source, TableDescriptor side, SqlValue name) =>
+            new SqlBinary(SqlBinaryOp.Eq, new SqlColumnRef(source, side[DynamicPropertiesTableBuilder.NameColumnId]), name);
     }
 }

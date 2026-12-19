@@ -235,6 +235,28 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
                 q.Where.DynamicPropertyOf<QmdpOwner>("size").Ge(5);
                 return new[] { Sent(q) };
             });
+            // Phase 5 step 2: the absence check, the same form in every position
+            yield return ("is-null-not-null", c =>
+            {
+                using var q = Owners(c);
+                q.Where.DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                q.Where.Or().DynamicPropertyOf<QmdpOwner>("size").NotNull();
+                q.Where.AndNot().DynamicPropertyOf<QmdpOwner>("weight").IsNull();
+                return new[] { Sent(q) };
+            });
+            yield return ("is-null-with-a-projection", c =>
+            {
+                using var q = Owners(c);
+                q.AddDynamicPropertyToResultset<QmdpOwner>("color", Vt.String, "color");
+                q.Where.DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                return new[] { Sent(q) };
+            });
+            yield return ("is-null-multi-delete-owner-statement", c =>
+            {
+                using var q = c.GetMultiDeleteEntityQuery<QmdpOwner>();
+                q.Where.DynamicPropertyOf<QmdpOwner>("color").NotNull();
+                return new[] { Sent(q) };
+            });
         }
 
         [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant, 1000)]

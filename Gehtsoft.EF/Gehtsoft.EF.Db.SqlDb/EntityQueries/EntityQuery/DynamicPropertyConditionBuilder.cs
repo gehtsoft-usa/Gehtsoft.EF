@@ -50,6 +50,29 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>Property value is like the pattern.</summary>
         public SingleEntityQueryConditionBuilder Like(string value) => Apply(CmpOp.Like, value);
 
+        /// <summary>
+        /// The owner does not have the property.
+        ///
+        /// The property is absent when the owner has no value of it of any type. The check has two values only, so
+        /// it gives the same owners wherever it stands: negated, it is the same as [c]NotNull[/c].
+        /// </summary>
+        public SingleEntityQueryConditionBuilder IsNull() => Presence(true);
+
+        /// <summary>
+        /// The owner has the property, a value of any type.
+        /// </summary>
+        public SingleEntityQueryConditionBuilder NotNull() => Presence(false);
+
+        // owner NOT IN / IN (SELECT owner FROM props WHERE name = @name): a plain condition of the model, no type to
+        // choose a value column by, so nothing to lower (DESIGN.md §7.1, the absence check)
+        private SingleEntityQueryConditionBuilder Presence(bool absent)
+        {
+            if (mPropertyName == null)
+                throw new InvalidOperationException("The name of the dynamic property is not set");
+            SqlExpr ownerKey = DynamicPropertyReferences.OwnerKey(mSingle.Builder.BaseQuery.Where, mEntityType, mOccurrence, out TableDescriptor side);
+            return mSingle.Expression(DynamicPropertyLowering.OwnersWithName(ownerKey, side, new SqlValue(mPropertyName, System.Data.DbType.String), absent));
+        }
+
         private SingleEntityQueryConditionBuilder Apply(CmpOp op, object value)
         {
             if (value == null)
@@ -76,18 +99,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             if (name == null)
                 throw new ArgumentNullException(nameof(name));
+            SqlExpr ownerKey = OwnerKey(where, entityType, occurrence, out TableDescriptor side);
+            where.BaseQuery.EntityQueryBuilder.QueryBuilder.NeedsLowering = true;
+            return new SqlDynamicPropertyRef(ownerKey, side, name, type, side[DynamicPropertyProjection.ColumnIdFor(type)]);
+        }
+
+        /// <summary>
+        /// The primary key of an occurrence of an owner in the query, as a reference to its source, and the side table
+        /// of its dynamic properties.
+        /// </summary>
+        public static SqlExpr OwnerKey(EntityQueryConditionBuilder where, Type entityType, int occurrence, out TableDescriptor side)
+        {
             EntityDescriptor descriptor = AllEntities.Get(entityType);
-            TableDescriptor side = descriptor.DynamicPropertiesTable;
+            side = descriptor.DynamicPropertiesTable;
             if (side == null)
                 throw new InvalidOperationException($"The entity '{entityType.FullName}' does not own a dynamic property set");
 
             string key = descriptor.PrimaryKey.ID;
             if (!where.BaseWhere.EntityInfoProvider.TryResolveColumn(entityType, occurrence, key, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity))
                 throw new EfSqlException(EfExceptionCode.ColumnNotFound, key);
-            SqlExpr ownerKey = where.BaseWhere.ConditionBuilder.ColumnExpression(AggFn.None, entity, column);
-
-            where.BaseQuery.EntityQueryBuilder.QueryBuilder.NeedsLowering = true;
-            return new SqlDynamicPropertyRef(ownerKey, side, name, type, side[DynamicPropertyProjection.ColumnIdFor(type)]);
+            return where.BaseWhere.ConditionBuilder.ColumnExpression(AggFn.None, entity, column);
         }
     }
 
