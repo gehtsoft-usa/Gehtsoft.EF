@@ -40,9 +40,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mCallerParameters = callerParameters;
         }
 
-        /// <summary>The keys the last <see cref="MaterializeKeys"/> step read.</summary>
-        public IReadOnlyList<object> Keys => mKeys;
-
         /// <summary>Runs the steps inside a transaction.</summary>
         public EntityOperationPlan InTransaction()
         {

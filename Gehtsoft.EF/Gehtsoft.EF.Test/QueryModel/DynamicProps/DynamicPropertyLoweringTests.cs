@@ -247,7 +247,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             SqlExpr reference = Built(select).OrderBy[0].Expression;
             reference.Should().BeOfType<SqlDynamicPropertyRef>();
 
-            var target = new SqlTableSource(AllEntities.Get(typeof(QmdpOwner)).TableDescriptor);
+            var target = new SqlTableSource(AllEntities.Get<QmdpOwner>().TableDescriptor);
             var delete = new SqlDelete(target) { Where = new SqlIsNull(reference), NeedsLowering = true };
             Action lower = () => DynamicPropertyLowering.Lower(delete);
             lower.Should().Throw<InvalidOperationException>().WithMessage("*DELETE*");

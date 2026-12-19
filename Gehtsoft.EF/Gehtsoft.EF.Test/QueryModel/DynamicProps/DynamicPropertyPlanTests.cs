@@ -44,10 +44,13 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
     public class DynamicPropertyPlanTests
     {
         private static bool ReadsSideTable(Action<EntityQueryConditionBuilder> where)
+            => ReadsSideTable((_, w) => where(w));
+
+        private static bool ReadsSideTable(Action<SqlDbConnection, EntityQueryConditionBuilder> where)
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetMultiDeleteEntityQuery<QmdpOwner>();
-            where(query.Where);
+            where(connection, query.Where);
             query.Where.SetCurrentSingleEntityQueryConditionBuilder(null);
             return DynamicPropertiesPlanner.ReadsSideTable(AllEntities.Get<QmdpOwner>(), query.Where.BaseWhere.ConditionBuilder);
         }
@@ -67,6 +70,25 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
         [Fact]
         public void APresenceCheck_ReadsTheSideTable()
             => ReadsSideTable(w => w.DynamicPropertyOf<QmdpOwner>("color").IsNull()).Should().BeTrue();
+
+        [Fact]
+        public void ASubqueryOfAnotherTable_DoesNotReadTheSideTable()
+            => ReadsSideTable((connection, w) =>
+            {
+                using var items = connection.GetSelectEntitiesQueryBase<QmdpItem>();
+                items.AddToResultset(nameof(QmdpItem.Owner));
+                w.Property(nameof(QmdpOwner.Id)).In().Query(items);
+            }).Should().BeFalse();
+
+        [Fact]
+        public void ASubqueryThatReadsAProperty_ReadsTheSideTable()
+            => ReadsSideTable((connection, w) =>
+            {
+                using var owners = connection.GetSelectEntitiesQueryBase<QmdpOwner>();
+                owners.AddToResultset(nameof(QmdpOwner.Id));
+                owners.Where.DynamicPropertyOf<QmdpOwner>("color").Eq("red");
+                w.Property(nameof(QmdpOwner.Id)).In().Query(owners);
+            }).Should().BeTrue();
 
         [Fact]
         public void ATextLeaf_IsTakenAsReadingTheSideTable_WhateverItsText()
@@ -184,6 +206,51 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             var names = query.ObservedParameters().Select(p => p.Name).ToList();
             names.Should().HaveCount(1, "the value of the owner condition is one parameter of the command");
             query.CommandText.Should().Contain(names[0], "the command uses every parameter it carries");
+        }
+
+        // the properties color (string), size (integer) and weight (real) of an owner, null where it has none
+        private static (string Color, int? Size, double? Weight) Properties(SqlDbConnection connection, int owner)
+        {
+            using (var query = connection.GetSelectEntitiesQueryBase<QmplOwner>())
+            {
+                // the aliases are not the names: SIZE is a reserved word on Oracle
+                query.AddDynamicPropertyToResultset<QmplOwner>("color", DynamicPropertyValueType.String, "p_color");
+                query.AddDynamicPropertyToResultset<QmplOwner>("size", DynamicPropertyValueType.Integer, "p_size");
+                query.AddDynamicPropertyToResultset<QmplOwner>("weight", DynamicPropertyValueType.Real, "p_weight");
+                query.Where.Property(nameof(QmplOwner.Id)).Eq(owner);
+                query.Execute();
+                query.ReadNext().Should().BeTrue();
+                return (query.IsNull(0) ? null : query.GetValue<string>(0),
+                        query.IsNull(1) ? null : query.GetValue<int>(1),
+                        query.IsNull(2) ? null : query.GetValue<double>(2));
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public async Task TheRowsOfOneEntity_AreWrittenAsynchronously(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+
+            var owner = new QmplOwner { Name = "e" };
+            var bag = owner.InitializeDynamicProperties();
+            bag.Set("color", "green");
+            bag.Set("size", 3);
+            using (var query = s.Connection.GetInsertEntityQuery<QmplOwner>())
+                await query.ExecuteAsync(owner);
+            Properties(s.Connection, owner.Id).Should().Be(("green", 3, null));
+
+            bag.Set("color", "blue");
+            bag.Remove("size");
+            bag.Set("weight", 2.5);
+            using (var query = s.Connection.GetUpdateEntityQuery<QmplOwner>())
+                await query.ExecuteAsync(owner);
+            Properties(s.Connection, owner.Id).Should().Be(("blue", null, 2.5));
+
+            using (var query = s.Connection.GetDeleteEntityQuery<QmplOwner>())
+                await query.ExecuteAsync(owner);
+            Names(s.Connection).Should().Equal("a", "b", "b", "d");
+            PropertyRows(s.Connection, owner.Id).Should().Be(0);
         }
 
         [Theory]
