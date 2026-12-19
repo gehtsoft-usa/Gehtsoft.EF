@@ -1,6 +1,8 @@
 # Phase 6 — LINQ (plan)
 
-*Drafted 2026-12-19. Status: **draft, for NG to approve** (with the decisions of §8). Part of `../PLAN.md` (approved, Gate 1).
+*Drafted 2026-12-19. Status: **approved by NG 2026-12-19** with decision 1 as the alternative B under a double check
+of equivalence ("Уже можно, только нужно дабл-чек, что запросы эквивалентные"), decision 2 as the alternative (`LinqUnit`
+rewritten now), decisions 3–5 as recommended; §5 items 1–3 approved. Part of `../PLAN.md` (approved, Gate 1).
 Phase 5 gate approved by NG 2026-12-19. The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not
 changed without NG's explicit permission; new tests go into new files.*
 
@@ -33,8 +35,8 @@ Text stays transitional (placeholders resolved by `SqlDbQuery`) until Phase 9.
   (internal), `TryGetJsonColumn`, `TryGetDynamicPropertyColumn`; `SelectEntityQueryBuilderBase.AddGroupByExpr`;
   `SelectQueryBuilder.AddRawJsonExpressionTo…`; `DynamicPropertyProjection.cs` (`EnsureJoin`, the join registry
   `DynamicPropertyJoins`) and the branch of `DynamicPropertyLowering` that reuses a LINQ join.
-- The model, for the transition only (decision 1): a layout flag "keep the parentheses" on an expression and a name hint
-  for a value, both used only by the transitional naming and removed in Phase 9.
+- The equivalence check (decision 1): `Gehtsoft.EF.QueryModel.Tools` compares two SQL texts as trees, so a LINQ text
+  that changes only by redundant parentheses and parameter names is proven the same statement.
 
 **Out:**
 
@@ -46,7 +48,9 @@ Text stays transitional (placeholders resolved by `SqlDbQuery`) until Phase 9.
 
 ### 2.1 Behaviour in this phase
 
-Nothing a passing test asserts changes. What changes:
+The text of every LINQ query changes: the generator writes parentheses by precedence and names the values itself
+(decision 1); the statement is the same, which the equivalence check proves command by command (step 1). What changes
+in behaviour:
 
 1. **A condition used as a value** (`Select(e => e.Amount > 5)`, a condition as an argument of a function or a
    `CASE` branch) on SQL Server and Oracle, where a condition is not a value: today the text `(amount > @p)` is sent and
@@ -80,9 +84,10 @@ the compile).
 3. **Subqueries are embedded statements** (`StatementToEmbed`), never prepared and pasted: the lowering mark travels
    with them, their values are their own nodes, and no parameter is copied (the parameters the caller bound by name on a
    subquery are copied by `Embed` as for the fluent API, Phase 5 decision 2).
-4. **The text stays what the tests assert until Phase 9** (decision 1): where LINQ writes parentheses the node keeps
-   them (layout flag), and a LINQ value keeps the `leq` placeholder name in the transitional naming. Both are rendering
-   only: equality, walks, lowering and normalisation ignore them.
+4. **Equivalent, not identical** (decision 1): the text is the generator's. Every LINQ text that changes is checked by
+   the equivalence check of step 1 against today's text (the golden of step 0, the corpus of the gate): the same tree
+   once redundant parentheses and parameter names are set aside. A change the check does not accept is a class of
+   step 4 or a bug.
 5. **The read path holds result columns, not positions**: a projected column carries its decoder (JSON, dynamic
    property) from the compile, as the fluent projection does since Phase 5.
 
@@ -116,15 +121,22 @@ New tests (new files), green on today's code:
 
 The measure of §6: its numbers at step 0.
 
-### Step 1 — The transitional layout in the model
+### Step 1 — The equivalence check
 
-- `Parenthesized` (a layout flag) on every expression, generalised from `SqlLogical`; the generator writes the
-  parentheses of a flagged node and does not add a second pair; `Clone` / `MapChildren` keep it; equality ignores it.
-- A name hint on `SqlValue` used only by the transitional naming (`QueryNames.Placeholder(hint)`); the own naming of
-  Phase 9 ignores it.
-
-Tests: rendering of a flagged node in every position (no double parentheses), a hinted value named by the hint, both
-ignored by equality and by the lowering's "simple comparison" test.
+- `Gehtsoft.EF.QueryModel.Tools`: a tokenizer of the SQL of the 7 dialects (identifiers, quoted names, placeholders,
+  parameters, strings, numbers, operators, keywords) and a precedence parser of expressions (`OR` < `AND` < `NOT` <
+  comparisons, `IS [NOT] NULL`, `LIKE`, `IN`, `EXISTS` < `||` / `+ -` < `* /` < unary; function calls, `CASE`,
+  subqueries); a statement is the sequence of its clauses with each expression as a tree. Two texts are **equivalent**
+  when their trees are equal with the parameter names mapped one to one in order of appearance (the placeholders of
+  sources mapped the same way): a pair of parentheses that does not change the tree does not count, one that does
+  counts. Whatever the parser does not know it compares as tokens, so it never accepts more than it understands.
+- Used two ways: `equivalent <file of pairs>` for the golden of step 0 (today's text against the new), and inside
+  `corpus-diff`, which reports a changed group as "equivalent" or "different" (the gate accepts only "equivalent" for
+  LINQ commands outside the other classes of step 4).
+- Tests of the tool (new, `Gehtsoft.EF.Test/QueryModel/Tools/`): redundant parentheses around a comparison, a
+  conjunction, a function argument, a `CASE` are equivalent; `(a OR b) AND c` against `a OR b AND c`, `a - (b - c)`
+  against `a - b - c`, `NOT (a AND b)` against `NOT a AND b`, a swapped pair of parameters are not; every pair of a
+  golden block of Phase 5 with itself is.
 
 ### Step 2 — The compiler onto nodes
 
@@ -133,8 +145,7 @@ ignored by equality and by the lowering's "simple comparison" test.
   encoded now for a bool / date dynamic property, with the JSON encoding of `SqlValue` for a JSON value), `SqlBinary`,
   `SqlLogical` (binary, as LINQ nests it), `SqlNot`, `SqlIsNull`, `SqlCase`, `SqlCall` (aggregates included; `COUNT(*)`),
   `SqlGeoPredicate` / `SqlGeoFunction` over a `FromWkb` value, `SqlJsonValue`, `SqlDynamicPropertyRef`, `SqlIn` /
-  `SqlExists` / `SqlSubquery` over embedded statements, `SqlLiteral` for the `'%'` of `StartsWith`; with the layout of
-  step 1 where LINQ writes parentheses and the `leq` hint on its values.
+  `SqlExists` / `SqlSubquery` over embedded statements, `SqlLiteral` for the `'%'` of `StartsWith`.
 - The adapters take the node: `SelectBuilder.AddToResultset(node)` with the column's decoder (JSON, dynamic property),
   `AddOrderBy(node)`, `AddGroupBy(node)`, `On.Add(LogOp.And, node)`, `AddUpdateColumn(property, node)`,
   `Where.Add(op, node)`, `SingleEntityQueryConditionBuilder.Expression(node)`. `BindExpressionParameters`,
@@ -143,13 +154,15 @@ ignored by equality and by the lowering's "simple comparison" test.
 - Dynamic properties: `Get<T>` is the node; `EnsureJoin`, `DynamicPropertyJoins`, `DynamicPropertyProjection.cs` and
   the lowering's "reuse a LINQ join" branch go; the "only supported in LINQ SELECT" throw goes (decision 4); the
   §2.1 item 2 tests unskipped.
-- `LinqUnit` keeps its view (decision 2): `ExpressionCompiler.Result` wraps the node and offers the text of the node
-  rendered alone (`Expression`), its values in the order of the text with the names of that text (`Params`, each with
-  the C# expression it came from, which `BindExpressionParameters` of the view evaluates and binds by that name) and
-  `HasAggregates`. Only `LinqUnit` uses the view.
+- Existing tests (§5, approved): the helper's `@p` takes the generator's value names; the expected texts of
+  `LinqExtension`, `SelectCompiler` and `LinqUnit` lose the parentheses LINQ wrote, each changed pattern checked
+  equivalent to the old one by the tool of step 1 (the list of changed patterns with the verdict goes into §10);
+  `LinqUnit` is rewritten onto the node (decision 2): the node's kind and children, its text rendered alone, its values;
+  `Variable` and `LocalExpression` assert the value of the variable when the expression was compiled (rule 2).
 
-Tests: the golden of step 0 byte for byte except the classes of the gate (§4 step 4); `DynamicPropertyLoweringTests`
-+ (a LINQ reference is lowered; no join registry).
+Tests: the golden of step 0: every changed block equivalent by the check of step 1 except the classes of the gate
+(§4 step 4); `DynamicPropertyLoweringTests` + (a LINQ reference is lowered; no join registry); a variable changed after
+`Where` does not change the query.
 
 ### Step 3 — The read path, `Take(0)`, booleans
 
@@ -170,6 +183,7 @@ Tests: the golden of step 0 byte for byte except the classes of the gate (§4 st
   - `Take(0)`: `(1 = 0)` for `1 = 0`;
   - the name of an unnamed projected column (`{__ef_colN}` → the builder's name);
   - a condition used as a value on SQL Server and Oracle (new tests only);
+  - every other LINQ command: the parentheses and the value names only, **equivalent** by the check of step 1;
   - the new tests.
   Any other difference blocks the gate.
 - Schema snapshot compare (nothing expected).
@@ -178,16 +192,13 @@ Tests: the golden of step 0 byte for byte except the classes of the gate (§4 st
 
 ## 5. Existing tests to change (needs NG's explicit approval, test by test)
 
-With decisions 1 and 2 as recommended: **none.** The text tests of `Entity/Linq` keep their text (layout and `leq`
-names), `LinqUnit` keeps its API (the view).
-
-If NG chooses the alternatives instead:
+Approved by NG 2026-12-19 (decisions 1 and 2), each changed pattern under the equivalence check:
 
 | # | Tests | What changes | Count |
 |---|---|---|---|
 | 1 | `Entity/Tools/StringAssertionsExtension.cs` (the helper of every pattern test) | `@p` matches a value name of the generator (`__ef_qmpN`) besides `__ef_leqN` | 1 line |
-| 2 | `Entity/Linq/LinqUnit.cs`, `LinqExtension.cs`, `SelectCompiler.cs` | the expected text without the parentheses LINQ writes today (`(a = b)` → `a = b`, `ABS((TOREAL(x)))` → `ABS(TOREAL(x))`); the same SQL | 16 + 7 + 13 methods |
-| 3 | `Entity/Linq/LinqUnit.cs` | rewritten onto the node (instead of `Result.Expression` / `Params`): all 29; `Variable` and `LocalExpression` change a captured variable between the compile and the bind and expect the later value, which a value node made at the compile does not have | 29 methods |
+| 2 | `Entity/Linq/LinqExtension.cs`, `SelectCompiler.cs` (and the patterns `LinqUnit` keeps) | the expected text without the parentheses LINQ writes today (`(a = b)` → `a = b`, `ABS((TOREAL(x)))` → `ABS(TOREAL(x))`); each pattern equivalent to the old one by the check of step 1 | about 7 + 13 methods (by a scan; the exact list in §10) |
+| 3 | `Entity/Linq/LinqUnit.cs` | rewritten onto the node (instead of `Result.Expression` / `Params`): all 29; `Variable` and `LocalExpression` now expect the value of the captured variable at the compile, not after a later change (a value node is made at the compile; in the library the bind always followed the compile at once, so no caller sees a difference) | 29 methods |
 
 No other existing test is expected to change; one that turns red is reported to NG with the reason before anything is
 done about it (§1.2).
@@ -202,16 +213,22 @@ done about it (§1.2).
 2. Text built in `Linq/` (new branch test): calls of `SqlDbLanguageSpecifics` for text 58 today
    (`ExpressionCompiler` 56, `QueryableEntityProvider` 2), `Append` 122, `QueryNames.Placeholder` 2 → 0 each.
 3. Parameters named and bound by the library in `Linq/` (`leq` names, `BindParam`): 1 site → 0.
+4. LINQ commands of the corpus whose text changed: 100 % equivalent by the check of step 1, apart from the classes of
+   step 4.
 
 ## 7. Acceptance
 
-- All existing tests pass; no existing test file changed except what NG approved (§5).
+- All existing tests pass; no existing test file changed except what NG approved (§5), every changed pattern
+  equivalent to the old one.
 - Corpus: only the classes of step 4. Schema snapshot identical.
-- The numbers of §6; `Entity/Linq` and the LINQ tests of geo, JSON and dynamic properties pass unchanged
-  (`../PLAN.md` Phase 6).
+- The numbers of §6; the LINQ tests of geo, JSON and dynamic properties pass unchanged; `Entity/Linq` passes with the
+  changes of §5 (a deviation from `../PLAN.md` Phase 6, decision 1).
 - Benchmark, coverage and Sonar as in step 4. NG approves the gate.
 
 ## 8. Decisions for NG
+
+*Answered by NG 2026-12-19:* 1 — the generator's text now (B), "only a double check that the queries are equivalent"
+(the check of step 1); 2 — `LinqUnit` rewritten now; 3 — yes; 4 — allow; 5 — the builder names the column.
 
 1. **The text the existing LINQ tests assert.** 36 test methods (`LinqUnit` 16, `LinqExtension` 7,
    `SelectCompiler` 13) match the SQL exactly: LINQ's parentheses (`WHERE (a = b)`, `ON ((…) AND (…))`,
@@ -239,19 +256,20 @@ done about it (§1.2).
 5. **The projected column without a name** (`{__ef_colN}` today): *Recommendation:* the builder names it (the tests
    match any name there, `@w`; the columns are read by position). *Alternative:* keep the placeholder until Phase 9
    (the measure's item 2 then counts 1).
-6. **Deviations from `../PLAN.md` Phase 6**, to record there once approved: the transitional layout and name hint in
-   the model (decision 1); the part of the boolean handling that stays in the compiler (decision 3).
+6. **Deviations from `../PLAN.md` Phase 6**, recorded there: the `Entity/Linq` text tests and `LinqUnit` change with
+   NG's approval instead of passing unchanged (decisions 1 and 2); the part of the boolean handling that stays in the
+   compiler (decision 3).
 
 ## 9. Risks
 
 | Risk | Mitigation |
 |---|---|
-| The node renders other text than the LINQ text (a parenthesis, a function's argument order, a literal) | the golden of step 0 on 7 dialects, byte for byte at step 2; the corpus of the gate |
-| A captured value evaluated at another time | rule 2; `LinqUnit.Variable` / `LocalExpression` through the view; a new test: a variable changed after `Where` does not change the query |
+| The node renders another statement than the LINQ text (a parenthesis that mattered, a function's argument order, a literal) | the equivalence check of step 1 on the golden of step 0 (7 dialects) at step 2 and on the corpus at the gate; rows tests on all connections |
+| The equivalence check accepts what it should not | it compares as tokens what it does not parse; its own tests with pairs that differ by one meaningful parenthesis; a sample of its "equivalent" verdicts read by hand in §10 |
+| A captured value evaluated at another time | rule 2; a new test: a variable changed after `Where` does not change the query |
 | The lowering's subquery form gives other rows than LINQ's join | positive comparisons only (§2.1); negations, null checks and other positions keep the join; rows tests of step 0 on all connections |
 | A subquery's values or the caller's named parameters lost when embedded instead of pasted | rule 3; rows tests with values in the subquery and in the outer query, and a caller-bound parameter in the subquery |
 | Decoders lost on the read path | result-column decoders (rule 5); decoded projections of every type, plain and aggregated |
-| The layout flag leaks into the logic (equality, the lowering's simple comparison) | step 1 tests; the flag is ignored by everything but the writer |
 | Build of LINQ gets slower (nodes plus a compile instead of text) | A/B of `Build_LinqProjection` at every step; the normalisation only for marked statements |
 
 ## 10. Outcome

@@ -353,6 +353,12 @@ proves impractical, they go on the list for NG (§1.2).
 
 **Acceptance:** full tier green; transitional-node count of `Linq/` is 0.
 
+*Deviations approved by NG with the Phase 6 plan (2026-12-19):* the text of LINQ queries is the generator's (parentheses
+by precedence, the generator's value names); the `Entity/Linq` text tests change with it, each changed pattern proven
+equivalent by a tree comparison of the SQL (`PHASE_6/PHASE_6_PLAN.md` step 1); `LinqUnit` is rewritten onto the nodes
+instead of keeping a text view; the translations of booleans that decide rows stay in the compiler, the normalisation
+of a condition used as a value is the generator's.
+
 ### Phase 7 — SQL parser, OData, FTS, instance lock, generic accessor
 
 **Goal:** the remaining consumers build nodes; their own string renderers (`GetStrExpression` in the
