@@ -398,6 +398,9 @@ Steps:
    internal where they still are not.
 3. Leaf renderers absorbed from `SqlDbLanguageSpecifics` into the generators (design §9.5).
 4. Injection protection reduced to `GetQuery(string)` (design §12).
+   With the text leaves gone, a statement of an entity plan gets only the parameters the caller bound by name that its
+   compile writes, not all of them (the select of matched keys of a multi-update receives the value of
+   `AddUpdateColumn<T>` today; Phase 5 gate, moved here by NG 2026-12-19).
 5. Documentation: `EF.md`, `skill/SKILL.md`, the docgen sources and the XML doc comments of every
    changed public member (with the docgen skill and `CLAUDE/WRITING-DOC-COMMENTS.md`).
 6. `ENTITY_WHERE_PROBLEM.md` marked solved and archived; `KNOWN_BUGS.md` item 4 moved to "Fixed".

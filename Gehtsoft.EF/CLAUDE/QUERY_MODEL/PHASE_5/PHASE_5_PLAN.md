@@ -300,7 +300,8 @@ reported to NG with the reason before anything is done about it (§1.2).
   in `DynamicPropertiesMultiUpdateTest` (12): a multi-update with `AddUpdateColumn<T>` binds the value by the property's
   name on the query, and the select of matched keys, which holds only the condition, gets it with the copy of the
   parameters the caller bound (decision 2). Not changed here: copying only the parameters a statement uses needs the
-  generator to report the names a compile writes, also inside a text leaf; proposed to NG.
+  generator to report the names a compile writes, also inside a text leaf; **NG 2026-12-19: moved to Phase 9**, when the
+  string API and its text leaves go (`../PLAN.md`, Phase 9 step 4).
 - **Schema snapshot:** identical on all 7 connections.
 - **Benchmark** against the Phase 0 baseline (NG: the network was loaded, so the numbers move between runs): Build
   `SelectById` 19.07 / 19.35 µs (+4.3 … +5.8 %), `SelectJoinWhere` 32.32 / 32.75 (+6.4 … +7.8 %), `SelectTreeAggregate`
