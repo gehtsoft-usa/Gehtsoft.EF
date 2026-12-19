@@ -134,6 +134,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         void Visit(SqlValueList node);
         void Visit(SqlLiteral node);
         void Visit(SqlBinary node);
+        void Visit(SqlUnary node);
         void Visit(SqlLogical node);
         void Visit(SqlNot node);
         void Visit(SqlIsNull node);

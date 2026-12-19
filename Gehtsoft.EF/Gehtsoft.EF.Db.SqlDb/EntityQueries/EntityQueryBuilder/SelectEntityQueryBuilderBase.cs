@@ -281,13 +281,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mSelectQueryBuilder.AddOrderByExpr(expression, direction);
         }
 
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        internal void AddGroupByExpr(string expression)
-        {
-            mSelectQueryBuilder.AddGroupByExpr(expression);
-        }
-
         protected internal int ResultsetSize => mSelectQueryBuilder.Resultset.Count;
 
         protected internal SelectQueryBuilderResultsetItem ResultColumn(int index) => mSelectQueryBuilder.ResultColumn(index);

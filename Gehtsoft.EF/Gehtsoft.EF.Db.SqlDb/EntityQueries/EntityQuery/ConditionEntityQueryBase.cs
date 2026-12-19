@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Data;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
+using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
@@ -170,6 +172,41 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SqlQueryStatement statement = inner.StatementToEmbed();
             text = inner.PrepareEmbedded(statement, true);
             return statement;
+        }
+
+        // ---- the adapters of the LINQ compiler (Phase 6): what it needs of the query, as nodes ----
+
+        /// <summary>A column of an entity of this query or of an enclosing one, as a reference to its source.</summary>
+        internal static SqlExpr ColumnOf(EntityQueryWithWhereBuilder.EntityQueryItem item)
+            => new SqlColumnRef(item.QueryEntity.Source, item.Column);
+
+        /// <summary>
+        /// The type a value of the CLR type is bound with: the dialect's map, an enumeration as its number, an entity
+        /// as its primary key. False when the type has no mapping.
+        /// </summary>
+        internal bool TryValueDbType(Type type, out DbType dbType)
+        {
+            SqlDbLanguageSpecifics specifics = mQuery.Connection.GetLanguageSpecifics();
+            if (specifics.TypeToDb(type, out dbType))
+                return true;
+            EntityDescriptor entity = type.IsClass ? AllEntities.Inst[type, false] : null;
+            if (entity?.TableDescriptor.PrimaryKey != null)
+                return specifics.TypeToDb(entity.TableDescriptor.PrimaryKey.PropertyAccessor.PropertyType, out dbType);
+            dbType = DbType.Object;
+            return false;
+        }
+
+        /// <summary>
+        /// A query builder used as a subquery: its statement, embedded; a builder of text (raw SQL, the FTS select) has
+        /// none, and its text is the subquery, as for a fluent condition (until Phase 7).
+        /// </summary>
+        internal SqlExpr SubqueryOf(AQueryBuilder builder)
+        {
+            SqlQueryStatement statement = builder.StatementToEmbed();
+            if (statement != null)
+                return new SqlSubquery(statement);
+            string text = Where.BaseWhere.ConditionBuilder.Query(builder);
+            return ConditionBuilder.Text(text.StartsWith("(", StringComparison.Ordinal) ? text : "(" + text + ")");
         }
     }
 }

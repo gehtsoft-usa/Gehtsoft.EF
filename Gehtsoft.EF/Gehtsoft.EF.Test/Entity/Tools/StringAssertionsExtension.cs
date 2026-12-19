@@ -52,7 +52,8 @@ namespace Gehtsoft.EF.Test.Entity.Tools
                                 r.Append(@"\{__ef_entity(\d+)\}");
                                 break;
                             case 'p':
-                                r.Append(@"@\{__ef_leq(\d+)\}");
+                                // a value of the LINQ compiler: a parameter of the text (leq) or a value of the model (qmp, Phase 6)
+                                r.Append(@"@\{__ef_(?:leq|qmp)(\d+)\}");
                                 break;
                             case 'w':
                                 r.Append(@"((?:\w|\{__ef_[a-z]+\d+\})+)");

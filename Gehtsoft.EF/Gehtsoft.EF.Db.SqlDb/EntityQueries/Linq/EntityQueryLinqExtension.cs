@@ -1,13 +1,8 @@
 ﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Data;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -20,47 +15,18 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
     /// </summary>
     public static class EntityQueryLinqExtension
     {
-        internal static void BindExpressionParameters(this ConditionEntityQueryBase query, ExpressionCompiler.Result result)
-        {
-            foreach (var param in result.Params)
-            {
-                object value;
-                if (param.Value is Expression expression)
-                {
-                    if (param.CompiledExpression == null)
-                        param.CompiledExpression = System.Linq.Expressions.Expression.Lambda(expression).Compile();
-                    value = param.CompiledExpression.DynamicInvoke();
-                }
-                else
-                {
-                    value = param.Value;
-                }
-
-                if (value is SelectEntitiesQueryBase seq)
-                    query.CopyParametersFrom(seq);
-                else
-                {
-                    if (param.EncodeAs != null && value != null)
-                        value = DynamicPropertiesValueMapper.Encode(value).Value;
-                    if (param.JsonEncodeAs != null && value != null)
-                        value = query.Query.Connection.GetLanguageSpecifics().JsonEncodeValue(param.JsonEncodeAs.Value, value);
-                    Type valueType = value?.GetType() ?? (param.Value as Expression)?.Type ?? typeof(object);
-                    query.BindParam(param.Name, ParameterDirection.Input, value, valueType);
-                }
-            }
-        }
-
         internal static void AddToResultset(this SelectEntitiesQueryBase query, Expression expression, string alias)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
+            ExpressionCompiler.Result result = new ExpressionCompiler(query).Projection(expression);
             if (result.DynamicPropertyType != null)
-                query.AddDynamicExpressionToResultset(result.Expression.ToString(), result.HasAggregates, result.DynamicPropertyType.Value, alias);
+            {
+                DynamicPropertyValueType type = result.DynamicPropertyType.Value;
+                query.AddToResultset(result.Node, SelectEntitiesQueryBase.ClrTypeOf(type), new SelectEntitiesQueryBase.DynamicPropertyResultDecoder(type), alias);
+            }
             else if (result.JsonValueType != null)
-                query.AddJsonExpressionToResultset(result.Expression.ToString(), result.HasAggregates, result.JsonValueType.Value, expression.Type, alias);
+                query.AddToResultset(result.Node, expression.Type, SelectEntitiesQueryBase.JsonResultDecoder.For(result.JsonValueType.Value), alias);
             else
-                query.AddExpressionToResultset(result.Expression.ToString(), result.HasAggregates, DbType.Object, expression.Type, alias);
-            query.BindExpressionParameters(result);
+                query.AddToResultset(result.Node, expression.Type, null, alias);
         }
 
         /// <summary>
@@ -86,15 +52,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
         internal static void AddOrderBy(this SelectEntitiesQueryBase query, Expression expression, SortDir direction)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
-            if (result.JsonValueType != null)
-                query.AddJsonExpressionToOrderBy(result.Expression.ToString(), direction);
-            else
-                query.AddOrderByExpr(result.Expression.ToString(), direction);
-            // A geometry scalar (e.g. Distance) carries a bound WKB operand parameter; JSON/plain order-by
-            // expressions have none, so this is a no-op for them.
-            query.BindExpressionParameters(result);
+            query.AddOrderBy(new ExpressionCompiler(query).Value(expression), direction);
         }
 
         /// <summary>
@@ -108,14 +66,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
         internal static void AddGroupBy(this SelectEntitiesQueryBase query, Expression expression)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
-            if (result.JsonValueType != null)
-                query.AddJsonExpressionToGroupBy(result.Expression.ToString());
-            else
-                query.AddGroupByExpr(result.Expression.ToString());
-            // A geometry scalar group-by key can carry a bound operand parameter (none for JSON/plain keys).
-            query.BindExpressionParameters(result);
+            query.AddGroupBy(new ExpressionCompiler(query).Value(expression));
         }
 
         /// <summary>
@@ -129,11 +80,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         internal static void AddEntity(this SelectEntitiesQueryBase query, Type type, TableJoinType joinType, Expression joinExpression)
         {
             var x = query.AddEntity(type, TableJoinType.None);
-            ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.VisitCondition(joinExpression);
+            SqlExpr condition = new ExpressionCompiler(query).Condition(joinExpression);
             x.JoinType = joinType;
-            x.On.Add(LogOp.And, result.Expression.ToString());
-            query.BindExpressionParameters(result);
+            x.On.Add(LogOp.And, condition);
         }
 
         /// <summary>
@@ -169,10 +118,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         /// <param name="expression"></param>
         public static void AddUpdateColumn<TE, TR>(this MultiUpdateEntityQuery query, string propertyName, Expression<Func<TE, TR>> expression)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
-            query.AddUpdateColumnByExpression(propertyName, result.Expression.ToString());
-            query.BindExpressionParameters(result);
+            query.AddUpdateColumn(propertyName, new ExpressionCompiler(query).Value(expression.Body));
         }
     }
 
@@ -183,10 +129,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
     {
         internal static EntityQueryConditionBuilder Add(this EntityQueryConditionBuilder builder, LogOp op, Expression expression)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(builder.BaseQuery);
-            ExpressionCompiler.Result result = compiler.VisitCondition(expression);
-            builder.Add(op, result.Expression.ToString());
-            builder.BaseQuery.BindExpressionParameters(result);
+            builder.Add(op, new ExpressionCompiler(builder.BaseQuery).Condition(expression));
             return builder;
         }
 
@@ -218,10 +161,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
         internal static SingleEntityQueryConditionBuilder Expression(this SingleEntityQueryConditionBuilder builder, Expression expression)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(builder.Builder.BaseQuery);
-            ExpressionCompiler.Result result = compiler.Visit(expression);
-            builder.Raw(result.Expression.ToString());
-            builder.Builder.BaseQuery.BindExpressionParameters(result);
+            builder.Expression(new ExpressionCompiler(builder.Builder.BaseQuery).Value(expression));
             return builder;
         }
 
@@ -252,10 +192,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         [Obsolete("Use Where property of the query instead")]
         internal static void AddWhereFilter(this ConditionEntityQueryBase query, LogOp logOp, Expression expression)
         {
-            ExpressionCompiler compiler = new ExpressionCompiler(query);
-            ExpressionCompiler.Result result = compiler.VisitCondition(expression);
-            query.Where.Add(logOp, result.Expression.ToString());
-            query.BindExpressionParameters(result);
+            query.Where.Add(logOp, new ExpressionCompiler(query).Condition(expression));
         }
 
         [Obsolete("Use Where property of the query instead")]

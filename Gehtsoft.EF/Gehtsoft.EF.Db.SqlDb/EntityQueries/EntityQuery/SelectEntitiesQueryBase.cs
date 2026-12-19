@@ -82,14 +82,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             set { mSelectBuilder.Limit = value; }
         }
 
-        // The dynamic-property side-table joins the LINQ layer established in this query (it joins eagerly until
-        // Phase 6), keyed by (entity type, property name, occurrence, value type) - see DynamicPropertyJoinKey. The
-        // fluent API does not use them: it adds references the generator lowers (Phase 5).
-        private Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> mDynamicPropertyJoins;
-
-        internal Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> DynamicPropertyJoins
-            => mDynamicPropertyJoins ?? (mDynamicPropertyJoins = new Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin>());
-
         // How a column is read (Phase 4, step 5): the type and the decoder belong to the column of the result, not to
         // a position; a reader finds the column by the ordinal the compiled command gives it (DESIGN.md §7.2).
 
@@ -267,20 +259,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
-        /// Adds RAW expression to the resulset.
-        /// </summary>
-        /// <param name="expression"></param>
-        /// <param name="isaggregate"></param>
-        /// <param name="dbType"></param>
-        /// <param name="type"></param>
-        /// <param name="alias"></param>
-        internal void AddExpressionToResultset(string expression, bool isaggregate, DbType dbType, Type type, string alias)
-        {
-            mSelectBuilder.AddExpressionToResultset(expression, isaggregate, dbType, alias);
-            ReadLastAs(type);
-        }
-
-        /// <summary>
         /// Adds a dynamic property to the resultset.
         ///
         /// The property's side table is joined (once per property, occurrence and type, whatever reads it) and its
@@ -357,31 +335,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
         }
 
-        // Adds a dynamic-property expression already compiled by the LINQ layer to the resultset. The LINQ
-        // read path (CreateType / ReadOneValue) finds the column's decoder through TryGetDynamicPropertyColumn.
-        internal void AddDynamicExpressionToResultset(string expression, bool isAggregate, DynamicPropertyValueType type, string alias)
+        // The LINQ adapter (Phase 6): an expression compiled by the LINQ layer added to the resultset, read as the type
+        // and decoded by the decoder (a dynamic property or a JSON value, which the LINQ read path finds through
+        // TryGetDynamicPropertyColumn / TryGetJsonColumn).
+        internal void AddToResultset(SqlExpr expression, Type type, ISqlResultDecoder decoder, string alias)
         {
-            mSelectBuilder.AddExpressionToResultset(expression, isAggregate, DbType.Object, alias);
-            ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
+            SelectBuilder.AddToResultset(expression, alias);
+            ReadLastAs(type, decoder);
         }
-
-        // Adds a JSON value expression compiled by the LINQ layer to the resultset; the column decodes
-        // bool/DateTime on read (numeric/string pass through). The LINQ read path (CreateType /
-        // ReadOneValue) finds the decoder through TryGetJsonColumn.
-        internal void AddJsonExpressionToResultset(string expression, bool isAggregate, DbType dbType, Type clrType, string alias)
-        {
-            // add the pre-built JSON extraction directly (its quoted path would trip the scalar guard)
-            SelectBuilder.AddRawJsonExpressionToResultset(expression, isAggregate, dbType, alias);
-            ReadLastAs(clrType, JsonResultDecoder.For(dbType));
-        }
-
-        // Adds a JSON value expression compiled by the LINQ layer to ORDER BY / GROUP BY, bypassing the
-        // scalar guard the same way the resultset path does.
-        internal void AddJsonExpressionToOrderBy(string expression, SortDir direction)
-            => SelectBuilder.AddRawJsonExpressionToOrderBy(expression, direction);
-
-        internal void AddJsonExpressionToGroupBy(string expression)
-            => SelectBuilder.AddRawJsonExpressionToGroupBy(expression);
 
         // An adapter for the LINQ read path (Phase 6): whether the column at the ordinal is a dynamic property
         // (and if so, the type its stored value must be decoded to).
@@ -396,7 +357,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return false;
         }
 
-        private static Type ClrTypeOf(DynamicPropertyValueType type)
+        internal static Type ClrTypeOf(DynamicPropertyValueType type)
         {
             switch (type)
             {
@@ -941,13 +902,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddOrderByExpr(string expression, SortDir direction = SortDir.Asc)
         {
             mSelectBuilder.AddOrderByExpr(expression, direction);
-        }
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        internal void AddGroupByExpr(string expression)
-        {
-            mSelectBuilder.AddGroupByExpr(expression);
         }
 
         protected virtual bool BindOneDynamic(ExpandoObject dynObj)

@@ -794,6 +794,21 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             RenderOperand(node.Right, precedence, w, true);
         }
 
+        // the sign binds tighter than any operator: its operand is in parentheses unless it is an atom, and a sign is
+        // never written next to another (-- starts a comment)
+        protected internal virtual void RenderUnary(SqlUnary node, SqlWriter w)
+        {
+            w.Append(node.Op == SqlUnaryOp.Negate ? '-' : '+');
+            if (node.Operand is SqlUnary)
+            {
+                w.Append('(');
+                RenderExpr(node.Operand, w);
+                w.Append(')');
+            }
+            else
+                RenderOperand(node.Operand, PrecedenceAtom, w, false);
+        }
+
         protected virtual string OperatorText(SqlBinaryOp op)
         {
             switch (op)
@@ -963,6 +978,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             public void Visit(SqlValueList node) => mGenerator.RenderValueList(node, mWriter);
             public void Visit(SqlLiteral node) => mGenerator.RenderLiteral(node, mWriter);
             public void Visit(SqlBinary node) => mGenerator.RenderBinary(node, mWriter);
+            public void Visit(SqlUnary node) => mGenerator.RenderUnary(node, mWriter);
             public void Visit(SqlLogical node) => mGenerator.RenderLogical(node, mWriter);
             public void Visit(SqlNot node) => mGenerator.RenderNot(node, mWriter);
             public void Visit(SqlIsNull node) => mGenerator.RenderIsNull(node, mWriter);

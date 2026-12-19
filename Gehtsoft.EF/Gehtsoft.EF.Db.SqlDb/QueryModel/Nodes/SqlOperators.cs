@@ -138,6 +138,43 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
     }
 
+    internal enum SqlUnaryOp
+    {
+        Negate,
+        Plus,
+    }
+
+    /// <summary>A sign before a value: <c>-x</c> or <c>+x</c>.</summary>
+    internal sealed class SqlUnary : SqlExpr
+    {
+        public SqlUnary(SqlUnaryOp op, SqlExpr operand)
+        {
+            Op = op;
+            Operand = Required(operand, nameof(operand));
+        }
+
+        public SqlUnaryOp Op { get; }
+        public SqlExpr Operand { get; }
+
+        internal override DbType? DbType => Operand.DbType;
+
+        internal override IEnumerable<SqlExpr> Children
+        {
+            get { yield return Operand; }
+        }
+
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map)
+        {
+            bool changed = false;
+            SqlExpr operand = Map(Operand, map, ref changed);
+            return changed ? new SqlUnary(Op, operand) : this;
+        }
+
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlUnary u && u.Op == Op && Equals(u.Operand, Operand);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlUnary), Op, Operand);
+    }
+
     /// <summary>NOT over a condition.</summary>
     internal sealed class SqlNot : SqlExpr
     {

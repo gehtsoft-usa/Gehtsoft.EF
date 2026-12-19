@@ -144,14 +144,24 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     }
 
     /// <summary>
-    /// An inline constant: NULL, a boolean, an integer or a real number. Strings are not allowed: a string is
-    /// always a bound <see cref="SqlValue"/>. A boolean literal is a condition (always true or always false).
+    /// An inline constant: NULL, a boolean, an integer or a real number. Strings of a caller are not allowed: a
+    /// string is always a bound <see cref="SqlValue"/>; the only string literals are the ones the library writes
+    /// itself (<see cref="LibraryString"/>, the <c>'%'</c> of a LINQ StartsWith). A boolean literal is a condition
+    /// (always true or always false).
     /// </summary>
     internal sealed class SqlLiteral : SqlExpr
     {
         public static readonly SqlLiteral Null = new SqlLiteral(null);
         public static readonly SqlLiteral True = new SqlLiteral(true);
         public static readonly SqlLiteral False = new SqlLiteral(false);
+
+        private SqlLiteral(string text, bool _)
+        {
+            Value = text;
+        }
+
+        /// <summary>A string constant of the library, written quoted (never a value of a caller).</summary>
+        public static SqlLiteral LibraryString(string text) => new SqlLiteral(text ?? throw new ArgumentNullException(nameof(text)), true);
 
         public SqlLiteral(object value)
         {
@@ -176,6 +186,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 {
                     case null: return null;
                     case bool _: return System.Data.DbType.Boolean;
+                    case string _: return System.Data.DbType.String;
                     case float _:
                     case double _: return System.Data.DbType.Double;
                     case decimal _: return System.Data.DbType.Decimal;
@@ -186,8 +197,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        /// <summary>The number as SQL text (invariant culture); "NULL" for null. Not for booleans.</summary>
-        public string NumberText => Value == null ? "NULL" : Convert.ToString(Value, CultureInfo.InvariantCulture);
+        /// <summary>The number as SQL text (invariant culture), a string quoted; "NULL" for null. Not for booleans.</summary>
+        public string NumberText
+        {
+            get
+            {
+                if (Value == null)
+                    return "NULL";
+                if (Value is string text)
+                    return "'" + text.Replace("'", "''") + "'";
+                return Convert.ToString(Value, CultureInfo.InvariantCulture);
+            }
+        }
 
         internal override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
         internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;

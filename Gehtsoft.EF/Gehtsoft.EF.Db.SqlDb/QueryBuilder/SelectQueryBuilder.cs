@@ -18,11 +18,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public class SelectQueryBuilderResultsetItem
     {
         private string mExpression;
+        private readonly Func<SqlExpr, string> mRender;
 
         /// <summary>
         /// The raw SQL expression
         /// </summary>
-        public string Expression => mExpression ?? (mExpression = SelectQueryBuilder.ColumnText(Node));
+        public string Expression => mExpression ?? (mExpression = SelectQueryBuilder.ColumnText(Node) ?? mRender?.Invoke(Node));
 
         /// <summary>
         /// Alias
@@ -44,10 +45,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
         }
 
-        // expression: the text; null for a column reference, whose text is made when it is read
-        internal SelectQueryBuilderResultsetItem(SqlExpr node, string expression, string alias, bool aggregate, DbType type)
+        // expression: the text; null for a node, whose text is made when it is read (by render for an expression)
+        internal SelectQueryBuilderResultsetItem(SqlExpr node, string expression, string alias, bool aggregate, DbType type, Func<SqlExpr, string> render = null)
         {
             Node = node;
+            mRender = render;
             mExpression = expression;
             Alias = alias;
             IsAggregate = aggregate;
@@ -529,7 +531,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(node, text, alias, isAggregate, type));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, text, alias, isAggregate, type, n => mSpecifics.Generator.ExpressionText(n)));
         }
 
         protected SelectQueryBuilderByItemCollection mOrderBy = new SelectQueryBuilderByItemCollection();
@@ -669,16 +671,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void AddGeometryValueToResultset(TableDescriptor.ColumnInfo column, string alias = null, GeometryValueForm form = GeometryValueForm.Wkb)
             => AddGeometryValueToResultset(column, null, alias, form);
 
-        // Adds a pre-built expression (already produced by the JSON translation) to the resultset,
-        // bypassing the scalar-literal guard - a JSON extraction carries a quoted path literal that the
-        // guard would otherwise reject. Used by the LINQ JSON projection path.
-        internal void AddRawJsonExpressionToResultset(string expression, bool aggregate, DbType type, string alias)
-        {
-            if (alias == null)
-                alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(expression, alias, aggregate, type));
-        }
-
         /// <summary>
         /// Adds the value at a JSON path inside a JSON column of the first table in the query to the resultset.
         /// </summary>
@@ -807,14 +799,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public virtual void AddGeometryScalarToGroupBy(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, string parameterName = null, double tolerance = 0)
             => AddGeometryScalarToGroupBy(op, column, null, parameterName, tolerance);
-
-        // Adds a pre-built JSON extraction (from the LINQ translation) to ORDER BY / GROUP BY, bypassing
-        // the scalar-literal guard (a JSON extraction carries a quoted path).
-        internal void AddRawJsonExpressionToOrderBy(string expression, SortDir direction)
-            => mOrderBy.Add(new SelectQueryBuilderByItem(expression, direction));
-
-        internal void AddRawJsonExpressionToGroupBy(string expression)
-            => mGroupBy.Add(new SelectQueryBuilderByItem(expression, SortDir.Asc));
 
         internal override SqlQueryStatement EmbeddedStatement() => BuildStatement(true);
 

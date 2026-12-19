@@ -101,7 +101,22 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 throw new ArgumentNullException(nameof(name));
             SqlExpr ownerKey = OwnerKey(where, entityType, occurrence, out TableDescriptor side);
             where.BaseQuery.EntityQueryBuilder.QueryBuilder.NeedsLowering = true;
-            return new SqlDynamicPropertyRef(ownerKey, side, name, type, side[DynamicPropertyProjection.ColumnIdFor(type)]);
+            return new SqlDynamicPropertyRef(ownerKey, side, name, type, side[ColumnIdFor(type)]);
+        }
+
+        /// <summary>The identifier of the value column of the side table that stores a value type.</summary>
+        internal static string ColumnIdFor(DynamicPropertyValueType type)
+        {
+            switch (type)
+            {
+                case DynamicPropertyValueType.String:
+                    return DynamicPropertiesTableBuilder.StringValueColumnId;
+                case DynamicPropertyValueType.Real:
+                    return DynamicPropertiesTableBuilder.RealValueColumnId;
+                default:
+                    // Integer, Long, Boolean, DateTime are all stored in v_int.
+                    return DynamicPropertiesTableBuilder.IntValueColumnId;
+            }
         }
 
         /// <summary>

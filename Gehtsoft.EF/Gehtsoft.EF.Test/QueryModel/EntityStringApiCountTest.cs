@@ -20,8 +20,6 @@ namespace Gehtsoft.EF.Test.QueryModel
         private static readonly string[] gExcluded =
         {
             "Linq" + Path.DirectorySeparatorChar,
-            // the LINQ adapter of the dynamic properties (Phase 6)
-            "DynamicPropertyProjection.cs",
             "ConditionEntityQueryBaseBackwardCompatibility.cs",
         };
 
@@ -33,9 +31,6 @@ namespace Gehtsoft.EF.Test.QueryModel
             // renders the alias by GetAlias (Phase 9, NG 2026-12-18); the copy of the parameters bound by name in
             // Embed and its helper (2, until Phase 5)
             [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 6,
-            // the internal adapters that only Linq calls (AddExpressionToResultset, AddGroupByExpr, and the dynamic
-            // property column Linq compiled, which shared its line with the fluent one until Phase 5 step 1: Phase 6)
-            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 3,
             // the copy of the parameters the caller bound by name to the statements of a plan that hold the caller's
             // condition or values (Phase 5, decision 2)
             [Path.Combine("EntityQuery", "EntityOperationPlan.cs")] = 1,
@@ -43,8 +38,6 @@ namespace Gehtsoft.EF.Test.QueryModel
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 11,
             // GetAlias, under GetReference (Phase 9)
             [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 1,
-            // the internal AddGroupByExpr under the Linq adapter (Phase 6)
-            [Path.Combine("EntityQueryBuilder", "SelectEntityQueryBuilderBase.cs")] = 1,
         };
 
         [GeneratedRegex(@"\bGetAlias\s*\(|(?<![\w.])Raw\s*\(|\.Raw\s*\(|\.Add\s*\(\s*(LogOp\.\w+|logOp)\s*,|\bAddExpressionToResultset\s*\(|" +

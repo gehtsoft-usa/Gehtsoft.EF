@@ -33,7 +33,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
 
         public static TheoryData<string> Connections() => SqlConnectionSources.SqlConnectionNames();
 
-        private const string Step2 = "Phase 6 step 2: a dynamic property in a LINQ condition outside a select is lowered (decision 4); today it throws";
         private const string Step3 = "Phase 6 step 3: a condition used as a value is normalised by the generator (decision 3); today SQL Server and Oracle reject it";
 
         private static readonly DateTime gBorn = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
@@ -364,7 +363,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
             AllOwners(s.Connection).Should().Equal("bx", "cx", "d", "z");
         }
 
-        [Theory(Skip = Step2)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void ADynamicPropertyInALinqConditionOfAMultiDeleteAndAMultiUpdate_Works(string connectionName)
         {
