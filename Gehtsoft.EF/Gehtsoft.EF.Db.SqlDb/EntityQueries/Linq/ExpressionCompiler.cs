@@ -59,6 +59,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         public ExpressionCompiler(ConditionEntityQueryBase query)
         {
             mQuery = query;
+            // the statements of the query hold LINQ expressions: the generator normalises their booleans (decision 3)
+            query.EntityQueryBuilder.QueryBuilder.NormalizesBooleans = true;
         }
 
         [ExcludeFromCodeCoverage]

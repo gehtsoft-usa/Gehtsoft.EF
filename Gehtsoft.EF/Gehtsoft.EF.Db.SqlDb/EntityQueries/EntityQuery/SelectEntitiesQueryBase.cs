@@ -121,16 +121,16 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         internal SqlResultColumn ColumnAt(int ordinal) => mQuery.Compiled?.ColumnAt(ordinal);
 
-        // An adapter for the LINQ read path (Phase 6): whether the column at the ordinal is a JSON value to decode.
-        internal bool TryGetJsonColumn(int index, out DbType type)
+        /// <summary>
+        /// The value at an ordinal read as its column of the result says: decoded by its decoder (a JSON value, a dynamic
+        /// property), else as the type (the LINQ read path, Phase 6).
+        /// </summary>
+        internal object ReadColumn(int index, Type type)
         {
-            if (ColumnAt(index)?.Decoder is JsonResultDecoder decoder)
-            {
-                type = decoder.Type;
-                return true;
-            }
-            type = default;
-            return false;
+            ISqlResultDecoder decoder = ColumnAt(index)?.Decoder;
+            if (decoder != null && !IsNull(index))
+                return decoder.Decode(GetValue(index, typeof(object)), SelectBuilder.Specifics);
+            return GetValue(index, type);
         }
 
         /// <summary>
@@ -336,25 +336,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         // The LINQ adapter (Phase 6): an expression compiled by the LINQ layer added to the resultset, read as the type
-        // and decoded by the decoder (a dynamic property or a JSON value, which the LINQ read path finds through
-        // TryGetDynamicPropertyColumn / TryGetJsonColumn).
+        // and decoded by the decoder (a dynamic property or a JSON value; see ReadColumn).
         internal void AddToResultset(SqlExpr expression, Type type, ISqlResultDecoder decoder, string alias)
         {
             SelectBuilder.AddToResultset(expression, alias);
             ReadLastAs(type, decoder);
-        }
-
-        // An adapter for the LINQ read path (Phase 6): whether the column at the ordinal is a dynamic property
-        // (and if so, the type its stored value must be decoded to).
-        internal bool TryGetDynamicPropertyColumn(int index, out DynamicPropertyValueType type)
-        {
-            if (ColumnAt(index)?.Decoder is DynamicPropertyResultDecoder decoder)
-            {
-                type = decoder.Type;
-                return true;
-            }
-            type = default;
-            return false;
         }
 
         internal static Type ClrTypeOf(DynamicPropertyValueType type)

@@ -186,6 +186,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         public bool NeedsLowering { get; set; }
 
+        /// <summary>
+        /// The statement holds an expression of the LINQ compiler (Phase 6, decision 3): the generator normalises its
+        /// booleans (a condition where a value is expected is a CASE on the dialects without a boolean value) whatever
+        /// the compile options say. Set by the builder that made it; a statement nested in it carries its own mark.
+        /// </summary>
+        public bool NormalizesBooleans { get; set; }
+
         public void Freeze()
         {
             if (IsFrozen)

@@ -80,6 +80,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 Limit = select.Limit,
                 TransitionalPrefix = select.TransitionalPrefix,
                 NeedsLowering = select.NeedsLowering,
+                NormalizesBooleans = select.NormalizesBooleans,
             };
             result.With.AddRange(select.With);
             return result;
@@ -105,7 +106,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             SqlExpr where = Apply(update.Where, true, map, ref changed);
             if (!changed)
                 return update;
-            var result = new SqlUpdate(update.Target) { Where = where, NeedsLowering = update.NeedsLowering };
+            var result = new SqlUpdate(update.Target) { Where = where, NeedsLowering = update.NeedsLowering, NormalizesBooleans = update.NormalizesBooleans };
             for (int i = 0; i < update.Set.Count; i++)
                 result.Set.Add(ReferenceEquals(values[i], update.Set[i].Value) ? update.Set[i] : new SqlAssignment(update.Set[i].Column, values[i]));
             return result;
@@ -115,7 +116,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             bool changed = false;
             SqlExpr where = Apply(delete.Where, true, map, ref changed);
-            return changed ? new SqlDelete(delete.Target) { Where = where, NeedsLowering = delete.NeedsLowering } : delete;
+            return changed ? new SqlDelete(delete.Target) { Where = where, NeedsLowering = delete.NeedsLowering, NormalizesBooleans = delete.NormalizesBooleans } : delete;
         }
 
         private static SqlInsert MapInsert(SqlInsert insert, Func<SqlExpr, bool, SqlExpr> map)
@@ -261,7 +262,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 return result;
             }
             var u = (SqlUpdate)statement;
-            var updated = new SqlUpdate(u.Target) { Where = u.Where, NeedsLowering = u.NeedsLowering };
+            var updated = new SqlUpdate(u.Target) { Where = u.Where, NeedsLowering = u.NeedsLowering, NormalizesBooleans = u.NormalizesBooleans };
             foreach (SqlAssignment a in u.Set)
                 updated.Set.Add(byValue.TryGetValue(a, out SqlExpr wrapped) ? new SqlAssignment(a.Column, wrapped) : a);
             return updated;

@@ -61,7 +61,7 @@ SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 
 ### resultset-expressions / standard
 SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, entity0.name || @p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### resultset-condition-as-value / standard
-SELECT entity0.id, entity0.amount > @p1 AS big, entity0.active AS act FROM qml_item AS entity0
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
 ### resultset-aggregates / standard
 SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
 ### order-group-having / standard
@@ -119,23 +119,23 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / standard
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
 ### provider-take-0 / standard
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > @p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
 ### provider-first / standard
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
 ### provider-count / standard
 SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
 ### provider-select-new / standard
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * @p1 AS col2, entity1.name AS col3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-select-value / standard
 SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
 ### provider-select-condition / standard
-SELECT entity0.id AS col0, entity0.amount > @p1 AS col1 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-group / standard
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS col6 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / standard
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / standard
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / standard
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
 ### where-comparisons / mssql
@@ -201,7 +201,7 @@ SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 
 ### resultset-expressions / mssql
 SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, CONCAT(entity0.name, @p3) AS n, CONCAT(entity0.name, entity1.name) AS nn, LEN(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### resultset-condition-as-value / mssql
-SELECT entity0.id, entity0.amount > @p1 AS big, entity0.active AS act FROM qml_item AS entity0
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
 ### resultset-aggregates / mssql
 SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
 ### order-group-having / mssql
@@ -259,23 +259,23 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / mssql
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC OFFSET 2 ROW FETCH NEXT 3 ROWS ONLY
 ### provider-take-0 / mssql
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > @p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
 ### provider-first / mssql
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 ORDER BY entity0.id OFFSET 0 ROW FETCH NEXT 1 ROWS ONLY
 ### provider-count / mssql
 SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
 ### provider-select-new / mssql
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * @p1 AS col2, entity1.name AS col3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-select-value / mssql
 SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
 ### provider-select-condition / mssql
-SELECT entity0.id AS col0, entity0.amount > @p1 AS col1 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-group / mssql
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS col6 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / mssql
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / mssql
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / mssql
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
 ### where-comparisons / oracle
@@ -341,7 +341,7 @@ SELECT entity0.id FROM qml_item entity0 WHERE CASE WHEN entity0.amount > :p1 AND
 ### resultset-expressions / oracle
 SELECT entity0.amount AS a, entity0.amount * :p1 + :p2 AS column1, entity0.name || :p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
 ### resultset-condition-as-value / oracle
-SELECT entity0.id, entity0.amount > :p1 AS big, entity0.active AS act FROM qml_item entity0
+SELECT entity0.id, CASE WHEN entity0.amount > :p1 THEN :p2 ELSE :p3 END AS big, entity0.active AS act FROM qml_item entity0
 ### resultset-aggregates / oracle
 SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + :p1) AS mn, MAX(entity0.name) AS mx FROM qml_item entity0
 ### order-group-having / oracle
@@ -399,23 +399,23 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / oracle
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.name <> :p1 AND entity0.amount > :p2 ORDER BY entity0.name, entity0.id DESC OFFSET 2 ROWS FETCH NEXT 3 ROWS ONLY
 ### provider-take-0 / oracle
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > :p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > :p1
 ### provider-first / oracle
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.amount > :p1 FETCH NEXT 1 ROWS ONLY
 ### provider-count / oracle
 SELECT COUNT(*) AS value FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.amount > :p1
 ### provider-select-new / oracle
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * :p1 AS col2, entity1.name AS col3 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * :p1 AS column3, entity1.name AS column4 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
 ### provider-select-value / oracle
 SELECT entity0.name AS value FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.active = :p1
 ### provider-select-condition / oracle
-SELECT entity0.id AS col0, entity0.amount > :p1 AS col1 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > :p1 THEN :p2 ELSE :p3 END AS column2 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
 ### provider-group / oracle
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = :p1 THEN :p2 ELSE :p3 END) AS col6 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = :p1 THEN :p2 ELSE :p3 END) AS column7 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / oracle
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item entity1 LEFT JOIN qml_category entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item entity1 LEFT JOIN qml_category entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / oracle
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_int > :p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_int > :p2
 ### provider-dynamic-where / oracle
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_str = :p3) AND NOT (entity1.v_int > :p4)
 ### where-comparisons / pgsql
@@ -481,7 +481,7 @@ SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 
 ### resultset-expressions / pgsql
 SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, entity0.name || @p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### resultset-condition-as-value / pgsql
-SELECT entity0.id, entity0.amount > @p1 AS big, entity0.active AS act FROM qml_item AS entity0
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
 ### resultset-aggregates / pgsql
 SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
 ### order-group-having / pgsql
@@ -539,23 +539,23 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / pgsql
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
 ### provider-take-0 / pgsql
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > @p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
 ### provider-first / pgsql
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
 ### provider-count / pgsql
 SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
 ### provider-select-new / pgsql
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * @p1 AS col2, entity1.name AS col3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-select-value / pgsql
 SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
 ### provider-select-condition / pgsql
-SELECT entity0.id AS col0, entity0.amount > @p1 AS col1 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-group / pgsql
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS col6 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / pgsql
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / pgsql
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / pgsql
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
 ### where-comparisons / sqlite
@@ -679,23 +679,23 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / sqlite
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
 ### provider-take-0 / sqlite
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > @p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
 ### provider-first / sqlite
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
 ### provider-count / sqlite
 SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
 ### provider-select-new / sqlite
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * @p1 AS col2, entity1.name AS col3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-select-value / sqlite
 SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
 ### provider-select-condition / sqlite
-SELECT entity0.id AS col0, entity0.amount > @p1 AS col1 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.amount > @p1 AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-group / sqlite
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS col6 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / sqlite
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / sqlite
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / sqlite
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
 ### where-comparisons / mysql8
@@ -761,7 +761,7 @@ SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 
 ### resultset-expressions / mysql8
 SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, CONCAT(entity0.name, @p3) AS n, CONCAT(entity0.name, entity1.name) AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### resultset-condition-as-value / mysql8
-SELECT entity0.id, entity0.amount > @p1 AS big, entity0.active AS act FROM qml_item AS entity0
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
 ### resultset-aggregates / mysql8
 SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
 ### order-group-having / mysql8
@@ -819,23 +819,23 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / mysql8
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
 ### provider-take-0 / mysql8
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > @p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
 ### provider-first / mysql8
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
 ### provider-count / mysql8
 SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
 ### provider-select-new / mysql8
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * @p1 AS col2, entity1.name AS col3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-select-value / mysql8
 SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
 ### provider-select-condition / mysql8
-SELECT entity0.id AS col0, entity0.amount > @p1 AS col1 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-group / mysql8
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS col6 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / mysql8
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / mysql8
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / mysql8
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
 ### where-comparisons / mariadb
@@ -901,7 +901,7 @@ SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 
 ### resultset-expressions / mariadb
 SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, CONCAT(entity0.name, @p3) AS n, CONCAT(entity0.name, entity1.name) AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### resultset-condition-as-value / mariadb
-SELECT entity0.id, entity0.amount > @p1 AS big, entity0.active AS act FROM qml_item AS entity0
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
 ### resultset-aggregates / mariadb
 SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
 ### order-group-having / mariadb
@@ -959,22 +959,22 @@ DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner
 ### provider-where-order-page / mariadb
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
 ### provider-take-0 / mariadb
-SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE 1 = 0 AND entity0.amount > @p1
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
 ### provider-first / mariadb
 SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
 ### provider-count / mariadb
 SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
 ### provider-select-new / mariadb
-SELECT entity0.id AS col0, entity0.name AS col1, entity0.amount * @p1 AS col2, entity1.name AS col3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-select-value / mariadb
 SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
 ### provider-select-condition / mariadb
-SELECT entity0.id AS col0, entity0.amount > @p1 AS col1 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
 ### provider-group / mariadb
-SELECT entity0.kind AS col0, COUNT(*) AS col1, SUM(entity0.amount) AS col2, MIN(entity0.price) AS col3, MAX(entity0.name) AS col4, AVG(entity0.price) AS col5, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS col6 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / mariadb
-SELECT entity0.id AS col0, entity1.kind AS col1, COUNT(*) AS col2 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
 ### provider-dynamic / mariadb
-SELECT entity0.id AS col0, entity1.v_int AS col1 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / mariadb
 SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)

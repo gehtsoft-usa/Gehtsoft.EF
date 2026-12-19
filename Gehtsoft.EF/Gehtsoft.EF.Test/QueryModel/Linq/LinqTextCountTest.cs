@@ -16,13 +16,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
     /// </summary>
     public partial class LinqTextCountTest
     {
-        // what is counted -> the number allowed at this step (step 0: 58, 122, 2). Step 2: the compiler builds nodes; what
-        // is left is the read path and the projection aliases of the provider (step 3).
+        // what is counted -> the number allowed at this step (step 0: 58, 122, 2; step 2: 2, 0, 1). Step 3: the read path
+        // goes by the column of the result and the builder names the projected columns: none is left.
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.Ordinal)
         {
-            ["specifics"] = 2,
+            ["specifics"] = 0,
             ["append"] = 0,
-            ["placeholder"] = 1,
+            ["placeholder"] = 0,
         };
 
         [GeneratedRegex(@"Specifics\s*\.\s*\w+\s*\(", RegexOptions.CultureInvariant, 1000)]

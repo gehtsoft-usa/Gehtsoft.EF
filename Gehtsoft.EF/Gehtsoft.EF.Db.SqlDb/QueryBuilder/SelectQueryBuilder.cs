@@ -835,7 +835,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal SqlSelect BuildStatement(bool paging)
         {
-            var select = new SqlSelect { TransitionalPrefix = mTransitionalPrefix, NeedsLowering = NeedsLowering };
+            var select = new SqlSelect { TransitionalPrefix = mTransitionalPrefix, NeedsLowering = NeedsLowering, NormalizesBooleans = NormalizesBooleans };
             for (int i = 0; i < mEntities.Count; i++)
             {
                 QueryBuilderEntity entity = mEntities[i];

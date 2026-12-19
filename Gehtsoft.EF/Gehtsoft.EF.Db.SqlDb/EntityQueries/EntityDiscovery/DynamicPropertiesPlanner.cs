@@ -88,6 +88,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             idsSelect.Where.AddExpression(LogOp.And, ownerWhere.Expression);
             // the condition holds the dynamic properties of the owner statement: lowered as the select's (Phase 5)
             idsSelect.NeedsLowering = owner.NeedsLowering;
+            idsSelect.NormalizesBooleans = owner.NormalizesBooleans;
             return idsSelect;
         }
 

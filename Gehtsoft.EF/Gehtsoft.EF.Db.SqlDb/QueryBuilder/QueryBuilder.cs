@@ -62,6 +62,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         internal bool NeedsLowering { get; set; }
 
         /// <summary>
+        /// The builder holds an expression of the LINQ compiler (Phase 6, decision 3); the statements it builds are marked,
+        /// so the generator normalises their booleans. Set by the LINQ compiler.
+        /// </summary>
+        internal bool NormalizesBooleans { get; set; }
+
+        /// <summary>
         /// The statement of the query as it is now, for a query that embeds this one (a subquery, Phase 4 step 4):
         /// built anew from the builder's state, so it means what the text of the builder means now; its values go
         /// with it. Null for a builder that produces text only, which is embedded as its text.

@@ -29,7 +29,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
-            var delete = new SqlDelete(mEntities[0].Source) { Where = Where.Expression, NeedsLowering = NeedsLowering };
+            var delete = new SqlDelete(mEntities[0].Source) { Where = Where.Expression, NeedsLowering = NeedsLowering, NormalizesBooleans = NormalizesBooleans };
             Compiled = mSpecifics.Generator.Compile(delete, CompileOptions);
             mQuery = Compiled.Text;
         }

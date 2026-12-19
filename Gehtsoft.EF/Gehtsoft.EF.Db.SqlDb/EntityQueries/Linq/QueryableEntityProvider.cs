@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -216,7 +217,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             {
                 // a limit of 0 means no limit to the query builder; Take(0) is no rows
                 if (compiler.Take == 0)
-                    query.Query.Where.Add(LogOp.And, "1 = 0");
+                    query.Query.Where.Add(LogOp.And, SqlLiteral.False);
                 else
                     query.Query.Limit = (int)compiler.Take;
             }
@@ -234,7 +235,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                             MemberExpression memberExpression = (MemberExpression)newExpression.Arguments[i];
                             if (grouping?.Length == 1 && memberExpression.Type == groupByKeyType)
                             {
-                                query.Query.AddToResultset(grouping[0].Item2, ProjectionAlias());
+                                query.Query.AddToResultset(grouping[0].Item2, null);
                                 continue;
                             }
                             else if (memberExpression.Expression.Type == groupByKeyType)
@@ -245,7 +246,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                                     {
                                         if (v.Item1 == memberExpression.Member.Name)
                                         {
-                                            query.Query.AddToResultset(v.Item2, ProjectionAlias());
+                                            query.Query.AddToResultset(v.Item2, null);
                                             break;
                                         }
                                     }
@@ -310,13 +311,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                                 {
                                     MethodCallExpression newCallExpression = argument == null ? Expression.Call(method) : Expression.Call(method, argument);
                                     LambdaExpression lambaExpression = Expression.Lambda((Expression)newCallExpression, Expression.Parameter(compiler.EntityType), Expression.Parameter(newExpression.Arguments[i].Type));
-                                    query.Query.AddToResultset(lambaExpression.Body, ProjectionAlias());
+                                    query.Query.AddToResultset(lambaExpression.Body, null);
                                     continue;
                                 }
                             }                           
                         }
 
-                        query.Query.AddToResultset(newExpression.Arguments[i], ProjectionAlias());
+                        query.Query.AddToResultset(newExpression.Arguments[i], null);
                     }
 
                     query.ReadRow = CreateType;
@@ -338,10 +339,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             return query;
         }
 
-        // The alias of a projection member in the SQL. The member name could be an SQL keyword (All, Order, Group);
-        // the columns are read by their position, so the alias only has to be a valid name.
-        private static string ProjectionAlias() => QueryNames.Placeholder("col");
-
         private static Expression ExtractBody(Expression expression)
         {
             if (expression.NodeType == ExpressionType.Quote)
@@ -351,14 +348,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             return ((LambdaExpression)expression).Body;
         }
 
-        private static object ReadOneValue(SelectEntitiesQueryBase query, Type type)
-        {
-            if (!query.IsNull(0) && query.TryGetJsonColumn(0, out System.Data.DbType jsonType))
-                return query.SelectBuilder.Specifics.JsonDecodeValue(jsonType, query.GetValue(0, typeof(object)));
-            if (!query.IsNull(0) && query.TryGetDynamicPropertyColumn(0, out DynamicPropertyValueType dynamicType))
-                return DynamicPropertiesValueMapper.Decode(dynamicType, query.GetValue(0, typeof(object)));
-            return query.GetValue(0, type);
-        }
+        // the columns are read by their position, each as its column of the result says (its decoder or its type)
+        private static object ReadOneValue(SelectEntitiesQueryBase query, Type type) => query.ReadColumn(0, type);
 
         private static object CreateType(SelectEntitiesQueryBase query, Type type)
         {
@@ -369,14 +360,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             // the columns go to the constructor of the anonymous type in the order of its members
             ParameterInfo[] parameters = type.GetConstructors()[0].GetParameters();
             for (int i = 0; i < cc; i++)
-            {
-                if (!query.IsNull(i) && query.TryGetJsonColumn(i, out System.Data.DbType jsonType))
-                    args[i] = query.SelectBuilder.Specifics.JsonDecodeValue(jsonType, query.GetValue(i, typeof(object)));
-                else if (!query.IsNull(i) && query.TryGetDynamicPropertyColumn(i, out DynamicPropertyValueType dynamicType))
-                    args[i] = DynamicPropertiesValueMapper.Decode(dynamicType, query.GetValue(i, typeof(object)));
-                else
-                    args[i] = query.GetValue(i, parameters[i].ParameterType);
-            }
+                args[i] = query.ReadColumn(i, parameters[i].ParameterType);
             object returnValue = Activator.CreateInstance(type, args);
             return returnValue;
         }

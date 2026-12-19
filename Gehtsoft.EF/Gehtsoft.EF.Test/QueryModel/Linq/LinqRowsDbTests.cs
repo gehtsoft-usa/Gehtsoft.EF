@@ -33,7 +33,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
 
         public static TheoryData<string> Connections() => SqlConnectionSources.SqlConnectionNames();
 
-        private const string Step3 = "Phase 6 step 3: a condition used as a value is normalised by the generator (decision 3); today SQL Server and Oracle reject it";
 
         private static readonly DateTime gBorn = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
@@ -247,7 +246,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
             ItemNames(s.Connection, q => q.Where.Expression<QmlItem>(e => e.Active)).Should().Equal("a", "c");
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AConditionUsedAsAValue_IsReadAsABool(string connectionName)
         {

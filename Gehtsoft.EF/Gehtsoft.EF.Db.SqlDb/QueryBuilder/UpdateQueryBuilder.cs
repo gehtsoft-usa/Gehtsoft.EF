@@ -141,7 +141,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override void PrepareQuery()
         {
-            var update = new SqlUpdate(mEntities[0].Source) { Where = Where.Expression, NeedsLowering = NeedsLowering };
+            var update = new SqlUpdate(mEntities[0].Source) { Where = Where.Expression, NeedsLowering = NeedsLowering, NormalizesBooleans = NormalizesBooleans };
             update.Set.AddRange(mFieldSet);
             Compiled = mSpecifics.Generator.Compile(update, CompileOptions);
             mQuery = Compiled.Text;
