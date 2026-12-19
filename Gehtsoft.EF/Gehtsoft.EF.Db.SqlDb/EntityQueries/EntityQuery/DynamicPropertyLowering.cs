@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
@@ -14,10 +15,12 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     /// <remarks>
     /// Per property (owner key, name, value type), on the whole statement. In a select the side table is joined once
     /// (LEFT JOIN on the owner and the name) when the property is read anywhere but in a comparison of the WHERE with a
-    /// value: in the resultset, GROUP BY, HAVING, ORDER BY or inside a larger expression; every reference then reads
-    /// the joined column, the comparisons of the WHERE included. Otherwise each comparison of the WHERE becomes
-    /// <c>owner IN (SELECT owner FROM side WHERE name = @name AND column op @value)</c>. An UPDATE or a DELETE has no
-    /// FROM to join into: there a property is allowed only in a comparison of the condition, always as the subquery.
+    /// value that is not under a NOT: in the resultset, GROUP BY, HAVING, ORDER BY, inside a larger expression or under
+    /// a NOT; every reference then reads the joined column, the comparisons of the WHERE included. Otherwise each
+    /// comparison of the WHERE becomes <c>owner IN (SELECT owner FROM side WHERE name = @name AND column op @value)</c>.
+    /// An UPDATE or a DELETE has no FROM to join into: there a property is allowed only in a comparison of the
+    /// condition, always as the subquery, the negations pushed down into it. Either way an owner without the property
+    /// does not satisfy a negated comparison (an absent property is null).
     ///
     /// The lowered statement shares every node of its input that does not change: the sources, the value nodes and the
     /// result columns that do not read a property; a column that does is a copy linked to the input's column.
@@ -42,19 +45,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         /// <summary>
         /// A condition read on its own, outside its statement (its text, for diagnostics): every comparison with a
-        /// value as its subquery, as an UPDATE or a DELETE has it, and any other reference as the scalar subquery of
-        /// the value, as there is no statement to join into.
+        /// value as its subquery with the negations pushed down, as an UPDATE or a DELETE has it, and any other
+        /// reference as the scalar subquery of the value, as there is no statement to join into.
         /// </summary>
-        public static SqlExpr LowerCondition(SqlExpr condition)
-        {
-            if (condition == null || !HasReference(condition))
-                return condition;
-            if (IsComparisonWithValue(condition, out SqlBinary comparison, out SqlDynamicPropertyRef reference))
-                return AsSubquery(comparison, reference);
-            if (condition is SqlDynamicPropertyRef value)
-                return ValueSubquery(value);
-            return condition.MapChildren(LowerCondition);
-        }
+        public static SqlExpr LowerCondition(SqlExpr condition) =>
+            condition == null ? null : LowerWithoutJoin(condition, false, null);
 
         // ---- select ------------------------------------------------------------------------------------
 
@@ -74,17 +69,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     }
             }
 
-            void JoinOutsideComparisons(SqlExpr expression)
+            // a comparison under a NOT is joined too: an owner without the property makes it unknown, as a column
+            // that is null does, so NOT does not select the owner (DESIGN.md §7.1, Phase 5 step 3)
+            void JoinOutsideComparisons(SqlExpr expression, bool negated)
             {
-                if (expression == null || IsComparisonWithValue(expression, out _, out _))
+                if (expression == null)
                     return;
+                if (IsComparisonWithValue(expression, out _, out _))
+                {
+                    if (negated)
+                        JoinAll(expression);
+                    return;
+                }
                 if (expression is SqlDynamicPropertyRef)
                 {
                     JoinAll(expression);
                     return;
                 }
+                negated |= expression is SqlNot;
                 foreach (SqlExpr child in expression.Children)
-                    JoinOutsideComparisons(child);
+                    JoinOutsideComparisons(child, negated);
             }
 
             foreach (SqlResultColumn column in select.Columns)
@@ -92,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             foreach (SqlFromItem item in select.From)
                 if (item.On != null && HasReference(item.On))
                     throw new InvalidOperationException("A dynamic property cannot be used in the ON condition of a join");
-            JoinOutsideComparisons(select.Where);
+            JoinOutsideComparisons(select.Where, false);
             foreach (SqlExpr expression in select.GroupBy)
                 JoinAll(expression);
             JoinAll(select.Having);
@@ -158,20 +162,43 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     throw new InvalidOperationException("A dynamic property cannot be the new value of a column of an UPDATE");
                 result.Set.Add(assignment);
             }
-            result.Where = update.Where == null ? null : LowerModifyCondition(update.Where, "an UPDATE");
+            result.Where = update.Where == null ? null : LowerWithoutJoin(update.Where, false, "an UPDATE");
             return result;
         }
 
         private static SqlDelete LowerDelete(SqlDelete delete) =>
-            new SqlDelete(delete.Target) { Where = delete.Where == null ? null : LowerModifyCondition(delete.Where, "a DELETE") };
+            new SqlDelete(delete.Target) { Where = delete.Where == null ? null : LowerWithoutJoin(delete.Where, false, "a DELETE") };
 
-        private static SqlExpr LowerModifyCondition(SqlExpr expression, string statement)
+        /// <summary>
+        /// A condition with no FROM to join into: the condition of an UPDATE or a DELETE (<paramref name="statement"/>
+        /// names it), or a condition read alone (null). The negations above a property comparison are pushed down to
+        /// the comparisons (De Morgan, which holds in SQL's three-valued logic), and a negated comparison becomes
+        /// <c>owner IN (SELECT owner … AND NOT (column op value))</c>: with no NOT above the subqueries, the FALSE the
+        /// subquery gives for an owner without the property excludes the rows the UNKNOWN of a join would exclude.
+        /// A negation over a part without a property stays as it is.
+        /// </summary>
+        private static SqlExpr LowerWithoutJoin(SqlExpr expression, bool negated, string statement)
         {
             if (IsComparisonWithValue(expression, out SqlBinary comparison, out SqlDynamicPropertyRef reference))
-                return AsSubquery(comparison, reference);
-            if (expression is SqlDynamicPropertyRef)
-                throw new InvalidOperationException($"A dynamic property can be used in {statement} only in a comparison with a value");
-            return expression.MapChildren(e => LowerModifyCondition(e, statement));
+                return AsSubquery(comparison, reference, negated);
+            if (!HasReference(expression))
+                return negated ? new SqlNot(expression) : expression;
+            switch (expression)
+            {
+                case SqlDynamicPropertyRef value:
+                    if (statement != null)
+                        throw new InvalidOperationException($"A dynamic property can be used in {statement} only in a comparison with a value");
+                    return ValueSubquery(value);
+                case SqlNot not:
+                    return LowerWithoutJoin(not.Operand, !negated, statement);
+                case SqlLogical logical when negated:
+                    return new SqlLogical(logical.Op == SqlLogicalOp.And ? SqlLogicalOp.Or : SqlLogicalOp.And,
+                                          logical.Operands.Select(o => LowerWithoutJoin(o, true, statement)).ToList(),
+                                          logical.Parenthesized);
+                default:
+                    SqlExpr lowered = expression.MapChildren(e => LowerWithoutJoin(e, false, statement));
+                    return negated ? new SqlNot(lowered) : lowered;
+            }
         }
 
         // ---- the parts ---------------------------------------------------------------------------------
@@ -192,15 +219,17 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return false;
         }
 
-        // owner IN (SELECT side.owner FROM side WHERE side.name = @name AND side.column op @value)
-        private static SqlIn AsSubquery(SqlBinary comparison, SqlDynamicPropertyRef reference)
+        // owner IN (SELECT side.owner FROM side WHERE side.name = @name AND side.column op @value); the comparison under
+        // a NOT when it is negated
+        private static SqlIn AsSubquery(SqlBinary comparison, SqlDynamicPropertyRef reference, bool negated = false)
         {
             var source = new SqlTableSource(reference.SideTable);
+            SqlExpr compared = new SqlBinary(comparison.Op, new SqlColumnRef(source, reference.ValueColumn), comparison.Right);
             var select = new SqlSelect(source);
             select.Columns.Add(new SqlResultColumn(OwnerOf(source, reference.SideTable)));
             select.Where = new SqlLogical(SqlLogicalOp.And,
                 NameIs(source, reference.SideTable, reference.NameValue),
-                new SqlBinary(comparison.Op, new SqlColumnRef(source, reference.ValueColumn), comparison.Right));
+                negated ? new SqlNot(compared) : compared);
             return new SqlIn(reference.OwnerKey, new SqlSubquery(select));
         }
 

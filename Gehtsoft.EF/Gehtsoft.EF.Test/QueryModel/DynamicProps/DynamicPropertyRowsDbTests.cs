@@ -24,8 +24,6 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
     /// </summary>
     public sealed class DynamicPropertyRowsDbTests : IClassFixture<SqlConnectionFixtureBase>
     {
-        private const string Step3 = "Phase 5 step 3: NOT over a dynamic-property comparison treats an absent property as NULL";
-
         private readonly SqlConnectionFixtureBase mFixture;
 
         public DynamicPropertyRowsDbTests(SqlConnectionFixtureBase fixture)
@@ -499,7 +497,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
 
         // ---- enabled by step 3: an absent property is NULL under NOT too ----
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void ANegatedComparison_DoesNotSelectTheOwnerWithoutTheProperty(string connectionName)
         {
@@ -524,7 +522,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             }
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AMultiDelete_ByANegatedComparison_KeepsTheOwnerWithoutTheProperty(string connectionName)
         {
@@ -548,7 +546,7 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             Names(s.Connection).Should().Equal("a", "c");
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void AMultiUpdate_ByANegatedComparison_SkipsTheOwnerWithoutTheProperty(string connectionName)
         {

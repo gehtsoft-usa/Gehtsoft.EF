@@ -251,6 +251,25 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
                 q.Where.DynamicPropertyOf<QmdpOwner>("color").IsNull();
                 return new[] { Sent(q) };
             });
+            // Phase 5 step 3: NOT over a comparison in an UPDATE / DELETE is pushed down into the subqueries
+            yield return ("not-multi-delete-owner-statement", c =>
+            {
+                using var q = c.GetMultiDeleteEntityQuery<QmdpOwner>();
+                q.Where.AndNot().DynamicPropertyOf<QmdpOwner>("color").Eq("red");
+                return new[] { Sent(q) };
+            });
+            yield return ("not-group-multi-update-owner-statement", c =>
+            {
+                using var q = c.GetMultiUpdateEntityQuery<QmdpOwner>();
+                q.AddUpdateColumn(nameof(QmdpOwner.Name), "x");
+                using (q.Where.AddGroup(LogOp.Not))
+                {
+                    q.Where.DynamicPropertyOf<QmdpOwner>("size").Ge(5);
+                    q.Where.Or().Property(nameof(QmdpOwner.Name)).Eq("a");
+                    q.Where.Or().DynamicPropertyOf<QmdpOwner>("color").IsNull();
+                }
+                return new[] { Sent(q) };
+            });
             yield return ("is-null-multi-delete-owner-statement", c =>
             {
                 using var q = c.GetMultiDeleteEntityQuery<QmdpOwner>();

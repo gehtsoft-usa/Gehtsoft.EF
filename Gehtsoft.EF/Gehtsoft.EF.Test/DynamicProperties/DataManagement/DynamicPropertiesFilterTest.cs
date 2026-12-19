@@ -116,12 +116,13 @@ namespace Gehtsoft.EF.Test.DynamicProperties.DataManagement
         }
 
         [Fact]
-        public void AndNot_IncludesUnset()
+        public void AndNot_TreatsUnsetAsNull()
         {
             using var s = new Seeded();
-            // "does NOT have color = red" - includes the owner that has no color at all
+            // "NOT (color = red)": an absent property is NULL, so the owner that has no color at all is not selected
+            // (Phase 5 step 3, approved by NG; use IsNull to select it)
             var ids = Ids(s.Connection, w => w.AndNot().DynamicPropertyOf<Owner>("color").Eq("red"));
-            ids.Should().BeEquivalentTo(new[] { s.Blue10, s.Green, s.NoProps });
+            ids.Should().BeEquivalentTo(new[] { s.Blue10, s.Green });
         }
 
         [Fact]
