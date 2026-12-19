@@ -1,0 +1,287 @@
+### where-subquery / standard
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### where-operators-and-types / standard
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_str LIKE @p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props AS entity6 WHERE entity6.name = @p11 AND entity6.v_str <> @p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props AS entity7 WHERE entity7.name = @p13 AND entity7.v_int > @p14)
+### where-with-regular-and-groups / standard
+entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+### where-not / standard
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_int = @p4))
+### where-projected-first / standard
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
+### where-projected-after / standard
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+### where-projected-other-type / standard
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
+### resultset-every-type / standard
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qmdp_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 LEFT JOIN qmdp_owner_props AS entity4 ON entity4.owner = entity0.id AND entity4.name = @p4 LEFT JOIN qmdp_owner_props AS entity5 ON entity5.owner = entity0.id AND entity5.name = @p5 LEFT JOIN qmdp_owner_props AS entity6 ON entity6.owner = entity0.id AND entity6.name = @p6 LEFT JOIN qmdp_owner_props AS entity7 ON entity7.owner = entity0.id AND entity7.name = @p7
+### resultset-aggregates / standard
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner AS entity3 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3
+### two-types-of-one-property / standard
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2
+### order-group-having-after-projection / standard
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
+### order-not-projected / standard
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / standard
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / standard
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / standard
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
+### exists-entity-subquery / standard
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_int > @p2))
+### count / standard
+SELECT COUNT(*) AS column1 FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### page / standard
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) ORDER BY entity0.name LIMIT 3 OFFSET 2
+### multi-delete-owner-statement / standard
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
+### multi-update-owner-statement / standard
+UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### where-subquery / mssql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### where-operators-and-types / mssql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_str LIKE @p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props AS entity6 WHERE entity6.name = @p11 AND entity6.v_str <> @p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props AS entity7 WHERE entity7.name = @p13 AND entity7.v_int > @p14)
+### where-with-regular-and-groups / mssql
+entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+### where-not / mssql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_int = @p4))
+### where-projected-first / mssql
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
+### where-projected-after / mssql
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+### where-projected-other-type / mssql
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
+### resultset-every-type / mssql
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qmdp_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 LEFT JOIN qmdp_owner_props AS entity4 ON entity4.owner = entity0.id AND entity4.name = @p4 LEFT JOIN qmdp_owner_props AS entity5 ON entity5.owner = entity0.id AND entity5.name = @p5 LEFT JOIN qmdp_owner_props AS entity6 ON entity6.owner = entity0.id AND entity6.name = @p6 LEFT JOIN qmdp_owner_props AS entity7 ON entity7.owner = entity0.id AND entity7.name = @p7
+### resultset-aggregates / mssql
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner AS entity3 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3
+### two-types-of-one-property / mssql
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2
+### order-group-having-after-projection / mssql
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
+### order-not-projected / mssql
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / mssql
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / mssql
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / mssql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
+### exists-entity-subquery / mssql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_int > @p2))
+### count / mssql
+SELECT COUNT(*) AS column1 FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### page / mssql
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) ORDER BY entity0.name OFFSET 2 ROW FETCH NEXT 3 ROWS ONLY
+### multi-delete-owner-statement / mssql
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
+### multi-update-owner-statement / mssql
+UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### where-subquery / oracle
+SELECT entity0.id FROM qmdp_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2)
+### where-operators-and-types / oracle
+SELECT entity0.id FROM qmdp_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_int >= :p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p3 AND entity2.v_real < :p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props entity3 WHERE entity3.name = :p5 AND entity3.v_int = :p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props entity4 WHERE entity4.name = :p7 AND entity4.v_int <= :p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props entity5 WHERE entity5.name = :p9 AND entity5.v_str LIKE :p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props entity6 WHERE entity6.name = :p11 AND entity6.v_str <> :p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props entity7 WHERE entity7.name = :p13 AND entity7.v_int > :p14)
+### where-with-regular-and-groups / oracle
+entity0.name LIKE :p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p2 AND entity1.v_str = :p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p4 AND entity2.v_int > :p5))
+SELECT entity0.id FROM qmdp_owner entity0 WHERE entity0.name LIKE :p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p2 AND entity1.v_str = :p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p4 AND entity2.v_int > :p5))
+### where-not / oracle
+SELECT entity0.id FROM qmdp_owner entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p3 AND entity2.v_int = :p4))
+### where-projected-first / oracle
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_str = :p2 AND NOT (entity1.v_str = :p3)
+### where-projected-after / oracle
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_str = :p3)
+### where-projected-other-type / oracle
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_int = :p3)
+### resultset-every-type / oracle
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qmdp_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 LEFT JOIN qmdp_owner_props entity3 ON entity3.owner = entity0.id AND entity3.name = :p3 LEFT JOIN qmdp_owner_props entity4 ON entity4.owner = entity0.id AND entity4.name = :p4 LEFT JOIN qmdp_owner_props entity5 ON entity5.owner = entity0.id AND entity5.name = :p5 LEFT JOIN qmdp_owner_props entity6 ON entity6.owner = entity0.id AND entity6.name = :p6 LEFT JOIN qmdp_owner_props entity7 ON entity7.owner = entity0.id AND entity7.name = :p7
+### resultset-aggregates / oracle
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner entity3 LEFT JOIN qmdp_owner_props entity0 ON entity0.owner = entity3.id AND entity0.name = :p1 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity3.id AND entity1.name = :p2 LEFT JOIN qmdp_owner_props entity2 ON entity2.owner = entity3.id AND entity2.name = :p3
+### two-types-of-one-property / oracle
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qmdp_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2
+### order-group-having-after-projection / oracle
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner entity2 LEFT JOIN qmdp_owner_props entity0 ON entity0.owner = entity2.id AND entity0.name = :p1 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity2.id AND entity1.name = :p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > :p3 ORDER BY entity0.v_str DESC
+### order-not-projected / oracle
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / oracle
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / oracle
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / oracle
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item entity0 INNER JOIN qmdp_owner entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props entity3 WHERE entity3.name = :p1 AND entity3.v_str = :p2))
+### exists-entity-subquery / oracle
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item entity0 INNER JOIN qmdp_owner entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props entity3 WHERE entity3.name = :p1 AND entity3.v_int > :p2))
+### count / oracle
+SELECT COUNT(*) AS column1 FROM qmdp_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2)
+### page / oracle
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner entity0 LEFT JOIN qmdp_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_str = :p3) ORDER BY entity0.name OFFSET 2 ROWS FETCH NEXT 3 ROWS ONLY
+### multi-delete-owner-statement / oracle
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props entity0 WHERE entity0.name = :p1 AND entity0.v_str = :p2) AND qmdp_owner.name = :p3
+### multi-update-owner-statement / oracle
+UPDATE qmdp_owner SET name=:p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props entity0 WHERE entity0.name = :p2 AND entity0.v_int >= :p3)
+### where-subquery / pgsql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### where-operators-and-types / pgsql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_str LIKE @p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props AS entity6 WHERE entity6.name = @p11 AND entity6.v_str <> @p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props AS entity7 WHERE entity7.name = @p13 AND entity7.v_int > @p14)
+### where-with-regular-and-groups / pgsql
+entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+### where-not / pgsql
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_int = @p4))
+### where-projected-first / pgsql
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
+### where-projected-after / pgsql
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+### where-projected-other-type / pgsql
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
+### resultset-every-type / pgsql
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qmdp_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 LEFT JOIN qmdp_owner_props AS entity4 ON entity4.owner = entity0.id AND entity4.name = @p4 LEFT JOIN qmdp_owner_props AS entity5 ON entity5.owner = entity0.id AND entity5.name = @p5 LEFT JOIN qmdp_owner_props AS entity6 ON entity6.owner = entity0.id AND entity6.name = @p6 LEFT JOIN qmdp_owner_props AS entity7 ON entity7.owner = entity0.id AND entity7.name = @p7
+### resultset-aggregates / pgsql
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner AS entity3 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3
+### two-types-of-one-property / pgsql
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2
+### order-group-having-after-projection / pgsql
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
+### order-not-projected / pgsql
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / pgsql
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / pgsql
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / pgsql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
+### exists-entity-subquery / pgsql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_int > @p2))
+### count / pgsql
+SELECT COUNT(*) AS column1 FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### page / pgsql
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) ORDER BY entity0.name LIMIT 3 OFFSET 2
+### multi-delete-owner-statement / pgsql
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
+### multi-update-owner-statement / pgsql
+UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### where-subquery / sqlite
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### where-operators-and-types / sqlite
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_str LIKE @p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props AS entity6 WHERE entity6.name = @p11 AND entity6.v_str <> @p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props AS entity7 WHERE entity7.name = @p13 AND entity7.v_int > @p14)
+### where-with-regular-and-groups / sqlite
+entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+### where-not / sqlite
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_int = @p4))
+### where-projected-first / sqlite
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
+### where-projected-after / sqlite
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+### where-projected-other-type / sqlite
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
+### resultset-every-type / sqlite
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qmdp_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 LEFT JOIN qmdp_owner_props AS entity4 ON entity4.owner = entity0.id AND entity4.name = @p4 LEFT JOIN qmdp_owner_props AS entity5 ON entity5.owner = entity0.id AND entity5.name = @p5 LEFT JOIN qmdp_owner_props AS entity6 ON entity6.owner = entity0.id AND entity6.name = @p6 LEFT JOIN qmdp_owner_props AS entity7 ON entity7.owner = entity0.id AND entity7.name = @p7
+### resultset-aggregates / sqlite
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner AS entity3 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3
+### two-types-of-one-property / sqlite
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2
+### order-group-having-after-projection / sqlite
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
+### order-not-projected / sqlite
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / sqlite
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / sqlite
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / sqlite
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
+### exists-entity-subquery / sqlite
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_int > @p2))
+### count / sqlite
+SELECT COUNT(*) AS column1 FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### page / sqlite
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) ORDER BY entity0.name LIMIT 3 OFFSET 2
+### multi-delete-owner-statement / sqlite
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
+### multi-update-owner-statement / sqlite
+UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### where-subquery / mysql8
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### where-operators-and-types / mysql8
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_str LIKE @p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props AS entity6 WHERE entity6.name = @p11 AND entity6.v_str <> @p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props AS entity7 WHERE entity7.name = @p13 AND entity7.v_int > @p14)
+### where-with-regular-and-groups / mysql8
+entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+### where-not / mysql8
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_int = @p4))
+### where-projected-first / mysql8
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
+### where-projected-after / mysql8
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+### where-projected-other-type / mysql8
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
+### resultset-every-type / mysql8
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qmdp_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 LEFT JOIN qmdp_owner_props AS entity4 ON entity4.owner = entity0.id AND entity4.name = @p4 LEFT JOIN qmdp_owner_props AS entity5 ON entity5.owner = entity0.id AND entity5.name = @p5 LEFT JOIN qmdp_owner_props AS entity6 ON entity6.owner = entity0.id AND entity6.name = @p6 LEFT JOIN qmdp_owner_props AS entity7 ON entity7.owner = entity0.id AND entity7.name = @p7
+### resultset-aggregates / mysql8
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner AS entity3 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3
+### two-types-of-one-property / mysql8
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2
+### order-group-having-after-projection / mysql8
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
+### order-not-projected / mysql8
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / mysql8
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / mysql8
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / mysql8
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
+### exists-entity-subquery / mysql8
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_int > @p2))
+### count / mysql8
+SELECT COUNT(*) AS column1 FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### page / mysql8
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) ORDER BY entity0.name LIMIT 3 OFFSET 2
+### multi-delete-owner-statement / mysql8
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
+### multi-update-owner-statement / mysql8
+UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
+### where-subquery / mariadb
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### where-operators-and-types / mariadb
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qmdp_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qmdp_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_str LIKE @p10) AND entity0.id IN (SELECT entity6.owner FROM qmdp_owner_props AS entity6 WHERE entity6.name = @p11 AND entity6.v_str <> @p12) AND entity0.id IN (SELECT entity7.owner FROM qmdp_owner_props AS entity7 WHERE entity7.name = @p13 AND entity7.v_int > @p14)
+### where-with-regular-and-groups / mariadb
+entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE entity0.name LIKE @p1 OR (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p2 AND entity1.v_str = @p3) OR entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p4 AND entity2.v_int > @p5))
+### where-not / mariadb
+SELECT entity0.id FROM qmdp_owner AS entity0 WHERE NOT (entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)) OR NOT (entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_int = @p4))
+### where-projected-first / mariadb
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_str = @p2 AND NOT (entity1.v_str = @p3)
+### where-projected-after / mariadb
+SELECT entity0.id, entity1.v_str AS color FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3)
+### where-projected-other-type / mariadb
+SELECT entity0.id, entity1.v_str AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_int = @p3)
+### resultset-every-type / mariadb
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, entity3.v_int AS l, entity4.v_real AS r, entity5.v_int AS b, entity6.v_int AS d, entity7.v_str AS column1 FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qmdp_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 LEFT JOIN qmdp_owner_props AS entity4 ON entity4.owner = entity0.id AND entity4.name = @p4 LEFT JOIN qmdp_owner_props AS entity5 ON entity5.owner = entity0.id AND entity5.name = @p5 LEFT JOIN qmdp_owner_props AS entity6 ON entity6.owner = entity0.id AND entity6.name = @p6 LEFT JOIN qmdp_owner_props AS entity7 ON entity7.owner = entity0.id AND entity7.name = @p7
+### resultset-aggregates / mariadb
+SELECT MIN(entity0.v_int) AS mn, MAX(entity0.v_int) AS mx, SUM(entity1.v_real) AS sm, AVG(entity1.v_real) AS av, COUNT(DISTINCT entity2.v_str) AS cnt FROM qmdp_owner AS entity3 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3
+### two-types-of-one-property / mariadb
+SELECT entity0.id, entity1.v_str AS s, entity2.v_int AS i, MAX(entity1.v_str) AS m FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qmdp_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2
+### order-group-having-after-projection / mariadb
+SELECT entity0.v_str AS color, SUM(entity1.v_int) AS total FROM qmdp_owner AS entity2 LEFT JOIN qmdp_owner_props AS entity0 ON entity0.owner = entity2.id AND entity0.name = @p1 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity2.id AND entity1.name = @p2 GROUP BY entity0.v_str HAVING SUM(entity1.v_int) > @p3 ORDER BY entity0.v_str DESC
+### order-not-projected / mariadb
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### group-not-projected / mariadb
+!throws InvalidOperationException: The dynamic property 'color' (type 'String') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### having-not-projected / mariadb
+!throws InvalidOperationException: The dynamic property 'size' (type 'Integer') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY
+### in-entity-subquery / mariadb
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE entity0.owner IN (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_str = @p2))
+### exists-entity-subquery / mariadb
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.title AS entity0_title FROM qmdp_item AS entity0 INNER JOIN qmdp_owner AS entity1 ON entity1.id = entity0.owner WHERE EXISTS (SELECT entity2.id FROM qmdp_owner AS entity2 WHERE entity2.id IN (SELECT entity3.owner FROM qmdp_owner_props AS entity3 WHERE entity3.name = @p1 AND entity3.v_int > @p2))
+### count / mariadb
+SELECT COUNT(*) AS column1 FROM qmdp_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qmdp_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### page / mariadb
+SELECT entity0.id, entity1.v_int AS size FROM qmdp_owner AS entity0 LEFT JOIN qmdp_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qmdp_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) ORDER BY entity0.name LIMIT 3 OFFSET 2
+### multi-delete-owner-statement / mariadb
+DELETE FROM qmdp_owner WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2) AND qmdp_owner.name = @p3
+### multi-update-owner-statement / mariadb
+UPDATE qmdp_owner SET name=@p1 WHERE qmdp_owner.id IN (SELECT entity0.owner FROM qmdp_owner_props AS entity0 WHERE entity0.name = @p2 AND entity0.v_int >= @p3)
