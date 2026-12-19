@@ -525,7 +525,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="logOp">The logical operator.</param>
         /// <param name="condition">The condition; a value is rejected.</param>
-        public void Add(LogOp logOp, SqlExpr condition)
+        public void Add(LogOp logOp, SqlExpr condition) => AddCondition(logOp, condition);
+
+        // A condition of the model, for the library (the LINQ layer): the name keeps it apart from the string API.
+        internal void AddCondition(LogOp logOp, SqlExpr condition)
         {
             SetCurrentSingleEntityQueryConditionBuilder(null);
             BaseWhere.ConditionBuilder.AddCondition(logOp, condition);

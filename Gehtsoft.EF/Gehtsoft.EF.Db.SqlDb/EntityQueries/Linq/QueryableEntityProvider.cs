@@ -217,7 +217,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             {
                 // a limit of 0 means no limit to the query builder; Take(0) is no rows
                 if (compiler.Take == 0)
-                    query.Query.Where.Add(LogOp.And, SqlLiteral.False);
+                    query.Query.Where.AddCondition(LogOp.And, SqlLiteral.False);
                 else
                     query.Query.Limit = (int)compiler.Take;
             }
@@ -333,7 +333,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             if (compiler.HasWhere)
             {
                 foreach (Expression subExpression in compiler.Where)
-                    query.Query.Where.Add(LogOp.And, subExpression);
+                    query.Query.Where.AddCondition(LogOp.And, subExpression);
             }
 
             return query;

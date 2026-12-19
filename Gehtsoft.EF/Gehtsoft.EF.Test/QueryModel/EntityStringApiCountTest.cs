@@ -11,15 +11,15 @@ namespace Gehtsoft.EF.Test.QueryModel
     /// <summary>
     /// The measure of Phase 4 (CLAUDE/QUERY_MODEL/PHASE_4/PHASE_4_PLAN.md §6): the entity layer stops composing text for
     /// the low-level builders. The test counts, per file of <c>EntityQueries</c>, the calls of the low-level string API and
-    /// holds each file to the number the current step allows. Not counted: <c>Linq/</c> and the LINQ adapter of the dynamic
-    /// properties (Phase 6); the other files of the dynamic properties are counted from Phase 5 step 4. At the gate only
-    /// the public members that forward the caller's own text are left.
+    /// holds each file to the number the current step allows. The files of the dynamic properties are counted from Phase 5
+    /// step 4, <c>Linq/</c> from the Phase 6 gate (it adds its conditions of the model by <c>AddCondition</c>, not by the
+    /// <c>Add(LogOp, …)</c> of the string API). At the gate only the public members that forward the caller's own text
+    /// are left.
     /// </summary>
     public partial class EntityStringApiCountTest
     {
         private static readonly string[] gExcluded =
         {
-            "Linq" + Path.DirectorySeparatorChar,
             "ConditionEntityQueryBaseBackwardCompatibility.cs",
         };
 

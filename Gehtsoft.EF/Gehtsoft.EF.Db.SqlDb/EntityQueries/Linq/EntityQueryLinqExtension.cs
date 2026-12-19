@@ -82,7 +82,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             var x = query.AddEntity(type, TableJoinType.None);
             SqlExpr condition = new ExpressionCompiler(query).Condition(joinExpression);
             x.JoinType = joinType;
-            x.On.Add(LogOp.And, condition);
+            x.On.AddCondition(LogOp.And, condition);
         }
 
         /// <summary>
@@ -127,9 +127,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
     /// </summary>
     public static class EntityQueryConditionLinqExtension
     {
-        internal static EntityQueryConditionBuilder Add(this EntityQueryConditionBuilder builder, LogOp op, Expression expression)
+        internal static EntityQueryConditionBuilder AddCondition(this EntityQueryConditionBuilder builder, LogOp op, Expression expression)
         {
-            builder.Add(op, new ExpressionCompiler(builder.BaseQuery).Condition(expression));
+            builder.AddCondition(op, new ExpressionCompiler(builder.BaseQuery).Condition(expression));
             return builder;
         }
 
@@ -139,7 +139,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         /// <typeparam name="T"></typeparam>
         /// <param name="builder"></param>
         /// <param name="expression"></param>
-        public static EntityQueryConditionBuilder Expression<T>(this EntityQueryConditionBuilder builder, Expression<Func<T, bool>> expression) => builder.Add(LogOp.And, expression.Body);
+        public static EntityQueryConditionBuilder Expression<T>(this EntityQueryConditionBuilder builder, Expression<Func<T, bool>> expression) => builder.AddCondition(LogOp.And, expression.Body);
 
         /// <summary>
         /// Add the expression, that uses two entities, to a query condition and connect it using And.
@@ -148,7 +148,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         /// <typeparam name="T1"></typeparam>
         /// <param name="builder"></param>
         /// <param name="expression"></param>
-        public static EntityQueryConditionBuilder Expression<T, T1>(this EntityQueryConditionBuilder builder, Expression<Func<T, T1, bool>> expression) => builder.Add(LogOp.And, expression.Body);
+        public static EntityQueryConditionBuilder Expression<T, T1>(this EntityQueryConditionBuilder builder, Expression<Func<T, T1, bool>> expression) => builder.AddCondition(LogOp.And, expression.Body);
 
         /// <summary>
         /// Add the expression and connect it using the specified logical operator.
@@ -157,7 +157,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         /// <param name="builder"></param>
         /// <param name="logOp"></param>
         /// <param name="expression"></param>
-        public static EntityQueryConditionBuilder Expression<T>(this EntityQueryConditionBuilder builder, LogOp logOp, Expression<Func<T, bool>> expression) => builder.Add(logOp, expression.Body);
+        public static EntityQueryConditionBuilder Expression<T>(this EntityQueryConditionBuilder builder, LogOp logOp, Expression<Func<T, bool>> expression) => builder.AddCondition(logOp, expression.Body);
 
         internal static SingleEntityQueryConditionBuilder Expression(this SingleEntityQueryConditionBuilder builder, Expression expression)
         {
@@ -192,7 +192,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         [Obsolete("Use Where property of the query instead")]
         internal static void AddWhereFilter(this ConditionEntityQueryBase query, LogOp logOp, Expression expression)
         {
-            query.Where.Add(logOp, new ExpressionCompiler(query).Condition(expression));
+            query.Where.AddCondition(logOp, new ExpressionCompiler(query).Condition(expression));
         }
 
         [Obsolete("Use Where property of the query instead")]
