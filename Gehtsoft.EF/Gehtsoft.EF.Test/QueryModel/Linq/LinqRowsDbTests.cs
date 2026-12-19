@@ -316,6 +316,16 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
             s.Connection.GetCollectionOf<QmlItem>().OrderBy(e => e.Name).Skip(1).Take(1).Select(e => e.Name).ToList().Should().Equal("b");
         }
 
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void AReferenceComparedWithAnEntity_IsComparedByItsKey(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            QmlCategory y = s.Connection.GetCollectionOf<QmlCategory>().Where(c => c.Name == "y").ToList().Single();
+            s.Connection.GetCollectionOf<QmlItem>().Where(e => e.Category == y).Select(e => e.Name).ToList().Should().Equal("b");
+            s.Connection.GetCollectionOf<QmlItem>().Where(e => e.Category != y && e.Category != null).Select(e => e.Name).ToList().Should().Equal("a");
+        }
+
         // ---- multi-delete and multi-update of an owner of dynamic properties by a LINQ condition ----
 
         [Theory]

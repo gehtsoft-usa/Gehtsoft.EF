@@ -334,7 +334,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             // a comparison with null (a constant or a captured value that is null now) is IS [NOT] NULL
             if (node.NodeType == ExpressionType.Equal || node.NodeType == ExpressionType.NotEqual)
             {
-                Result other = IsNullValue(right) ? left : (IsNullValue(left) ? right : null);
+                Result other = null;
+                if (IsNullValue(right))
+                    other = left;
+                else if (IsNullValue(left))
+                    other = right;
                 if (other != null)
                     return Result.Of(new SqlIsNull(NodeOf(other), node.NodeType == ExpressionType.NotEqual));
             }

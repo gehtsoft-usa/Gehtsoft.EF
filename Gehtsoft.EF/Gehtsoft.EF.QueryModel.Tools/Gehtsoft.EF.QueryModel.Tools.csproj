@@ -9,4 +9,8 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gehtsoft.EF.Test" />
+  </ItemGroup>
+
 </Project>

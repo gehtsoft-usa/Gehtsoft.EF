@@ -239,7 +239,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     i += 2;
                     continue;
                 }
-                if ("=<>+-*/%".IndexOf(c) >= 0)
+                if ("=<>+-*/%".Contains(c))
                 {
                     tokens.Add(new Token(Kind.Op, c.ToString()));
                     i++;
@@ -388,12 +388,15 @@ namespace Gehtsoft.EF.QueryModel.Tools
 
         private sealed class Parser
         {
+            private const string Between = "BETWEEN";
+            private const string Exists = "EXISTS";
+
             private static readonly HashSet<string> gKeywords = new HashSet<string>(StringComparer.Ordinal)
             {
                 "SELECT", "FROM", "WHERE", "GROUP", "ORDER", "BY", "HAVING", "AS", "ON", "JOIN", "LEFT", "RIGHT", "INNER",
                 "OUTER", "FULL", "CROSS", "UNION", "ALL", "DISTINCT", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
                 "LIMIT", "OFFSET", "FETCH", "NEXT", "FIRST", "ROWS", "ROW", "ONLY", "ASC", "DESC", "WITH", "RECURSIVE",
-                "RETURNING", "OUTPUT", "TOP", "AND", "OR", "NOT", "IN", "IS", "LIKE", "BETWEEN", "ESCAPE", "EXISTS", "CASE",
+                "RETURNING", "OUTPUT", "TOP", "AND", "OR", "NOT", "IN", "IS", "LIKE", Between, "ESCAPE", Exists, "CASE",
                 "WHEN", "THEN", "ELSE", "END", "NULLS", "USING", "CONNECT", "START", "PRIOR", "BEGIN", "DECLARE", "IF",
                 "EXEC", "EXECUTE", "RETURN", "INTERSECT", "EXCEPT", "MINUS", "OVER", "PARTITION",
             };
@@ -402,7 +405,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             private static readonly HashSet<string> gNotFunctions = new HashSet<string>(StringComparer.Ordinal)
             {
                 "SELECT", "FROM", "WHERE", "AS", "ON", "JOIN", "UNION", "ALL", "INTO", "VALUES", "SET", "AND", "OR", "NOT",
-                "IN", "IS", "LIKE", "BETWEEN", "EXISTS", "WHEN", "THEN", "ELSE", "BY", "HAVING", "WITH", "USING", "OVER",
+                "IN", "IS", "LIKE", Between, Exists, "WHEN", "THEN", "ELSE", "BY", "HAVING", "WITH", "USING", "OVER",
                 "RETURNING", "OUTPUT", "INTERSECT", "EXCEPT", "MINUS",
             };
 
@@ -480,7 +483,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     case Kind.Op:
                         return t.Text == "-" || t.Text == "+" || t.Text == "*";
                     case Kind.Name:
-                        if (t.Text == "NOT" || t.Text == "EXISTS" || t.Text == "CASE")
+                        if (t.Text == "NOT" || t.Text == Exists || t.Text == "CASE")
                             return true;
                         if (Peek(1).Kind == Kind.Open)
                             return !gNotFunctions.Contains(t.Text);
@@ -548,7 +551,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     NotPlaced("IS " + Peek().Text);
                     return Node.Apply(negated ? "ISNOT" : "IS", left, Concat());
                 }
-                bool not = IsWord("NOT") && (IsWord("LIKE", 1) || IsWord("IN", 1) || IsWord("BETWEEN", 1));
+                bool not = IsWord("NOT") && (IsWord("LIKE", 1) || IsWord("IN", 1) || IsWord(Between, 1));
                 if (not)
                     Take();
                 Node result = null;
@@ -563,7 +566,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     Take();
                     result = Node.Apply("IN", left, Primary());
                 }
-                else if (IsWord("BETWEEN"))
+                else if (IsWord(Between))
                 {
                     Take();
                     Node low = Concat();
@@ -571,7 +574,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
                         Take();
                     else
                         NotPlaced("BETWEEN without AND");
-                    result = Node.Apply("BETWEEN", left, low, Concat());
+                    result = Node.Apply(Between, left, low, Concat());
                 }
                 if (result == null)
                     return left;
@@ -669,10 +672,10 @@ namespace Gehtsoft.EF.QueryModel.Tools
                         Close();
                         return first.InParentheses();      // the parentheses of a single expression only group
                     }
-                    case Kind.Name when t.Text == "EXISTS":
+                    case Kind.Name when t.Text == Exists:
                     {
                         Take();
-                        return Node.Apply("EXISTS", Primary());
+                        return Node.Apply(Exists, Primary());
                     }
                     case Kind.Name when t.Text == "CASE":
                         return Case();
