@@ -326,5 +326,5 @@ reported to NG with the reason before anything is done about it (§1.2).
   query inside a multi-delete condition, a name both set and removed in one multi-update, and the throws of the lowering
   for a property in the ON of a join or as the new value of an UPDATE column.
 - **Acceptance (§7):** all existing tests pass, no existing test file changed outside the approved §5 lists; the corpus
-  only in the named classes; schema snapshot identical; the measure as above; Sonar quality gate OK. For NG to approve
-  the gate.
+  only in the named classes; schema snapshot identical; the measure as above; Sonar quality gate OK. **Gate approved by
+  NG 2026-12-19.**
