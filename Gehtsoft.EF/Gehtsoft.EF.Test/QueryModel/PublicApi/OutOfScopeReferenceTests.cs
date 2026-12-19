@@ -20,8 +20,8 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
     /// </summary>
     public class OutOfScopeReferenceTests
     {
-        private static TableDescriptor Row => AllEntities.Get(typeof(QmxaRow)).TableDescriptor;
-        private static TableDescriptor Other => AllEntities.Get(typeof(QmxaOther)).TableDescriptor;
+        private static TableDescriptor Row => AllEntities.Get<QmxaRow>().TableDescriptor;
+        private static TableDescriptor Other => AllEntities.Get<QmxaOther>().TableDescriptor;
 
         [Fact]
         public void AReferenceToATableOfAnotherQuery_Throws()
@@ -138,7 +138,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
 
         public static TheoryData<string> Connections() => SqlConnectionSources.SqlConnectionNames();
 
-        private static TableDescriptor Row => AllEntities.Get(typeof(QmxsRow)).TableDescriptor;
+        private static TableDescriptor Row => AllEntities.Get<QmxsRow>().TableDescriptor;
 
         [Theory]
         [MemberData(nameof(Connections))]

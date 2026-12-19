@@ -28,7 +28,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void APropertySide_OfASelect_IsAColumnReference()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery(typeof(QmsMain));
+            using var query = connection.GetSelectEntitiesQuery<QmsMain>();
             query.Where.Property(nameof(QmsMain.IntValue)).Eq().Parameter("p");
 
             var comparison = WhereOf(query).Should().BeOfType<SqlBinary>().Subject;
@@ -41,7 +41,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void AJoinedPath_IsAReferenceToTheJoinedTable()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery(typeof(QmsMain));
+            using var query = connection.GetSelectEntitiesQuery<QmsMain>();
             query.Where.Property($"{nameof(QmsMain.Dict)}.{nameof(QmsDict.Code)}").IsNull();
 
             var isNull = WhereOf(query).Should().BeOfType<SqlIsNull>().Subject;
@@ -53,7 +53,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void AFunctionWrap_IsACall()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery(typeof(QmsMain));
+            using var query = connection.GetSelectEntitiesQuery<QmsMain>();
             query.Where.Property(nameof(QmsMain.RealValue)).Round(2).Le().Parameter("p");
 
             var comparison = WhereOf(query).Should().BeOfType<SqlBinary>().Subject;
@@ -68,7 +68,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void TheParameterList_IsAListOfParameters()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery(typeof(QmsMain));
+            using var query = connection.GetSelectEntitiesQuery<QmsMain>();
             query.Where.Property(nameof(QmsMain.IntValue)).In().Parameters(new[] { "a", "b" });
 
             var list = WhereOf(query).Should().BeOfType<SqlIn>().Subject.Children.OfType<SqlValueList>().Single();
@@ -79,7 +79,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void TheOnClause_OfAnAddedEntity_IsBuiltFromReferences()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQueryBase(typeof(QmsMain));
+            using var query = connection.GetSelectEntitiesQueryBase<QmsMain>();
             query.AddToResultset(nameof(QmsMain.Id));
             query.AddEntity(typeof(QmsDict), TableJoinType.Left, typeof(QmsMain), 0, nameof(QmsMain.Dict), CmpOp.Eq, typeof(QmsDict), 0, nameof(QmsDict.Id));
 
@@ -92,7 +92,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void TheRawText_OfTheCaller_StaysText()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery(typeof(QmsMain));
+            using var query = connection.GetSelectEntitiesQuery<QmsMain>();
             query.Where.Add(LogOp.And, "1 = 1");
 
             WhereOf(query).Should().BeOfType<SqlTransitionalText>();
@@ -104,7 +104,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void APropertySide_OfAMultiDelete_IsAReferenceToTheTarget()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmsDict));
+            using var query = connection.GetMultiDeleteEntityQuery<QmsDict>();
             query.Where.Property(nameof(QmsDict.Code)).Eq().Parameter("p");
 
             var comparison = WhereOf(query).Should().BeOfType<SqlBinary>().Subject;

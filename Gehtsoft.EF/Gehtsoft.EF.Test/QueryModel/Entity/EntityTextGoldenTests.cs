@@ -69,13 +69,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         {
             yield return ("where-eq-value", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.IntValue)).Eq(5);
                 return new[] { q.Where.ToString(), Sent(q) };
             });
             yield return ("where-and-or", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.IntValue)).Gt(1);
                 q.Where.Or().Property(nameof(QmsMain.Text)).Like("a%");
                 q.Where.And().Property(nameof(QmsMain.Flag)).Eq(true);
@@ -83,7 +83,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("where-group-not", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.AddGroup(LogOp.And, g =>
                 {
                     g.Property(nameof(QmsMain.IntValue)).Eq(1);
@@ -95,21 +95,21 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("where-in-values", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.IntValue)).In().Values(1, 2, 3);
                 q.Where.Property(nameof(QmsMain.Text)).NotIn().Values("a", "b");
                 return new[] { Sent(q) };
             });
             yield return ("where-parameter", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.IntValue)).Eq().Parameter("user_value");
                 q.Where.Property(nameof(QmsMain.IntValue)).In().Parameters(new[] { "v1", "v2" });
                 return new[] { Sent(q) };
             });
             yield return ("where-functions", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.Text)).ToUpper().Eq().Value("ABC");
                 q.Where.Property(nameof(QmsMain.Text)).Length().Gt(3);
                 q.Where.Property(nameof(QmsMain.RealValue)).Round(2).Le(1.5);
@@ -118,56 +118,56 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("where-joined-path", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property($"{nameof(QmsMain.Dict)}.{nameof(QmsDict.Code)}").Eq("x");
                 q.Where.Property(nameof(QmsMain.Dict)).Eq(1);
                 return new[] { Sent(q) };
             });
             yield return ("where-in-entity-subquery", c =>
             {
-                using var sub = c.GetSelectEntitiesQueryBase(typeof(QmsDict));
+                using var sub = c.GetSelectEntitiesQueryBase<QmsDict>();
                 sub.AddToResultset(nameof(QmsDict.Id));
                 sub.Where.Property(nameof(QmsDict.Code)).Eq("x");
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.Dict)).In(sub);
                 return new[] { q.Where.ToString(), Sent(q) };
             });
             yield return ("where-exists-correlated", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
-                using var sub = c.GetSelectEntitiesQueryBase(typeof(QmsDict));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
+                using var sub = c.GetSelectEntitiesQueryBase<QmsDict>();
                 sub.AddToResultset(nameof(QmsDict.Id));
                 sub.Where.Property(nameof(QmsDict.Id)).Eq().Reference(q.GetReference(nameof(QmsMain.OptionalDict)));
                 sub.Where.Property(nameof(QmsDict.Name)).Like("n%");
                 q.Where.Exists(sub);
-                q.Where.NotExists(c.GetSelectEntitiesQueryBase(typeof(QmsDict)).SelectBuilder);
+                q.Where.NotExists(c.GetSelectEntitiesQueryBase<QmsDict>().SelectBuilder);
                 return new[] { q.Where.ToString(), Sent(q) };
             });
             yield return ("where-builder-subquery", c =>
             {
                 var builder = new SelectQueryBuilder(c.GetLanguageSpecifics(), AllEntities.Get<QmsDict>().TableDescriptor);
                 builder.AddToResultset(AllEntities.Get<QmsDict>().TableDescriptor[nameof(QmsDict.Id)]);
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.Dict)).In(builder);
                 return new[] { Sent(q) };
             });
             yield return ("join-auto", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQuery<QmsMain>();
                 return new[] { Sent(q) };
             });
             yield return ("join-add-entity", c =>
             {
-                using var q = c.GetSelectEntitiesQueryBase(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQueryBase<QmsMain>();
                 q.AddToResultset(nameof(QmsMain.Id));
-                q.AddEntity(typeof(QmsDict), nameof(QmsMain.OptionalDict), true);
+                q.AddEntity<QmsDict>(nameof(QmsMain.OptionalDict), true);
                 q.AddToResultset(typeof(QmsDict), nameof(QmsDict.Code), "code");
                 q.AddEntity(typeof(QmsDict), TableJoinType.Left, typeof(QmsMain), 0, nameof(QmsMain.Dict), CmpOp.Eq, typeof(QmsDict), 1, nameof(QmsDict.Id));
                 return new[] { Sent(q) };
             });
             yield return ("aggregates-group-having-order", c =>
             {
-                using var q = c.GetSelectEntitiesQueryBase(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQueryBase<QmsMain>();
                 q.AddToResultset(nameof(QmsMain.Text));
                 q.AddToResultset(AggFn.Count, null, "n");
                 q.AddToResultset(AggFn.Sum, nameof(QmsMain.IntValue), "total");
@@ -179,7 +179,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("paging", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsDict));
+                using var q = c.GetSelectEntitiesQuery<QmsDict>();
                 q.AddOrderBy(nameof(QmsDict.Code));
                 q.Skip = 10;
                 q.Limit = 5;
@@ -187,15 +187,15 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("count", c =>
             {
-                using var q = c.GetSelectEntitiesCountQuery(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesCountQuery<QmsMain>();
                 q.Where.Property(nameof(QmsMain.IntValue)).Ge(2);
                 return new[] { Sent(q) };
             });
             yield return ("resultset-subquery", c =>
             {
-                using var q = c.GetSelectEntitiesQueryBase(typeof(QmsMain));
+                using var q = c.GetSelectEntitiesQueryBase<QmsMain>();
                 q.AddToResultset(nameof(QmsMain.Id));
-                using var sub = c.GetSelectEntitiesQueryBase(typeof(QmsDict));
+                using var sub = c.GetSelectEntitiesQueryBase<QmsDict>();
                 sub.AddToResultset(AggFn.Count, null);
                 sub.Where.Property(nameof(QmsDict.Code)).Eq("x");
                 q.AddToResultset(sub, typeof(int), "cnt");
@@ -203,7 +203,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("json-resultset-order", c =>
             {
-                using var q = c.GetSelectEntitiesQueryBase(typeof(QmsJson));
+                using var q = c.GetSelectEntitiesQueryBase<QmsJson>();
                 q.AddToResultset(nameof(QmsJson.Id));
                 q.AddJsonValueToResultset<QmsJson>(nameof(QmsJson.Data), "$.city", DbType.String, "city");
                 q.AddJsonValueToOrderBy<QmsJson>(nameof(QmsJson.Data), "$.age", DbType.Int32);
@@ -211,19 +211,19 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("json-where", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsJson));
+                using var q = c.GetSelectEntitiesQuery<QmsJson>();
                 q.Where.JsonProperty(nameof(QmsJson.Data), "$.age", DbType.Int32).Gt(18);
                 return new[] { q.Where.ToString(), Sent(q) };
             });
             yield return ("json-where-in", c =>
             {
-                using var q = c.GetSelectEntitiesQuery(typeof(QmsJson));
+                using var q = c.GetSelectEntitiesQuery<QmsJson>();
                 q.Where.JsonProperty(nameof(QmsJson.Data), "$.city", DbType.String).In().Values("a", "b");
                 return new[] { Sent(q) };
             });
             yield return ("geo", c =>
             {
-                using var q = c.GetSelectEntitiesQueryBase(typeof(QmsGeo));
+                using var q = c.GetSelectEntitiesQueryBase<QmsGeo>();
                 q.AddToResultset(nameof(QmsGeo.Id));
                 q.AddGeometryScalarToResultset<QmsGeo>(SqlGeoFunctionId.Area, nameof(QmsGeo.Shape), DbType.Double, "area");
                 q.Where.GeoPredicateOf<QmsGeo>(nameof(QmsGeo.Shape), SqlGeoPredicateId.Intersects, gPoint);
@@ -232,27 +232,27 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             });
             yield return ("insert-update-delete", c =>
             {
-                using var insert = c.GetInsertEntityQuery(typeof(QmsMain));
-                using var update = c.GetUpdateEntityQuery(typeof(QmsMain));
-                using var delete = c.GetDeleteEntityQuery(typeof(QmsMain));
+                using var insert = c.GetInsertEntityQuery<QmsMain>();
+                using var update = c.GetUpdateEntityQuery<QmsMain>();
+                using var delete = c.GetDeleteEntityQuery<QmsMain>();
                 return new[] { Sent(insert), Sent(update), Sent(delete) };
             });
             yield return ("multi-update-delete", c =>
             {
-                using var update = c.GetMultiUpdateEntityQuery(typeof(QmsDict));
+                using var update = c.GetMultiUpdateEntityQuery<QmsDict>();
                 update.AddUpdateColumn(nameof(QmsDict.Name), "n");
                 update.Where.Property(nameof(QmsDict.Code)).Eq("x");
-                using var delete = c.GetMultiDeleteEntityQuery(typeof(QmsDict));
+                using var delete = c.GetMultiDeleteEntityQuery<QmsDict>();
                 delete.Where.Property(nameof(QmsDict.Code)).Like("x%");
                 return new[] { Sent(update), Sent(delete) };
             });
             yield return ("insert-select", c =>
             {
-                using var select = c.GetSelectEntitiesQueryBase(typeof(QmsDict));
+                using var select = c.GetSelectEntitiesQueryBase<QmsDict>();
                 select.AddToResultset(nameof(QmsDict.Code));
                 select.AddToResultset(nameof(QmsDict.Name));
                 select.Where.Property(nameof(QmsDict.Code)).Eq("x");
-                using var q = c.GetInsertSelectEntityQuery(typeof(QmsDict), select);
+                using var q = c.GetInsertSelectEntityQuery<QmsDict>(select);
                 return new[] { Sent(q) };
             });
         }

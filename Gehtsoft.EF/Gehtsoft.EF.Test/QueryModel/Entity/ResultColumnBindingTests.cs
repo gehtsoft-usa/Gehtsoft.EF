@@ -17,7 +17,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
     /// <summary>Phase 4 step 5: a rule of the binder holds the column it reads; the compiled command gives its ordinal.</summary>
     public class ResultColumnBindingTests
     {
-        private static IPropertyAccessor Property(string name) => AllEntities.Get(typeof(QmmvOwner)).TableDescriptor[name].PropertyAccessor;
+        private static IPropertyAccessor Property(string name) => AllEntities.Get<QmmvOwner>().TableDescriptor[name].PropertyAccessor;
 
         [Fact]
         public void TheRulesOfAnEntitySelect_HoldTheColumnsOfTheResult()
@@ -64,8 +64,10 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             var reader = new Mock<IDbQuery>();
             reader.Setup(q => q.CanRead).Returns(true);
             reader.Setup(q => q.IsNull(It.IsAny<int>())).Returns(false);
+#pragma warning disable CA2263 // the binder calls the overload that takes the type, so the mock sets that one up
             reader.Setup(q => q.GetValue(0, typeof(string))).Returns("x");
             reader.Setup(q => q.GetValue(1, typeof(int))).Returns(7);
+#pragma warning restore CA2263
 
             binder.Resolve(command);
             var owner = (QmmvOwner)binder.Read(reader.Object);

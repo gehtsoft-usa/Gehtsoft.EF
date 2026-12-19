@@ -24,18 +24,29 @@ namespace Gehtsoft.EF.Test.QueryModel
             "DynamicPropertiesSaver.cs",
             "MultiDeleteEntityQuery.cs",
             "MultiUpdateEntityQuery.cs",
+            "ConditionEntityQueryBaseBackwardCompatibility.cs",
         };
 
         // file (relative to EntityQueries) -> the number of calls allowed at this step
+        // What is left at the Phase 4 gate, file by file, with the reason; for NG to accept (the plan's §6 asks for 0).
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 6,     // step 4: the one embedding routine copies the parameters bound by name (until Phase 5)
-            [Path.Combine("EntityQuery", "EntityQueryConditionBuilder.cs")] = 10,
-            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 9,
-            [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 16,
-            [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 3,
-            [Path.Combine("EntityQueryBuilder", "ModifyEntityQuery.cs")] = 1,
-            [Path.Combine("EntityQueryBuilder", "SelectEntityQueryBuilderBase.cs")] = 3,
+            // the declarations of WhereParamPrefix and NextParam (3, the counter sees a declaration); GetReference
+            // renders the alias by GetAlias (Phase 9, NG 2026-12-18); the copy of the parameters bound by name in
+            // Embed and its helper (2, until Phase 5)
+            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 6,
+            // fallbacks through the public Raw: a null property path, a null or empty parameter name, a builder that
+            // is not a select (no statement to embed)
+            [Path.Combine("EntityQuery", "EntityQueryConditionBuilder.cs")] = 4,
+            // the internal adapters that only Linq calls (AddExpressionToResultset, AddGroupByExpr: Phase 6); the
+            // dynamic property as a column, an order, a group and a HAVING side (5, Phase 5)
+            [Path.Combine("EntityQuery", "SelectEntitiesQueryBase.cs")] = 7,
+            // the builder-level condition builder, used by FTS on a delete builder (Phase 7)
+            [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 11,
+            // GetAlias, under GetReference (Phase 9)
+            [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 1,
+            // the internal AddGroupByExpr under the Linq adapter (Phase 6)
+            [Path.Combine("EntityQueryBuilder", "SelectEntityQueryBuilderBase.cs")] = 1,
         };
 
         [GeneratedRegex(@"\bGetAlias\s*\(|(?<![\w.])Raw\s*\(|\.Raw\s*\(|\.Add\s*\(\s*(LogOp\.\w+|logOp)\s*,|\bAddExpressionToResultset\s*\(|" +
@@ -46,6 +57,15 @@ namespace Gehtsoft.EF.Test.QueryModel
 
         [GeneratedRegex(@"^\s*(public|internal|protected|private)\b", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex Declaration();
+
+        // The public members that forward the caller's text (plan §6), by name: the entity Raw, Add(LogOp, string…),
+        // AddExpressionToResultset(string…), AddOrderByExpr, AddGroupByExpr, AddUpdateColumnByExpression, and the
+        // helpers that return text (PropertyName, Value, Query, Parameter, Parameters, Alias). Their bodies are not
+        // counted: they are the string API itself, which stays until Phase 9.
+        [GeneratedRegex(@"^\s*public\b[^=]*?(\bstring\s+(PropertyName|Value|Query|Parameter|Parameters|Alias)\s*\(|\s\w+\s+Raw\s*\(|" +
+                        @"\bvoid\s+Add\s*\(\s*LogOp\s+\w+\s*,\s*string\b|\bvoid\s+(AddExpressionToResultset|AddOrderByExpr|AddGroupByExpr)\s*\(\s*string\b|" +
+                        @"\bvoid\s+AddUpdateColumnByExpression\s*\()", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Forwarder();
 
         [GeneratedRegex(@"(\w+)\s*(<[^>]*>)?\s*\(", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex FirstCall();
@@ -79,6 +99,22 @@ namespace Gehtsoft.EF.Test.QueryModel
             return count;
         }
 
+        // The calls in a file, outside the bodies of the forwarders (a body runs from its declaration to the next one).
+        internal static int CountInFile(IEnumerable<string> lines)
+        {
+            int count = 0;
+            bool forwarder = false;
+            foreach (string line in lines)
+            {
+                string code = line.Split(new[] { "//" }, StringSplitOptions.None)[0];
+                if (Declaration().IsMatch(code))
+                    forwarder = Forwarder().IsMatch(code.Split(new[] { "=>" }, StringSplitOptions.None)[0]);   // the signature, not the body
+                if (!forwarder)
+                    count += CountInLine(line);
+            }
+            return count;
+        }
+
         private static Dictionary<string, int> Counts()
         {
             string root = EntityQueriesFolder();
@@ -88,7 +124,7 @@ namespace Gehtsoft.EF.Test.QueryModel
                 string relative = file.Substring(root.Length + 1);
                 if (gExcluded.Any(e => relative.Contains(e)))
                     continue;
-                int count = File.ReadLines(file).Sum(CountInLine);
+                int count = CountInFile(File.ReadLines(file));
                 if (count > 0)
                     counts[relative] = count;
             }
@@ -114,6 +150,23 @@ namespace Gehtsoft.EF.Test.QueryModel
         public void TheCounter_CountsCallsNotDeclarations(string line, int expected)
         {
             CountInLine(line).Should().Be(expected);
+        }
+
+        [Fact]
+        public void TheCounter_SkipsTheBodiesOfTheForwarders()
+        {
+            CountInFile(new[]
+            {
+                "        public virtual void Add(LogOp logOp, string rawExpression) => ConditionBuilder.Add(logOp, rawExpression);",
+                "        public virtual string Value(object parameterValue, DbType dbType)",
+                "        {",
+                "            string name = BaseQuery.NextParam;",
+                "        }",
+                "        public void AddOrderByExpr(string expression, SortDir direction = SortDir.Asc)",
+                "            => mSelectBuilder.AddOrderByExpr(expression, direction);",
+                "        internal string GetAlias(EntityQueryItem queryItem) => mQueryWithWhereBuilder.GetAlias(queryItem.Column, queryItem.QueryEntity);",
+                "        public virtual SingleEntityConditionBuilder Property(string propertyPath) => Raw(mBuilder.PropertyName(propertyPath));",
+            }).Should().Be(3, "an internal helper and a member that makes text of a property are not forwarders");
         }
     }
 }

@@ -11,7 +11,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// Expressions are immutable and compare structurally, so they can be shared between statements and
     /// compared without rendering. A reference to a column compares by the source object it names.
     /// </remarks>
+#pragma warning disable S4035 // the base of the nodes cannot be sealed; equality compares the exact type of the node
     public abstract class SqlExpr : IEquatable<SqlExpr>
+#pragma warning restore S4035
     {
         // only the nodes of the library derive from it; outside it an expression is held and passed, not looked into
         private protected SqlExpr()

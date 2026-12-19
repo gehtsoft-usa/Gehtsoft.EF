@@ -75,31 +75,31 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             SqlDbConnection connection = mFixture.GetInstance(connectionName);
             Recreate(connection);
 
-            using (var insert = connection.GetInsertEntityQuery(typeof(QmisSource)))
+            using (var insert = connection.GetInsertEntityQuery<QmisSource>())
             {
                 insert.Execute(new QmisSource { Code = "x", Name = "first" });
                 insert.Execute(new QmisSource { Code = "y", Name = "second" });
                 insert.Execute(new QmisSource { Code = "x", Name = "third" });
             }
 
-            using (var select = connection.GetSelectEntitiesQueryBase(typeof(QmisSource)))
+            using (var select = connection.GetSelectEntitiesQueryBase<QmisSource>())
             {
                 select.AddToResultset(nameof(QmisSource.Code));
                 select.AddToResultset(nameof(QmisSource.Name));
                 select.Where.Property(nameof(QmisSource.Code)).Eq("x");
                 if (twoConditions)
                     select.Where.Property(nameof(QmisSource.Name)).Neq("none");
-                using (var insertSelect = connection.GetInsertSelectEntityQuery(typeof(QmisTarget), select, false,
+                using (var insertSelect = connection.GetInsertSelectEntityQuery<QmisTarget>(select, false,
                            new[] { nameof(QmisTarget.Code), nameof(QmisTarget.Name) }))
                     insertSelect.Execute();
             }
 
-            using (var count = connection.GetSelectEntitiesCountQuery(typeof(QmisTarget)))
+            using (var count = connection.GetSelectEntitiesCountQuery<QmisTarget>())
             {
                 count.Where.Property(nameof(QmisTarget.Code)).Eq("x");
                 count.RowCount.Should().Be(2);
             }
-            using (var count = connection.GetSelectEntitiesCountQuery(typeof(QmisTarget)))
+            using (var count = connection.GetSelectEntitiesCountQuery<QmisTarget>())
                 count.RowCount.Should().Be(2);
 
             foreach (var type in new[] { typeof(QmisTarget), typeof(QmisSource) })

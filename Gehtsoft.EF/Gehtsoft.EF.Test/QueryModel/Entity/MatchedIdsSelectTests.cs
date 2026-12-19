@@ -23,14 +23,14 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         {
             query.Where.SetCurrentSingleEntityQueryConditionBuilder(null);
             ConditionBuilder ownerWhere = query.Where.BaseWhere.ConditionBuilder;
-            return (ownerWhere, DynamicPropertiesSaver.BuildMatchedIdsSelect(connection, AllEntities.Get(typeof(QmmvOwner)), ownerWhere));
+            return (ownerWhere, DynamicPropertiesSaver.BuildMatchedIdsSelect(connection, AllEntities.Get<QmmvOwner>(), ownerWhere));
         }
 
         [Fact]
         public void TheSelect_TakesTheTargetOfTheOwnerStatement()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmmvOwner));
+            using var query = connection.GetMultiDeleteEntityQuery<QmmvOwner>();
             query.Where.Property(nameof(QmmvOwner.Name)).Eq().Value("a");
 
             var (ownerWhere, ids) = Build(connection, query);
@@ -47,7 +47,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void TheSelect_HoldsTheSameValueNode_NotACopy()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmmvOwner));
+            using var query = connection.GetMultiDeleteEntityQuery<QmmvOwner>();
             query.Where.Property(nameof(QmmvOwner.Name)).Eq().Value("a");
 
             var (ownerWhere, ids) = Build(connection, query);
@@ -61,7 +61,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void EachCommand_BindsTheValue_UnderTheNameItsOwnTextUses()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmmvOwner));
+            using var query = connection.GetMultiDeleteEntityQuery<QmmvOwner>();
             query.Where.Property(nameof(QmmvOwner.Name)).Eq().Value("a");
 
             var (_, ids) = Build(connection, query);
@@ -81,7 +81,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void TheSelect_NamesTheTargetByItsTable()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmmvOwner));
+            using var query = connection.GetMultiDeleteEntityQuery<QmmvOwner>();
             query.Where.Property(nameof(QmmvOwner.Name)).Eq().Value("a");
 
             var (_, ids) = Build(connection, query);
@@ -94,7 +94,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         public void AValueNode_WrittenTwice_IsOneParameter()
         {
             using var connection = new DummySqlConnection();
-            using var query = connection.GetMultiDeleteEntityQuery(typeof(QmmvOwner));
+            using var query = connection.GetMultiDeleteEntityQuery<QmmvOwner>();
             query.Where.Property(nameof(QmmvOwner.Name)).Eq().Value("a");
 
             var (_, ids) = Build(connection, query);

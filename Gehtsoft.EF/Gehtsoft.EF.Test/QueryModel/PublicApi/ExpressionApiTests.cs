@@ -22,7 +22,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
     /// </summary>
     public class ExpressionApiShapeTests
     {
-        private static TableDescriptor Owner => AllEntities.Get(typeof(QmxaRow)).TableDescriptor;
+        private static TableDescriptor Owner => AllEntities.Get<QmxaRow>().TableDescriptor;
 
         [Fact]
         public void AnExpression_IsOpaque()
@@ -134,7 +134,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             ((Action)(() => select.Where.Add(LogOp.And, id))).Should().Throw<ArgumentException>();
             ((Action)(() => SqlExpressions.In(id))).Should().Throw<ArgumentException>();
 
-            var other = AllEntities.Get(typeof(QmxaOther)).TableDescriptor;
+            var other = AllEntities.Get<QmxaOther>().TableDescriptor;
             ((Action)(() => select.Column(other[0]))).Should().Throw<Exception>();
         }
 
@@ -204,7 +204,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
 
         public static TheoryData<string> Connections() => SqlConnectionSources.SqlConnectionNames();
 
-        private static TableDescriptor Owner => AllEntities.Get(typeof(QmxaRow)).TableDescriptor;
+        private static TableDescriptor Owner => AllEntities.Get<QmxaRow>().TableDescriptor;
 
         private static void Recreate(SqlDbConnection connection, params string[] names)
         {

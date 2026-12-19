@@ -21,8 +21,8 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
     /// </summary>
     public class FreezeTests
     {
-        private static TableDescriptor Row => AllEntities.Get(typeof(QmxaRow)).TableDescriptor;
-        private static TableDescriptor Other => AllEntities.Get(typeof(QmxaOther)).TableDescriptor;
+        private static TableDescriptor Row => AllEntities.Get<QmxaRow>().TableDescriptor;
+        private static TableDescriptor Other => AllEntities.Get<QmxaOther>().TableDescriptor;
 
         private static void ShouldBeLost(Action change) =>
             change.Should().Throw<InvalidOperationException>().WithMessage("*the change would be lost*");

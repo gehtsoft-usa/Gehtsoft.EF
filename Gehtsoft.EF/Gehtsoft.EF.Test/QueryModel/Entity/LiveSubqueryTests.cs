@@ -18,7 +18,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
     /// </summary>
     public class LiveSubqueryShapeTests
     {
-        private static TableDescriptor Owner => AllEntities.Get(typeof(QmmvOwner)).TableDescriptor;
+        private static TableDescriptor Owner => AllEntities.Get<QmmvOwner>().TableDescriptor;
 
         [Fact]
         public void AConditionOverASelect_NestsItsStatement()
