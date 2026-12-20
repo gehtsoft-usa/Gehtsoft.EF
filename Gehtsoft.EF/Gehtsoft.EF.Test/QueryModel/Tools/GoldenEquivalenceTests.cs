@@ -100,6 +100,22 @@ namespace Gehtsoft.EF.Test.QueryModel.Tools
         }
 
         [Theory]
+        [InlineData("SELECT a FROM t WHERE b = @p1\n  p1 Int32 = 5 (Int32)", "SELECT a FROM t WHERE b = :p1\n  p1 Int32 = 5 (Int32)", true)]
+        [InlineData("SELECT a FROM t WHERE b = 5", "SELECT a FROM t WHERE b = @p1\n  p1 Double = 5 (Double)", true)]
+        [InlineData("SELECT a FROM t WHERE b = @p1\n  p1 Int32 = 5 (Int32)", "SELECT a FROM t WHERE b = @p1\n  p1 Double = 5 (Double)", false)]
+        [InlineData("SELECT a FROM t WHERE b = @p1\n  p1 String = 'x'", "SELECT a FROM t WHERE b = @p1\n  p1 AnsiString = 'x'", false)]
+        [InlineData("SELECT a FROM t WHERE b = @p1 OR c = 5\n  p1 Int32 = 5 (Int32)",
+                    "SELECT a FROM t WHERE b = @p1 OR c = @p2\n  p1 Int32 = 5 (Int32)\n  p2 Int32 = 5 (Int32)", true)]
+        [InlineData("SELECT a FROM t WHERE b = @p1 OR c = 5\n  p1 Int32 = 5 (Int32)",
+                    "SELECT a FROM t WHERE b = @p1 OR c = @p2\n  p1 Double = 5 (Double)\n  p2 Double = 5 (Double)", false)]
+        public void AValueBoundOnBothSides_KeepsItsType(string old, string now, bool equivalent)
+        {
+            (GoldenEquivalence.Compare(old, now) == null).Should().Be(equivalent);
+            if (!equivalent)
+                GoldenEquivalence.Compare(old, now).Should().Be("a value bound with another type");
+        }
+
+        [Theory]
         [InlineData("SELECT a FROM t", "SELECT a FROM t")]
         [InlineData("SELECT a FROM t WHERE b = @p1 AND c = @p2 AND d = @p3\n  p1 Double = 1.5 (Double)\n  p2 Boolean = True (Boolean)\n  p3 String = null",
                     "SELECT a FROM t WHERE b = 1.5 AND c = TRUE AND d = NULL")]

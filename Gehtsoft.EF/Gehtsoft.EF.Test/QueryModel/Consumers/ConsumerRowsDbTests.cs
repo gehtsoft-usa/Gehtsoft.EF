@@ -154,6 +154,16 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
 
         [Theory]
         [MemberData(nameof(Connections))]
+        public void ODataConditionAsAValue_IsCompared(string connectionName)
+        {
+            // a condition where a value is expected is a CASE on SQL Server and Oracle, which have no boolean value
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            Names(s.Connection, "(Price gt 1) eq true").Should().Equal("a", "b'c", "c");
+            Names(s.Connection, "contains(Name,'c') eq true").Should().Equal("b'c", "c");
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
         public void ODataStringKey_SelectsTheRecord(string connectionName)
         {
             using var s = new Seeded(mFixture.GetInstance(connectionName));

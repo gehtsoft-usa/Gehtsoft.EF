@@ -80,7 +80,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
         /// Builds the query; for <c>$count=true</c> (<paramref name="forCount"/>) the query of the same rows with
         /// COUNT(*) as its result (decision 5 of CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md).
         /// </summary>
-        public SelectQueryBuilder BuildQuery(bool withoutSorting, bool forCount)
+        internal SelectQueryBuilder BuildQuery(bool withoutSorting, bool forCount)
         {
             mCounting = forCount;
             SelectQueryBuilder builder = null;
@@ -734,7 +734,11 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             if (entityType == null)
                 throw new EfODataException(EfODataExceptionCode.NoEntityInBuildQuery);
             entityDescriptor = AllEntities.Inst[entityType];
-            return mConnection.GetSelectQueryBuilder(entityDescriptor.TableDescriptor);
+            SelectQueryBuilder builder = mConnection.GetSelectQueryBuilder(entityDescriptor.TableDescriptor);
+            // a boolean value where a condition is expected is value = true, a condition where a value is expected a CASE
+            // on the dialects without a boolean value (decision 2 of CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md)
+            builder.NormalizesBooleans = true;
+            return builder;
         }
 
         public object Bind(SqlDbQuery query)

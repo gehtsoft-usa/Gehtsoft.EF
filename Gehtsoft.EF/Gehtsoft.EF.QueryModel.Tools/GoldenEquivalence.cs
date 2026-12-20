@@ -19,7 +19,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
         private const string Throws = "!throws";
         private const string ValueIndent = "  ";
 
-        [GeneratedRegex(@"^\s*(p\d+) \w+ = (.*)$", RegexOptions.CultureInvariant, 1000)]
+        [GeneratedRegex(@"^\s*(p\d+) (\w+) = (.*)$", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex ValueLine();
 
         [GeneratedRegex(@"^(-?[0-9.E+-]+|True|False) \(\w+\)$", RegexOptions.CultureInvariant, 1000)]
@@ -55,7 +55,46 @@ namespace Gehtsoft.EF.QueryModel.Tools
                 return old == now ? null : "a throw on one side";
             if (old == now)
                 return null;
-            return SqlEquivalence.Equivalent(WithValues(old), WithValues(now)) ? null : "different";
+            if (!SqlEquivalence.Equivalent(WithValues(old), WithValues(now)))
+                return "different";
+            return SameTypes(old, now) ? null : "a value bound with another type";
+        }
+
+        /// <summary>
+        /// Whether a value bound on both sides is bound with the same type: for each value written on both sides, the
+        /// types of the side that binds it fewer times are among the types of the other side. A value that one side
+        /// writes as a constant has no type there, so a constant that became a bound value passes.
+        /// </summary>
+        internal static bool SameTypes(string old, string now)
+        {
+            Dictionary<string, List<string>> before = TypesByValue(old), after = TypesByValue(now);
+            foreach (var (value, typesBefore) in before)
+            {
+                if (!after.TryGetValue(value, out List<string> typesAfter))
+                    continue;
+                List<string> fewer = typesBefore.Count <= typesAfter.Count ? typesBefore : typesAfter;
+                var more = new List<string>(typesBefore.Count <= typesAfter.Count ? typesAfter : typesBefore);
+                foreach (string type in fewer)
+                    if (!more.Remove(type))
+                        return false;
+            }
+            return true;
+        }
+
+        private static Dictionary<string, List<string>> TypesByValue(string entry)
+        {
+            var types = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (string line in entry.Split('\n').Skip(1))
+            {
+                Match m = ValueLine().Match(line);
+                if (!m.Success)
+                    continue;
+                string value = Literal(m.Groups[3].Value);
+                if (!types.TryGetValue(value, out List<string> list))
+                    types[value] = list = new List<string>();
+                list.Add(m.Groups[2].Value);
+            }
+            return types;
         }
 
         /// <summary>
@@ -73,7 +112,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             {
                 Match m = ValueLine().Match(lines[i]);
                 if (m.Success)
-                    values[m.Groups[1].Value] = Literal(m.Groups[2].Value);
+                    values[m.Groups[1].Value] = Literal(m.Groups[3].Value);
             }
             return Placeholder().Replace(lines[0], m => values.TryGetValue(m.Groups[1].Value, out string v) ? v : m.Value);
         }
