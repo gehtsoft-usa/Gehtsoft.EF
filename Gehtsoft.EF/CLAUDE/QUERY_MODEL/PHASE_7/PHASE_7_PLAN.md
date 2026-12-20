@@ -82,16 +82,16 @@ behaviour:
    without a boolean value, as LINQ since Phase 6 (decision 2).
 6. **FTS**: the values of the words and types are bound by the generator; `FtsSelectQueryBuilder.Params` / `BindTo`
    (decision 4).
+7. **OData `$count=true`** (found at step 0; NG 2026-12-19: fix it in this phase, decision 9): today the count query runs
+   while the reader of the page is still open, which only SQLite allows, and the count is cast to `long`, which fails
+   for the `decimal` of Oracle. After step 3 the count runs after the page is read and is converted, so `$count=true`
+   works on all six connections.
 
-Found at step 0, not in the scope of the phase (reported to NG; no change unless NG decides otherwise):
+Found at step 0, not in the scope of the phase (reported to NG; NG 2026-12-19, decision 9: not changed in this phase):
 
-- OData `$count=true` runs the count query while the reader of the page is still open. Only SQLite allows that, so
-  the request fails on the five other connections. On Oracle the count is also cast to `long` from a `decimal`. Step 3
-  rewrites that count query (decision 5), but the rows can be checked only on SQLite until this is fixed.
 - OData on Oracle names the properties of a record by the column as the server returns it (`NAME`, not `Name`) and
-  leaves a null as `DBNull`.
-- Both are as on master: the OData project is unchanged on the branch (`git diff 091f3ad -- Gehtsoft.EF.Db.SqlDb.OData`
-  is empty); not run on master.
+  leaves a null as `DBNull`. As on master: the OData project is unchanged on the branch
+  (`git diff 091f3ad -- Gehtsoft.EF.Db.SqlDb.OData` is empty); not run on master.
 
 Not a change: the error messages of the parser (`Not found global parameter …`, `Left operand missed`, …), which
 `GetStrExpression` raises today from a null operand; the types the values are bound with (rule 3); the rows of every
@@ -188,7 +188,8 @@ New tests (new files), green on today's code:
   of a bound value and `GetArifOp` go.
 - The key segment, `RemoveRecord` and the read before an update compare with a value; the primary key of the paging
   limit is found in the resultset by node, not by alias text.
-- The count of `$count=true` per decision 5.
+- The count of `$count=true` per decision 5, run after the reader of the page is closed and converted with
+  `Convert.ToInt64` (§2.1 item 7, decision 9); its rows test runs on all six connections.
 - Booleans per decision 2; OData's assembly sees the internals of `Gehtsoft.EF.Db.SqlDb` per decision 3.
 - `ODataToQuery.BindParams`, read by two existing tests, per decision 8.
 
@@ -313,6 +314,10 @@ One that turns red is reported to NG with the reason before anything is done abo
    writes it; a member kept for the tests only, removed when the tests are rewritten. *Alternative:* allow changing
    those two tests to read the value from the prepared command (§5).
 
+9. **Defects of OData found at step 0** (asked after step 0). *Decided (NG, 2026-12-19, "исправить"):* `$count=true`
+   is fixed in step 3, where its count query is rewritten anyway (§2.1 item 7); the names of the properties on Oracle
+   stay as they are (out of the phase).
+
 ## 9. Risks
 
 - **The double pass over FROM** (`SelectRunner.cs:96-98`) may exist for a reason other than the alias text (an auto
@@ -331,7 +336,7 @@ One that turns red is reported to NG with the reason before anything is done abo
 
 | Step | Commit | Result |
 |---|---|---|
-| 0 | `0db12a1`, `03bbaf8`, this commit | Golden of the texts: `consumer-text.golden.txt` (OData, FTS, the lock, the accessor) and `parser-text.golden.txt` (Sql.Test), each on the dialects. Rows on six connections: `ConsumerRowsDbTests` (OData: four theories skipped until step 3, red today as §2.1 says: dates in `in`, `eq null`, a string key on all six, a bare boolean on SQL Server and Oracle; `$count=true` skipped outside SQLite for the defect of §2.1 that no step fixes); `ParserRowsDbTests` 12 skipped until step 4 (all red today). Item 4: the cause is in the runner (§2.1 item 2). The equivalence tool knows `p_param_p_N`, `const_param_N`, `autoparamsqN` (`{__ef_ftsparamN}_M` and `{__ef_autoN}_M` it knew). `ConsumerTextCountTest` at step 0: text sql 24, odata 19, fts 5, lock 5; values sql 6, odata 12, fts 4, accessor 1. |
+| 0 | `0db12a1`, `03bbaf8`, `392a822`, this commit (decision 9) | Golden of the texts: `consumer-text.golden.txt` (OData, FTS, the lock, the accessor) and `parser-text.golden.txt` (Sql.Test), each on the dialects. Rows on six connections: `ConsumerRowsDbTests` (OData: four theories skipped until step 3, red today as §2.1 says: dates in `in`, `eq null`, a string key on all six, a bare boolean on SQL Server and Oracle; `$count=true` skipped outside SQLite until step 3, §2.1 item 7); `ParserRowsDbTests` 12 skipped until step 4 (all red today). Item 4: the cause is in the runner (§2.1 item 2). The equivalence tool knows `p_param_p_N`, `const_param_N`, `autoparamsqN` (`{__ef_ftsparamN}_M` and `{__ef_autoN}_M` it knew). `ConsumerTextCountTest` at step 0: text sql 24, odata 19, fts 5, lock 5; values sql 6, odata 12, fts 4, accessor 1. |
 | 1 | | |
 | 2 | | |
 | 3 | | |

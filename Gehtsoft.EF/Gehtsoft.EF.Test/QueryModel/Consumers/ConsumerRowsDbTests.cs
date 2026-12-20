@@ -173,9 +173,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
         {
             using var s = new Seeded(mFixture.GetInstance(connectionName));
             // ODataProcessor runs the count while the reader of the page is still open, which only SQLite allows, and casts
-            // the count to long, which fails for the decimal of Oracle: a defect found at step 0, reported to NG
+            // the count to long, which fails for the decimal of Oracle: found at step 0, fixed by step 3 (decision 9)
             if (s.Connection.ConnectionType != UniversalSqlDbFactory.SQLITE)
-                Assert.Skip("the count of $count=true runs while the reader of the page is open (defect found at Phase 7 step 0)");
+                Assert.Skip(Step3);
             var result = (IDictionary<string, object>)Select(s.Connection, "/Qm7Good?$filter=Price gt 1&$orderby=Id&$top=1&$skip=1&$count=true");
             Convert.ToInt64(result["odata.count"]).Should().Be(3);
             ((IEnumerable<object>)result["value"]).Should().HaveCount(1);
