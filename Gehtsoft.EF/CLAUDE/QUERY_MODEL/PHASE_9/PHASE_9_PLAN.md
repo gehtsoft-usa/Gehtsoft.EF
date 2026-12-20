@@ -256,6 +256,10 @@ same (the probe ran with `t0`).
 - **Numbering in text order** (decision 2): the generator must give names in the order they appear in the final text,
   also when a part is written before another one it follows (the MSSQL `WITH` prefix, Oracle's hierarchy). A test per
   dialect pins it against the resolver's numbering while both exist (step 3, before the resolver goes).
+- **A column named after a source of another statement** (step 1 keeps the source a column was named after through a
+  copy or a clone, so the text stays): in the corpus of step 1 no command has such a name whose source is not a source of
+  the same command (0 of the 7009 commands with entity-named columns), so step 3 can name the column after the clone's
+  own source.
 - **A condition or column rendered alone** (`Where.ToString()`, `SourceName(n)`, the `@n` of the helper) must get the
   name the source has in the whole statement, not a number of its own fragment; the names are given over the statement
   and the fragment reads them (Phase 8 risk, the same).
