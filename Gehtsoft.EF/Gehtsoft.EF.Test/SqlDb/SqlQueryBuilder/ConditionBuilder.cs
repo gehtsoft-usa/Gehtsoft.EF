@@ -4,6 +4,7 @@ using System.Reflection;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.SqlParser;
 using Gehtsoft.EF.Test.Utils;
@@ -19,6 +20,21 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
     {
         protected readonly TableDescriptor mTable1, mTable2;
         protected readonly IConditionBuilderInfoProvider mProvider;
+
+        // The fillers of the tests of the operators (Phase 8, P3): a true and a false comparison in place of the text
+        // TRUE and FALSE, which the assertions read by their operators (EQ_OP, NEQ_OP), and the columns a, b, c, d.
+        private static SqlExpr True => SqlExpressions.Eq(SqlExpressions.Number(1), SqlExpressions.Number(1));
+        private static SqlExpr False => SqlExpressions.Neq(SqlExpressions.Number(1), SqlExpressions.Number(1));
+
+        private static readonly TableDescriptor gLetters = new TableDescriptor("t", new[]
+        {
+            new TableDescriptor.ColumnInfo { Name = "a" },
+            new TableDescriptor.ColumnInfo { Name = "b" },
+            new TableDescriptor.ColumnInfo { Name = "c" },
+            new TableDescriptor.ColumnInfo { Name = "d" },
+        });
+
+        private static SqlExpr Letter(string name) => new SelectQueryBuilder(new Sql92LanguageSpecifics(), gLetters).Column(gLetters[name]);
 
         public Condition()
         {
@@ -158,7 +174,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void BinaryOp(CmpOp op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            builder.Raw("1").Is(op).Raw("2");
+            builder.Expression(SqlExpressions.Number(1)).Is(op).Expression(SqlExpressions.Number(2));
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -179,7 +195,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void BinaryOp_ByExtension(string op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            var sb = builder.Raw("1");
+            var sb = builder.Expression(SqlExpressions.Number(1));
             var m = typeof(SingleConditionBuilderExtension).GetMethod(op);
             m.Should().NotBeNull()
                 .And.Subject.GetParameters()
@@ -188,7 +204,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                         .Should().Be(typeof(SingleConditionBuilder));
 
             m.Invoke(null, new object[] { sb });
-            sb.Raw("2");
+            sb.Expression(SqlExpressions.Number(2));
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -205,7 +221,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void Unart(CmpOp op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            builder.Raw("1").Is(op);
+            builder.Expression(SqlExpressions.Number(1)).Is(op);
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -222,7 +238,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void Unart_ByExension(string op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            var sb = builder.Raw("1");
+            var sb = builder.Expression(SqlExpressions.Number(1));
 
             var m = typeof(SingleConditionBuilderExtension).GetMethod(op);
             m.Should().NotBeNull()
@@ -254,7 +270,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             select.AddToResultset(mTable2[0]);
 
             var builder = new ConditionBuilder(mProvider);
-            builder.Add(hasLeft ? "1" : null, op, builder.Query(select));
+            (hasLeft ? builder.Expression(SqlExpressions.Number(1)) : builder.And()).Is(op).Query(select);
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -279,7 +295,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             SingleConditionBuilder sb;
 
             if (hasLeft)
-                sb = builder.Raw("1");
+                sb = builder.Expression(SqlExpressions.Number(1));
             else
                 sb = builder.And();
 
@@ -487,8 +503,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             method.Invoke(this, new object[] { builder });
         }
 
-        private void And_IsDefault_Direct(ConditionBuilder builder) => builder.Add("a", CmpOp.Gt, "b");
-        private void And_IsDefault_Extension(ConditionBuilder builder) => builder.Raw("a").Is(CmpOp.Gt).Raw("b");
+        private void And_IsDefault_Direct(ConditionBuilder builder) => builder.Expression(SqlExpressions.Gt(Letter("a"), Letter("b")));
+        private void And_IsDefault_Extension(ConditionBuilder builder) => builder.Expression(Letter("a")).Is(CmpOp.Gt).Expression(Letter("b"));
 
         [Theory]
         [InlineData(nameof(And_IsDefault_Direct))]
@@ -503,7 +519,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             expr.ExprOp().Should().Be("GT_OP");
 
-            builder.Add("c", CmpOp.Le, "d");
+            builder.Expression(SqlExpressions.Le(Letter("c"), Letter("d")));
             expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeOpExpression("AND_OP")
@@ -517,10 +533,10 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                         .And.ItsParameter(1, p => p.Should().BeFieldExpression().And.HaveFieldName("d")));
         }
 
-        private void FirstAnd_ShouldBeIgnored_Direct(ConditionBuilder builder) => builder.Add(LogOp.And, "TRUE");
-        private void FirstAnd_ShouldBeIgnored_Extension(ConditionBuilder builder) => builder.And().Raw("TRUE");
-        private void FirstOr_ShouldBeIgnored_Direct(ConditionBuilder builder) => builder.Add(LogOp.Or, "TRUE");
-        private void FirstOr_ShouldBeIgnored_Extension(ConditionBuilder builder) => builder.Or().Raw("TRUE");
+        private void FirstAnd_ShouldBeIgnored_Direct(ConditionBuilder builder) => builder.Add(LogOp.And, True);
+        private void FirstAnd_ShouldBeIgnored_Extension(ConditionBuilder builder) => builder.And().Expression(True);
+        private void FirstOr_ShouldBeIgnored_Direct(ConditionBuilder builder) => builder.Add(LogOp.Or, True);
+        private void FirstOr_ShouldBeIgnored_Extension(ConditionBuilder builder) => builder.Or().Expression(True);
 
         [Theory]
         [InlineData(nameof(FirstAnd_ShouldBeIgnored_Direct))]
@@ -534,33 +550,33 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             Invoke(method, builder);
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
-            expr.Should().BeConstant(true);
+            expr.Should().BeOpExpression("EQ_OP");
         }
 
         private void SecondAnd_ShouldBeAdded_Direct(ConditionBuilder builder)
         {
-            builder.Add(LogOp.And, "FALSE");
-            builder.Add(LogOp.And, "TRUE");
+            builder.Add(LogOp.And, False);
+            builder.Add(LogOp.And, True);
         }
 
         private void SecondAnd_ShouldBeAdded_Extension1(ConditionBuilder builder)
         {
-            builder.And().Raw("FALSE");
-            builder.And().Raw("TRUE");
+            builder.And().Expression(False);
+            builder.And().Expression(True);
         }
 
         private void SecondAnd_ShouldBeAdded_Extension2(ConditionBuilder builder)
         {
             builder.And()
-                .Raw("FALSE")
-                .And().Raw("TRUE");
+                .Expression(False)
+                .And().Expression(True);
         }
 
         private void SecondAnd_ShouldBeAdded_Extension3(ConditionBuilder builder)
         {
             builder.And()
-                .Raw("FALSE")
-                .And(g => g.Raw("TRUE"));
+                .Expression(False)
+                .And(g => g.Expression(True));
         }
 
         [Theory]
@@ -577,32 +593,32 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeOpExpression("AND_OP")
-                .And.ItsParameter(0, p => p.Should().BeConstant(false))
-                .And.ItsParameter(1, p => p.Should().BeConstant(true));
+                .And.ItsParameter(0, p => p.Should().BeOpExpression("NEQ_OP"))
+                .And.ItsParameter(1, p => p.Should().BeOpExpression("EQ_OP"));
         }
 
         private void SecondOr_ShouldBeAdded_Direct(ConditionBuilder builder)
         {
-            builder.Add(LogOp.Or, "FALSE");
-            builder.Add(LogOp.Or, "TRUE");
+            builder.Add(LogOp.Or, False);
+            builder.Add(LogOp.Or, True);
         }
 
         private void SecondOr_ShouldBeAdded_Extension1(ConditionBuilder builder)
         {
-            builder.Or().Raw("FALSE");
-            builder.Or().Raw("TRUE");
+            builder.Or().Expression(False);
+            builder.Or().Expression(True);
         }
 
         private void SecondOr_ShouldBeAdded_Extension2(ConditionBuilder builder)
         {
-            builder.Or().Raw("FALSE")
-                .Or().Raw("TRUE");
+            builder.Or().Expression(False)
+                .Or().Expression(True);
         }
 
         private void SecondOr_ShouldBeAdded_Extension3(ConditionBuilder builder)
         {
-            builder.Or().Raw("FALSE")
-                .Or(g => g.Raw("TRUE"));
+            builder.Or().Expression(False)
+                .Or(g => g.Expression(True));
         }
 
         [Theory]
@@ -618,16 +634,16 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
             expr.Should().BeOpExpression("OR_OP")
-                .And.ItsParameter(0, p => p.Should().BeConstant(false))
-                .And.ItsParameter(1, p => p.Should().BeConstant(true));
+                .And.ItsParameter(0, p => p.Should().BeOpExpression("NEQ_OP"))
+                .And.ItsParameter(1, p => p.Should().BeOpExpression("EQ_OP"));
         }
 
-        private void Not_FirstArg1_Direct(ConditionBuilder builder) => builder.Add(LogOp.Not, "TRUE");
-        private void Not_FirstArg1_Extension(ConditionBuilder builder) => builder.Not().Raw("TRUE");
-        private void Not_FirstArg1_ViaGroup(ConditionBuilder builder) => builder.Add(LogOp.Not, g => g.Raw("TRUE"));
-        private void Not_FirstArg2_Direct(ConditionBuilder builder) => builder.Add(LogOp.Not | LogOp.And, "TRUE");
-        private void Not_FirstArg2_Extension1(ConditionBuilder builder) => builder.AndNot().Raw("TRUE");
-        private void Not_FirstArg2_Extension2(ConditionBuilder builder) => builder.OrNot().Raw("TRUE");
+        private void Not_FirstArg1_Direct(ConditionBuilder builder) => builder.Add(LogOp.Not, True);
+        private void Not_FirstArg1_Extension(ConditionBuilder builder) => builder.Not().Expression(True);
+        private void Not_FirstArg1_ViaGroup(ConditionBuilder builder) => builder.Add(LogOp.Not, g => g.Expression(True));
+        private void Not_FirstArg2_Direct(ConditionBuilder builder) => builder.Add(LogOp.Not | LogOp.And, True);
+        private void Not_FirstArg2_Extension1(ConditionBuilder builder) => builder.AndNot().Expression(True);
+        private void Not_FirstArg2_Extension2(ConditionBuilder builder) => builder.OrNot().Expression(True);
 
         [Theory]
         [InlineData(nameof(Not_FirstArg1_Direct))]
@@ -646,19 +662,19 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeOpExpression("NOT_OP")
-                .And.ItsParameter(0, p => p.Should().BeConstant(true));
+                .And.ItsParameter(0, p => p.Should().BeOpExpression("EQ_OP"));
         }
 
         private void Not_FirstArg3_Direct(ConditionBuilder builder)
         {
-            builder.Add(LogOp.And | LogOp.Not, "TRUE");
-            builder.Add(LogOp.And, "FALSE");
+            builder.Add(LogOp.And | LogOp.Not, True);
+            builder.Add(LogOp.And, False);
         }
 
         private void Not_FirstArg3_Extension(ConditionBuilder builder)
         {
-            builder.Not().Raw("TRUE")
-                .And().Raw("FALSE");
+            builder.Not().Expression(True)
+                .And().Expression(False);
         }
 
         [Theory]
@@ -675,38 +691,38 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             expr.Should().BeOpExpression("AND_OP")
                 .And.ItsParameter(0, p =>
                         p.Should().BeOpExpression("NOT_OP")
-                                  .And.ItsParameter(0, p => p.Should().BeConstant(true)))
-                .And.ItsParameter(1, p => p.Should().BeConstant(false));
+                                  .And.ItsParameter(0, p => p.Should().BeOpExpression("EQ_OP")))
+                .And.ItsParameter(1, p => p.Should().BeOpExpression("NEQ_OP"));
         }
 
         private void Not_SecondArg1_Direct(ConditionBuilder builder)
         {
-            builder.Add(LogOp.And, "TRUE");
-            builder.Add(LogOp.And | LogOp.Not, "FALSE");
+            builder.Add(LogOp.And, True);
+            builder.Add(LogOp.And | LogOp.Not, False);
         }
 
         private void Not_SecondArg1_Extension(ConditionBuilder builder)
         {
-            builder.Raw("TRUE")
-                .AndNot().Raw("FALSE");
+            builder.Expression(True)
+                .AndNot().Expression(False);
         }
 
         private void Not_SecondArg2_Direct(ConditionBuilder builder)
         {
-            builder.Add(LogOp.And, "TRUE");
-            builder.Add(LogOp.Or | LogOp.Not, "FALSE");
+            builder.Add(LogOp.And, True);
+            builder.Add(LogOp.Or | LogOp.Not, False);
         }
 
         private void Not_SecondArg2_Extension(ConditionBuilder builder)
         {
-            builder.Raw("TRUE")
-                .OrNot().Raw("FALSE");
+            builder.Expression(True)
+                .OrNot().Expression(False);
         }
 
         private void Not_SecondArg2_ViaGroup(ConditionBuilder builder)
         {
-            builder.Raw("TRUE")
-                .AndNot(g => g.Raw("FALSE"));
+            builder.Expression(True)
+                .AndNot(g => g.Expression(False));
         }
 
         [Theory]
@@ -723,10 +739,10 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeOpExpression(op)
-                .And.ItsParameter(0, p => p.Should().BeConstant(true))
+                .And.ItsParameter(0, p => p.Should().BeOpExpression("EQ_OP"))
                 .And.ItsParameter(1, p =>
                     p.Should().BeOpExpression("NOT_OP")
-                              .And.ItsParameter(0, p => p.Should().BeConstant(false)));
+                              .And.ItsParameter(0, p => p.Should().BeOpExpression("NEQ_OP")));
         }
 
         [Fact]
@@ -741,12 +757,12 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         {
             using var connection = new DummySqlConnection();
             var builder = connection.GetSelectQueryBuilder(mTable1);
-            builder.Where.Raw("TRUE");
+            builder.Where.Expression(True);
 
             builder.PrepareQuery();
             var select = (builder.Query).ParseSql().SelectStatement();
             select.SelectWhere().Should().NotBeNull();
-            select.SelectWhere().ClauseCondition().ExprIsTrue().Should().BeTrue();
+            select.SelectWhere().ClauseCondition().ExprOp().Should().Be("EQ_OP");
         }
 
         [Fact]
@@ -754,7 +770,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         {
             using var connection = new DummySqlConnection();
             var builder1 = connection.GetSelectQueryBuilder(mTable1);
-            builder1.Where.Raw("TRUE");
+            builder1.Where.Expression(True);
             var builder2 = connection.GetSelectQueryBuilder(mTable2);
             builder2.Where.Exists().Query(builder1);
             builder2.PrepareQuery();
@@ -766,7 +782,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             select.SelectWhere().ClauseCondition().ExprOp().Should().Be("EXISTS_OP");
 
             var subselect = select.SelectWhere().ClauseCondition().ExprOpArg(0);
-            subselect.SelectWhere().ClauseCondition().ExprIsTrue().Should().BeTrue();
+            subselect.SelectWhere().ClauseCondition().ExprOp().Should().Be("EQ_OP");
         }
 
         [Fact]
@@ -775,8 +791,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             using var connection = new DummySqlConnection();
             var builder = connection.GetSelectQueryBuilder(mTable1);
 
-            builder.Where.Raw("TRUE")
-                .And().Raw("FALSE");
+            builder.Where.Expression(True)
+                .And().Expression(False);
 
             builder.PrepareQuery();
             var select = (builder.Query).ParseSql().SelectStatement();
@@ -785,8 +801,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var expr = select.SelectWhere().ClauseCondition();
 
             expr.ExprOp().Should().Be("AND_OP");
-            expr.ExprOpArg(0).ExprIsTrue().Should().BeTrue();
-            expr.ExprOpArg(1).ExprIsFalse().Should().BeTrue();
+            expr.ExprOpArg(0).ExprOp().Should().Be("EQ_OP");
+            expr.ExprOpArg(1).ExprOp().Should().Be("NEQ_OP");
         }
 
         [Fact]
@@ -794,8 +810,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         {
             using var connection = new DummySqlConnection();
             var builder = connection.GetSelectQueryBuilder(mTable1);
-            builder.Where.Raw("TRUE")
-                .OrNot(g => g.Raw("FALSE"));
+            builder.Where.Expression(True)
+                .OrNot(g => g.Expression(False));
             builder.PrepareQuery();
             var select = (builder.Query).ParseSql().SelectStatement();
 
@@ -803,9 +819,9 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var expr = select.SelectWhere().ClauseCondition();
 
             expr.ExprOp().Should().Be("OR_OP");
-            expr.ExprOpArg(0).ExprIsTrue().Should().BeTrue();
+            expr.ExprOpArg(0).ExprOp().Should().Be("EQ_OP");
             expr.ExprOpArg(1).ExprOp().Should().Be("NOT_OP");
-            expr.ExprOpArg(1).ExprOpArg(0).ExprIsFalse().Should().BeTrue();
+            expr.ExprOpArg(1).ExprOpArg(0).ExprOp().Should().Be("NEQ_OP");
         }
     }
 }

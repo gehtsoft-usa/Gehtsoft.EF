@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Northwind;
 using Gehtsoft.EF.Test.Northwind;
@@ -126,13 +127,10 @@ namespace Gehtsoft.EF.Test.SqlDb
 
             select.AddToResultset(mFixture.ProductTable[nameof(Product.ProductID)]);
             select.AddToResultset(mFixture.ProductTable[nameof(Product.ProductName)]);
-            select.AddExpressionToResultset(
-                connection.GetLanguageSpecifics()
-                    .GetSqlFunction(SqlFunctionId.Sum, new string[] {
-                            select.GetAlias(mFixture.OrderDetailTable[nameof(OrderDetail.Quantity)], e1) +
-                            "*" +
-                            select.GetAlias(mFixture.OrderDetailTable[nameof(OrderDetail.UnitPrice)], e1)
-                }), DbType.Double, true, "total");
+            select.AddToResultset(
+                SqlExpressions.Aggregate(AggFn.Sum, SqlExpressions.Multiply(
+                    select.Column(mFixture.OrderDetailTable[nameof(OrderDetail.Quantity)], e1),
+                    select.Column(mFixture.OrderDetailTable[nameof(OrderDetail.UnitPrice)], e1))), "total");
 
             select.AddGroupBy(mFixture.ProductTable[nameof(Product.ProductID)]);
 
@@ -488,13 +486,12 @@ namespace Gehtsoft.EF.Test.SqlDb
             //pivot select from the source select
             for (int i = 0; i < mFixture.Snapshot.Categories.Count; i++)
             {
-                var j = pivotSelect.AddTable(sourceSelect.QueryTableDescriptor, false);
-                j.JoinType = TableJoinType.Left;
+                var j = pivotSelect.AddTable(sourceSelect, TableJoinType.Left);
 
-                j.On.Property(sourceSelect.QueryTableDescriptor["orderid"], j).Eq().Property(mFixture.OrderTable[nameof(Order.OrderID)])
-                    .And().Property(sourceSelect.QueryTableDescriptor["category"], j).Eq().Value(mFixture.Snapshot.Categories[i].CategoryID);
+                j.On.Property(j.Table["orderid"], j).Eq().Property(mFixture.OrderTable[nameof(Order.OrderID)])
+                    .And().Property(j.Table["category"], j).Eq().Value(mFixture.Snapshot.Categories[i].CategoryID);
 
-                pivotSelect.AddToResultset(sourceSelect.QueryTableDescriptor["total"], j, $"cat{mFixture.Snapshot.Categories[i].CategoryID}");
+                pivotSelect.AddToResultset(j.Table["total"], j, $"cat{mFixture.Snapshot.Categories[i].CategoryID}");
             }
 
             EntityCollection<OrderDetail> orderDetails;

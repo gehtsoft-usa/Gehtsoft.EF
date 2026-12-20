@@ -3,6 +3,7 @@ using System.Linq;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Test.SqlParser;
 using Gehtsoft.EF.Test.Utils.DummyDb;
 using Xunit;
@@ -254,7 +255,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var builder = connection.GetUpdateQueryBuilder(table);
             builder.Where.Property(table["f1"]).Le().Parameter("p1");
 
-            builder.AddUpdateColumnExpression(table["f2"], $"{table["f2"].Name} * 1.5");
+            builder.AddUpdateColumn(table["f2"], SqlExpressions.Multiply(builder.Column(table["f2"]), SqlExpressions.Number(1.5)));
 
             builder.PrepareQuery();
             var ast = builder.Query.ParseSql();

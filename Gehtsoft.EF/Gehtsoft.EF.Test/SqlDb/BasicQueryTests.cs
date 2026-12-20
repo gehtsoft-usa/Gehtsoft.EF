@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.OracleDb;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.Utils;
 using MongoDB.Driver;
@@ -775,8 +776,8 @@ namespace Gehtsoft.EF.Test.SqlDb
 
             var update = connection.GetUpdateQueryBuilder(mFixture.Table);
             update.AddUpdateColumn(mFixture.Table["name"]);
-            update.AddUpdateColumnExpression(mFixture.Table["longv"],
-                update.GetAlias(mFixture.Table["longv"], update.Entities[0]) + " * 2");
+            update.AddUpdateColumn(mFixture.Table["longv"],
+                SqlExpressions.Multiply(update.Column(mFixture.Table["longv"]), SqlExpressions.Number(2)));
             update.Where.Property(mFixture.Table["id"]).Ge().Parameter("id");
 
             using (var query = connection.GetQuery(update))
