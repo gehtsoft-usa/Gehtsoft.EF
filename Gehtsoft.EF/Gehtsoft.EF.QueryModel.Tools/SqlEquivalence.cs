@@ -10,8 +10,9 @@ namespace Gehtsoft.EF.QueryModel.Tools
     /// <summary>
     /// Decides whether two SQL texts are the same statement written differently (CLAUDE/QUERY_MODEL/PHASE_6/PHASE_6_PLAN.md
     /// step 1): the text is parsed into trees by the precedence of SQL, so a pair of parentheses that does not change
-    /// the tree does not count and one that does counts. The names of the sources (<c>{__ef_kindN}</c>) and of the
-    /// parameters the library generates (<c>{__ef_kindN}</c>, <c>{__ef_kindN}_M</c>, <c>qmpN</c>, and the consumers'
+    /// the tree does not count and one that does counts. The names of the sources (<c>{__ef_kindN}</c>, and the names
+    /// the generator writes itself, <c>entityN</c>, <c>cteN</c>, <c>hierN</c>) and of the parameters the library
+    /// generates (<c>{__ef_kindN}</c>, <c>{__ef_kindN}_M</c>, <c>qmpN</c>, <c>leqN</c>, <c>autoN_M</c>, <c>treerootN</c>, and the consumers'
     /// <c>p_param_p_N</c>, <c>const_param_N</c>, <c>autoparamsqN</c>) are mapped one to one
     /// in order of first appearance; a parameter name a caller chose is compared as it is, so a swap of two of them
     /// counts. The text cannot show a swap of two generated parameters: a caller compares the parameters too (as
@@ -81,7 +82,9 @@ namespace Gehtsoft.EF.QueryModel.Tools
 
         // ---- names --------------------------------------------------------------------------------------------
 
-        [GeneratedRegex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant, 1000)]
+        // a placeholder, or the name the generator writes itself for a source (Phase 9 decision 2): the name the
+        // placeholder of the same kind resolves to
+        [GeneratedRegex(@"\{__ef_(?<kind>[a-z]+)\d+\}|(?<![A-Za-z0-9_@:$#])(?<kind>entity|cte|hier)\d+(?![A-Za-z0-9])", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex Placeholder();
 
         private static string RenamePlaceholders(string sql)
@@ -92,7 +95,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             {
                 if (names.TryGetValue(m.Value, out string name))
                     return name;
-                string kind = m.Groups[1].Value;
+                string kind = m.Groups["kind"].Value;
                 next.TryGetValue(kind, out int n);
                 next[kind] = n + 1;
                 name = "{" + kind + n.ToString(CultureInfo.InvariantCulture) + "}";
@@ -252,9 +255,10 @@ namespace Gehtsoft.EF.QueryModel.Tools
             return tokens;
         }
 
-        // the consumers' own counters (Phase 7 step 0): the SQL parser's constants (p_param_p_N), OData's constants
-        // (const_param_N) and the subquery of the generic accessor (autoparamsqN)
-        [GeneratedRegex(@"^(\{[a-z]+\d+\}(_\d+)?|QMP\d+|P_PARAM_P_\d+|CONST_PARAM_\d+|AUTOPARAMSQ\d+)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 1000)]
+        // the names a placeholder resolves to and the generator writes itself (Phase 9 decision 2: qmpN, leqN, autoN_M,
+        // treerootN) and the consumers' own counters (Phase 7 step 0): the SQL parser's constants (p_param_p_N),
+        // OData's constants (const_param_N) and the subquery of the generic accessor (autoparamsqN)
+        [GeneratedRegex(@"^(\{[a-z]+\d+\}(_\d+)?|QMP\d+|LEQ\d+|AUTO\d+_\d+|TREEROOT\d+|P_PARAM_P_\d+|CONST_PARAM_\d+|AUTOPARAMSQ\d+)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 1000)]
         private static partial Regex GeneratedParameter();
 
         // a name the library generates: made of a name placeholder (renamed by now) or the generator's own pattern

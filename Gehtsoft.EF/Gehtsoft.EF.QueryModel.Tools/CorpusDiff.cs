@@ -252,11 +252,13 @@ namespace Gehtsoft.EF.QueryModel.Tools
 
         /// <summary>
         /// Renames the name placeholders of one command by kind and order of first appearance, so that the
-        /// numbers drawn from the global counter do not count as a difference.
+        /// numbers drawn from the global counter do not count as a difference. The names the generator writes itself
+        /// (Phase 9 decision 2: <c>entity0</c>, <c>cte0</c>, <c>hier0</c>, the name a placeholder of the same kind
+        /// resolves to) are renamed the same way, so a placeholder and the name it became are the same name.
         /// </summary>
         internal sealed partial class PlaceholderMap
         {
-            [GeneratedRegex(@"\{__ef_([a-z]+)\d+\}", RegexOptions.CultureInvariant, 1000)]
+            [GeneratedRegex(@"\{__ef_(?<kind>[a-z]+)\d+\}|(?<![A-Za-z0-9_@:$#])(?<kind>entity|cte|hier)\d+(?![A-Za-z0-9])", RegexOptions.CultureInvariant, 1000)]
             private static partial Regex Placeholder();
 
             private static readonly Regex gPlaceholder = Placeholder();
@@ -284,7 +286,7 @@ namespace Gehtsoft.EF.QueryModel.Tools
             {
                 if (mNames.TryGetValue(match.Value, out string name))
                     return name;
-                string kind = match.Groups[1].Value;
+                string kind = match.Groups["kind"].Value;
                 mNext.TryGetValue(kind, out int number);
                 mNext[kind] = number + 1;
                 name = $"<{kind}{number}>";
@@ -294,13 +296,14 @@ namespace Gehtsoft.EF.QueryModel.Tools
         }
 
         // A parameter name the library generates: made of a name placeholder ({__ef_auto5}_1, {__ef_qmp9},
-        // {__ef_leq3}, ...), the generator's own-mode pattern (qmp0) or a counter of a consumer (Phase 7 step 0: the
-        // SQL parser's p_param_p_0, OData's const_param_0, the generic accessor's autoparamsq0). Names chosen by
-        // callers do not match.
-        [GeneratedRegex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])(?:qmp|p_param_p_|const_param_|autoparamsq)\d+(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, 1000)]
+        // {__ef_leq3}, ...), the name such a placeholder resolves to and the generator writes itself (Phase 9
+        // decision 2: auto0_1, qmp0, leq0, treeroot0) or a counter of a consumer (Phase 7 step 0: the SQL parser's
+        // p_param_p_0, OData's const_param_0, the generic accessor's autoparamsq0). Names chosen by callers do not
+        // match.
+        [GeneratedRegex(@"\{__ef_[a-z]+\d+\}(?:_\d+)?|(?<![A-Za-z0-9_])(?:(?:qmp|leq|treeroot|p_param_p_|const_param_|autoparamsq)\d+|auto\d+_\d+)(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex GeneratedParameter();
 
-        [GeneratedRegex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|(?:qmp|p_param_p_|const_param_|autoparamsq)\d+(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant, 1000)]
+        [GeneratedRegex(@"[@:](\{__ef_[a-z]+\d+\}(?:_\d+)?|(?:(?:qmp|leq|treeroot|p_param_p_|const_param_|autoparamsq)\d+|auto\d+_\d+)(?![A-Za-z0-9_]))", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex ParameterReference();
 
         private static readonly Regex gGeneratedParameter = GeneratedParameter();

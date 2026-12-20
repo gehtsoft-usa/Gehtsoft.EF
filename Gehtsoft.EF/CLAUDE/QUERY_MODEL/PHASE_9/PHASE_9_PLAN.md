@@ -1,6 +1,6 @@
 # Phase 9 — Removal, cleanup, documentation, release (plan)
 
-*Drafted 2026-12-20. Status: **draft, for NG's approval**. Part of `../PLAN.md` (approved, Gate 1). Phase 8 gate
+*Drafted 2026-12-20. Status: **approved by NG 2026-12-20**, with decisions 1–8 as recommended and the changes of §5 to the existing tests. Part of `../PLAN.md` (approved, Gate 1). Phase 8 gate
 approved by NG 2026-12-20, with the list of what this phase removes (`../PHASE_8/PHASE_8_PLAN.md` §10, row 7). The rules
 of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not changed without NG's explicit permission; new tests
 go into new files. Nothing is coded before NG approves this plan.*
@@ -272,7 +272,7 @@ same (the probe ran with `t0`).
 
 | Step | Commit | Result |
 |---|---|---|
-| 0 | | |
+| 0 | (this commit) | Corpus tool: the names of decision 2 (`entity0`, `cte0`, `hier0` as sources; `qmp0`, `leq0`, `auto0_1`, `treeroot0` as generated parameters) are a rename of the placeholders, in `corpus-diff` and in the equivalence check; new `Tools/OwnNamesNormalisationTests` (11). New `LibraryTextCountTest`: the census of 67 rows in five kinds (node 14, names 10, transitional 15, string API 17, text on SQL 11), held both ways, plus 23 rows kept with their reason (text that is not SQL, the protection of `GetQuery(string)`, the parser's `ReferenceName`). Full tier with `EF_SQL_CORPUS` into `TestResults/query-model/phase9/step0`: EF.Test 5551 passed (15 skipped), Sql.Test 244. Corpus against the Phase 8 gate (run 2), new tool: Sql.Test 664184 same, nothing else; EF.Test 86387 same, 0 changed, 0 extra, 330 missing: `PRAGMA TABLE_INFO(NW_*)` of `CatalogParityTest` on `sqlite-file` only (the catalog reads every table of the file, and the Northwind tables were not in the file this time: state of the database file, not of the code). This corpus is the baseline of rule 3. |
 | 1 | | |
 | 2 | | |
 | 3 | | |
