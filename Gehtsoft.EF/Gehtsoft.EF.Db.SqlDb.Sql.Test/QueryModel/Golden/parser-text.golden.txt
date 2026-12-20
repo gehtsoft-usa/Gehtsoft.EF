@@ -116,6 +116,10 @@ SELECT entity0.shipCountry AS ShipCountry, SUM(entity0.freight) AS Total FROM nw
 SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 GROUP BY entity0.categoryID ORDER BY COUNT(*) DESC OFFSET 0 ROW FETCH NEXT 3 ROWS ONLY;
 ### distinct-limit-offset / mssql
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country OFFSET 10 ROW FETCH NEXT 5 ROWS ONLY;
+### alias-with-value-in-where / mssql
+SELECT entity0.unitPrice + @p1 AS Q FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > @p2 ORDER BY entity0.unitPrice;
+  p1 Int32 = 7 (Int32)
+  p2 Double = 50 (Double)
 ### select-expressions / mssql
 SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CONVERT(int, @p3) AS Val, CONCAT(entity0.shipName, @p4) AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
@@ -302,6 +306,10 @@ SELECT entity0.shipCountry AS ShipCountry, SUM(entity0.freight) AS Total FROM nw
 SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod entity0 GROUP BY entity0.categoryID ORDER BY COUNT(*) DESC FETCH NEXT 3 ROWS ONLY
 ### distinct-limit-offset / oracle
 SELECT DISTINCT entity0.country AS Country FROM nw_cust entity0 ORDER BY entity0.country OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY
+### alias-with-value-in-where / oracle
+SELECT entity0.unitPrice + :p1 AS Q FROM nw_prod entity0 WHERE entity0.unitPrice + :p1 > :p2 ORDER BY entity0.unitPrice
+  p1 Int32 = 7 (Int32)
+  p2 Double = 50 (Double)
 ### select-expressions / oracle
 SELECT entity0.freight - :p1 AS Minus, entity0.freight / :p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(:p3 AS NUMBER) AS Val, entity0.shipName || :p4 AS Bang FROM nw_ord entity0
   p1 Double = 1 (Double)
@@ -491,6 +499,10 @@ SELECT entity0.shipCountry AS ShipCountry, SUM(entity0.freight) AS Total FROM nw
 SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 GROUP BY entity0.categoryID ORDER BY COUNT(*) DESC LIMIT 3;
 ### distinct-limit-offset / pgsql
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
+### alias-with-value-in-where / pgsql
+SELECT entity0.unitPrice + @p1 AS Q FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > @p2 ORDER BY entity0.unitPrice;
+  p1 Int32 = 7 (Int32)
+  p2 Double = 50 (Double)
 ### select-expressions / pgsql
 SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS INT) AS Val, entity0.shipName || @p4 AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
@@ -677,6 +689,10 @@ SELECT entity0.shipCountry AS ShipCountry, SUM(entity0.freight) AS Total FROM nw
 SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 GROUP BY entity0.categoryID ORDER BY COUNT(*) DESC LIMIT 3;
 ### distinct-limit-offset / sqlite
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
+### alias-with-value-in-where / sqlite
+SELECT entity0.unitPrice + @p1 AS Q FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > @p2 ORDER BY entity0.unitPrice;
+  p1 Int32 = 7 (Int32)
+  p2 Double = 50 (Double)
 ### select-expressions / sqlite
 SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS INTEGER) AS Val, entity0.shipName || @p4 AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
@@ -855,6 +871,10 @@ SELECT entity0.shipCountry AS ShipCountry, SUM(entity0.freight) AS Total FROM nw
 SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 GROUP BY entity0.categoryID ORDER BY COUNT(*) DESC LIMIT 3;
 ### distinct-limit-offset / mysql8
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
+### alias-with-value-in-where / mysql8
+SELECT entity0.unitPrice + @p1 AS Q FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > @p2 ORDER BY entity0.unitPrice;
+  p1 Int32 = 7 (Int32)
+  p2 Double = 50 (Double)
 ### select-expressions / mysql8
 SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS SIGNED) AS Val, CONCAT(entity0.shipName, @p4) AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
@@ -1041,6 +1061,10 @@ SELECT entity0.shipCountry AS ShipCountry, SUM(entity0.freight) AS Total FROM nw
 SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 GROUP BY entity0.categoryID ORDER BY COUNT(*) DESC LIMIT 3;
 ### distinct-limit-offset / mariadb
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
+### alias-with-value-in-where / mariadb
+SELECT entity0.unitPrice + @p1 AS Q FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > @p2 ORDER BY entity0.unitPrice;
+  p1 Int32 = 7 (Int32)
+  p2 Double = 50 (Double)
 ### select-expressions / mariadb
 SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS SIGNED) AS Val, CONCAT(entity0.shipName, @p4) AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)

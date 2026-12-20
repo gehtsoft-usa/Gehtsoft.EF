@@ -78,6 +78,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Golden
             yield return Case("group-order", "SELECT ShipCountry, SUM(Freight) AS Total FROM Order GROUP BY ShipCountry ORDER BY SUM(Freight) DESC, ShipCountry");
             yield return Case("group-by-reference", "SELECT Category, COUNT(*) AS Cnt FROM Product GROUP BY Category ORDER BY COUNT(*) DESC LIMIT 3");
             yield return Case("distinct-limit-offset", "SELECT DISTINCT Country FROM Customer ORDER BY Country LIMIT 5 OFFSET 10");
+            yield return Case("alias-with-value-in-where", "SELECT UnitPrice + 7 AS Q FROM Product WHERE Q > 50.0 ORDER BY UnitPrice");
             yield return Case("select-expressions", "SELECT Freight - 1.0 AS Minus, Freight / 2.0 AS Div, -Freight AS Neg, +Freight AS Pos, TOINT('123') AS Val, ShipName || '!' AS Bang FROM Order");
 
             // ---- booleans (decision 2: a bare boolean is = true, a condition as a value a CASE where there is no boolean value) ----

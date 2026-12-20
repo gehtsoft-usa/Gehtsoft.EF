@@ -166,5 +166,31 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
                     connection.Dispose();
             }
         }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public async Task AnAliasOfAnExpressionWithAValue_IsUsedInWhere(string name, string driver, string connectionString)
+        {
+            // an alias of the select list is the node of its item, so the value in it is bound once and referred to
+            // twice (step 4; the old text translated the alias again into a second value)
+            var (connection, factory) = await Open(name, driver, connectionString);
+            try
+            {
+                var products = All<Product>(connection);
+                var expected = products.Where(p => p.UnitPrice + 7 > 50.0).Select(p => p.UnitPrice + 7).OrderBy(q => q).ToList();
+
+                dynamic result = Environment(connection).Parse("test", "SELECT UnitPrice + 7 AS Q FROM Product WHERE Q > 50.0 ORDER BY UnitPrice")(null);
+                var read = new List<double>();
+                foreach (IDictionary<string, object> row in result)
+                    read.Add(Convert.ToDouble(row["Q"]));
+                read.Should().BeEquivalentTo(expected, options => options.WithStrictOrdering().Using<double>(c => c.Subject.Should().BeApproximately(c.Expectation, 1e-6)).WhenTypeIs<double>());
+                expected.Should().NotBeEmpty();
+            }
+            finally
+            {
+                if (factory.NeedDispose)
+                    connection.Dispose();
+            }
+        }
     }
 }
