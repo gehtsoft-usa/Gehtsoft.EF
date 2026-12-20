@@ -93,8 +93,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                     SqlField field = insert.Fields[i];
                     SqlConstant constant = insert.Values[i];
 
-                    string paramName = $"{entityDescriptor.TableDescriptor[field.Name].Name}";
-                    BindParams.Add(paramName, constant.Value);
+                    mInsertSimpleBuilder.SetColumnValue(entityDescriptor.TableDescriptor[field.Name].Name, Value(constant.Value));
                 }
 
                 foreach (TableDescriptor.ColumnInfo column in entityDescriptor.TableDescriptor)
@@ -103,14 +102,14 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                     {
                         if (!column.PrimaryKey)
                         {
-                            string paramName = $"{column.Name}";
+                            // the default of the column, or null; a column with neither stays a parameter nobody binds, as before
                             if (column.DefaultValue != null)
                             {
-                                BindParams.Add(paramName, column.DefaultValue);
+                                mInsertSimpleBuilder.SetColumnValue(column.Name, Value(column.DefaultValue));
                             }
                             else if (column.Nullable)
                             {
-                                BindParams.Add(paramName, null);
+                                mInsertSimpleBuilder.SetColumnValue(column.Name, Value(null));
                             }
                         }
                     }
@@ -118,7 +117,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             }
             else if (insert.RightSelect != null)
             {
-                SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection, this);
+                SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection);
                 SelectQueryBuilder selectBuilder = (SelectQueryBuilder)runner.GetQueryBuilder(insert.RightSelect);
 
                 mInsertSelectBuilder = mConnection.GetInsertSelectQueryBuilder(entityDescriptor.TableDescriptor, selectBuilder);
@@ -148,7 +147,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
             using (SqlDbQuery query = mConnection.GetQuery(mInsertSimpleBuilder != null ? (AQueryBuilder)mInsertSimpleBuilder : (AQueryBuilder)mInsertSelectBuilder))
             {
-                ApplyBindParams(query);
                 bool executeNoData = false;
                 if (autoIncrement != null)
                 {

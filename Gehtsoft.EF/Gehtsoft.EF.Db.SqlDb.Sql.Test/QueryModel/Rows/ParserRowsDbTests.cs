@@ -20,18 +20,16 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
     /// <summary>
     /// The safety net of Phase 7 step 0 (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md): the rows of what the phase changes
     /// in the SQL parser, on every enabled connection (as <see cref="MultiDriverRunnerRun"/>): a self-join, whose fields
-    /// are taken by table today instead of by correlation name (§2.1 item 1), and a qualified join left of an AUTO JOIN
-    /// (KNOWN_BUGS.md item 4: the runner adds the ON of a qualified join only when the join is not under an AUTO JOIN,
-    /// <c>SelectRunner.ReDiveTableSpecification</c>, so the join has no ON). The expected rows are read through the
-    /// entity queries. Skipped until step 4, which fixes both. The tests run alone (a collection without parallelization),
+    /// were taken by table instead of by correlation name before step 4 (§2.1 item 1), and a qualified join left of an
+    /// AUTO JOIN (KNOWN_BUGS.md item 4: the runner added the ON of a qualified join only when the join was not under an
+    /// AUTO JOIN, so the join had no ON; step 4 translates FROM in one pass). The expected rows are read through the
+    /// entity queries. The tests run alone (a collection without parallelization),
     /// because <see cref="MultiDriverRunnerRun"/> creates the same Northwind tables on the same connections.
     /// </summary>
     [Collection(nameof(ParserRowsDbTests))]
     public sealed class ParserRowsDbTests
     {
         public static IEnumerable<object[]> Connections() => MultiDriverRunnerRun.Connections();
-
-        private const string Step4 = "Phase 7 step 4: the runners of the parser translate the Code DOM into nodes";
 
         private static async Task<(SqlDbConnection Connection, ISqlDbConnectionFactory Factory)> Open(string name, string driver, string connectionString)
         {
@@ -65,7 +63,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
             return query.ReadAll<List<T>, T>();
         }
 
-        [Theory(Skip = Step4)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public async Task ASelfJoin_ReadsEachSideByItsCorrelationName(string name, string driver, string connectionString)
         {
@@ -98,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
             }
         }
 
-        [Theory(Skip = Step4)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public async Task AQualifiedJoinLeftOfAnAutoJoin_Runs(string name, string driver, string connectionString)
         {
@@ -112,6 +110,30 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
                 dynamic result = Environment(connection).Parse("test",
                     "SELECT OrderDetail.Quantity FROM OrderDetail INNER JOIN Order ON OrderDetail.Order = Order.OrderID AUTO JOIN Customer")(null);
                 ((int)result.Count).Should().Be(expected);
+            }
+            finally
+            {
+                if (factory.NeedDispose)
+                    connection.Dispose();
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public async Task ABareBooleanField_IsACondition(string name, string driver, string connectionString)
+        {
+            // a boolean field alone where a condition is expected is field = true (decision 2 of the plan): SQL Server
+            // and Oracle take no bare column as a condition
+            var (connection, factory) = await Open(name, driver, connectionString);
+            try
+            {
+                var products = All<Product>(connection);
+                int discontinued = products.Count(p => p.Discontinued);
+
+                dynamic result = Environment(connection).Parse("test", "SELECT ProductName FROM Product WHERE Discontinued")(null);
+                ((int)result.Count).Should().Be(discontinued);
+                result = Environment(connection).Parse("test", "SELECT ProductName FROM Product WHERE NOT Discontinued AND ProductID > 0")(null);
+                ((int)result.Count).Should().Be(products.Count - discontinued);
             }
             finally
             {

@@ -4,6 +4,9 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
     {
         internal string TableName { get; }
         internal string CorrelationName { get; }
+
+        /// <summary>The item of FROM the table is: the source its fields are columns of.</summary>
+        internal Statement.EntityEntry Entry { get; }
         internal override TableType Type
         {
             get
@@ -26,7 +29,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
 
             try
             {
-                parentStatement.AddEntityEntry(TableName, CorrelationName);
+                Entry = parentStatement.AddEntityEntry(TableName, CorrelationName);
             }
             catch
             {

@@ -5,26 +5,26 @@ SELECT entity0.categoryID AS Id, entity0.categoryName AS CategoryName, entity0.d
 ### select-qualified / mssql
 SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0;
 ### select-correlation / mssql
-SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE (entity0.categoryID > @p1);
+SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE entity0.categoryID > @p1;
   p1 Int32 = 1 (Int32)
 ### join-inner / mssql
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID;
 ### join-left / mssql
-SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON (entity0.customerID = entity1.customerID);
+SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON entity0.customerID = entity1.customerID;
 ### join-plain / mssql
-SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) ORDER BY entity0.detailID OFFSET 0 ROW FETCH NEXT 3 ROWS ONLY;
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID ORDER BY entity0.detailID OFFSET 0 ROW FETCH NEXT 3 ROWS ONLY;
 ### join-auto / mssql
 SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
 ### join-correlated / mssql
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) WHERE (entity1.freight > @p1);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
 ### join-self / mssql
-SELECT entity0.lastName AS LastName, entity0.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON (entity0.reportsTo = entity0.employeeID) WHERE (entity0.country = @p1);
+SELECT entity0.lastName AS LastName, entity1.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON entity0.reportsTo = entity1.employeeID WHERE entity1.country = @p1;
   p1 String = 'USA'
 ### join-qualified-then-auto / mssql
-!throws ArgumentException: A join needs an ON condition (Parameter 'on')
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID ORDER BY entity0.detailID OFFSET 0 ROW FETCH NEXT 3 ROWS ONLY;
 ### where-comparisons / mssql
-SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.freight <> @p2)) OR (entity0.freight > @p3)) OR (entity0.freight < @p4)) OR (entity0.freight >= @p5)) OR (entity0.freight <= @p6));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight = @p1 OR entity0.freight <> @p2 OR entity0.freight > @p3 OR entity0.freight < @p4 OR entity0.freight >= @p5 OR entity0.freight <= @p6;
   p1 Double = 1.5 (Double)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -32,28 +32,28 @@ SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.f
   p5 Int32 = 5 (Int32)
   p6 Int32 = 6 (Int32)
 ### where-logic / mssql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country = @p1) OR (entity0.country = @p2)) AND NOT ((entity0.city = @p3)));
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.country = @p1 OR entity0.country = @p2) AND NOT (entity0.city = @p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-null / mssql
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.region IS NULL) OR (entity0.fax IS NOT NULL));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.region IS NULL OR entity0.fax IS NOT NULL;
 ### where-arithmetic / mssql
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.freight + @p1) > ((entity0.freight * @p2) - (entity0.freight / @p3))) AND ( -(entity0.freight) < @p4));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * @p2 - entity0.freight / @p3 AND -entity0.freight < @p4;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / mssql
-SELECT * FROM nw_cust AS entity0 WHERE ((CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName)) = @p2);
+SELECT * FROM nw_cust AS entity0 WHERE CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / mssql
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName LIKE @p1) AND NOT ((entity0.contactName LIKE @p2)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (entity0.contactName LIKE @p2);
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / mssql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (CONCAT(@p1, @p2))) OR (entity0.country LIKE (CONCAT(@p3, @p4)))) OR (entity0.country LIKE (CONCAT(@p5, (CONCAT(@p6, @p7))))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR entity0.country LIKE CONCAT(@p3, @p4) OR entity0.country LIKE CONCAT(@p5, (CONCAT(@p6, @p7)));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -62,54 +62,52 @@ SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (CONCAT(@p1, @p2)
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / mssql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName LIKE (CONCAT(entity0.country, @p1))) OR (entity0.companyName LIKE (CONCAT(@p2, entity0.country)))) OR (entity0.companyName LIKE (CONCAT(@p3, (CONCAT(entity0.country, @p4))))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE CONCAT(entity0.country, @p1) OR entity0.companyName LIKE CONCAT(@p2, entity0.country) OR entity0.companyName LIKE CONCAT(@p3, (CONCAT(entity0.country, @p4)));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
   p4 String = '%'
 ### where-in-list / mssql
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.country IN (@p1,@p2)) AND (entity0.city NOT IN (@p3)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (@p1, @p2) AND entity0.city NOT IN (@p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-in-select / mssql
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE (entity1.city = @p1)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE entity1.city = @p1);
   p1 String = 'Paris'
 ### where-not-in-select / mssql
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1));
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1);
 ### where-functions / mssql
-SELECT * FROM nw_cust AS entity0 WHERE ((((((UPPER(entity0.country)) = @p1) AND ((LOWER(entity0.city)) = @p2)) AND ((LTRIM(RTRIM(entity0.region))) = @p3)) AND ((LTRIM(entity0.fax)) = @p4)) AND ((RTRIM(entity0.phone)) = @p5));
+SELECT * FROM nw_cust AS entity0 WHERE UPPER(entity0.country) = @p1 AND LOWER(entity0.city) = @p2 AND LTRIM(RTRIM(entity0.region)) = @p3 AND LTRIM(entity0.fax) = @p4 AND RTRIM(entity0.phone) = @p5;
   p1 String = 'USA'
   p2 String = 'a'
   p3 String = 'b'
   p4 String = 'c'
   p5 String = 'd'
 ### where-conversions / mssql
-SELECT * FROM nw_ord AS entity0 WHERE (((((CONVERT(varchar, entity0.freight)) = @p1) AND ((CONVERT(int, entity0.shipPostalCode)) = @p2)) AND ((CONVERT(float, entity0.shipPostalCode)) > @p3)) AND ((ABS(entity0.freight)) > @p4));
+SELECT * FROM nw_ord AS entity0 WHERE CONVERT(varchar, entity0.freight) = @p1 AND CONVERT(int, entity0.shipPostalCode) = @p2 AND CONVERT(float, entity0.shipPostalCode) > @p3 AND ABS(entity0.freight) > @p4;
   p1 String = '1'
   p2 Int32 = 2 (Int32)
   p3 Double = 1.5 (Double)
   p4 Int32 = 1 (Int32)
 ### where-dates / mssql
-SELECT (CONVERT(date, @p1)) AS D, (CONVERT(datetime, @p2)) AS T FROM nw_ord AS entity0;
+SELECT CONVERT(date, @p1) AS D, CONVERT(datetime, @p2) AS T FROM nw_ord AS entity0;
   p1 String = '2020-01-02'
   p2 String = '2020-01-02 03:04:05'
 ### where-global-parameter / mssql
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.shipCountry = @p1) AND (entity0.freight > @p2)) AND (entity0.orderDate > @p3));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.shipCountry = @p1 AND entity0.freight > @p2 AND entity0.orderDate > @p3;
   p1 String = 'USA'
   p2 Double = 1.5 (Double)
   p3 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
 ### where-declared-variable / mssql
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country = @p1);
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country = @p1;
   p1 String = 'USA'
 ### where-scalar-subquery / mssql
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1);
 ### where-alias-of-select-list / mssql
-SELECT (entity0.freight * @p1) AS Twice FROM nw_ord AS entity0 WHERE ((entity0.freight * @p2) > @p3) ORDER BY (entity0.freight * @p4);
+SELECT entity0.freight * @p1 AS Twice FROM nw_ord AS entity0 WHERE entity0.freight * @p1 > @p2 ORDER BY entity0.freight * @p1;
   p1 Double = 2 (Double)
-  p2 Double = 2 (Double)
-  p3 Double = 10 (Double)
-  p4 Double = 2 (Double)
+  p2 Double = 10 (Double)
 ### aggregates / mssql
 SELECT COUNT(*) AS Cnt, MIN(entity0.freight) AS MinF, MAX(entity0.freight) AS MaxF, AVG(entity0.freight) AS AvgF, SUM(entity0.freight) AS SumF, COUNT(DISTINCT entity0.shipRegion) AS Regions FROM nw_ord AS entity0;
 ### group-order / mssql
@@ -119,7 +117,7 @@ SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 G
 ### distinct-limit-offset / mssql
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country OFFSET 10 ROW FETCH NEXT 5 ROWS ONLY;
 ### select-expressions / mssql
-SELECT (entity0.freight - @p1) AS Minus, (entity0.freight / @p2) AS Div, -(entity0.freight) AS Neg, +(entity0.freight) AS Pos, (CONVERT(int, @p3)) AS Val, (CONCAT(entity0.shipName, @p4)) AS Bang FROM nw_ord AS entity0;
+SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CONVERT(int, @p3) AS Val, CONCAT(entity0.shipName, @p4) AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 String = '123'
@@ -138,28 +136,28 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
   p10 String = DBNull
   p11 String = DBNull
 ### insert-select / mssql
-INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) OUTPUT INSERTED.supplierID SELECT (CONCAT(entity0.companyName, @p1)) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE (entity0.country = @p2);
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) OUTPUT INSERTED.supplierID SELECT CONCAT(entity0.companyName, @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2;
   p1 String = ' Copy'
   p2 String = 'USA'
 ### update-values / mssql
-UPDATE nw_supp SET city=@p1, region=@p2 WHERE (nw_supp.supplierID = @p3);
+UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
   p2 String = DBNull
   p3 Int32 = 5 (Int32)
 ### update-expression / mssql
-UPDATE nw_ord_det SET quantity=(nw_ord_det.quantity + @p1), discount=(nw_ord_det.unitPrice * @p2) WHERE (nw_ord_det.quantity > @p3);
+UPDATE nw_ord_det SET quantity=nw_ord_det.quantity + @p1, discount=nw_ord_det.unitPrice * @p2 WHERE nw_ord_det.quantity > @p3;
   p1 Int32 = 1 (Int32)
   p2 Double = 0.1 (Double)
   p3 Double = 100 (Double)
 ### update-subquery / mssql
-UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE (nw_prod.productID = @p1);
+UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE nw_prod.productID = @p1;
   p1 Int32 = 1 (Int32)
 ### delete / mssql
-DELETE FROM nw_supp WHERE ((nw_supp.companyName LIKE @p1) AND (nw_supp.country = @p2));
+DELETE FROM nw_supp WHERE nw_supp.companyName LIKE @p1 AND nw_supp.country = @p2;
   p1 String = 'TestDel%'
   p2 String = 'TestCountry'
 ### delete-in-select / mssql
-DELETE FROM nw_ord_det WHERE (nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE (entity0.freight > @p1)));
+DELETE FROM nw_ord_det WHERE nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE entity0.freight > @p1);
   p1 Double = 100 (Double)
 ### select-all / oracle
 SELECT * FROM nw_cat entity0
@@ -168,26 +166,26 @@ SELECT entity0.categoryID AS Id, entity0.categoryName AS CategoryName, entity0.d
 ### select-qualified / oracle
 SELECT entity0.categoryName AS CategoryName FROM nw_cat entity0
 ### select-correlation / oracle
-SELECT entity0.categoryName AS CategoryName FROM nw_cat entity0 WHERE (entity0.categoryID > :p1)
+SELECT entity0.categoryName AS CategoryName FROM nw_cat entity0 WHERE entity0.categoryID > :p1
   p1 Int32 = 1 (Int32)
 ### join-inner / oracle
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON (entity0.orderID = entity1.orderID)
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity0.orderID = entity1.orderID
 ### join-left / oracle
-SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord entity0 LEFT JOIN nw_cust entity1 ON (entity0.customerID = entity1.customerID)
+SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord entity0 LEFT JOIN nw_cust entity1 ON entity0.customerID = entity1.customerID
 ### join-plain / oracle
-SELECT entity0.quantity AS Quantity FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON (entity0.orderID = entity1.orderID) FETCH NEXT 3 ROWS ONLY
+SELECT entity0.quantity AS Quantity FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity0.orderID = entity1.orderID FETCH NEXT 3 ROWS ONLY
 ### join-auto / oracle
 SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det entity0 INNER JOIN nw_ord entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust entity1 ON entity1.customerID = entity2.customerID
 ### join-correlated / oracle
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON (entity0.orderID = entity1.orderID) WHERE (entity1.freight > :p1)
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > :p1
   p1 Int32 = 10 (Int32)
 ### join-self / oracle
-SELECT entity0.lastName AS LastName, entity0.lastName AS Manager FROM nw_empl entity0 INNER JOIN nw_empl entity1 ON (entity0.reportsTo = entity0.employeeID) WHERE (entity0.country = :p1)
+SELECT entity0.lastName AS LastName, entity1.lastName AS Manager FROM nw_empl entity0 INNER JOIN nw_empl entity1 ON entity0.reportsTo = entity1.employeeID WHERE entity1.country = :p1
   p1 String = 'USA'
 ### join-qualified-then-auto / oracle
-!throws ArgumentException: A join needs an ON condition (Parameter 'on')
+SELECT entity0.quantity AS Quantity FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity0.orderID = entity1.orderID INNER JOIN nw_cust entity2 ON entity2.customerID = entity1.customerID FETCH NEXT 3 ROWS ONLY
 ### where-comparisons / oracle
-SELECT * FROM nw_ord entity0 WHERE ((((((entity0.freight = :p1) OR (entity0.freight <> :p2)) OR (entity0.freight > :p3)) OR (entity0.freight < :p4)) OR (entity0.freight >= :p5)) OR (entity0.freight <= :p6))
+SELECT * FROM nw_ord entity0 WHERE entity0.freight = :p1 OR entity0.freight <> :p2 OR entity0.freight > :p3 OR entity0.freight < :p4 OR entity0.freight >= :p5 OR entity0.freight <= :p6
   p1 Double = 1.5 (Double)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -195,28 +193,28 @@ SELECT * FROM nw_ord entity0 WHERE ((((((entity0.freight = :p1) OR (entity0.frei
   p5 Int32 = 5 (Int32)
   p6 Int32 = 6 (Int32)
 ### where-logic / oracle
-SELECT * FROM nw_cust entity0 WHERE (((entity0.country = :p1) OR (entity0.country = :p2)) AND NOT ((entity0.city = :p3)))
+SELECT * FROM nw_cust entity0 WHERE (entity0.country = :p1 OR entity0.country = :p2) AND NOT (entity0.city = :p3)
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-null / oracle
-SELECT * FROM nw_cust entity0 WHERE ((entity0.region IS NULL) OR (entity0.fax IS NOT NULL))
+SELECT * FROM nw_cust entity0 WHERE entity0.region IS NULL OR entity0.fax IS NOT NULL
 ### where-arithmetic / oracle
-SELECT * FROM nw_ord entity0 WHERE (((entity0.freight + :p1) > ((entity0.freight * :p2) - (entity0.freight / :p3))) AND ( -(entity0.freight) < :p4))
+SELECT * FROM nw_ord entity0 WHERE entity0.freight + :p1 > entity0.freight * :p2 - entity0.freight / :p3 AND -entity0.freight < :p4
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / oracle
-SELECT * FROM nw_cust entity0 WHERE (((entity0.companyName || :p1) || entity0.contactName) = :p2)
+SELECT * FROM nw_cust entity0 WHERE (entity0.companyName || :p1) || entity0.contactName = :p2
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / oracle
-SELECT * FROM nw_cust entity0 WHERE ((entity0.companyName LIKE :p1) AND NOT ((entity0.contactName LIKE :p2)))
+SELECT * FROM nw_cust entity0 WHERE entity0.companyName LIKE :p1 AND NOT (entity0.contactName LIKE :p2)
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / oracle
-SELECT * FROM nw_cust entity0 WHERE (((entity0.country LIKE (:p1 || :p2)) OR (entity0.country LIKE (:p3 || :p4))) OR (entity0.country LIKE (:p5 || (:p6 || :p7))))
+SELECT * FROM nw_cust entity0 WHERE entity0.country LIKE :p1 || :p2 OR entity0.country LIKE :p3 || :p4 OR entity0.country LIKE :p5 || (:p6 || :p7)
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -225,54 +223,52 @@ SELECT * FROM nw_cust entity0 WHERE (((entity0.country LIKE (:p1 || :p2)) OR (en
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / oracle
-SELECT * FROM nw_cust entity0 WHERE (((entity0.companyName LIKE (entity0.country || :p1)) OR (entity0.companyName LIKE (:p2 || entity0.country))) OR (entity0.companyName LIKE (:p3 || (entity0.country || :p4))))
+SELECT * FROM nw_cust entity0 WHERE entity0.companyName LIKE entity0.country || :p1 OR entity0.companyName LIKE :p2 || entity0.country OR entity0.companyName LIKE :p3 || (entity0.country || :p4)
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
   p4 String = '%'
 ### where-in-list / oracle
-SELECT * FROM nw_cust entity0 WHERE ((entity0.country IN (:p1,:p2)) AND (entity0.city NOT IN (:p3)))
+SELECT * FROM nw_cust entity0 WHERE entity0.country IN (:p1, :p2) AND entity0.city NOT IN (:p3)
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-in-select / oracle
-SELECT * FROM nw_cust entity0 WHERE (entity0.country IN (SELECT entity1.country AS Country FROM nw_supp entity1 WHERE (entity1.city = :p1)))
+SELECT * FROM nw_cust entity0 WHERE entity0.country IN (SELECT entity1.country AS Country FROM nw_supp entity1 WHERE entity1.city = :p1)
   p1 String = 'Paris'
 ### where-not-in-select / oracle
-SELECT COUNT(*) AS Total FROM nw_cust entity0 WHERE (entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp entity1))
+SELECT COUNT(*) AS Total FROM nw_cust entity0 WHERE entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp entity1)
 ### where-functions / oracle
-SELECT * FROM nw_cust entity0 WHERE ((((((UPPER(entity0.country)) = :p1) AND ((LOWER(entity0.city)) = :p2)) AND ((TRIM(entity0.region)) = :p3)) AND ((LTRIM(entity0.fax)) = :p4)) AND ((RTRIM(entity0.phone)) = :p5))
+SELECT * FROM nw_cust entity0 WHERE UPPER(entity0.country) = :p1 AND LOWER(entity0.city) = :p2 AND TRIM(entity0.region) = :p3 AND LTRIM(entity0.fax) = :p4 AND RTRIM(entity0.phone) = :p5
   p1 String = 'USA'
   p2 String = 'a'
   p3 String = 'b'
   p4 String = 'c'
   p5 String = 'd'
 ### where-conversions / oracle
-SELECT * FROM nw_ord entity0 WHERE (((((CAST(entity0.freight AS VARCHAR2(1024))) = :p1) AND ((CAST(entity0.shipPostalCode AS NUMBER)) = :p2)) AND ((CAST(entity0.shipPostalCode AS BINARY_DOUBLE)) > :p3)) AND ((ABS(entity0.freight)) > :p4))
+SELECT * FROM nw_ord entity0 WHERE CAST(entity0.freight AS VARCHAR2(1024)) = :p1 AND CAST(entity0.shipPostalCode AS NUMBER) = :p2 AND CAST(entity0.shipPostalCode AS BINARY_DOUBLE) > :p3 AND ABS(entity0.freight) > :p4
   p1 String = '1'
   p2 Int32 = 2 (Int32)
   p3 Double = 1.5 (Double)
   p4 Int32 = 1 (Int32)
 ### where-dates / oracle
-SELECT (CAST(:p1 AS DATE)) AS D, (CAST(:p2 AS TIMESTAMP)) AS T FROM nw_ord entity0
+SELECT CAST(:p1 AS DATE) AS D, CAST(:p2 AS TIMESTAMP) AS T FROM nw_ord entity0
   p1 String = '2020-01-02'
   p2 String = '2020-01-02 03:04:05'
 ### where-global-parameter / oracle
-SELECT * FROM nw_ord entity0 WHERE (((entity0.shipCountry = :p1) AND (entity0.freight > :p2)) AND (entity0.orderDate > :p3))
+SELECT * FROM nw_ord entity0 WHERE entity0.shipCountry = :p1 AND entity0.freight > :p2 AND entity0.orderDate > :p3
   p1 String = 'USA'
   p2 Double = 1.5 (Double)
   p3 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
 ### where-declared-variable / oracle
-SELECT COUNT(*) AS Total FROM nw_cust entity0 WHERE (entity0.country = :p1)
+SELECT COUNT(*) AS Total FROM nw_cust entity0 WHERE entity0.country = :p1
   p1 String = 'USA'
 ### where-scalar-subquery / oracle
-SELECT * FROM nw_ord entity0 WHERE (entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord entity1))
+SELECT * FROM nw_ord entity0 WHERE entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord entity1)
 ### where-alias-of-select-list / oracle
-SELECT (entity0.freight * :p1) AS Twice FROM nw_ord entity0 WHERE ((entity0.freight * :p2) > :p3) ORDER BY (entity0.freight * :p4)
+SELECT entity0.freight * :p1 AS Twice FROM nw_ord entity0 WHERE entity0.freight * :p1 > :p2 ORDER BY entity0.freight * :p1
   p1 Double = 2 (Double)
-  p2 Double = 2 (Double)
-  p3 Double = 10 (Double)
-  p4 Double = 2 (Double)
+  p2 Double = 10 (Double)
 ### aggregates / oracle
 SELECT COUNT(*) AS Cnt, MIN(entity0.freight) AS MinF, MAX(entity0.freight) AS MaxF, AVG(entity0.freight) AS AvgF, SUM(entity0.freight) AS SumF, COUNT(DISTINCT entity0.shipRegion) AS Regions FROM nw_ord entity0
 ### group-order / oracle
@@ -282,7 +278,7 @@ SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod entity0 GROU
 ### distinct-limit-offset / oracle
 SELECT DISTINCT entity0.country AS Country FROM nw_cust entity0 ORDER BY entity0.country OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY
 ### select-expressions / oracle
-SELECT (entity0.freight - :p1) AS Minus, (entity0.freight / :p2) AS Div, -(entity0.freight) AS Neg, +(entity0.freight) AS Pos, (CAST(:p3 AS NUMBER)) AS Val, (entity0.shipName || :p4) AS Bang FROM nw_ord entity0
+SELECT entity0.freight - :p1 AS Minus, entity0.freight / :p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(:p3 AS NUMBER) AS Val, entity0.shipName || :p4 AS Bang FROM nw_ord entity0
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 String = '123'
@@ -302,29 +298,29 @@ INSERT INTO nw_supp ( supplierID, companyName, contactName, contactTitle, addres
   p11 String = DBNull
   p12 Int32 = DBNull
 ### insert-select / oracle
-BEGIN INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, supplierID) SELECT (entity0.companyName || :p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country, nw_supp_supplierID.nextval AS column1 FROM nw_supp entity0 WHERE (entity0.country = :p2); SELECT nw_supp_supplierID.currval INTO :p3 FROM dual; END;
+BEGIN INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, supplierID) SELECT entity0.companyName || :p1 AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country, nw_supp_supplierID.nextval AS column1 FROM nw_supp entity0 WHERE entity0.country = :p2; SELECT nw_supp_supplierID.currval INTO :p3 FROM dual; END;
   p1 String = ' Copy'
   p2 String = 'USA'
   p3 Int32 = DBNull
 ### update-values / oracle
-UPDATE nw_supp SET city=:p1, region=:p2 WHERE (nw_supp.supplierID = :p3)
+UPDATE nw_supp SET city=:p1, region=:p2 WHERE nw_supp.supplierID = :p3
   p1 String = 'Town'
   p2 String = DBNull
   p3 Int32 = 5 (Int32)
 ### update-expression / oracle
-UPDATE nw_ord_det SET quantity=(nw_ord_det.quantity + :p1), discount=(nw_ord_det.unitPrice * :p2) WHERE (nw_ord_det.quantity > :p3)
+UPDATE nw_ord_det SET quantity=nw_ord_det.quantity + :p1, discount=nw_ord_det.unitPrice * :p2 WHERE nw_ord_det.quantity > :p3
   p1 Int32 = 1 (Int32)
   p2 Double = 0.1 (Double)
   p3 Double = 100 (Double)
 ### update-subquery / oracle
-UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det entity0) WHERE (nw_prod.productID = :p1)
+UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det entity0) WHERE nw_prod.productID = :p1
   p1 Int32 = 1 (Int32)
 ### delete / oracle
-DELETE FROM nw_supp WHERE ((nw_supp.companyName LIKE :p1) AND (nw_supp.country = :p2))
+DELETE FROM nw_supp WHERE nw_supp.companyName LIKE :p1 AND nw_supp.country = :p2
   p1 String = 'TestDel%'
   p2 String = 'TestCountry'
 ### delete-in-select / oracle
-DELETE FROM nw_ord_det WHERE (nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord entity0 WHERE (entity0.freight > :p1)))
+DELETE FROM nw_ord_det WHERE nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord entity0 WHERE entity0.freight > :p1)
   p1 Double = 100 (Double)
 ### select-all / pgsql
 SELECT * FROM nw_cat AS entity0;
@@ -333,26 +329,26 @@ SELECT entity0.categoryID AS Id, entity0.categoryName AS CategoryName, entity0.d
 ### select-qualified / pgsql
 SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0;
 ### select-correlation / pgsql
-SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE (entity0.categoryID > @p1);
+SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE entity0.categoryID > @p1;
   p1 Int32 = 1 (Int32)
 ### join-inner / pgsql
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID;
 ### join-left / pgsql
-SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON (entity0.customerID = entity1.customerID);
+SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON entity0.customerID = entity1.customerID;
 ### join-plain / pgsql
-SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) LIMIT 3;
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / pgsql
 SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
 ### join-correlated / pgsql
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) WHERE (entity1.freight > @p1);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
 ### join-self / pgsql
-SELECT entity0.lastName AS LastName, entity0.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON (entity0.reportsTo = entity0.employeeID) WHERE (entity0.country = @p1);
+SELECT entity0.lastName AS LastName, entity1.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON entity0.reportsTo = entity1.employeeID WHERE entity1.country = @p1;
   p1 String = 'USA'
 ### join-qualified-then-auto / pgsql
-!throws ArgumentException: A join needs an ON condition (Parameter 'on')
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID LIMIT 3;
 ### where-comparisons / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.freight <> @p2)) OR (entity0.freight > @p3)) OR (entity0.freight < @p4)) OR (entity0.freight >= @p5)) OR (entity0.freight <= @p6));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight = @p1 OR entity0.freight <> @p2 OR entity0.freight > @p3 OR entity0.freight < @p4 OR entity0.freight >= @p5 OR entity0.freight <= @p6;
   p1 Double = 1.5 (Double)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -360,28 +356,28 @@ SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.f
   p5 Int32 = 5 (Int32)
   p6 Int32 = 6 (Int32)
 ### where-logic / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country = @p1) OR (entity0.country = @p2)) AND NOT ((entity0.city = @p3)));
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.country = @p1 OR entity0.country = @p2) AND NOT (entity0.city = @p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-null / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.region IS NULL) OR (entity0.fax IS NOT NULL));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.region IS NULL OR entity0.fax IS NOT NULL;
 ### where-arithmetic / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.freight + @p1) > ((entity0.freight * @p2) - (entity0.freight / @p3))) AND ( -(entity0.freight) < @p4));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * @p2 - entity0.freight / @p3 AND -entity0.freight < @p4;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName || @p1) || entity0.contactName) = @p2);
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.companyName || @p1) || entity0.contactName = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName LIKE @p1) AND NOT ((entity0.contactName LIKE @p2)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (entity0.contactName LIKE @p2);
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (@p1 || @p2)) OR (entity0.country LIKE (@p3 || @p4))) OR (entity0.country LIKE (@p5 || (@p6 || @p7))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE @p1 || @p2 OR entity0.country LIKE @p3 || @p4 OR entity0.country LIKE @p5 || (@p6 || @p7);
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -390,54 +386,52 @@ SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (@p1 || @p2)) OR 
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName LIKE (entity0.country || @p1)) OR (entity0.companyName LIKE (@p2 || entity0.country))) OR (entity0.companyName LIKE (@p3 || (entity0.country || @p4))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE entity0.country || @p1 OR entity0.companyName LIKE @p2 || entity0.country OR entity0.companyName LIKE @p3 || (entity0.country || @p4);
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
   p4 String = '%'
 ### where-in-list / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.country IN (@p1,@p2)) AND (entity0.city NOT IN (@p3)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (@p1, @p2) AND entity0.city NOT IN (@p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-in-select / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE (entity1.city = @p1)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE entity1.city = @p1);
   p1 String = 'Paris'
 ### where-not-in-select / pgsql
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1));
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1);
 ### where-functions / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE ((((((UPPER(entity0.country)) = @p1) AND ((LOWER(entity0.city)) = @p2)) AND ((TRIM(entity0.region)) = @p3)) AND ((LTRIM(entity0.fax)) = @p4)) AND ((RTRIM(entity0.phone)) = @p5));
+SELECT * FROM nw_cust AS entity0 WHERE UPPER(entity0.country) = @p1 AND LOWER(entity0.city) = @p2 AND TRIM(entity0.region) = @p3 AND LTRIM(entity0.fax) = @p4 AND RTRIM(entity0.phone) = @p5;
   p1 String = 'USA'
   p2 String = 'a'
   p3 String = 'b'
   p4 String = 'c'
   p5 String = 'd'
 ### where-conversions / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE (((((CAST(entity0.freight AS VARCHAR)) = @p1) AND ((CAST(entity0.shipPostalCode AS INT)) = @p2)) AND ((CAST(entity0.shipPostalCode AS NUMERIC)) > @p3)) AND ((ABS(entity0.freight)) > @p4));
+SELECT * FROM nw_ord AS entity0 WHERE CAST(entity0.freight AS VARCHAR) = @p1 AND CAST(entity0.shipPostalCode AS INT) = @p2 AND CAST(entity0.shipPostalCode AS NUMERIC) > @p3 AND ABS(entity0.freight) > @p4;
   p1 String = '1'
   p2 Int32 = 2 (Int32)
   p3 Double = 1.5 (Double)
   p4 Int32 = 1 (Int32)
 ### where-dates / pgsql
-SELECT (CAST(@p1 AS DATE)) AS D, (CAST(@p2 AS TIMESTAMP)) AS T FROM nw_ord AS entity0;
+SELECT CAST(@p1 AS DATE) AS D, CAST(@p2 AS TIMESTAMP) AS T FROM nw_ord AS entity0;
   p1 String = '2020-01-02'
   p2 String = '2020-01-02 03:04:05'
 ### where-global-parameter / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.shipCountry = @p1) AND (entity0.freight > @p2)) AND (entity0.orderDate > @p3));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.shipCountry = @p1 AND entity0.freight > @p2 AND entity0.orderDate > @p3;
   p1 String = 'USA'
   p2 Double = 1.5 (Double)
   p3 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
 ### where-declared-variable / pgsql
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country = @p1);
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country = @p1;
   p1 String = 'USA'
 ### where-scalar-subquery / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1);
 ### where-alias-of-select-list / pgsql
-SELECT (entity0.freight * @p1) AS Twice FROM nw_ord AS entity0 WHERE ((entity0.freight * @p2) > @p3) ORDER BY (entity0.freight * @p4);
+SELECT entity0.freight * @p1 AS Twice FROM nw_ord AS entity0 WHERE entity0.freight * @p1 > @p2 ORDER BY entity0.freight * @p1;
   p1 Double = 2 (Double)
-  p2 Double = 2 (Double)
-  p3 Double = 10 (Double)
-  p4 Double = 2 (Double)
+  p2 Double = 10 (Double)
 ### aggregates / pgsql
 SELECT COUNT(*) AS Cnt, MIN(entity0.freight) AS MinF, MAX(entity0.freight) AS MaxF, AVG(entity0.freight) AS AvgF, SUM(entity0.freight) AS SumF, COUNT(DISTINCT entity0.shipRegion) AS Regions FROM nw_ord AS entity0;
 ### group-order / pgsql
@@ -447,7 +441,7 @@ SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 G
 ### distinct-limit-offset / pgsql
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
 ### select-expressions / pgsql
-SELECT (entity0.freight - @p1) AS Minus, (entity0.freight / @p2) AS Div, -(entity0.freight) AS Neg, +(entity0.freight) AS Pos, (CAST(@p3 AS INT)) AS Val, (entity0.shipName || @p4) AS Bang FROM nw_ord AS entity0;
+SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS INT) AS Val, entity0.shipName || @p4 AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 String = '123'
@@ -466,28 +460,28 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
   p10 String = DBNull
   p11 String = DBNull
 ### insert-select / pgsql
-INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT (entity0.companyName || @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE (entity0.country = @p2); SELECT last_value from nw_supp_supplierID_seq;
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName || @p1 AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; SELECT last_value from nw_supp_supplierID_seq;
   p1 String = ' Copy'
   p2 String = 'USA'
 ### update-values / pgsql
-UPDATE nw_supp SET city=@p1, region=@p2 WHERE (nw_supp.supplierID = @p3);
+UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
   p2 String = DBNull
   p3 Int32 = 5 (Int32)
 ### update-expression / pgsql
-UPDATE nw_ord_det SET quantity=(nw_ord_det.quantity + @p1), discount=(nw_ord_det.unitPrice * @p2) WHERE (nw_ord_det.quantity > @p3);
+UPDATE nw_ord_det SET quantity=nw_ord_det.quantity + @p1, discount=nw_ord_det.unitPrice * @p2 WHERE nw_ord_det.quantity > @p3;
   p1 Int32 = 1 (Int32)
   p2 Double = 0.1 (Double)
   p3 Double = 100 (Double)
 ### update-subquery / pgsql
-UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE (nw_prod.productID = @p1);
+UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE nw_prod.productID = @p1;
   p1 Int32 = 1 (Int32)
 ### delete / pgsql
-DELETE FROM nw_supp WHERE ((nw_supp.companyName LIKE @p1) AND (nw_supp.country = @p2));
+DELETE FROM nw_supp WHERE nw_supp.companyName LIKE @p1 AND nw_supp.country = @p2;
   p1 String = 'TestDel%'
   p2 String = 'TestCountry'
 ### delete-in-select / pgsql
-DELETE FROM nw_ord_det WHERE (nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE (entity0.freight > @p1)));
+DELETE FROM nw_ord_det WHERE nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE entity0.freight > @p1);
   p1 Double = 100 (Double)
 ### select-all / sqlite
 SELECT * FROM nw_cat AS entity0;
@@ -496,26 +490,26 @@ SELECT entity0.categoryID AS Id, entity0.categoryName AS CategoryName, entity0.d
 ### select-qualified / sqlite
 SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0;
 ### select-correlation / sqlite
-SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE (entity0.categoryID > @p1);
+SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE entity0.categoryID > @p1;
   p1 Int32 = 1 (Int32)
 ### join-inner / sqlite
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID;
 ### join-left / sqlite
-SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON (entity0.customerID = entity1.customerID);
+SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON entity0.customerID = entity1.customerID;
 ### join-plain / sqlite
-SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) LIMIT 3;
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / sqlite
 SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
 ### join-correlated / sqlite
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) WHERE (entity1.freight > @p1);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
 ### join-self / sqlite
-SELECT entity0.lastName AS LastName, entity0.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON (entity0.reportsTo = entity0.employeeID) WHERE (entity0.country = @p1);
+SELECT entity0.lastName AS LastName, entity1.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON entity0.reportsTo = entity1.employeeID WHERE entity1.country = @p1;
   p1 String = 'USA'
 ### join-qualified-then-auto / sqlite
-!throws ArgumentException: A join needs an ON condition (Parameter 'on')
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID LIMIT 3;
 ### where-comparisons / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.freight <> @p2)) OR (entity0.freight > @p3)) OR (entity0.freight < @p4)) OR (entity0.freight >= @p5)) OR (entity0.freight <= @p6));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight = @p1 OR entity0.freight <> @p2 OR entity0.freight > @p3 OR entity0.freight < @p4 OR entity0.freight >= @p5 OR entity0.freight <= @p6;
   p1 Double = 1.5 (Double)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -523,28 +517,28 @@ SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.f
   p5 Int32 = 5 (Int32)
   p6 Int32 = 6 (Int32)
 ### where-logic / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country = @p1) OR (entity0.country = @p2)) AND NOT ((entity0.city = @p3)));
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.country = @p1 OR entity0.country = @p2) AND NOT (entity0.city = @p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-null / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.region IS NULL) OR (entity0.fax IS NOT NULL));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.region IS NULL OR entity0.fax IS NOT NULL;
 ### where-arithmetic / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.freight + @p1) > ((entity0.freight * @p2) - (entity0.freight / @p3))) AND ( -(entity0.freight) < @p4));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * @p2 - entity0.freight / @p3 AND -entity0.freight < @p4;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName || @p1) || entity0.contactName) = @p2);
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.companyName || @p1) || entity0.contactName = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName LIKE @p1) AND NOT ((entity0.contactName LIKE @p2)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (entity0.contactName LIKE @p2);
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (@p1 || @p2)) OR (entity0.country LIKE (@p3 || @p4))) OR (entity0.country LIKE (@p5 || (@p6 || @p7))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE @p1 || @p2 OR entity0.country LIKE @p3 || @p4 OR entity0.country LIKE @p5 || (@p6 || @p7);
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -553,54 +547,52 @@ SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (@p1 || @p2)) OR 
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName LIKE (entity0.country || @p1)) OR (entity0.companyName LIKE (@p2 || entity0.country))) OR (entity0.companyName LIKE (@p3 || (entity0.country || @p4))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE entity0.country || @p1 OR entity0.companyName LIKE @p2 || entity0.country OR entity0.companyName LIKE @p3 || (entity0.country || @p4);
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
   p4 String = '%'
 ### where-in-list / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.country IN (@p1,@p2)) AND (entity0.city NOT IN (@p3)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (@p1, @p2) AND entity0.city NOT IN (@p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-in-select / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE (entity1.city = @p1)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE entity1.city = @p1);
   p1 String = 'Paris'
 ### where-not-in-select / sqlite
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1));
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1);
 ### where-functions / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE ((((((UPPER(entity0.country)) = @p1) AND ((LOWER(entity0.city)) = @p2)) AND ((TRIM(entity0.region)) = @p3)) AND ((LTRIM(entity0.fax)) = @p4)) AND ((RTRIM(entity0.phone)) = @p5));
+SELECT * FROM nw_cust AS entity0 WHERE UPPER(entity0.country) = @p1 AND LOWER(entity0.city) = @p2 AND TRIM(entity0.region) = @p3 AND LTRIM(entity0.fax) = @p4 AND RTRIM(entity0.phone) = @p5;
   p1 String = 'USA'
   p2 String = 'a'
   p3 String = 'b'
   p4 String = 'c'
   p5 String = 'd'
 ### where-conversions / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE (((((TOSTRING(entity0.freight)) = @p1) AND ((CAST(entity0.shipPostalCode AS INTEGER)) = @p2)) AND ((CAST(entity0.shipPostalCode AS REAL)) > @p3)) AND ((ABS(entity0.freight)) > @p4));
+SELECT * FROM nw_ord AS entity0 WHERE TOSTRING(entity0.freight) = @p1 AND CAST(entity0.shipPostalCode AS INTEGER) = @p2 AND CAST(entity0.shipPostalCode AS REAL) > @p3 AND ABS(entity0.freight) > @p4;
   p1 String = '1'
   p2 Int32 = 2 (Int32)
   p3 Double = 1.5 (Double)
   p4 Int32 = 1 (Int32)
 ### where-dates / sqlite
-SELECT ((JULIANDAY(@p1) - 2415018.5)) AS D, (CAST((JULIANDAY(@p2) - 2440587.5) * 86400 AS INTEGER)) AS T FROM nw_ord AS entity0;
+SELECT (JULIANDAY(@p1) - 2415018.5) AS D, CAST((JULIANDAY(@p2) - 2440587.5) * 86400 AS INTEGER) AS T FROM nw_ord AS entity0;
   p1 String = '2020-01-02'
   p2 String = '2020-01-02 03:04:05'
 ### where-global-parameter / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.shipCountry = @p1) AND (entity0.freight > @p2)) AND (entity0.orderDate > @p3));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.shipCountry = @p1 AND entity0.freight > @p2 AND entity0.orderDate > @p3;
   p1 String = 'USA'
   p2 Double = 1.5 (Double)
   p3 Double = 43832 (Double)
 ### where-declared-variable / sqlite
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country = @p1);
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country = @p1;
   p1 String = 'USA'
 ### where-scalar-subquery / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1);
 ### where-alias-of-select-list / sqlite
-SELECT (entity0.freight * @p1) AS Twice FROM nw_ord AS entity0 WHERE ((entity0.freight * @p2) > @p3) ORDER BY (entity0.freight * @p4);
+SELECT entity0.freight * @p1 AS Twice FROM nw_ord AS entity0 WHERE entity0.freight * @p1 > @p2 ORDER BY entity0.freight * @p1;
   p1 Double = 2 (Double)
-  p2 Double = 2 (Double)
-  p3 Double = 10 (Double)
-  p4 Double = 2 (Double)
+  p2 Double = 10 (Double)
 ### aggregates / sqlite
 SELECT COUNT(*) AS Cnt, MIN(entity0.freight) AS MinF, MAX(entity0.freight) AS MaxF, AVG(entity0.freight) AS AvgF, SUM(entity0.freight) AS SumF, COUNT(DISTINCT entity0.shipRegion) AS Regions FROM nw_ord AS entity0;
 ### group-order / sqlite
@@ -610,7 +602,7 @@ SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 G
 ### distinct-limit-offset / sqlite
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
 ### select-expressions / sqlite
-SELECT (entity0.freight - @p1) AS Minus, (entity0.freight / @p2) AS Div, -(entity0.freight) AS Neg, +(entity0.freight) AS Pos, (CAST(@p3 AS INTEGER)) AS Val, (entity0.shipName || @p4) AS Bang FROM nw_ord AS entity0;
+SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS INTEGER) AS Val, entity0.shipName || @p4 AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 String = '123'
@@ -629,28 +621,28 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
   p10 String = DBNull
   p11 String = DBNull
 ### insert-select / sqlite
-INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT (entity0.companyName || @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE (entity0.country = @p2); select last_insert_rowid();
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName || @p1 AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; select last_insert_rowid();
   p1 String = ' Copy'
   p2 String = 'USA'
 ### update-values / sqlite
-UPDATE nw_supp SET city=@p1, region=@p2 WHERE (nw_supp.supplierID = @p3);
+UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
   p2 String = DBNull
   p3 Int32 = 5 (Int32)
 ### update-expression / sqlite
-UPDATE nw_ord_det SET quantity=(nw_ord_det.quantity + @p1), discount=(nw_ord_det.unitPrice * @p2) WHERE (nw_ord_det.quantity > @p3);
+UPDATE nw_ord_det SET quantity=nw_ord_det.quantity + @p1, discount=nw_ord_det.unitPrice * @p2 WHERE nw_ord_det.quantity > @p3;
   p1 Int32 = 1 (Int32)
   p2 Double = 0.1 (Double)
   p3 Double = 100 (Double)
 ### update-subquery / sqlite
-UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE (nw_prod.productID = @p1);
+UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE nw_prod.productID = @p1;
   p1 Int32 = 1 (Int32)
 ### delete / sqlite
-DELETE FROM nw_supp WHERE ((nw_supp.companyName LIKE @p1) AND (nw_supp.country = @p2));
+DELETE FROM nw_supp WHERE nw_supp.companyName LIKE @p1 AND nw_supp.country = @p2;
   p1 String = 'TestDel%'
   p2 String = 'TestCountry'
 ### delete-in-select / sqlite
-DELETE FROM nw_ord_det WHERE (nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE (entity0.freight > @p1)));
+DELETE FROM nw_ord_det WHERE nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE entity0.freight > @p1);
   p1 Double = 100 (Double)
 ### select-all / mysql8
 SELECT * FROM nw_cat AS entity0;
@@ -659,26 +651,26 @@ SELECT entity0.categoryID AS Id, entity0.categoryName AS CategoryName, entity0.d
 ### select-qualified / mysql8
 SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0;
 ### select-correlation / mysql8
-SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE (entity0.categoryID > @p1);
+SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE entity0.categoryID > @p1;
   p1 Int32 = 1 (Int32)
 ### join-inner / mysql8
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID;
 ### join-left / mysql8
-SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON (entity0.customerID = entity1.customerID);
+SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON entity0.customerID = entity1.customerID;
 ### join-plain / mysql8
-SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) LIMIT 3;
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / mysql8
 SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
 ### join-correlated / mysql8
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) WHERE (entity1.freight > @p1);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
 ### join-self / mysql8
-SELECT entity0.lastName AS LastName, entity0.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON (entity0.reportsTo = entity0.employeeID) WHERE (entity0.country = @p1);
+SELECT entity0.lastName AS LastName, entity1.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON entity0.reportsTo = entity1.employeeID WHERE entity1.country = @p1;
   p1 String = 'USA'
 ### join-qualified-then-auto / mysql8
-!throws ArgumentException: A join needs an ON condition (Parameter 'on')
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID LIMIT 3;
 ### where-comparisons / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.freight <> @p2)) OR (entity0.freight > @p3)) OR (entity0.freight < @p4)) OR (entity0.freight >= @p5)) OR (entity0.freight <= @p6));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight = @p1 OR entity0.freight <> @p2 OR entity0.freight > @p3 OR entity0.freight < @p4 OR entity0.freight >= @p5 OR entity0.freight <= @p6;
   p1 Double = 1.5 (Double)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -686,28 +678,28 @@ SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.f
   p5 Int32 = 5 (Int32)
   p6 Int32 = 6 (Int32)
 ### where-logic / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country = @p1) OR (entity0.country = @p2)) AND NOT ((entity0.city = @p3)));
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.country = @p1 OR entity0.country = @p2) AND NOT (entity0.city = @p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-null / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.region IS NULL) OR (entity0.fax IS NOT NULL));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.region IS NULL OR entity0.fax IS NOT NULL;
 ### where-arithmetic / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.freight + @p1) > ((entity0.freight * @p2) - (entity0.freight / @p3))) AND ( -(entity0.freight) < @p4));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * @p2 - entity0.freight / @p3 AND -entity0.freight < @p4;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE ((CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName)) = @p2);
+SELECT * FROM nw_cust AS entity0 WHERE CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName LIKE @p1) AND NOT ((entity0.contactName LIKE @p2)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (entity0.contactName LIKE @p2);
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (CONCAT(@p1, @p2))) OR (entity0.country LIKE (CONCAT(@p3, @p4)))) OR (entity0.country LIKE (CONCAT(@p5, (CONCAT(@p6, @p7))))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR entity0.country LIKE CONCAT(@p3, @p4) OR entity0.country LIKE CONCAT(@p5, (CONCAT(@p6, @p7)));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -716,54 +708,52 @@ SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (CONCAT(@p1, @p2)
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName LIKE (CONCAT(entity0.country, @p1))) OR (entity0.companyName LIKE (CONCAT(@p2, entity0.country)))) OR (entity0.companyName LIKE (CONCAT(@p3, (CONCAT(entity0.country, @p4))))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE CONCAT(entity0.country, @p1) OR entity0.companyName LIKE CONCAT(@p2, entity0.country) OR entity0.companyName LIKE CONCAT(@p3, (CONCAT(entity0.country, @p4)));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
   p4 String = '%'
 ### where-in-list / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.country IN (@p1,@p2)) AND (entity0.city NOT IN (@p3)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (@p1, @p2) AND entity0.city NOT IN (@p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-in-select / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE (entity1.city = @p1)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE entity1.city = @p1);
   p1 String = 'Paris'
 ### where-not-in-select / mysql8
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1));
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1);
 ### where-functions / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE ((((((UPPER(entity0.country)) = @p1) AND ((LOWER(entity0.city)) = @p2)) AND ((TRIM(entity0.region)) = @p3)) AND ((LTRIM(entity0.fax)) = @p4)) AND ((RTRIM(entity0.phone)) = @p5));
+SELECT * FROM nw_cust AS entity0 WHERE UPPER(entity0.country) = @p1 AND LOWER(entity0.city) = @p2 AND TRIM(entity0.region) = @p3 AND LTRIM(entity0.fax) = @p4 AND RTRIM(entity0.phone) = @p5;
   p1 String = 'USA'
   p2 String = 'a'
   p3 String = 'b'
   p4 String = 'c'
   p5 String = 'd'
 ### where-conversions / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE (((((CAST(entity0.freight AS CHAR)) = @p1) AND ((CAST(entity0.shipPostalCode AS SIGNED)) = @p2)) AND ((CAST(entity0.shipPostalCode AS DOUBLE)) > @p3)) AND ((ABS(entity0.freight)) > @p4));
+SELECT * FROM nw_ord AS entity0 WHERE CAST(entity0.freight AS CHAR) = @p1 AND CAST(entity0.shipPostalCode AS SIGNED) = @p2 AND CAST(entity0.shipPostalCode AS DOUBLE) > @p3 AND ABS(entity0.freight) > @p4;
   p1 String = '1'
   p2 Int32 = 2 (Int32)
   p3 Double = 1.5 (Double)
   p4 Int32 = 1 (Int32)
 ### where-dates / mysql8
-SELECT (CAST(@p1 AS DATE)) AS D, (CAST(@p2 AS DATETIME)) AS T FROM nw_ord AS entity0;
+SELECT CAST(@p1 AS DATE) AS D, CAST(@p2 AS DATETIME) AS T FROM nw_ord AS entity0;
   p1 String = '2020-01-02'
   p2 String = '2020-01-02 03:04:05'
 ### where-global-parameter / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.shipCountry = @p1) AND (entity0.freight > @p2)) AND (entity0.orderDate > @p3));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.shipCountry = @p1 AND entity0.freight > @p2 AND entity0.orderDate > @p3;
   p1 String = 'USA'
   p2 Double = 1.5 (Double)
   p3 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
 ### where-declared-variable / mysql8
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country = @p1);
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country = @p1;
   p1 String = 'USA'
 ### where-scalar-subquery / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1);
 ### where-alias-of-select-list / mysql8
-SELECT (entity0.freight * @p1) AS Twice FROM nw_ord AS entity0 WHERE ((entity0.freight * @p2) > @p3) ORDER BY (entity0.freight * @p4);
+SELECT entity0.freight * @p1 AS Twice FROM nw_ord AS entity0 WHERE entity0.freight * @p1 > @p2 ORDER BY entity0.freight * @p1;
   p1 Double = 2 (Double)
-  p2 Double = 2 (Double)
-  p3 Double = 10 (Double)
-  p4 Double = 2 (Double)
+  p2 Double = 10 (Double)
 ### aggregates / mysql8
 SELECT COUNT(*) AS Cnt, MIN(entity0.freight) AS MinF, MAX(entity0.freight) AS MaxF, AVG(entity0.freight) AS AvgF, SUM(entity0.freight) AS SumF, COUNT(DISTINCT entity0.shipRegion) AS Regions FROM nw_ord AS entity0;
 ### group-order / mysql8
@@ -773,7 +763,7 @@ SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 G
 ### distinct-limit-offset / mysql8
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
 ### select-expressions / mysql8
-SELECT (entity0.freight - @p1) AS Minus, (entity0.freight / @p2) AS Div, -(entity0.freight) AS Neg, +(entity0.freight) AS Pos, (CAST(@p3 AS SIGNED)) AS Val, (CONCAT(entity0.shipName, @p4)) AS Bang FROM nw_ord AS entity0;
+SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS SIGNED) AS Val, CONCAT(entity0.shipName, @p4) AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 String = '123'
@@ -792,28 +782,28 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
   p10 String = DBNull
   p11 String = DBNull
 ### insert-select / mysql8
-INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT (CONCAT(entity0.companyName, @p1)) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE (entity0.country = @p2); SELECT MAX(supplierID) FROM nw_supp;
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT CONCAT(entity0.companyName, @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; SELECT MAX(supplierID) FROM nw_supp;
   p1 String = ' Copy'
   p2 String = 'USA'
 ### update-values / mysql8
-UPDATE nw_supp SET city=@p1, region=@p2 WHERE (nw_supp.supplierID = @p3);
+UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
   p2 String = DBNull
   p3 Int32 = 5 (Int32)
 ### update-expression / mysql8
-UPDATE nw_ord_det SET quantity=(nw_ord_det.quantity + @p1), discount=(nw_ord_det.unitPrice * @p2) WHERE (nw_ord_det.quantity > @p3);
+UPDATE nw_ord_det SET quantity=nw_ord_det.quantity + @p1, discount=nw_ord_det.unitPrice * @p2 WHERE nw_ord_det.quantity > @p3;
   p1 Int32 = 1 (Int32)
   p2 Double = 0.1 (Double)
   p3 Double = 100 (Double)
 ### update-subquery / mysql8
-UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE (nw_prod.productID = @p1);
+UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE nw_prod.productID = @p1;
   p1 Int32 = 1 (Int32)
 ### delete / mysql8
-DELETE FROM nw_supp WHERE ((nw_supp.companyName LIKE @p1) AND (nw_supp.country = @p2));
+DELETE FROM nw_supp WHERE nw_supp.companyName LIKE @p1 AND nw_supp.country = @p2;
   p1 String = 'TestDel%'
   p2 String = 'TestCountry'
 ### delete-in-select / mysql8
-DELETE FROM nw_ord_det WHERE (nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE (entity0.freight > @p1)));
+DELETE FROM nw_ord_det WHERE nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE entity0.freight > @p1);
   p1 Double = 100 (Double)
 ### select-all / mariadb
 SELECT * FROM nw_cat AS entity0;
@@ -822,26 +812,26 @@ SELECT entity0.categoryID AS Id, entity0.categoryName AS CategoryName, entity0.d
 ### select-qualified / mariadb
 SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0;
 ### select-correlation / mariadb
-SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE (entity0.categoryID > @p1);
+SELECT entity0.categoryName AS CategoryName FROM nw_cat AS entity0 WHERE entity0.categoryID > @p1;
   p1 Int32 = 1 (Int32)
 ### join-inner / mariadb
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID;
 ### join-left / mariadb
-SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON (entity0.customerID = entity1.customerID);
+SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_ord AS entity0 LEFT JOIN nw_cust AS entity1 ON entity0.customerID = entity1.customerID;
 ### join-plain / mariadb
-SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) LIMIT 3;
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / mariadb
 SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
 ### join-correlated / mariadb
-SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON (entity0.orderID = entity1.orderID) WHERE (entity1.freight > @p1);
+SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
 ### join-self / mariadb
-SELECT entity0.lastName AS LastName, entity0.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON (entity0.reportsTo = entity0.employeeID) WHERE (entity0.country = @p1);
+SELECT entity0.lastName AS LastName, entity1.lastName AS Manager FROM nw_empl AS entity0 INNER JOIN nw_empl AS entity1 ON entity0.reportsTo = entity1.employeeID WHERE entity1.country = @p1;
   p1 String = 'USA'
 ### join-qualified-then-auto / mariadb
-!throws ArgumentException: A join needs an ON condition (Parameter 'on')
+SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID LIMIT 3;
 ### where-comparisons / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.freight <> @p2)) OR (entity0.freight > @p3)) OR (entity0.freight < @p4)) OR (entity0.freight >= @p5)) OR (entity0.freight <= @p6));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight = @p1 OR entity0.freight <> @p2 OR entity0.freight > @p3 OR entity0.freight < @p4 OR entity0.freight >= @p5 OR entity0.freight <= @p6;
   p1 Double = 1.5 (Double)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -849,28 +839,28 @@ SELECT * FROM nw_ord AS entity0 WHERE ((((((entity0.freight = @p1) OR (entity0.f
   p5 Int32 = 5 (Int32)
   p6 Int32 = 6 (Int32)
 ### where-logic / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country = @p1) OR (entity0.country = @p2)) AND NOT ((entity0.city = @p3)));
+SELECT * FROM nw_cust AS entity0 WHERE (entity0.country = @p1 OR entity0.country = @p2) AND NOT (entity0.city = @p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-null / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.region IS NULL) OR (entity0.fax IS NOT NULL));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.region IS NULL OR entity0.fax IS NOT NULL;
 ### where-arithmetic / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.freight + @p1) > ((entity0.freight * @p2) - (entity0.freight / @p3))) AND ( -(entity0.freight) < @p4));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * @p2 - entity0.freight / @p3 AND -entity0.freight < @p4;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE ((CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName)) = @p2);
+SELECT * FROM nw_cust AS entity0 WHERE CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName LIKE @p1) AND NOT ((entity0.contactName LIKE @p2)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (entity0.contactName LIKE @p2);
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (CONCAT(@p1, @p2))) OR (entity0.country LIKE (CONCAT(@p3, @p4)))) OR (entity0.country LIKE (CONCAT(@p5, (CONCAT(@p6, @p7))))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR entity0.country LIKE CONCAT(@p3, @p4) OR entity0.country LIKE CONCAT(@p5, (CONCAT(@p6, @p7)));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -879,54 +869,52 @@ SELECT * FROM nw_cust AS entity0 WHERE (((entity0.country LIKE (CONCAT(@p1, @p2)
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE (((entity0.companyName LIKE (CONCAT(entity0.country, @p1))) OR (entity0.companyName LIKE (CONCAT(@p2, entity0.country)))) OR (entity0.companyName LIKE (CONCAT(@p3, (CONCAT(entity0.country, @p4))))));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE CONCAT(entity0.country, @p1) OR entity0.companyName LIKE CONCAT(@p2, entity0.country) OR entity0.companyName LIKE CONCAT(@p3, (CONCAT(entity0.country, @p4)));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
   p4 String = '%'
 ### where-in-list / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE ((entity0.country IN (@p1,@p2)) AND (entity0.city NOT IN (@p3)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (@p1, @p2) AND entity0.city NOT IN (@p3);
   p1 String = 'USA'
   p2 String = 'UK'
   p3 String = 'London'
 ### where-in-select / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE (entity1.city = @p1)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country IN (SELECT entity1.country AS Country FROM nw_supp AS entity1 WHERE entity1.city = @p1);
   p1 String = 'Paris'
 ### where-not-in-select / mariadb
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1));
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country NOT IN (SELECT entity1.country AS Country FROM nw_supp AS entity1);
 ### where-functions / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE ((((((UPPER(entity0.country)) = @p1) AND ((LOWER(entity0.city)) = @p2)) AND ((TRIM(entity0.region)) = @p3)) AND ((LTRIM(entity0.fax)) = @p4)) AND ((RTRIM(entity0.phone)) = @p5));
+SELECT * FROM nw_cust AS entity0 WHERE UPPER(entity0.country) = @p1 AND LOWER(entity0.city) = @p2 AND TRIM(entity0.region) = @p3 AND LTRIM(entity0.fax) = @p4 AND RTRIM(entity0.phone) = @p5;
   p1 String = 'USA'
   p2 String = 'a'
   p3 String = 'b'
   p4 String = 'c'
   p5 String = 'd'
 ### where-conversions / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE (((((CAST(entity0.freight AS CHAR)) = @p1) AND ((CAST(entity0.shipPostalCode AS SIGNED)) = @p2)) AND ((CAST(entity0.shipPostalCode AS DOUBLE)) > @p3)) AND ((ABS(entity0.freight)) > @p4));
+SELECT * FROM nw_ord AS entity0 WHERE CAST(entity0.freight AS CHAR) = @p1 AND CAST(entity0.shipPostalCode AS SIGNED) = @p2 AND CAST(entity0.shipPostalCode AS DOUBLE) > @p3 AND ABS(entity0.freight) > @p4;
   p1 String = '1'
   p2 Int32 = 2 (Int32)
   p3 Double = 1.5 (Double)
   p4 Int32 = 1 (Int32)
 ### where-dates / mariadb
-SELECT (CAST(@p1 AS DATE)) AS D, (CAST(@p2 AS DATETIME)) AS T FROM nw_ord AS entity0;
+SELECT CAST(@p1 AS DATE) AS D, CAST(@p2 AS DATETIME) AS T FROM nw_ord AS entity0;
   p1 String = '2020-01-02'
   p2 String = '2020-01-02 03:04:05'
 ### where-global-parameter / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE (((entity0.shipCountry = @p1) AND (entity0.freight > @p2)) AND (entity0.orderDate > @p3));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.shipCountry = @p1 AND entity0.freight > @p2 AND entity0.orderDate > @p3;
   p1 String = 'USA'
   p2 Double = 1.5 (Double)
   p3 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
 ### where-declared-variable / mariadb
-SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE (entity0.country = @p1);
+SELECT COUNT(*) AS Total FROM nw_cust AS entity0 WHERE entity0.country = @p1;
   p1 String = 'USA'
 ### where-scalar-subquery / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1));
+SELECT * FROM nw_ord AS entity0 WHERE entity0.freight > (SELECT AVG(entity1.freight) AS autocolumn1 FROM nw_ord AS entity1);
 ### where-alias-of-select-list / mariadb
-SELECT (entity0.freight * @p1) AS Twice FROM nw_ord AS entity0 WHERE ((entity0.freight * @p2) > @p3) ORDER BY (entity0.freight * @p4);
+SELECT entity0.freight * @p1 AS Twice FROM nw_ord AS entity0 WHERE entity0.freight * @p1 > @p2 ORDER BY entity0.freight * @p1;
   p1 Double = 2 (Double)
-  p2 Double = 2 (Double)
-  p3 Double = 10 (Double)
-  p4 Double = 2 (Double)
+  p2 Double = 10 (Double)
 ### aggregates / mariadb
 SELECT COUNT(*) AS Cnt, MIN(entity0.freight) AS MinF, MAX(entity0.freight) AS MaxF, AVG(entity0.freight) AS AvgF, SUM(entity0.freight) AS SumF, COUNT(DISTINCT entity0.shipRegion) AS Regions FROM nw_ord AS entity0;
 ### group-order / mariadb
@@ -936,7 +924,7 @@ SELECT entity0.categoryID AS Category, COUNT(*) AS Cnt FROM nw_prod AS entity0 G
 ### distinct-limit-offset / mariadb
 SELECT DISTINCT entity0.country AS Country FROM nw_cust AS entity0 ORDER BY entity0.country LIMIT 5 OFFSET 10;
 ### select-expressions / mariadb
-SELECT (entity0.freight - @p1) AS Minus, (entity0.freight / @p2) AS Div, -(entity0.freight) AS Neg, +(entity0.freight) AS Pos, (CAST(@p3 AS SIGNED)) AS Val, (CONCAT(entity0.shipName, @p4)) AS Bang FROM nw_ord AS entity0;
+SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.freight AS Neg, +entity0.freight AS Pos, CAST(@p3 AS SIGNED) AS Val, CONCAT(entity0.shipName, @p4) AS Bang FROM nw_ord AS entity0;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 String = '123'
@@ -955,26 +943,26 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
   p10 String = DBNull
   p11 String = DBNull
 ### insert-select / mariadb
-INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT (CONCAT(entity0.companyName, @p1)) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE (entity0.country = @p2); SELECT MAX(supplierID) FROM nw_supp;
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT CONCAT(entity0.companyName, @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; SELECT MAX(supplierID) FROM nw_supp;
   p1 String = ' Copy'
   p2 String = 'USA'
 ### update-values / mariadb
-UPDATE nw_supp SET city=@p1, region=@p2 WHERE (nw_supp.supplierID = @p3);
+UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
   p2 String = DBNull
   p3 Int32 = 5 (Int32)
 ### update-expression / mariadb
-UPDATE nw_ord_det SET quantity=(nw_ord_det.quantity + @p1), discount=(nw_ord_det.unitPrice * @p2) WHERE (nw_ord_det.quantity > @p3);
+UPDATE nw_ord_det SET quantity=nw_ord_det.quantity + @p1, discount=nw_ord_det.unitPrice * @p2 WHERE nw_ord_det.quantity > @p3;
   p1 Int32 = 1 (Int32)
   p2 Double = 0.1 (Double)
   p3 Double = 100 (Double)
 ### update-subquery / mariadb
-UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE (nw_prod.productID = @p1);
+UPDATE nw_prod SET unitPrice=(SELECT MAX(entity0.unitPrice) AS autocolumn1 FROM nw_ord_det AS entity0) WHERE nw_prod.productID = @p1;
   p1 Int32 = 1 (Int32)
 ### delete / mariadb
-DELETE FROM nw_supp WHERE ((nw_supp.companyName LIKE @p1) AND (nw_supp.country = @p2));
+DELETE FROM nw_supp WHERE nw_supp.companyName LIKE @p1 AND nw_supp.country = @p2;
   p1 String = 'TestDel%'
   p2 String = 'TestCountry'
 ### delete-in-select / mariadb
-DELETE FROM nw_ord_det WHERE (nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE (entity0.freight > @p1)));
+DELETE FROM nw_ord_det WHERE nw_ord_det.orderID IN (SELECT entity0.orderID AS OrderID FROM nw_ord AS entity0 WHERE entity0.freight > @p1);
   p1 Double = 100 (Double)

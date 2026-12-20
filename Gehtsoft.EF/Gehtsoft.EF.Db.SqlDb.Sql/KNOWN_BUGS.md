@@ -14,7 +14,9 @@
 
 Both validation error messages read `"Parameter of OPEN CURSOR ..."` — copy-paste from `OpenCursorStatement`. When `CLOSE CURSOR ?x` is given a non-cursor or non-global-variable argument, the reported error names the wrong statement. Should say "CLOSE CURSOR". Characterization tests assert only the shared substring `"not declared as CURSOR"` to avoid enshrining the wrong word.
 
-### 4. Mixing a qualified JOIN with an AUTO JOIN generates invalid SQL
+## Fixed
+
+### Mixing a qualified JOIN with an AUTO JOIN generated invalid SQL (was item 4)
 
 **File:** `SelectRunner.cs` (SQL generation for `FROM ... INNER JOIN ... AUTO JOIN ...`)
 
@@ -22,7 +24,7 @@ Both validation error messages read `"Parameter of OPEN CURSOR ..."` — copy-pa
 
 **Cause (found in query-model Phase 7 step 0):** the second pass over FROM, `SelectRunner.ReDiveTableSpecification`, recurses only into a `SqlQualifiedJoinedTable`. When the top FROM item is a `SqlAutoJoinedTable` whose left table is a qualified join, the ON of that join is never added. On the `query-model` branch the builder now throws `A join needs an ON condition` instead. Rows test: `QueryModel/Rows/ParserRowsDbTests.AQualifiedJoinLeftOfAnAutoJoin_Runs` (skipped until Phase 7 step 4).
 
-## Fixed
+**Fixed (query-model Phase 7 step 4):** the runner translates FROM in one pass: the ON of a qualified join is translated as soon as the join is added, wherever the join is in FROM. `AQualifiedJoinLeftOfAnAutoJoin_Runs` runs on every connection.
 
 ### Qualified JOIN without an explicit join type failed to parse
 

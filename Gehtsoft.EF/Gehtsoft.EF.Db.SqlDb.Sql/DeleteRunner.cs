@@ -1,5 +1,7 @@
 ﻿using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+using SqlStatement = Gehtsoft.EF.Db.SqlDb.Sql.CodeDom.SqlStatement;
 using Gehtsoft.EF.Db.SqlDb.Sql.CodeDom;
 using Gehtsoft.EF.Entities;
 using System;
@@ -73,11 +75,15 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             if (entityType == null)
                 throw new SqlParserException(new SqlError(null, 0, 0, $"Not found entity with name '{delete.TableName}'"));
             EntityDescriptor entityDescriptor = AllEntities.Inst[entityType];
-            mDeleteBuilder = mConnection.GetDeleteQueryBuilder(entityDescriptor.TableDescriptor);
+            mDeleteBuilder = Normalizing(mConnection.GetDeleteQueryBuilder(entityDescriptor.TableDescriptor));
+            if (delete.EntityEntrys.Count > 0)
+                MapSource(delete.EntityEntrys[0], mDeleteBuilder.Entities[0]);
 
             if (delete.WhereClause != null)
             {
-                mDeleteBuilder.Where.Add(LogOp.And, GetStrExpression(delete.WhereClause.RootExpression));
+                SqlExpr condition = Translate(delete.WhereClause.RootExpression);
+                if (condition != null)
+                    mDeleteBuilder.Where.AddCondition(LogOp.And, AsCondition(condition));
             }
         }
 
@@ -94,7 +100,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
             using (SqlDbQuery query = mConnection.GetQuery(mDeleteBuilder))
             {
-                ApplyBindParams(query);
                 int deleted = query.ExecuteNoData();
                 ExpandoObject subResult = new ExpandoObject();
                 (subResult as IDictionary<string, object>).Add("Deleted", deleted);

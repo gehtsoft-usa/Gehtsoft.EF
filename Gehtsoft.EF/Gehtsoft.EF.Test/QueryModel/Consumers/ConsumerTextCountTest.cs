@@ -30,10 +30,10 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
         // area -> the number of lines allowed at this step. Step 0: text sql 24 (StatementRunners 16, SelectRunner 5,
         // UpdateRunner 2, DeleteRunner 1), odata 19 (ODataToQuery 12, ODataProcessor 7), fts 5, lock 5, accessor 0;
         // values sql 6, odata 12, fts 4, accessor 1. Step 1: the instance lock and the accessor 0. Step 2: FTS 0.
-        // Step 3: OData 0.
+        // Step 3: OData 0. Step 4: the SQL parser 0.
         private static readonly Dictionary<string, int> gAllowedText = new Dictionary<string, int>(StringComparer.Ordinal)
         {
-            ["sql"] = 24,
+            ["sql"] = 0,
             ["odata"] = 0,
             ["fts"] = 0,
             ["lock"] = 0,
@@ -42,7 +42,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
 
         private static readonly Dictionary<string, int> gAllowedValues = new Dictionary<string, int>(StringComparer.Ordinal)
         {
-            ["sql"] = 6,
+            ["sql"] = 0,
             ["odata"] = 0,
             ["fts"] = 0,
             ["lock"] = 0,
