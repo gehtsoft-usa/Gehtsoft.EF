@@ -337,7 +337,7 @@ One that turns red is reported to NG with the reason before anything is done abo
 | Step | Commit | Result |
 |---|---|---|
 | 0 | `0db12a1`, `03bbaf8`, `392a822`, this commit (decision 9) | Golden of the texts: `consumer-text.golden.txt` (OData, FTS, the lock, the accessor) and `parser-text.golden.txt` (Sql.Test), each on the dialects. Rows on six connections: `ConsumerRowsDbTests` (OData: four theories skipped until step 3, red today as §2.1 says: dates in `in`, `eq null`, a string key on all six, a bare boolean on SQL Server and Oracle; `$count=true` skipped outside SQLite until step 3, §2.1 item 7); `ParserRowsDbTests` 12 skipped until step 4 (all red today). Item 4: the cause is in the runner (§2.1 item 2). The equivalence tool knows `p_param_p_N`, `const_param_N`, `autoparamsqN` (`{__ef_ftsparamN}_M` and `{__ef_autoN}_M` it knew). `ConsumerTextCountTest` at step 0: text sql 24, odata 19, fts 5, lock 5; values sql 6, odata 12, fts 4, accessor 1. |
-| 1 | | |
+| 1 | this commit | Instance lock: the claim sets `expires_at` to `SqlExpressions.Add(Function(LinuxSeconds), Parameter("lease", Int64))` and compares `expires_at < LinuxSeconds()` by `.Expression(node)`; the release assigns `SqlExpressions.Null` and `Number(0L)`; `SuppressScalarProtection` and the early `GetSqlFunction` check go (a dialect without LinuxSeconds still throws `FeatureNotSupported`, now from the generator: new `InstanceLockNodeTests`). Accessor: the `WhereParamPrefix` assignment goes (the filter's values are nodes). The consumer golden is unchanged byte for byte on all dialects. `ConsumerTextCountTest`: lock text 5 → 0, accessor values 1 → 0. |
 | 2 | | |
 | 3 | | |
 | 4 | | |

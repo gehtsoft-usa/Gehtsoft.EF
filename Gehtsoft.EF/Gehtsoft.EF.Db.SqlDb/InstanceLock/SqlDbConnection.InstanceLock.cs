@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Threading;
 using Gehtsoft.EF.Db.SqlDb.InstanceLock;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb
@@ -227,24 +228,19 @@ namespace Gehtsoft.EF.Db.SqlDb
         }
 
         // The single atomic, server-clocked claim: succeeds iff the row is free or its lease expired.
-        // "now" is the server's LinuxSeconds, so expiry is computed and compared on the server clock.
+        // "now" is the server's LinuxSeconds, so expiry is computed and compared on the server clock;
+        // a dialect without it fails with FeatureNotSupported when the query is built.
         private bool TryClaimInstanceLease(string name, string owner, long leaseSeconds)
         {
-            string now = GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.LinuxSeconds, null);
-            if (string.IsNullOrEmpty(now))
-                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-
             UpdateQueryBuilder update = GetUpdateQueryBuilder(mInstanceLockTable);
-            // Every raw operand here is framework-generated (the dialect's LinuxSeconds rendering),
-            // so trust the whole builder rather than the caller's text.
-            update.SuppressScalarProtection = true;
             update.AddUpdateColumn(InstanceLockOwnerColumn, "owner");
-            update.AddUpdateColumnExpression(InstanceLockExpiresColumn, $"{now} + @lease");
+            update.AddUpdateColumn(InstanceLockExpiresColumn,
+                SqlExpressions.Add(SqlExpressions.Function(SqlFunctionId.LinuxSeconds), SqlExpressions.Parameter("lease", DbType.Int64)));
             update.Where.Property(InstanceLockNameColumn).Eq().Parameter("name");
             update.Where.And(group =>
             {
                 group.Property(InstanceLockOwnerColumn).IsNull();
-                group.Or().Property(InstanceLockExpiresColumn).Ls().Raw(now);
+                group.Or().Property(InstanceLockExpiresColumn).Ls().Expression(SqlExpressions.Function(SqlFunctionId.LinuxSeconds));
             });
 
             using (var query = GetQuery(update))
@@ -260,8 +256,8 @@ namespace Gehtsoft.EF.Db.SqlDb
         internal void ReleaseInstanceLockLease(string name, string owner)
         {
             UpdateQueryBuilder update = GetUpdateQueryBuilder(mInstanceLockTable);
-            update.AddUpdateColumnExpression(InstanceLockOwnerColumn, "NULL");
-            update.AddUpdateColumnExpression(InstanceLockExpiresColumn, "0");
+            update.AddUpdateColumn(InstanceLockOwnerColumn, SqlExpressions.Null);
+            update.AddUpdateColumn(InstanceLockExpiresColumn, SqlExpressions.Number(0L));
             update.Where.Property(InstanceLockNameColumn).Eq().Parameter("name");
             update.Where.And().Property(InstanceLockOwnerColumn).Eq().Parameter("owner");
 
