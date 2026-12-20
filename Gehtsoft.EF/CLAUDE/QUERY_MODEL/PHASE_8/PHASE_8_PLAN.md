@@ -15,11 +15,12 @@ list, test by test, and nothing in it is edited before NG approves it.*
 - every test whose subject *is* a removed member (`QueryNamesTest`, `RawSqlQueryBuilderTest`, the injection checks of
   `AddExpressionToResultset` …) is listed and approved for deletion; it stays and stays green until Phase 9 deletes it
   together with its member, so the member is tested as long as it exists;
-- the tests that cannot move before Phase 9 (they depend on the placeholder text of `QueryNames`, which Phase 9 step 1
-  removes) are listed and approved to move in that step.
+- the tests that cannot move before Phase 9 are listed and approved to move in the step that removes what they
+  depend on: the placeholder text of `QueryNames` (Phase 9 step 1, decision 6) and the leaf renderers of the dialect,
+  which go into the generators (Phase 9 step 3, decision 3).
 
 The acceptance of `../PLAN.md`: a search of the test projects for the removed members finds only the tests approved for
-deletion (and, per decision 6, those approved to move with Phase 9 step 1).
+deletion (and, per decisions 6 and 3, those approved to move with Phase 9 steps 1 and 3).
 
 ## 2. Scope
 
@@ -27,10 +28,12 @@ deletion (and, per decision 6, those approved to move with Phase 9 step 1).
 
 Made by compiling the test projects against a scratch copy of the library in which every member of §11.3 carried
 `[Obsolete("P9:<member>")]` (CS0618 / CS0612 / CS0672, `#pragma` suppressions removed), then cross-checked by a text
-search per member. The search found what the compiler cannot see: the `Raw` extension
-(`EntityQueryConditionBuilder.cs:692`, not tagged), the `GetAlias` set-ups of `Moq` (an expression tree, no warning)
-and the `Raw` of `Mongo` (`MongoQueryTests`, a different class, not removed). The tags were never committed; the
-committed measure is the count test of §6.
+search per member. The compiler reports a use inside a chain written over several lines at the first line of the
+chain, so two uses of one chain counted as one line; the search found the continuation lines (14 `Raw`, in both
+`ConditionBuilder.cs` files). It also found the `Moq` set-ups of `IConditionBuilderInfoProvider.GetAlias`, an interface
+member the scratch tags did not mark, and the `Add(string, CmpOp, …)` of `MongoQueryTests`, a different class that is
+not removed. The numbers below are the union of both, a use being a member on a line. The tags were never committed;
+the committed measure is the count test of §6, which counts occurrences, not lines.
 
 | Group | Existing files | Uses | Branch files | Uses |
 |---|---:|---:|---:|---:|
@@ -45,7 +48,7 @@ committed measure is the count test of §6.
 
 **30 existing files** (present at the branch point `091f3ad`; NG's approval per test) and **24 branch files** (written
 in this branch; adjusted and reported, §5.9). `../PLAN.md` counted "24 files" with a text search at Gate 1, before the
-branch tests existed and without the renderers of the dialect, which design §9.5 added to the removed list later.
+branch tests existed and without the renderers of the dialect (design §9.5).
 
 Not used by any test: `PropertyName`, `PropertyOfName`, `ReferenceName`, `ParameterName`, `ParameterList`,
 `IInQueryFieldReference.Alias`, `SingleEntityQueryConditionBuilder.ParameterName(s)`, `WhereParamPrefix`,
@@ -72,9 +75,9 @@ new tests (decision 5):
 | `QueryTableDescriptor` as a source (`AddTable(select.QueryTableDescriptor)`) | `AddTable(AQueryBuilder, joinType)` (design §11.2) | **no** |
 | `QueryTableDescriptor[name]` to order a union | an order by a result column of the union | **no** |
 | `ResultColumn(i).Expression` (text) | the node of the item (internal `Node`, visible to the tests) + the generator | internal |
-| `Entities[n].Alias` inside an assertion on the parsed text | the alias of the n-th table of the parsed statement (`select.Table(n).TableAlias()`, as `Select.cs` already does) | yes (test side) |
-| `@n` of `StringAssertionsExtension` | the generator's name of the n-th source (internal) | **no** (decision 2) |
-| `GeometryFunction` / `GeometryPredicate` / `GeometryColumnDDL` / `JsonExtract` / `FormatValue` as renderers under test | the generator (internal; `Generator.ExpressionText(node)`, the DDL generator) | yes (internal) |
+| `Entities[n].Alias` inside an assertion on a parsed statement | the alias of the n-th table of the parsed statement (`select.Table(n).TableAlias()`, as `Select.cs` already does) | yes (test side) |
+| `Entities[n].Alias` inside an assertion on a condition parsed alone, `@n` of `StringAssertionsExtension` | the name the generator gives the n-th source (internal) | **no** (decision 2) |
+| `GeometryFunction` / `GeometryPredicate` / `GeometryColumnDDL` / `JsonExtract` / `FormatValue` as renderers under test | the same leaf renderers, internal members of the generators after Phase 9 step 3 | Phase 9 (decision 3) |
 
 ## 3. Rules
 
@@ -97,12 +100,12 @@ new tests (decision 5):
 
 ### Step 0 — Measure and baseline
 
-- `RemovedApiTestUseCountTest` (branch, `QueryModel/`): counts by regular expression, per member of §11.3, the lines
-  of the test projects (`Gehtsoft.EF.Test`, `Gehtsoft.EF.Db.SqlDb.Sql.Test`, `Gehtsoft.EF.Benchmark`) that use it,
-  outside the count tests themselves and the approved-deletion / Phase-9-step-1 lists, which it reads from an
-  allow-list in the test. Calibrated against the inventory of §2.1 (the numbers it shows at step 0 are recorded).
-- Corpus baseline: one recorded run of the database tests of rule 3 (the tool's `EF_RECORD_*` set-up of Phase 0), kept
-  in `TestResults/query-model/phase8/` for the comparison at the gate.
+- `RemovedApiTestUseCountTest` (branch, `QueryModel/`): counts by regular expression, per member of §11.3, the
+  occurrences in the test projects (`Gehtsoft.EF.Test`, `Gehtsoft.EF.Db.SqlDb.Sql.Test`, `Gehtsoft.EF.Benchmark`),
+  per test method, outside the count tests themselves and the tests of the allow-list (D, D9, R9: §5), which the test
+  holds by name. Calibrated per test against the inventory of §2.1 (the numbers it shows at step 0 are recorded).
+- Corpus baseline: one run of the database tests of rule 3 recorded with `EF_SQL_CORPUS` (as at the gates), kept in
+  `TestResults/query-model/phase8/` for the comparison at the gate.
 
 ### Step 1 — Library additions (decision 5)
 
@@ -111,9 +114,9 @@ rows on the six connections where it runs a statement).
 
 ### Step 2 — Shared helpers
 
-`StringAssertionsExtension` (`@n`, 77 callers in `LinqUnit` and `LinqExtension`), the `GetAlias` set-up of the mock
-in `SqlDb/SqlQueryBuilder/ConditionBuilder.cs`, `DummyDbSpecifics` (overrides of `GeometryFunction` /
-`GeometryPredicate`). One change of a helper moves every caller; the callers are listed in §5 and not edited.
+`StringAssertionsExtension` (`@n`, 77 callers in `LinqUnit` and `LinqExtension`) and the internal accessor of
+decision 2 it reads; the `GetAlias` set-up of the mock in `SqlDb/SqlQueryBuilder/ConditionBuilder.cs`. One change of a
+helper moves every caller; the callers are listed in §5 and not edited.
 
 ### Step 3 — SQL builder tests
 
@@ -126,10 +129,11 @@ in `SqlDb/SqlQueryBuilder/ConditionBuilder.cs`, `DummyDbSpecifics` (overrides of
 `Entity/Query/ConditionBuilder.cs`, `SelectQueries.cs`, `QueryiesOnDb_*`, `Entity/OData/ModelBuilder.cs`,
 `Entity/Linq/LinqUnit.cs`, `LinqExtension.cs` (§5.4–5.6).
 
-### Step 5 — Renderer tests and the rest
+### Step 5 — The rest
 
-`Geo/*`, `LanguageSpecificsTypeTests`, `SqlDbConnectionTest`, `InstanceLock/SqlFunctionNowTest`,
-`Catalog/Controller/CatalogEntityControllerTest`, `Legacy/CreateAndDropTests` (§5.7–5.8).
+`Geo/DataManagement/GeometryValueWrapTest`, `Geo/GeoPlaygroundSpatialiteTest`, `InstanceLock/SqlFunctionNowTest`,
+`Catalog/Controller/CatalogEntityControllerTest`, `Legacy/CreateAndDropTests` (§5.8). The renderer tests of §5.7 do
+not change in this phase (decision 3).
 
 ### Step 6 — Branch tests
 
@@ -149,6 +153,10 @@ Patterns, referred to below:
   .HaveFieldAlias(alias)` → `var alias = select.Table(0).TableAlias().Value; … .HaveFieldAlias(alias)` (or
   `Identifier()` for a table without an alias), the form `Select.cs:32` already uses. The assertion is the same: the
   field belongs to the first table of the statement. For a table used twice the index of the occurrence in `FROM`.
+  Applies where the test parses a whole statement (`Select.cs`, `SelectQueries.cs`, `ModelBuilder.cs`).
+- **P1b — an alias read for an assertion on a condition parsed alone** (`"DEBUG " + query.Where.ToString()`: no
+  `FROM`, so no table to read an alias from) → the name the generator gives the n-th source, through the internal
+  accessor of decision 2 (`var alias1 = AliasOf(query, 0)`, a helper in a new test file).
 - **P2 — an alias pasted into a text operand.** `Raw($"{alias}.a = {alias}.b")` →
   `.Expression(SqlExpressions.Eq(builder.Column(t["a"]), builder.Column(t["b"])))` (low level) or
   `.Property("A").Eq().Property("B")` (entity). The assertion on the parsed tree stays (P1 for the alias it expects).
@@ -163,8 +171,8 @@ Patterns, referred to below:
   back stay.
 - **P5 — `QueryTableDescriptor`** → `AddTable(subquery, joinType)` and its columns; a union ordered by a result column
   (decision 5 b).
-- **P6 — a renderer under test** → the same expected text through the generator (`Generator.ExpressionText(node)`
-  over the internal node, the DDL generator) — decision 3.
+- **R9 — a renderer under test** → unchanged in this phase; in Phase 9 step 3 the call moves from the dialect to the
+  same leaf renderer inside the generator (a change of receiver, the expected text the same) — decision 3.
 - **D — the test's subject is the removed member** → approved for deletion; stays green until Phase 9 deletes the
   member (decision 4).
 - **D9 — depends on the placeholder text** → moves in Phase 9 step 1 (decision 6).
@@ -212,8 +220,7 @@ Patterns, referred to below:
 |---|---|
 | `Argument_Raw_CompleteExpression`, `Argument_Raw_Arguments` | Subject is `Raw` → **D**. (The same shapes over properties are covered by `Argument_Property_*`.) |
 | `Argument_Error_TryToSetTwoLeftArgs`, `_TryToSetTwoOps`, `_TryToSetTwoRightArgs`, `_ValueAtLeft`, `_ValuesAtLeft` | The operands are `Raw($"{alias1}.b")` → `Property("B")` / `Value(…)`; the expected `InvalidOperationException` stays (the state machine of the verbs is the subject) |
-| `Argument_Property_ByPath`, `_ByReference`, `_ByType`, `_ByTypeAndOccurrence`, `Argument_Parameter`, `Argument_ParameterGroup`, `Argument_Value`, `Argument_ValueNull`, `Argument_Values`, `Function_Count_At_Left`, `Function_Count_At_Right` | P1 (the alias of the table in the parsed `DEBUG` statement) |
-| `UnaryPrefixOperator_Extension1`, `_Extension3`, `BinaryGroupOperator_Extension1`, `_Extension2` | `Raw("TRUE"/"FALSE")` filler → P3 |
+| `Argument_Property_ByPath`, `_ByReference`, `_ByType`, `_ByTypeAndOccurrence`, `Argument_Parameter`, `Argument_ParameterGroup`, `Argument_Value`, `Argument_ValueNull`, `Argument_Values`, `Function_Count_At_Left`, `Function_Count_At_Right` | P1b (they parse the condition alone) |
 | Theories `LogOp_First_Ignored` (13 rows) and `LogOp_Second_Handled` (13 rows) through 26 helpers `LogOp_First_Ignored_*`, `LogOp_Second_Ignored_*` | `Raw("TRUE")` / `Raw("FALSE")` → P3; the expected operators and `NOT` stay |
 
 ### 5.5 Other entity query tests
@@ -224,7 +231,8 @@ Patterns, referred to below:
 | `SelectQueries.Resultset_Auto`, `_Auto_Filter_Ordinary`, `_Auto_Filter_FK` | P1 |
 | `SelectQueries.Execute_ReadManually` | **D9** (`QueryNameResolver`) |
 | `QueryiesOnDb_AdvancedSelect.Resultset_Function` | P4 |
-| `QueryiesOnDb_Infrastructure.TestFunctionInsert` (helper of the 20 `Functions_*` theories: `Abs`, `AbsReal`, `Round1–3`, `Trim`, `Left`, `TrimLeft/Right`, `Upper`, `Lower`, `ToString`, `ToInt`, `ToDouble`, `Year`, `Hour`, `Minute`, `Second`, `Month`, `Day`), `Functions_Concat`, `Functions_Length` | P4: the helper takes `SqlFunctionId` and the extra arguments as nodes; the theories are unchanged (the helper's signature is internal to the file) |
+| `QueryiesOnDb_Infrastructure.TestFunctionRead` (two private overloads, called 21 times by the 20 `Functions_*` tests: `Abs`, `AbsReal`, `Round1–3`, `Trim`, `Left`, `TrimLeft/Right`, `Upper`, `Lower`, `ToString`, `ToInt`, `ToDouble`, `Year`, `Hour`, `Minute`, `Second`, `Month`, `Day`) | P4 inside the helper: `AddToResultset(SqlExpressions.Function(functionId, query.GetReference(propertyName).Expression[, SqlExpressions.Number((int)arg2)]), typeof(T), "fn")`; the extra argument is an `int` (1, 2, 3) in every call and stays a literal as in the text; the signature and the 21 calls unchanged |
+| `QueryiesOnDb_Infrastructure.Functions_Concat`, `Functions_Length` | P4 |
 | `QueryiesOnDb_Infrastructure.SqliteDate_StoreDateMode` | `GetReference(...).Alias` in `AddExpressionToResultset` → `AddToResultset(r.Expression, …)` |
 | `QueryiesOnDb_UpdateAndBasicSelect.InsertSelect_Autoincrement`, `_NoAutoincrement` | P4 |
 | `QueryiesOnDb_UpdateAndBasicSelect.Update_Multiple_ByExpression` | `AddUpdateColumnByExpression(name, GetSqlFunction(Concat, alias, prefix+"n"))` → `AddUpdateColumn(name, SqlExpressions.Function(Concat, r.Expression, SqlExpressions.Parameter("n", DbType.String)))`; the bind and the rows stay |
@@ -234,7 +242,7 @@ Patterns, referred to below:
 
 | Test | Proposal |
 |---|---|
-| `LinqUnit.Field_OneEntityQuery`, `Field_DictionaryOfMainEntity`, `Field_ConnectedEntity`, `Field_SecondOccurrenceOfEntity`, `_2` | `Text(r).Should().Be(query.GetReference(…).Alias)` → `r.Node.Should().Be(query.GetReference(…).Expression)` (equality of nodes; Phase 6 decision 2 put the rewrite of `LinqUnit` onto nodes on this list) |
+| `LinqUnit.Field_OneEntityQuery`, `Field_DictionaryOfMainEntity`, `Field_ConnectedEntity`, `Field_SecondOccurrenceOfEntity`, `_2` | `Text(connection, r).Should().Be(query.GetReference(…).Alias)` → `r.Should().Be(query.GetReference(…).Expression)` (equality of nodes; `r` is already the node). `LinqUnit` has read nodes since Phase 6 step 2 (`4ed11b4`, the alternative of Phase 6 decision 2); these five lines are what is left of it |
 | `LinqUnit` (66 `MatchPattern(query, "@1…")`), `LinqExtension` (11) | Unchanged: the helper of decision 2 |
 | `LinqExtension.Resultset1`, `Resultset2`, `Resultset3` | `ResultColumn(0).Expression` (text) → the generator's text of the item's node (`Generator.ExpressionText(item.Node)`, internal); the same `MatchPattern` |
 
@@ -242,12 +250,12 @@ Patterns, referred to below:
 
 | Test | Uses | Proposal |
 |---|---|---|
-| `Geo/DataSelecting/GeometryRenderTest` (10 tests: `SupportsGeometryQuery_FalseOnUnsupportedDialect_AndRenderersThrow`, `Postgres_Functions`, `Postgres_Predicates`, `MysqlFamily_Functions_And_PortableDWithin`, `Mssql_Functions`, `Mssql_Predicates_NormalizedToBit`, `Oracle_Functions_WithDefaultAndExplicitTolerance`, `Oracle_IsEmpty_IsUnsupported`, `Oracle_Predicates_RelateMasks`, `Oracle_Crosses_IsUnsupported`) | `GeometryFunction` 38, `GeometryPredicate` 30 | P6: `specifics.GeometryFunction(new GeoFunctionRequest(…))` → `Generator.ExpressionText(new SqlGeoFunction(…))` (internal); the expected strings unchanged (`"ST_Intersects(t.shape, @g)"` …) |
-| `Geo/TableManagement/GeometryDdlGenerationTest`: 7 column tests | `GeometryColumnDDL` | P6: the DDL generator's column text |
-| `GeometryDdlGenerationTest.Mssql_SpatialIndex_UsesGeometryGridAndBoundingBox`, `_WithoutBoundingBox_Throws` | `MssqlTableDdlBuilder` (the shim of Phase 3 decision 1) | P6: the MSSQL DDL generator's output (the alternative of Phase 3 decision 1); the shim goes in Phase 9 |
-| `SqlDb/LanguageSpecificsTypeTests.Sqlite_JsonExtract_ValidPath`, `_UnsafePath_Throws` | `JsonExtract` | P6: the generator over a JSON path node; the unsafe path still throws |
-| `SqlDb/SqlDbConnectionTest.LanguageSpecific_FormatValue` | `FormatValue` | P6 if the formatting moves into the generator (Phase 9 step 3); otherwise unchanged (internal) |
-| `Utils/DummyDb/DummyDbSpecifics` (overrides of `GeometryFunction` / `GeometryPredicate`) | override | Step 2: the dummy dialect's generator renders the OGC grammar (the override moves from the specifics to the dummy's generator) |
+| `Geo/DataSelecting/GeometryRenderTest` (10 tests: `SupportsGeometryQuery_FalseOnUnsupportedDialect_AndRenderersThrow`, `Postgres_Functions`, `Postgres_Predicates`, `MysqlFamily_Functions_And_PortableDWithin`, `Mssql_Functions`, `Mssql_Predicates_NormalizedToBit`, `Oracle_Functions_WithDefaultAndExplicitTolerance`, `Oracle_IsEmpty_IsUnsupported`, `Oracle_Predicates_RelateMasks`, `Oracle_Crosses_IsUnsupported`) | `GeometryFunction` 38, `GeometryPredicate` 30 | R9. The expected text has operands written as text (`t.shape`, `@g`, and `@g` for Oracle too); through nodes the generator would write its own alias and `:g`, so the leaf renderer (operands already rendered) is the right unit, and stays the unit under test |
+| `Geo/TableManagement/GeometryDdlGenerationTest`: 7 column tests | `GeometryColumnDDL` | R9: the DDL generator's column renderer |
+| `GeometryDdlGenerationTest.Mssql_SpatialIndex_UsesGeometryGridAndBoundingBox`, `_WithoutBoundingBox_Throws` | `MssqlTableDdlBuilder` (the shim of Phase 3 decision 1) | R9: the MSSQL DDL generator's output, when the shim goes (Phase 3 decision 1) |
+| `SqlDb/LanguageSpecificsTypeTests.Sqlite_JsonExtract_ValidPath`, `_UnsafePath_Throws` | `JsonExtract` | R9 (operand `col` written as text, as above) |
+| `SqlDb/SqlDbConnectionTest.LanguageSpecific_FormatValue` | `FormatValue` | R9 |
+| `Utils/DummyDb/DummyDbSpecifics` (overrides of `GeometryFunction` / `GeometryPredicate`) | override | R9: the override moves with the renderers to the dummy dialect's generator |
 
 ### 5.8 The rest
 
@@ -263,7 +271,7 @@ Patterns, referred to below:
 | `SqlDb/BasicQueryTests.T2_3_UpdateMultipleRecords` | `AddUpdateColumnExpression` with `GetAlias` → `AddUpdateColumn(column, SqlExpr)` |
 | `SqlDb/SqlQueryBuilder/UpdateQueries.Update_UsingExpression` | `AddUpdateColumnExpression(column, text)` → `AddUpdateColumn(column, SqlExpr)`; the expected text unchanged |
 | `Catalog/Controller/CatalogEntityControllerTest.Update_HoldsTheLockForTheDefaultLease` | a `GetQuery($"SELECT expires_at - {GetSqlFunction(LinuxSeconds)} … {ParameterInQueryPrefix}name")` → the same select built: a `TableDescriptor` of `ef_catalog_lock` in the test, `AddToResultset(Subtract(Column(expires_at), Function(LinuxSeconds)))`, `Where.Property(name).Eq().Parameter("name")` |
-| `SqlDb/QueryNamesTest` (3), `SqlDb/QueryBuilder/RawSqlQueryBuilderTest` (1), `SqlDb/Query/Parameters.CopyParams` (1) | **D** |
+| `SqlDb/QueryNamesTest` (3; `QueryNames` came from master before the branch, `17ec3a5`), `SqlDb/QueryBuilder/RawSqlQueryBuilderTest` (1), `SqlDb/Query/Parameters.CopyParams` (1) | **D** |
 
 ### 5.9 Branch tests (adjusted, reported)
 
@@ -286,9 +294,9 @@ Patterns, referred to below:
 ## 6. Measure of the phase
 
 1. `RemovedApiTestUseCountTest` (step 0): uses of the members of §11.3 in the test projects outside the allow-list
-   (the D and D9 tests NG approves) → **0**. At drafting: existing 407 uses in 30 files (`Raw` including the untagged
-   extension, found by the search), branch 68 in 24 files; a use is a member on a line.
-2. The allow-list itself: only tests approved as D or D9; its size reported at the gate.
+   (the D, D9 and R9 tests NG approves) → **0**. At drafting: existing 407 uses in 30 files, branch 68 in 24 files (a
+   use being a member on a line; the test's own count, by occurrence, is recorded at step 0).
+2. The allow-list itself: only tests approved as D, D9 or R9; its size reported at the gate.
 3. Corpus of the database tests moved (rule 3): 100 % same or equivalent by the tool.
 4. A scratch build with the `[Obsolete("P9:…")]` tags at the gate: warnings only in the allow-listed tests (the
    cross-check of item 1; not committed).
@@ -296,7 +304,7 @@ Patterns, referred to below:
 ## 7. Acceptance
 
 - `../PLAN.md` Phase 8: a search of the test projects for the removed members finds only the tests NG approved for
-  deletion (D) and, by decision 6, to move with Phase 9 step 1 (D9).
+  deletion (D) and, by decisions 6 and 3, to move with Phase 9 step 1 (D9) or step 3 (R9).
 - Every moved test passes on the branch with the string API present; the full tier twice: EF.Test, Sql.Test, schema
   snapshot.
 - The numbers of §6. The additions of step 1 with their new tests green on the six connections.
@@ -304,20 +312,27 @@ Patterns, referred to below:
 
 ## 8. Decisions for NG
 
-1. **Table aliases in assertions (P1: most of the 88 existing uses of `QueryBuilderEntity.Alias`).** *Recommendation:* read the alias from the parsed statement
-   (`select.Table(n).TableAlias()`), the form `Select.cs` already uses; the assertion keeps its meaning (the field
-   belongs to the n-th table) and stops depending on how the library names sources. *Alternative:* fix the generator's
-   aliases (`t0`, `t1` …) and assert them literally — simpler tests, but every test then pins the naming of Phase 9.
-2. **The `@n` of `StringAssertionsExtension` (77 callers in `LinqUnit`, `LinqExtension`).** The fragments are not
-   whole statements, so P1 does not apply. *Recommendation:* change the helper only: `@n` → the generator's name of the
-   n-th source of the query (an internal accessor, visible to the tests; it returns today's alias now, and Phase 9
-   keeps it equal to what the generator writes). No caller changes. *Alternative:* rewrite the 77 assertions to
-   equality of nodes (`r.Node.Should().Be(SqlExpressions.Concat(ref1.Expression, ref2.Expression))`) — stronger, but
-   77 rewritten assertions.
-3. **Renderer tests (§5.7, 82 uses).** The renderers of §9.5 are absorbed into the generators in Phase 9 step 3.
-   *Recommendation:* P6 now — the same expected strings through `Generator.ExpressionText` over the internal nodes and
-   the DDL generator; the tests then survive step 3 unchanged. *Alternative:* keep them on the renderers, which Phase 9
-   keeps as internal members of the generators — less work now, a second move in Phase 9.
+1. **Table aliases in assertions on a parsed statement (P1: 63 existing uses in `Select.cs` 33, `SelectQueries.cs`
+   23, `ModelBuilder.cs` 7).** *Recommendation:* read the alias from the parsed statement (`select.Table(n).TableAlias()`),
+   the form `Select.cs` already uses; the assertion keeps its meaning (the field belongs to the n-th table) and stops
+   depending on how the library names sources. *Alternative:* fix the generator's aliases (`t0`, `t1` …) and assert them
+   literally — simpler tests, but every test then pins the naming of Phase 9.
+2. **Aliases where there is no statement to read them from:** the `@n` of `StringAssertionsExtension` (77 callers in
+   `LinqUnit`, `LinqExtension`; the fragments are expressions, not statements) and the 11 tests of
+   `Entity/Query/ConditionBuilder.cs` that parse the condition alone (P1b, 17 uses). *Recommendation:* one internal
+   accessor, visible to the tests, giving the name the generator writes for the n-th source of a query; it returns
+   today's alias now, and Phase 9 step 1 keeps it equal to what the generator writes. The helper reads it (no caller
+   changes); the 11 tests call it instead of `Entities[n].Alias` (one line each). *Alternative:* rewrite those
+   assertions to equality of nodes (`r.Should().Be(SqlExpressions.Concat(ref1.Expression, ref2.Expression))`) —
+   stronger, but 77 + 11 rewritten assertions.
+3. **Renderer tests (§5.7, 82 uses).** The renderers of design §9.5 move into the generators in Phase 9 step 3. A trial
+   of the first idea (the same expected strings through `Generator.ExpressionText` over the nodes) shows it does not
+   hold: the requests carry their operands as text (`t.shape`, `@g`, `col`), the expected strings keep them (`@g` even
+   for Oracle), and a node would be written with the generator's alias and the dialect's prefix (`:g`).
+   *Recommendation:* R9 — no change now; in Phase 9 step 3 the same calls move to the leaf renderers inside the
+   generators (internal, operands already rendered), the expected text unchanged; approval of that change now.
+   *Alternative:* rewrite them now as text of whole nodes, with new expected strings for every dialect (68 + 14
+   assertions rewritten, the renderer no longer tested apart from the writer).
 4. **Deletion (D).** `QueryNamesTest` (3), `RawSqlQueryBuilderTest` (1), `Parameters.CopyParams` (1),
    `Entity/Query/ConditionBuilder.Argument_Raw_CompleteExpression`, `Argument_Raw_Arguments`,
    `Argument_Error_InjectionProtection`, `SqlInjectPolicy.InSelectBuilder_OrderAndGroup`, and the lines of §5.3 in
@@ -336,14 +351,21 @@ Patterns, referred to below:
       *Recommendation:* add `AddTable(AQueryBuilder, TableJoinType)` (design §11.2) returning an entity whose `Table`
       lists the result columns (names and types, no text), and keep `QueryTableDescriptor` as that columns-only
       descriptor (no `({Query})` name) so `union.AddOrderBy(union.QueryTableDescriptor["b"])` keeps compiling; Phase 9
-      then removes only its text. *Alternative:* remove `QueryTableDescriptor` and add `UnionQueryBuilder.AddOrderBy(string resultColumn)`.
+      then removes only its text. `QueryTableDescriptor` then leaves the list of design §11.3 (amended at the gate) and
+      the measure of §6 does not count it. *Alternative:* remove it as §11.3 says, add
+      `UnionQueryBuilder.AddOrderBy(string resultColumn)`, and move the 6 tests to `AddTable(AQueryBuilder, …)` /
+      `ResultColumn(i)` / the new order.
 6. **Tests tied to the placeholder text (D9).** `SelectQueries.Execute_ReadManually` (it resolves the placeholders
-   with `QueryNameResolver`, a change approved earlier in this branch) and six branch tests cannot move while
+   with `QueryNameResolver`, as it does since `17ec3a5` on master, before the branch) and six branch tests cannot move while
    `QueryNames` exists. *Recommendation:* they move in Phase 9 step 1, with the generator's aliases: the resolver line
    goes and the test reads `ResultColumn(i).Alias` directly. Approval of that change now.
 7. **`[Obsolete]` compat classes that take or produce text** (`AddWhereFilter`, `AddHaving(…, string parameterName)` …).
    No existing test uses them (the branch `ExpressionApiTests` uses `AddHaving` twice). *Recommendation:* delete in
    Phase 9 with the string API; the two branch uses move to `Having`.
+8. **A public expression for a dynamic property** (deferred here by Phase 5 decision 5 and `../PLAN.md` at Phase 5).
+   No test of this list needs it: the dynamic-property tests use the fluent members, and `IsNull` / `NotNull` of
+   design §11.2 exist (`DynamicPropertyConditionBuilder`). *Recommendation:* not in Phase 8; it stays out unless a user
+   asks for it. *Alternative:* add it in step 1.
 
 ## 9. Risks
 
@@ -354,8 +376,8 @@ Patterns, referred to below:
   §5.1 with `TableUsedTwice` / `TwoSameTables` are checked against the old alias while both exist.
 - **The helper of decision 2** must give exactly the name the generator writes for a fragment rendered alone; a test
   of the helper (new file) pins it for the sources of `LinqUnit`.
-- **The renderer tests through the generator** (decision 3) need nodes for every request the renderer tests use
-  (tolerance, SRID, masks); a request with no node shape stays on the renderer and is reported.
+- **`SqlExpressions.Parameter("shape")` in `GeometryValueWrapTest`** (decision 5 a) must write the name the insert
+  binds (`@shape`); the expected text `ST_GeomFromWKB(@shape, 9999)` is checked against it before the test moves.
 - **Library additions late in the branch** (decision 5) are public API: they follow design §11.2 and get docs in
   Phase 9 step 5.
 
