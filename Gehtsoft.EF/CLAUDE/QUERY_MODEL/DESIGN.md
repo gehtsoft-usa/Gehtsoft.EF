@@ -509,7 +509,7 @@ The fluent builders stay as thin facades that build the model.
 | `AddUpdateColumnExpression(column, string)`, `AddUpdateColumnByExpression(property, string)`, `SetColumnValueExpressions` | the expression overloads |
 | `SingleConditionBuilder.Value(string)` (renders a double-quoted literal) | a bound value |
 | `SelectQueryBuilderResultsetItem.Expression`, `SelectQueryBuilderByItem.Expression` (text) | the expression node |
-| `QueryTableDescriptor` | `AddTable(queryBuilder, …)` |
+| The text of `QueryTableDescriptor` (the table named `({query})`); the descriptor stays as the list of the result columns, names and types (Phase 8 decision 5 b) | `AddTable(queryBuilder, …)` for a query as a source |
 | `SingleEntityQueryConditionBuilder.ParameterName` / `ParameterNames` | nothing; an auto parameter has no name before compile. Used only by the obsolete compatibility extensions and one legacy test. |
 | `RawSqlQueryBuilder`, `GetRawSqlQueryBuilder` | `GetQuery(string)` |
 | `ParameterGroupQueryBuilder`, `GetParameterGroupBuilder` | `SqlValueList` |
