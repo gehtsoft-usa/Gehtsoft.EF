@@ -385,18 +385,16 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void WrapRight(SqlFunctionId function, string expectedFunction)
         {
             var builder = new ConditionBuilder(mProvider);
-            SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries = false;
-            using var delayed = new DelayedAction(() => SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries = true);
 
             builder.And()
-                .Value("a")
+                .Expression(SqlExpressions.Number(1))
                 .Gt()
                 .Property(mTable1[1]).Wrap(function);
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeOpExpression("GT_OP")
-                .And.ItsParameter(0, p => p.Should().BeConstant("a"))
+                .And.ItsParameter(0, p => p.Should().BeConstant(1))
                 .And.ItsParameter(1, p =>
                     p.Should().BeCallExpression(expectedFunction)
                               .And.ItsParameter(0, p =>
@@ -475,11 +473,9 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void CountRight()
         {
             var builder = new ConditionBuilder(mProvider);
-            SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries = false;
-            using var delayed = new DelayedAction(() => SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries = true);
 
             builder.And()
-                .Value("a")
+                .Expression(SqlExpressions.Number(1))
                 .Gt()
                 .Count();
 
@@ -487,7 +483,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             expr.Should()
                 .BeOpExpression("GT_OP")
-                .And.ItsParameter(0, p => p.Should().BeConstant("a"))
+                .And.ItsParameter(0, p => p.Should().BeConstant(1))
                 .And.ItsParameter(1, p => p.Should().BeCountAllCall());
         }
 

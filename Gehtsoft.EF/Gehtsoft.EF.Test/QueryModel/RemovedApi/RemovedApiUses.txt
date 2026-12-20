@@ -220,8 +220,6 @@ D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolver_GivesTheSameNameToTheSam
 R9 | Gehtsoft.EF.Test/SqlDb/SqlDbConnectionTest.cs | LanguageSpecific_FormatValue | Renderer | 1
 D | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Condition | Alias | 1
 D | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Condition | GetAlias | 1
-move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | CountRight | Value(string) | 1
-move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | WrapRight | Value(string) | 1
 R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer | 1
 R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer override | 1
 R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryPredicate | Renderer | 1
