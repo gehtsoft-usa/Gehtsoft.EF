@@ -66,9 +66,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var select = new SqlSelect(p) { Where = SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Value(1.0, DbType.Double)) };
             select.Columns.Add(new SqlResultColumn(SqlFactory.Column(p, ProductName)));
 
-            string alias = string.IsNullOrEmpty(specifics.TableAliasInSelect) ? "" : specifics.TableAliasInSelect + " ";
+            string alias = string.IsNullOrEmpty(specifics.Generator.TableAliasKeyword) ? "" : specifics.Generator.TableAliasKeyword + " ";
             specifics.Generator.Compile(select, Own).Text.Should().Be(
-                $"SELECT t0.productName FROM nw_prod {alias}t0 WHERE t0.unitPrice > {specifics.ParameterInQueryPrefix}qmp0");
+                $"SELECT t0.productName FROM nw_prod {alias}t0 WHERE t0.unitPrice > {specifics.Generator.ParameterPrefix}qmp0");
         }
 
         [Fact]

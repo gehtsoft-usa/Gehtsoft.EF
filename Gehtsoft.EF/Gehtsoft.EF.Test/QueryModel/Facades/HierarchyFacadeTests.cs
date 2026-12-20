@@ -49,7 +49,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 HierarchicalSelectQueryBuilder builder = New(specifics, idOnly);
                 string text = Prepared(builder);
                 text.Should().StartWith("WITH RECURSIVE ", "the walk is not wrapped in a derived table");
-                text.Should().Contain(specifics.ParameterInQueryPrefix + "root");
+                text.Should().Contain(specifics.Generator.ParameterPrefix + "root");
                 text.Should().Contain(idOnly ? "SELECT DISTINCT id FROM" : "SELECT id, parent, level FROM");
                 builder.CompiledPrefix.Should().BeNull();
             }

@@ -35,20 +35,20 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             SqlSelect select = builder.BuildStatement(true);
             select.From.Should().HaveCount(2);
-            select.From[0].Source.TransitionalName.Should().Be(builder.Entities[0].Alias);
+            select.From[0].Source.Should().BeSameAs(builder.Entities[0].Source);
             select.From[1].Source.Should().BeSameAs(categories.Source);
             select.From[1].JoinType.Should().Be(categories.JoinType);
 
             select.Columns[0].Expression.Should().BeOfType<SqlColumnRef>().Which.Source.Should().BeSameAs(builder.Entities[0].Source);
-            builder.Resultset[0].Expression.Should().Be(builder.GetAlias(ProductName, null), "the text API is unchanged");
-            builder.Resultset[1].Expression.Should().Be(builder.GetAlias(CategoryName, categories));
+            builder.ResultColumn(0).Node.Should().Be(builder.Column(ProductName));
+            builder.ResultColumn(1).Node.Should().Be(builder.Column(CategoryName, categories));
 
             var where = select.Where.Should().BeOfType<SqlBinary>().Subject;
             where.Left.Should().BeOfType<SqlColumnRef>().Which.Source.Should().BeSameAs(builder.Entities[0].Source);
 
             builder.PrepareQuery();
             builder.Query.Should().Be(Standard.Compile(builder.BuildStatement(true), SqlCompileOptions.Facade).Text);
-            builder.Where.ToString().Should().Be($"{builder.Entities[0].Alias}.{Price.Name} > @min");
+            builder.Where.ToString().Should().Be($"{builder.SourceName(0)}.{Price.Name} > @min");
         }
 
         [Fact]
@@ -76,7 +76,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             select.Columns.Select(c => c.Name).Should().Equal("column1", "column2", "n");
             select.Columns[1].Expression.Should().Be(new SqlAggregate(AggFn.Count, null, false));
             select.Columns[2].Expression.Should().BeOfType<SqlAggregate>().Which.Distinct.Should().BeTrue("COUNT of a column counts distinct values, as GetAggFn does");
-            builder.Resultset[2].Expression.Should().Be($"COUNT(DISTINCT {builder.Entities[0].Alias}.{ProductName.Name})");
+            builder.ResultColumn(2).Node.Should().Be(new SqlAggregate(AggFn.Count, builder.Column(ProductName), true));
         }
 
         [Fact]
@@ -109,7 +109,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             builder.AddToResultset(AggFn.Sum, Price, "s");
             builder.AddGroupBy(ProductCategory);
 
-            string alias = builder.Entities[0].Alias;
+            string alias = builder.SourceName(0);
             builder.PrepareSelectQueryCore().ToString().Should().EndWith($"GROUP BY {alias}.{ProductCategory.Name}, {alias}.{ProductName.Name}");
             builder.PrepareSelectQueryCore().ToString().Should().EndWith($"GROUP BY {alias}.{ProductCategory.Name}, {alias}.{ProductName.Name}");
         }

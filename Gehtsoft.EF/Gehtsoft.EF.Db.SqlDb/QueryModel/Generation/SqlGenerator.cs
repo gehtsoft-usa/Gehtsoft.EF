@@ -28,6 +28,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlDbLanguageSpecifics Specifics { get; }
 
+        /// <summary>The text the dialect writes before the name of a parameter (Phase 8: read by the tests that expect it).</summary>
+        public string ParameterPrefix => Specifics.ParameterInQueryPrefix;
+
+        /// <summary>The keyword the dialect writes between a table and its alias; empty or null when it writes none.</summary>
+        public string TableAliasKeyword => Specifics.TableAliasInSelect;
+
         // the text the GROUP BY completion compares, made once per generator
         private Func<SqlExpr, string> mGroupByText;
 

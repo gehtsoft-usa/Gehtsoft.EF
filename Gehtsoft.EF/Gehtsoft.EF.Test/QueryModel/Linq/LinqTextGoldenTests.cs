@@ -458,7 +458,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
                 {
                     output.Append("### ").Append(name).Append(" / ").Append(dialect).Append('\n');
                     using var connection = new DialectConnection(create());
-                    string prefix = connection.GetLanguageSpecifics().ParameterInQueryPrefix;
+                    string prefix = connection.GetLanguageSpecifics().Generator.ParameterPrefix;
                     try
                     {
                         foreach (string text in texts(connection).ToArray())

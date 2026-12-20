@@ -25,7 +25,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             builder.Limit = 5;
             builder.PrepareQuery();
 
-            string alias = builder.Entities[0].Alias;
+            string alias = builder.SourceName(0);
             builder.Query.Should().EndWith($" ORDER BY {alias}.{Products.PrimaryKey.Name} OFFSET 10 ROW FETCH NEXT 5 ROWS ONLY");
             builder.HasOrderBy.Should().BeFalse("the builder's own ORDER BY is not changed any more");
             builder.Limit.Should().Be(5);
@@ -40,7 +40,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             builder.AddGroupBy(ProductCategory);
             builder.Skip = 3;
             builder.PrepareQuery();
-            builder.Query.Should().EndWith($" ORDER BY {builder.Entities[0].Alias}.{ProductCategory.Name} OFFSET 3 ROW");
+            builder.Query.Should().EndWith($" ORDER BY {builder.SourceName(0)}.{ProductCategory.Name} OFFSET 3 ROW");
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             builder.AddOrderBy(ProductName, SortDir.Desc);
             builder.Limit = 2;
             builder.PrepareQuery();
-            builder.Query.Should().EndWith($" ORDER BY {builder.Entities[0].Alias}.{ProductName.Name} DESC OFFSET 0 ROW FETCH NEXT 2 ROWS ONLY");
+            builder.Query.Should().EndWith($" ORDER BY {builder.SourceName(0)}.{ProductName.Name} DESC OFFSET 0 ROW FETCH NEXT 2 ROWS ONLY");
         }
 
         [Fact]

@@ -57,7 +57,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             outer.AddToResultset(inner, System.Data.DbType.Int32, "cnt");
 
             outer.ResultColumn(0).Node.Should().BeOfType<SqlSubquery>();
-            outer.ResultColumn(0).Expression.Should().StartWith("(SELECT COUNT(*) AS ").And.EndWith(")");
+            connection.GetLanguageSpecifics().Generator.ExpressionText(outer.ResultColumn(0).Node).Should().StartWith("(SELECT COUNT(*) AS ").And.EndWith(")");
             outer.PrepareQuery();
             outer.Query.Should().StartWith("SELECT (SELECT COUNT(*) AS ");
         }

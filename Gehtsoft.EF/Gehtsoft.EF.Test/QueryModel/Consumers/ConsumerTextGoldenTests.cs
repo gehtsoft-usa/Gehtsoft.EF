@@ -168,7 +168,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
                 {
                     output.Append("### ").Append(name).Append(" / ").Append(dialect).Append('\n');
                     using var connection = new RecordingConnection(type, create());
-                    string prefix = connection.GetLanguageSpecifics().ParameterInQueryPrefix;
+                    string prefix = connection.GetLanguageSpecifics().Generator.ParameterPrefix;
                     string failure = null;
                     try
                     {

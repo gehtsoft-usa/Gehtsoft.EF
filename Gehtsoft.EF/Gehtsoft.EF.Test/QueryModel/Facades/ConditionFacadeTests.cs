@@ -107,8 +107,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             var binary = (SqlBinary)c.Expression;
             binary.Left.Should().BeOfType<SqlCall>().Which.Function.Should().Be(SqlFunctionId.Upper);
             binary.Right.Should().BeOfType<SqlCall>().Which.Function.Should().Be(SqlFunctionId.Lower);
-            c.ToString().Should().Be(new Sql92LanguageSpecifics().GetSqlFunction(SqlFunctionId.Upper, new[] { "t.a" }) + " = " +
-                                     new Sql92LanguageSpecifics().GetSqlFunction(SqlFunctionId.Lower, new[] { "@p" }));
+            c.ToString().Should().Be("UPPER(t.a) = LOWER(@p)");
         }
 
         [Fact]

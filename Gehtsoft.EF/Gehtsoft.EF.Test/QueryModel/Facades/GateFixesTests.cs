@@ -64,8 +64,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             ((Action)(() => inner.PrepareQuery())).Should().Throw<InvalidOperationException>();
             outer.AddToResultset(inner, System.Data.DbType.String, "cn");
             outer.PrepareQuery();
-            outer.Query.Should().Contain($"(SELECT {outer.Entities[0].Alias}.{CategoryName.Name} FROM ").And.NotContain(" AS column");
-            inner.Resultset[0].Expression.Should().Be($"{outer.Entities[0].Alias}.{CategoryName.Name}");
+            outer.Query.Should().Contain($"(SELECT {outer.SourceName(0)}.{CategoryName.Name} FROM ").And.NotContain(" AS column");
+            inner.ResultColumn(0).Node.Should().Be(outer.Column(CategoryName));
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Test.Utils.DummyDb;
 using Xunit;
 
@@ -18,7 +19,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
         {
             // the recording connection answers the reads of the lock as an empty table would; the dialect is the dummy's
             using var connection = new RecordingConnection("dummy", new DummyDbSpecifics());
-            connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.LinuxSeconds, null).Should().BeNull();
+            ((Action)(() => connection.GetLanguageSpecifics().Generator.ExpressionText(SqlExpressions.Function(SqlFunctionId.LinuxSeconds))))
+                .Should().Throw<EfSqlException>().Which.ErrorCode.Should().Be(EfExceptionCode.FeatureNotSupported);
 
             Action acquire = () => connection.AcquireInstanceLock("the-lock", TimeSpan.FromSeconds(1)).Dispose();
 
