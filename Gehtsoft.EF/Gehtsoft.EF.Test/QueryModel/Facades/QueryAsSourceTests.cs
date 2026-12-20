@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.Linq;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.MssqlDb;
 using Gehtsoft.EF.Db.MysqlDb;
@@ -24,8 +25,12 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
     /// also built the old way, by the text of <c>QueryTableDescriptor</c>, and the two texts are compared by
     /// <see cref="SqlEquivalence"/> on every dialect, while both exist (the old way goes with Phase 9).
     /// </summary>
-    public class QueryAsSourceTests
+    public partial class QueryAsSourceTests
     {
+        // the alias of a derived table before its ON: ") t1 ON", ") AS t1 ON" (Oracle writes no AS)
+        [GeneratedRegex(@"\)(?: AS)? (\S+) ON", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex DerivedTableAlias();
+
         public static TheoryData<string> Dialects() => new TheoryData<string> { "mssql", "mysql8", "mariadb", "oracle", "postgres", "sqlite" };
 
         private static SqlDbLanguageSpecifics Specifics(string dialect)
@@ -118,7 +123,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             ShouldBeEquivalent(oldSelect.Query, newSelect.Query);
             // the two occurrences of the same query are two derived tables, each under an alias of its own
-            System.Text.RegularExpressions.Regex.Matches(newSelect.Query, @"\)(?: AS)? (\S+) ON")
+            DerivedTableAlias().Matches(newSelect.Query)
                 .Select(m => m.Groups[1].Value).Distinct().Should().HaveCount(2);
         }
 
