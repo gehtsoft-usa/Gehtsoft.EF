@@ -140,7 +140,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Golden
         private static Dictionary<string, string> Blocks(string text)
         {
             var blocks = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (string block in text.Replace("\r\n", "\n").Split(new[] { "### " }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (string block in text.Replace("\r\n", "\n").Split("### ", StringSplitOptions.RemoveEmptyEntries))
             {
                 int end = block.IndexOf('\n');
                 blocks[block.Substring(0, end)] = block.Substring(end + 1);

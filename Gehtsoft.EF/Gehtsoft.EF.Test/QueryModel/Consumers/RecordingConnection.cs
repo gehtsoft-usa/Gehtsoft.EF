@@ -82,7 +82,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
                 output.Append(Whitespace().Replace(normalized, " ").Trim()).Append('\n');
                 foreach (var (name, type, value) in parameters
                     .Select(p => (Name: Bare(p.Name), p.Type, p.Value))
-                    .OrderBy(p => names.TryGetValue(p.Name, out string n) ? int.Parse(n.Substring(1), CultureInfo.InvariantCulture) : int.MaxValue))
+                    .OrderBy(p => names.TryGetValue(p.Name, out string n) ? int.Parse(n.AsSpan(1), CultureInfo.InvariantCulture) : int.MaxValue))
                 {
                     if (!names.TryGetValue(name, out string n))
                         names[name] = n = "p" + (names.Count + 1);
