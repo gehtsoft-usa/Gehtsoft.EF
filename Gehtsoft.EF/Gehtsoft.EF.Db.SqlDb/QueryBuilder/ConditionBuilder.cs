@@ -356,10 +356,29 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
     internal class InQueryFieldReference : IInQueryFieldReference
     {
+        private readonly Func<SqlExpr> mExpression;
+
         public string Alias { get; }
-        public InQueryFieldReference(string alias)
+
+        /// <summary>The column the reference names, as a node; null when the query cannot give one.</summary>
+        public SqlExpr Expression => mExpression?.Invoke();
+
+        public InQueryFieldReference(string alias, Func<SqlExpr> expression = null)
         {
             Alias = alias;
+            mExpression = expression;
+        }
+
+        // The side of a condition a reference gives (Phase 9 step 1): the column node of the library's own references,
+        // which the generator names; the text only for a reference implemented outside the library.
+        internal static SingleConditionBuilder Side(SingleConditionBuilder builder, IInQueryFieldReference reference)
+        {
+            SqlExpr node = null;
+            if (reference is InQueryFieldReference own)
+                node = own.Expression;
+            else if (reference is ConditionEntityQueryBase.InQueryName name)
+                node = name.Expression;
+            return node != null ? builder.SetSide(node) : builder.Raw(reference.Alias);
         }
     }
 
@@ -515,7 +534,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="reference"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Reference(this SingleConditionBuilder builder, IInQueryFieldReference reference) => builder.Raw(reference.Alias);
+        public static SingleConditionBuilder Reference(this SingleConditionBuilder builder, IInQueryFieldReference reference) => InQueryFieldReference.Side(builder, reference);
 
         /// <summary>
         /// Wraps previous argument in a function specified.
@@ -1373,7 +1392,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         /// <param name="reference"></param>
         /// <returns></returns>
-        public static SingleConditionBuilder Reference(this ConditionBuilder builder, IInQueryFieldReference reference) => builder.Raw(reference.Alias);
+        public static SingleConditionBuilder Reference(this ConditionBuilder builder, IInQueryFieldReference reference) => InQueryFieldReference.Side(new SingleConditionBuilder(builder, LogOp.And), reference);
 
         /// <summary>
         /// Starts a new single condition, connect it to the previous expression using logical and, and set the operator to exists.

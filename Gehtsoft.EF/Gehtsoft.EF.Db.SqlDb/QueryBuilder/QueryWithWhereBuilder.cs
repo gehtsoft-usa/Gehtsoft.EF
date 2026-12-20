@@ -217,7 +217,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             QueryBuilderEntity entity = AddTable(table, joinType, connectToTable, connectToColumn);
             if (joinType != TableJoinType.None && connectingColumn != null && connectToTable != null && connectToColumn != null)
-                entity.On.And().Raw($"{entity.Alias}.{connectingColumn.Name}").Eq().Raw($"{connectToTable.Alias}.{connectToColumn.Name}");
+                entity.On.And().Property(connectingColumn, entity).Eq().Property(connectToColumn, connectToTable);
             return entity;
         }
 
@@ -299,7 +299,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         /// <param name="column"></param>
         /// <returns></returns>
-        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column) => new InQueryFieldReference(GetAlias(column, null));
+        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column) => GetReference(column, null);
 
         /// <summary>
         /// Gets reference to a column of the specified query table.
@@ -309,7 +309,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="column"></param>
         /// <param name="entity">The table involved into the query to which the column belongs to</param>
         /// <returns></returns>
-        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) => new InQueryFieldReference(GetAlias(column, entity));
+        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) =>
+            new InQueryFieldReference(GetAlias(column, entity), () => (this as ISqlColumnSource)?.ColumnReference(column, entity));
 
         /// <summary>
         /// Gets the expression of a column of a table of the query.

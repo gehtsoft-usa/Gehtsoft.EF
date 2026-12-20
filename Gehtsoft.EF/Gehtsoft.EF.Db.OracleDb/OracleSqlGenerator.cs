@@ -25,6 +25,9 @@ namespace Gehtsoft.EF.Db.OracleDb
         // The sequence that feeds the autoincrement column, as the Oracle DDL creates it.
         private static string Sequence(TableDescriptor table, TableDescriptor.ColumnInfo column) => table.Name + "_" + column.Name;
 
+        protected internal override void RenderSequenceValue(SqlSequenceValue node, SqlWriter w) =>
+            w.Append(Sequence(node.Table, node.Column)).Append(".nextval");
+
         /// <summary>
         /// Oracle fills the autoincrement column from its sequence: a generated key the insert does not give is given
         /// as <c>sequence.nextval</c>, at its place among the values, or as the last column of the inserted query (a
@@ -36,8 +39,7 @@ namespace Gehtsoft.EF.Db.OracleDb
             TableDescriptor.ColumnInfo key = AutoIncrementColumn(table);
             if (key == null || insert.IdentityMode != SqlIdentityMode.Generated)
                 return insert;
-            // TRANSITIONAL: the sequence value is dialect text; a node of its own when the transitional node goes (Phase 9)
-            var nextval = new SqlTransitionalText(Sequence(table, key) + ".nextval", System.Data.DbType.Int32, false, false, true);
+            var nextval = new SqlSequenceValue(table, key);
             var result = new SqlInsert(insert.Target) { IdentityMode = insert.IdentityMode, ReturnGeneratedKey = insert.ReturnGeneratedKey };
             if (insert.Source == null)
             {

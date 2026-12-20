@@ -149,6 +149,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         void Visit(SqlGeoFunction node);
         void Visit(SqlGeoPredicate node);
         void Visit(SqlTransitionalText node);
+        void Visit(SqlSequenceValue node);
         void Visit(SqlDynamicPropertyRef node);
     }
 

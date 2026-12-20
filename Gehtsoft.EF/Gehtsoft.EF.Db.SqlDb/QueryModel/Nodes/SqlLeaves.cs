@@ -216,4 +216,30 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private protected override bool EqualsNode(SqlExpr other) => other is SqlLiteral l && Equals(l.Value, Value);
         private protected override int HashNode() => SqlHash.Combine(typeof(SqlLiteral), Value);
     }
+
+    /// <summary>
+    /// The next value of the sequence that feeds the autoincrement column of a table, for the dialects that fill the
+    /// column from a sequence (Oracle: <c>&lt;table&gt;_&lt;column&gt;.nextval</c>). It is a value, never put in
+    /// parentheses; a dialect without sequences does not render it.
+    /// </summary>
+    internal sealed class SqlSequenceValue : SqlExpr
+    {
+        public SqlSequenceValue(TableDescriptor table, TableDescriptor.ColumnInfo column)
+        {
+            Table = table ?? throw new ArgumentNullException(nameof(table));
+            Column = column ?? throw new ArgumentNullException(nameof(column));
+        }
+
+        public TableDescriptor Table { get; }
+        public TableDescriptor.ColumnInfo Column { get; }
+
+        internal override DbType? DbType => System.Data.DbType.Int32;
+        internal override IEnumerable<SqlExpr> Children => Array.Empty<SqlExpr>();
+        internal override SqlExpr MapChildren(Func<SqlExpr, SqlExpr> map) => this;
+        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        private protected override bool EqualsNode(SqlExpr other) => other is SqlSequenceValue s && ReferenceEquals(s.Table, Table) && Equals(s.Column, Column);
+        private protected override int HashNode() => SqlHash.Combine(typeof(SqlSequenceValue), System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Table), Column);
+
+        public override string ToString() => $"NEXT({Table.Name}.{Column.Name})";
+    }
 }

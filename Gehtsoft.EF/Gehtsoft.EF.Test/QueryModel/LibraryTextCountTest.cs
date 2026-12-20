@@ -48,11 +48,12 @@ namespace Gehtsoft.EF.Test.QueryModel
             "Gehtsoft.EF.FTS",
         };
 
-        // "kind|file" -> the uses this step allows. Phase 9 step 0: the census, with the step that removes each row.
+        // "kind|file" -> the uses this step allows. Phase 9 step 0: the census, with the step that removes each row;
+        // step 1: the auto-join and the field references are column nodes, Oracle's sequence value a node of its own,
+        // the columns of an entity read are named after their source (which reads the source's name until step 3)
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             // the transitional node: the library's own text (step 1), the string API and the node itself (step 2)
-            ["node|Gehtsoft.EF.Db.OracleDb/OracleSqlGenerator.cs"] = 1,
             ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityDiscovery/DynamicPropertiesPlanner.cs"] = 1,
             ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 1,
             ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityQueryConditionBuilder.cs"] = 3,
@@ -93,7 +94,7 @@ namespace Gehtsoft.EF.Test.QueryModel
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 5,
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Model/SqlCloner.cs"] = 2,
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlSources.cs"] = 8,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlStatements.cs"] = 1,
+            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlStatements.cs"] = 2,
             // the string API (step 2; the parameter copy and the scalar checks of the builders in step 5)
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 6,
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityOperationPlan.cs"] = 1,
@@ -103,10 +104,10 @@ namespace Gehtsoft.EF.Test.QueryModel
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/EntityQueryWithWhereBuilder.cs"] = 4,
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/ModifyEntityQuery.cs"] = 2,
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/SelectEntityQueryBuilderBase.cs"] = 2,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 23,
+            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 22,
             ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/InsertQueryBuilder.cs"] = 1,
             ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryBuilder.cs"] = 1,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryWithWhereBuilder.cs"] = 11,
+            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryWithWhereBuilder.cs"] = 8,
             ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/RawSqlQueryBuilder.cs"] = 5,
             ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 37,
             ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 5,

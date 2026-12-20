@@ -980,6 +980,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         protected internal virtual void RenderTransitionalText(SqlTransitionalText node, SqlWriter w) => w.Append(node.Text);
 
+        /// <summary>The next value of a sequence: only a dialect that fills a column from a sequence has one.</summary>
+        protected internal virtual void RenderSequenceValue(SqlSequenceValue node, SqlWriter w) =>
+            throw new NotSupportedException($"The dialect has no sequence to give the next value of {node.Table.Name}.{node.Column.Name}");
+
         private sealed class Dispatcher : ISqlExprVisitor
         {
             private readonly SqlGenerator mGenerator;
@@ -1013,6 +1017,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             public void Visit(SqlGeoFunction node) => mGenerator.RenderGeoFunction(node, mWriter);
             public void Visit(SqlGeoPredicate node) => mGenerator.RenderGeoPredicate(node, mWriter);
             public void Visit(SqlTransitionalText node) => mGenerator.RenderTransitionalText(node, mWriter);
+            public void Visit(SqlSequenceValue node) => mGenerator.RenderSequenceValue(node, mWriter);
 
             // a logical node: the entity layer lowers it before the statement is rendered (DESIGN.md §7)
             public void Visit(SqlDynamicPropertyRef node) =>

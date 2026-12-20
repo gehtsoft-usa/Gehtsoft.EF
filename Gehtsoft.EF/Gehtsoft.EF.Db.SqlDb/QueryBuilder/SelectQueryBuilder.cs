@@ -28,7 +28,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Alias
         /// </summary>
-        public string Alias { get; }
+        public string Alias => Column.Name;
 
         /// <summary>
         /// The flag indicating whether the expression is an aggregate expression
@@ -47,14 +47,19 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         // expression: the text; null for a node, whose text is made when it is read (by render for an expression)
         internal SelectQueryBuilderResultsetItem(SqlExpr node, string expression, string alias, bool aggregate, DbType type, Func<SqlExpr, string> render = null)
+            : this(node, expression, new SqlResultColumn(node, alias, type), aggregate, type, render)
+        {
+        }
+
+        // the column given: one named after its source (an entity read, Phase 9 step 1)
+        internal SelectQueryBuilderResultsetItem(SqlExpr node, string expression, SqlResultColumn column, bool aggregate, DbType type, Func<SqlExpr, string> render = null)
         {
             Node = node;
             mRender = render;
             mExpression = expression;
-            Alias = alias;
             IsAggregate = aggregate;
             DbType = type;
-            Column = new SqlResultColumn(node, alias, type);
+            Column = column;
         }
 
         // The expression as a node of the model (Phase 2); Expression is its text in transitional names.
@@ -686,6 +691,21 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// use as a server-side operand (for example a subquery feeding a geometry predicate); such a
         /// value is not portably readable on the client.
         /// </summary>
+        // The column of an entity read, named after its source (<source>_<column>, decision 3 of Phase 9): the name is
+        // the source's, not a text made of its alias.
+        internal void AddToResultsetNamedAfterSource(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            SqlExpr node = ColumnNode(column, entity);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, null, SqlResultColumn.NamedAfter(node, entity.Source, column.Name, column.DbType), false, column.DbType));
+        }
+
+        // The geometry column of an entity read, as AddGeometryValueToResultset with its WKB form, named after its source.
+        internal void AddGeometryValueNamedAfterSource(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            SqlExpr node = GeometryValueExpr(column, entity, GeometryValueForm.Wkb, out string text);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, text, SqlResultColumn.NamedAfter(node, entity.Source, column.Name, DbType.Binary), false, DbType.Binary));
+        }
+
         public virtual void AddGeometryValueToResultset(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string alias = null, GeometryValueForm form = GeometryValueForm.Wkb)
         {
             if (alias == null)

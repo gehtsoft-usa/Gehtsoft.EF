@@ -47,9 +47,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     // A geometry column's raw value is a non-portable native BLOB; project it through the WKB
                     // output wrap so the (byte[]/object) accessor decodes it (FromWkb) on the entity read.
                     if (column.Geometry != null)
-                        mSelectQueryBuilder.AddGeometryValueToResultset(column, entity, $"{entity.Alias}_{column.Name}", GeometryValueForm.Wkb);
+                        mSelectQueryBuilder.AddGeometryValueNamedAfterSource(column, entity);
                     else
-                        mSelectQueryBuilder.AddToResultset(column, entity, $"{entity.Alias}_{column.Name}");
+                        mSelectQueryBuilder.AddToResultsetNamedAfterSource(column, entity);
                     // the rule holds the column it reads; its ordinal comes from the compiled command (Phase 4, step 5)
                     binder.AddBinding(LastColumn(), column.Name, column.PropertyAccessor, column.PrimaryKey);
                 }
@@ -70,7 +70,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     if (!found)
                     {
                         var binder1 = new SelectQueryResultBinder(column.PropertyAccessor.PropertyType);
-                        mSelectQueryBuilder.AddToResultset(column, entity, $"{entity.Alias}_{column.Name}");
+                        mSelectQueryBuilder.AddToResultsetNamedAfterSource(column, entity);
                         binder1.AddBinding(LastColumn(), column.Name, column.ForeignTable.PrimaryKey.PropertyAccessor, true);
                         binder.AddBinding(binder1, column.PropertyAccessor);
                     }

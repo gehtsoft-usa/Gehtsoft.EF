@@ -24,10 +24,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </remarks>
     internal sealed class SqlResultColumn
     {
+        private readonly string mName;
+
         public SqlResultColumn(SqlExpr expression, string name = null, DbType? dbType = null, ISqlResultDecoder decoder = null)
         {
             Expression = expression;
-            Name = name;
+            mName = name;
             DbType = dbType ?? expression?.DbType ?? System.Data.DbType.Object;
             Decoder = decoder;
         }
@@ -35,8 +37,29 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>The expression; null only for the columns a source owns (a hierarchy's id, parent, level).</summary>
         public SqlExpr Expression { get; }
 
-        /// <summary>The name the caller asked for; null to let the generator name the column.</summary>
-        public string Name { get; }
+        /// <summary>
+        /// The name the caller asked for, or the name after a source (<see cref="NamedAfter"/>); null to let the
+        /// generator name the column.
+        /// </summary>
+        public string Name => mName ?? (NameSource == null ? null : NameSource.TransitionalName + "_" + NameSuffix);
+
+        /// <summary>
+        /// The source the column is named after, with <see cref="NameSuffix"/>: the columns of an entity read,
+        /// <c>&lt;source&gt;_&lt;column&gt;</c> (Phase 9 step 1, decision 3). A copy keeps the source of the column it
+        /// is copied from, so the name does not change with a clone or a rebind.
+        /// </summary>
+        public SqlSource NameSource { get; private set; }
+
+        /// <summary>The part of the name after the source; see <see cref="NameSource"/>.</summary>
+        public string NameSuffix { get; private set; }
+
+        /// <summary>A column named after a source: <c>&lt;source&gt;_&lt;suffix&gt;</c>.</summary>
+        public static SqlResultColumn NamedAfter(SqlExpr expression, SqlSource source, string suffix, DbType? dbType = null) =>
+            new SqlResultColumn(expression, null, dbType)
+            {
+                NameSource = source ?? throw new ArgumentNullException(nameof(source)),
+                NameSuffix = suffix ?? throw new ArgumentNullException(nameof(suffix)),
+            };
 
         public DbType DbType { get; }
         public ISqlResultDecoder Decoder { get; private set; }
@@ -71,7 +94,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>A copy of this column with another expression, linked to this column's root.</summary>
         public SqlResultColumn Copy(SqlExpr expression) =>
-            new SqlResultColumn(expression, Name, DbType, Decoder) { Origin = Root, Added = Added, ValueType = ValueType };
+            new SqlResultColumn(expression, mName, DbType, Decoder) { Origin = Root, Added = Added, ValueType = ValueType, NameSource = NameSource, NameSuffix = NameSuffix };
     }
 
     /// <summary>ORDER BY item.</summary>
