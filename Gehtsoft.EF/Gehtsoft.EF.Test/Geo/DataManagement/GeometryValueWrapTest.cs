@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.Metadata;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities.Geometry;
 using Gehtsoft.EF.Test.Utils.DummyDb;
 using Xunit;
@@ -62,15 +63,13 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
         public void Insert_ExplicitExpressionOverridesAutoWrap()
         {
             using var connection = GeoConnection();
-            var specifics = connection.GetLanguageSpecifics();
             var table = GeoTable();
 
             // an explicit expression wins over the auto-wrap - a distinct SRID proves it is the explicit
             // expression, not the metadata-driven one, that rendered.
             var insert = connection.GetInsertQueryBuilder(table);
             insert.IncludeOnly("shape");
-            insert.SetColumnValueExpressions(("shape", specifics.GeometryFunction(
-                new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: InsertQueryBuilder.ParameterToken, srid: 9999))));
+            insert.SetColumnValue("shape", SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape"), srid: 9999));
             insert.PrepareQuery();
             insert.Query.Should().Be("INSERT INTO geo_rt ( shape) VALUES (ST_GeomFromWKB(@shape, 9999) ) ");
         }
@@ -103,12 +102,10 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
         public void Update_ExplicitExpressionOverridesAutoWrap()
         {
             using var connection = GeoConnection();
-            var specifics = connection.GetLanguageSpecifics();
             var table = GeoTable();
 
             var update = connection.GetUpdateQueryBuilder(table);
-            update.AddUpdateColumnExpression(table["shape"], specifics.GeometryFunction(
-                new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: "@shape", srid: 9999)));
+            update.AddUpdateColumn(table["shape"], SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape"), srid: 9999));
             update.PrepareQuery();
             update.Query.Should().Be("UPDATE geo_rt SET shape=ST_GeomFromWKB(@shape, 9999)");
         }

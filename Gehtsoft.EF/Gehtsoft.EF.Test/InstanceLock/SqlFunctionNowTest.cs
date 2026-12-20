@@ -3,6 +3,7 @@ using System.Data;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.Utils;
 using Xunit;
@@ -53,16 +54,15 @@ namespace Gehtsoft.EF.Test.InstanceLock
             using (connection.AcquireInstanceLock(probe, TimeSpan.FromSeconds(5))) { }
 
             SqlDbLanguageSpecifics specifics = connection.GetLanguageSpecifics();
-            string nowExpr = specifics.GetSqlFunction(SqlFunctionId.Now, null);
-            string secondsExpr = specifics.GetSqlFunction(SqlFunctionId.LinuxSeconds, null);
-            nowExpr.Should().NotBeNullOrEmpty();
-            secondsExpr.Should().NotBeNullOrEmpty();
+            SqlExpr nowExpr = SqlExpressions.Function(SqlFunctionId.Now);
+            SqlExpr secondsExpr = SqlExpressions.Function(SqlFunctionId.LinuxSeconds);
+            specifics.Generator.ExpressionText(nowExpr).Should().NotBeNullOrEmpty();
+            specifics.Generator.ExpressionText(secondsExpr).Should().NotBeNullOrEmpty();
 
             TableDescriptor descriptor = ProbeTable();
             SelectQueryBuilder select = connection.GetSelectQueryBuilder(descriptor);
-            select.SuppressScalarProtection = true;
-            select.AddExpressionToResultset(nowExpr, DbType.DateTime, false, "now_val");
-            select.AddExpressionToResultset(secondsExpr, DbType.Int64, false, "sec_val");
+            select.AddToResultset(nowExpr, "now_val");
+            select.AddToResultset(secondsExpr, "sec_val");
             select.Where.Property(descriptor["Name"]).Eq().Parameter("name");
 
             DateTime dbNow;
