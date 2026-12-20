@@ -1,0 +1,289 @@
+# The uses of the members Phase 9 removes, in the tests (RemovedApiTestUseCountTest).
+# status | file | member of the test | member of DESIGN.md §11.3 | occurrences
+# status: move (Phase 8, plan §5), D (deleted with the member in Phase 9), D9 / R9 (moves in Phase 9 step 1 / 3),
+# kept (not a removed member: a member that stays shares the form).
+D9 | Gehtsoft.EF.Benchmark/CompileBenchmarks.cs | Compile | QueryNameResolver | 1
+D9 | Gehtsoft.EF.Benchmark/QueryBenchmarks.cs | Text | QueryNameResolver | 1
+move | Gehtsoft.EF.Db.SqlDb.Sql.Test/QueryModel/Golden/ParserTextGoldenTests.cs | Record | Renderer | 1
+move | Gehtsoft.EF.Test/Catalog/Controller/CatalogEntityControllerTest.cs | Update_HoldsTheLockForTheDefaultLease | Renderer | 2
+move | Gehtsoft.EF.Test/Entity/Linq/LinqExtension.cs | Resultset1 | ResultsetItem.Expression | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqExtension.cs | Resultset2 | ResultsetItem.Expression | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqExtension.cs | Resultset3 | ResultsetItem.Expression | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqUnit.cs | Field_ConnectedEntity | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqUnit.cs | Field_DictionaryOfMainEntity | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqUnit.cs | Field_OneEntityQuery | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqUnit.cs | Field_SecondOccurrenceOfEntity | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Linq/LinqUnit.cs | Field_SecondOccurrenceOfEntity_2 | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_CmpOp | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_Like_ConstantParameter | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_Like_FieldParameter | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_LogOp | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_MathOp | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_Not | Alias | 1
+move | Gehtsoft.EF.Test/Entity/OData/ModelBuilder.cs | Query_Filter_SingleArgumentFunction | Alias | 1
+D | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_InjectionProtection | Alias | 1
+D | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_InjectionProtection | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_TryToSetTwoLeftArgs | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_TryToSetTwoLeftArgs | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_TryToSetTwoOps | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_TryToSetTwoOps | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_TryToSetTwoRightArgs | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_TryToSetTwoRightArgs | Raw | 3
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_ValueAtLeft | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_ValueAtLeft | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_ValuesAtLeft | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Error_ValuesAtLeft | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Parameter | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_ParameterGroup | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Property_ByPath | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Property_ByReference | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Property_ByType | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Property_ByTypeAndOccurrence | Alias | 2
+D | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Raw_Arguments | Alias | 1
+D | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Raw_Arguments | Raw | 2
+D | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Raw_CompleteExpression | Alias | 1
+D | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Raw_CompleteExpression | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Value | Alias | 1
+kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Value | Value(string) | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_ValueNull | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Values | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Function_Count_At_Left | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Function_Count_At_Right | Alias | 1
+kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Function_WrapTwice | Value(string) | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Add_And | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Add_AndNot | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Add_Default | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Add_Or | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Add_OrNot | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Ext_And | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Ext_AndNot | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Ext_Or | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Ext_OrNot | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Grp_And | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Grp_AndNot | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Grp_Or | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_First_Ignored_Grp_OrNot | Raw | 1
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Add_And | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Add_AndNot | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Add_Default | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Add_Or | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Add_OrNot | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Ext_And | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Ext_AndNot | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Ext_Or | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Ext_OrNot | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Grp_And | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Grp_AndNot | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Grp_Or | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | LogOp_Second_Ignored_Grp_OrNot | Raw | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_AdvancedSelect.cs | Resultset_Function | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_AdvancedSelect.cs | Resultset_Function | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_AdvancedSelect.cs | Resultset_Function | Renderer | 3
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | Functions_Concat | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | Functions_Concat | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | Functions_Concat | Renderer | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | Functions_Length | AddExpressionToResultset | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | Functions_Length | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | Functions_Length | Renderer | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | SqliteDate_StoreDateMode | AddExpressionToResultset | 6
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | SqliteDate_StoreDateMode | Alias | 6
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | TestFunctionRead | AddExpressionToResultset | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | TestFunctionRead | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_Infrastructure.cs | TestFunctionRead | Renderer | 2
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | InsertSelect_Autoincrement | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | InsertSelect_Autoincrement | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | InsertSelect_NoAutoincrement | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | InsertSelect_NoAutoincrement | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | Update_Multiple_ByExpression | AddUpdateColumnByExpression | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | Update_Multiple_ByExpression | Alias | 1
+move | Gehtsoft.EF.Test/Entity/Query/QueryiesOnDb_UpdateAndBasicSelect.cs | Update_Multiple_ByExpression | Renderer | 2
+D9 | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Execute_ReadManually | QueryNameResolver | 1
+move | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Resultset_AggregateFunction_Expression | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Resultset_AggregateFunction_Expression | Alias | 2
+move | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Resultset_Auto | Alias | 9
+move | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Resultset_Auto_Filter_FK | Alias | 5
+move | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Resultset_Auto_Filter_Ordinary | Alias | 7
+move | Gehtsoft.EF.Test/Entity/Tools/StringAssertionsExtension.cs | ProcessRegex | Alias | 1
+move | Gehtsoft.EF.Test/Geo/DataManagement/GeometryValueWrapTest.cs | Insert_ExplicitExpressionOverridesAutoWrap | Renderer | 1
+move | Gehtsoft.EF.Test/Geo/DataManagement/GeometryValueWrapTest.cs | Insert_ExplicitExpressionOverridesAutoWrap | SetColumnValueExpressions | 1
+move | Gehtsoft.EF.Test/Geo/DataManagement/GeometryValueWrapTest.cs | Update_ExplicitExpressionOverridesAutoWrap | AddUpdateColumnExpression | 1
+move | Gehtsoft.EF.Test/Geo/DataManagement/GeometryValueWrapTest.cs | Update_ExplicitExpressionOverridesAutoWrap | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Mssql_Functions | Renderer | 11
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Mssql_Predicates_NormalizedToBit | Renderer | 9
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | MysqlFamily_Functions_And_PortableDWithin | Renderer | 5
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_Crosses_IsUnsupported | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_Functions_WithDefaultAndExplicitTolerance | Renderer | 11
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_IsEmpty_IsUnsupported | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_Predicates_RelateMasks | Renderer | 8
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Postgres_Functions | Renderer | 11
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Postgres_Predicates | Renderer | 9
+R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | SupportsGeometryQuery_FalseOnUnsupportedDialect_AndRenderersThrow | Renderer | 2
+move | Gehtsoft.EF.Test/Geo/GeoPlaygroundSpatialiteTest.cs | WrapGeo | Renderer | 1
+move | Gehtsoft.EF.Test/Geo/GeoPlaygroundSpatialiteTest.cs | WrapGeo | SetColumnValueExpressions | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | MariaDb_Column_OmitsSrid | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mssql_Column_IsGeometry | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mssql_SpatialIndex_UsesGeometryGridAndBoundingBox | MssqlTableDdlBuilder | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mssql_SpatialIndex_WithoutBoundingBox_Throws | MssqlTableDdlBuilder | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mysql_Column_NotNullSrid_WhenIndexed | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mysql_Column_RejectsZorM | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Oracle_Column_IsSdoGeometry | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Postgres_Column_AnySubtype_Nullable | Renderer | 1
+R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Postgres_Column_RendersTypmodWithDimensionAndSrid | Renderer | 1
+move | Gehtsoft.EF.Test/InstanceLock/SqlFunctionNowTest.cs | Now_And_LinuxSeconds_AreCurrent | AddExpressionToResultset | 2
+move | Gehtsoft.EF.Test/InstanceLock/SqlFunctionNowTest.cs | Now_And_LinuxSeconds_AreCurrent | Renderer | 2
+move | Gehtsoft.EF.Test/InstanceLock/SqlFunctionNowTest.cs | Now_And_LinuxSeconds_AreCurrent | SuppressScalarProtection | 1
+kept | Gehtsoft.EF.Test/JsonProperties/DataSelecting/JsonRealLifeTest.cs | RealLife_Customer_Queries | Value(string) | 4
+move | Gehtsoft.EF.Test/Legacy/CreateAndDropTests.cs | CreateDropAndCrud | AddUpdateColumnExpression | 1
+move | Gehtsoft.EF.Test/Legacy/CreateAndDropTests.cs | CreateDropAndCrud | Renderer | 1
+kept | Gehtsoft.EF.Test/Legacy/EntityTests.cs | TestEntitiesImpl | Value(string) | 3
+D | Gehtsoft.EF.Test/Legacy/SqlInjectionTests.cs | SqlInjectionPrevention | AddExpressionToResultset | 5
+D | Gehtsoft.EF.Test/Legacy/SqlInjectionTests.cs | SqlInjectionPrevention | AddOrderByExpr | 1
+D | Gehtsoft.EF.Test/Legacy/SqlInjectionTests.cs | SqlInjectionPrevention | Raw | 2
+D | Gehtsoft.EF.Test/Legacy/SqlInjectionTests.cs | SqlInjectionPrevention | Value(string) | 8
+move | Gehtsoft.EF.Test/QueryModel/Consumers/ConsumerTextGoldenTests.cs | Record | Renderer | 1
+move | Gehtsoft.EF.Test/QueryModel/Consumers/InstanceLockNodeTests.cs | ADialectWithoutLinuxSeconds_RefusesTheClaim | Renderer | 1
+D9 | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyLoweringTests.cs | AClonedStatement_IsLowered_AsTheOriginal | QueryNames | 2
+D9 | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyLoweringTests.cs | TheLowering_DoesNotChangeTheStatement_AndCompilesTheSameTextTwice | QueryNames | 2
+D | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyPlanTests.cs | ADeleteByATextLeaf_ReadsTheKeysFirst_AndCountsTheOwners | Add(LogOp, text) | 1
+D | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyPlanTests.cs | ATextLeaf_IsTakenAsReadingTheSideTable_WhateverItsText | Add(LogOp, text) | 1
+move | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyTextGoldenTests.cs | Record | Renderer | 1
+D | Gehtsoft.EF.Test/QueryModel/Entity/EntityConditionEdgeTests.cs | ABuilderOfText_IsEmbeddedAsItsText | GetRawSqlQueryBuilder | 1
+D | Gehtsoft.EF.Test/QueryModel/Entity/EntityConditionEdgeTests.cs | ABuilderOfText_IsEmbeddedAsItsText | RawSqlQueryBuilder | 1
+D | Gehtsoft.EF.Test/QueryModel/Entity/EntityConditionShapeTests.cs | TheRawText_OfTheCaller_StaysText | Add(LogOp, text) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Cases | Value(string) | 2
+D9 | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Normalize | QueryNames | 1
+D9 | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Normalize_RenamesAliasesAndParametersInOrder | QueryNames | 2
+move | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Record | Renderer | 1
+move | Gehtsoft.EF.Test/QueryModel/Entity/LiveSubqueryTests.cs | ASelectInTheResultset_IsASubqueryColumn | ResultsetItem.Expression | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | AValueNode_WrittenTwice_IsOneParameter | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | EachCommand_BindsTheValue_UnderTheNameItsOwnTextUses | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_HoldsTheSameValueNode_NotACopy | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_NamesTheTargetByItsTable | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_TakesTheTargetOfTheOwnerStatement | Value(string) | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | AGroup_OfOneText_KeepsItsParentheses | Add(LogOp, text) | 2
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | AnUnknownLogicalOperation_Throws_AsBefore | Add(LogOp, text) | 2
+move | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | ConditionFacadeTests | Alias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | ConditionFacadeTests | GetAlias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | Functions_WrapTheSide | Renderer | 2
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | In_OverText_KeepsItsParentheses | Raw | 2
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | IsEmpty_AndAnOpenGroup | Add(LogOp, text) | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | IsNull_AndExists | Raw | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | Text_IsSplicedAsIs_InAChain | Add(LogOp, text) | 2
+D | Gehtsoft.EF.Test/QueryModel/Facades/ConditionFacadeTests.cs | TheScalarGuard_StillAppliesToText | Value(string) | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | ACorrelatedColumnWithoutAlias_GetsNoGeneratedName | Alias | 2
+move | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | ACorrelatedColumnWithoutAlias_GetsNoGeneratedName | ResultsetItem.Expression | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | AGroupOfOneCondition_WithANameOnly_NeedsNoParentheses | Add(LogOp, text) | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | AGroupOfOneCondition_WithCallerText_KeepsItsParentheses | Add(LogOp, text) | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | AGroupOfOneCondition_WithCallerText_KeepsItsParentheses | Raw | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | NewCondition | Alias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/GateFixesTests.cs | NewCondition | GetAlias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/HierarchyFacadeTests.cs | SqliteAndPostgres_ARecursiveCte_AsAQueryOfItsOwn | Renderer | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/InsertFacadeTests.cs | ParameterNames_AndValueExpressions | SetColumnValueExpressions | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/PagingAndUnionFacadeTests.cs | Mssql_AnExplicitOrder_IsKept | Alias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/PagingAndUnionFacadeTests.cs | Mssql_PagingOfGroups_IsOrderedByTheFirstGroup | Alias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/PagingAndUnionFacadeTests.cs | Mssql_PagingWithoutAnOrder_IsOrderedByTheKey_AndTheBuilderIsNotChanged | Alias | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | AColumnOfAnotherQuery_StaysText | Alias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | Aggregates_AndTheirGeneratedAliases | Alias | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | Aggregates_AndTheirGeneratedAliases | ResultsetItem.Expression | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | GroupBy_IsCompletedOnce_WhenTheBuilderIsPreparedAgain | Alias | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | TextExpressions_KeepTheirAggregateFlag | AddExpressionToResultset | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | TextExpressions_KeepTheirAggregateFlag | Alias | 1
+D | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | TextExpressions_KeepTheirAggregateFlag | SuppressScalarProtection | 1
+move | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | TheStatement_SharesTheSources_NamedByTheAliases | Alias | 2
+move | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | TheStatement_SharesTheSources_NamedByTheAliases | GetAlias | 2
+move | Gehtsoft.EF.Test/QueryModel/Facades/SelectFacadeTests.cs | TheStatement_SharesTheSources_NamedByTheAliases | ResultsetItem.Expression | 2
+D | Gehtsoft.EF.Test/QueryModel/Facades/UpdateDeleteFacadeTests.cs | Update_TextAndSubquery_AreSplicedAsIs | AddUpdateColumnExpression | 1
+move | Gehtsoft.EF.Test/QueryModel/Generator/DialectGeneratorTests.cs | EveryDialect_RendersWithItsParameterPrefixAndAliasKeyword | Renderer | 3
+D9 | Gehtsoft.EF.Test/QueryModel/Generator/WriterTests.cs | TheSameModel_GivesTheSameText | QueryNames | 2
+D9 | Gehtsoft.EF.Test/QueryModel/Linq/LinqDynamicPropertyLoweringTests.cs | Text | QueryNames | 1
+move | Gehtsoft.EF.Test/QueryModel/Linq/LinqTextGoldenTests.cs | Record | Renderer | 1
+D | Gehtsoft.EF.Test/QueryModel/PublicApi/OutOfScopeReferenceTests.cs | ACorrelatedSubquery_AsTheTextOfTheStringHelper_DoesNotThrow | Query(builder) as text | 1
+move | Gehtsoft.EF.Test/SqlDb/AdvancedSelectTest.cs | LeftJoin_And_Aggregates | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/SqlDb/AdvancedSelectTest.cs | LeftJoin_And_Aggregates | GetAlias | 2
+move | Gehtsoft.EF.Test/SqlDb/AdvancedSelectTest.cs | LeftJoin_And_Aggregates | Renderer | 1
+move | Gehtsoft.EF.Test/SqlDb/AdvancedSelectTest.cs | Pivot | AddTable(QueryTableDescriptor) | 1
+D | Gehtsoft.EF.Test/SqlDb/BasicQueryTests.cs | T2_2_SqlInjectionProtectionInUpdate | AddUpdateColumnExpression | 1
+move | Gehtsoft.EF.Test/SqlDb/BasicQueryTests.cs | T2_3_UpdateMultipleRecords | AddUpdateColumnExpression | 1
+move | Gehtsoft.EF.Test/SqlDb/BasicQueryTests.cs | T2_3_UpdateMultipleRecords | GetAlias | 1
+R9 | Gehtsoft.EF.Test/SqlDb/LanguageSpecificsTypeTests.cs | Sqlite_JsonExtract_UnsafePath_Throws | Renderer | 1
+R9 | Gehtsoft.EF.Test/SqlDb/LanguageSpecificsTypeTests.cs | Sqlite_JsonExtract_ValidPath | Renderer | 1
+D | Gehtsoft.EF.Test/SqlDb/Query/Parameters.cs | CopyParams | CopyParametersFrom | 1
+D | Gehtsoft.EF.Test/SqlDb/Query/SqlInjectPolicy.cs | ConditionalQuery_Where | Raw | 3
+D | Gehtsoft.EF.Test/SqlDb/Query/SqlInjectPolicy.cs | ConditionalQuery_Where | Value(string) | 2
+D | Gehtsoft.EF.Test/SqlDb/Query/SqlInjectPolicy.cs | InSelectBuilder_OrderAndGroup | AddGroupByExpr | 3
+D | Gehtsoft.EF.Test/SqlDb/Query/SqlInjectPolicy.cs | InSelectBuilder_OrderAndGroup | AddOrderByExpr | 2
+D | Gehtsoft.EF.Test/SqlDb/Query/SqlInjectPolicy.cs | InSelectBuilder_Resultset | AddExpressionToResultset | 6
+D | Gehtsoft.EF.Test/SqlDb/QueryBuilder/RawSqlQueryBuilderTest.cs | GetRawSqlQueryBuilder_CarriesQueryTextVerbatim | GetRawSqlQueryBuilder | 1
+D | Gehtsoft.EF.Test/SqlDb/QueryBuilder/RawSqlQueryBuilderTest.cs | GetRawSqlQueryBuilder_CarriesQueryTextVerbatim | RawSqlQueryBuilder | 1
+D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Placeholder_KindNotLowercaseLetters_Throws | QueryNames | 1
+D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolve_NumbersEachKindByFirstAppearance | QueryNames | 4
+D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolver_GivesTheSameNameToTheSamePlaceholder | QueryNameResolver | 1
+D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolver_GivesTheSameNameToTheSamePlaceholder | QueryNames | 2
+R9 | Gehtsoft.EF.Test/SqlDb/SqlDbConnectionTest.cs | LanguageSpecific_FormatValue | Renderer | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | And_IsDefault_Direct | Add(text, CmpOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | And_IsDefault_Extension | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | BinaryOp | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | BinaryOp_ByExtension | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Condition | Alias | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Condition | GetAlias | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | CountRight | Value(string) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | FirstAnd_ShouldBeIgnored_Direct | Add(LogOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | FirstAnd_ShouldBeIgnored_Extension | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | FirstOr_ShouldBeIgnored_Direct | Add(LogOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | FirstOr_ShouldBeIgnored_Extension | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | LogOp_And_IsDefault | Add(text, CmpOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg1_Direct | Add(LogOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg1_Extension | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg1_ViaGroup | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg2_Direct | Add(LogOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg2_Extension1 | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg2_Extension2 | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg3_Direct | Add(LogOp, text) | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_FirstArg3_Extension | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_SecondArg1_Direct | Add(LogOp, text) | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_SecondArg1_Extension | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_SecondArg2_Direct | Add(LogOp, text) | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_SecondArg2_Extension | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Not_SecondArg2_ViaGroup | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | QueryOp | Add(text, CmpOp, text) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | QueryOp | Query(builder) as text | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | QueryOp_ByExtension | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondAnd_ShouldBeAdded_Direct | Add(LogOp, text) | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondAnd_ShouldBeAdded_Extension1 | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondAnd_ShouldBeAdded_Extension2 | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondAnd_ShouldBeAdded_Extension3 | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondOr_ShouldBeAdded_Direct | Add(LogOp, text) | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondOr_ShouldBeAdded_Extension1 | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondOr_ShouldBeAdded_Extension2 | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | SecondOr_ShouldBeAdded_Extension3 | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Terminate_SingleBuilder_ByAnotherCondition | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Terminate_SingleBuilder_ByGroups | Raw | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Terminate_SingleBuilder_ByQueryDirectUsage | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Terminate_SingleBuilder_BySubQueryUsage | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Unart | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | Unart_ByExension | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/ConditionBuilder.cs | WrapRight | Value(string) | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | From_TwoTables_Autojoin_AttachDataToDictionary | Alias | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | From_TwoTables_Autojoin_AttachDictionary | Alias | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | From_TwoTables_Join_Manually | Alias | 3
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | From_TwoTables_NoJoin | Alias | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | GroupBy_AllNonAggregatesMode | Alias | 4
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | GroupBy_Simple | Alias | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Having_Simple | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | OrderBy | Alias | 3
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_AddAll_OneTable | Alias | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_AddAll_TwoSameTables | Alias | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_AddAll_TwoTables | Alias | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_AggFn | Alias | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_PlainColumn_TableUsedTwice | Alias | 3
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_PlainColumn_TwoTables | Alias | 2
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_RawExpression | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Resultset_RawExpression | Alias | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | TableDescription | AddExpressionToResultset | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Where_Simple | Raw | 1
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/Select.cs | Where_Subquery | Alias | 4
+move | Gehtsoft.EF.Test/SqlDb/SqlQueryBuilder/UpdateQueries.cs | Update_UsingExpression | AddUpdateColumnExpression | 1
+R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer | 1
+R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer override | 1
+R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryPredicate | Renderer | 1
+R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryPredicate | Renderer override | 1
