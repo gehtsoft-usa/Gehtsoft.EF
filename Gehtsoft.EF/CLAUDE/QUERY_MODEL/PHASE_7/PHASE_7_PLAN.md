@@ -81,7 +81,10 @@ behaviour:
 5. **A condition used as a value** in OData or in the SQL parser, if any expression makes one: `CASE` on the dialects
    without a boolean value, as LINQ since Phase 6 (decision 2).
 6. **FTS**: the values of the words and types are bound by the generator; `FtsSelectQueryBuilder.Params` / `BindTo`
-   (decision 4).
+   (decision 4). The cleanup of the words (NG 2026-12-19, asked during step 2) is one
+   `DELETE FROM fts_words WHERE NOT EXISTS (SELECT … FROM fts_words2objects WHERE word = fts_words.id)` on every
+   dialect: the `IN (SELECT … GROUP BY … HAVING MAX(…) IS NULL)` that MySQL refuses (error 1093, the subquery reads the
+   table being deleted from) and MySQL's read of the ids with a delete per word go. The same words are deleted.
 7. **OData `$count=true`** (found at step 0; NG 2026-12-19: fix it in this phase, decision 9): today the count query runs
    while the reader of the page is still open, which only SQLite allows, and the count is cast to `long`, which fails
    for the `decimal` of Oracle. After step 3 the count runs after the page is read and is converted, so `$count=true`
@@ -172,8 +175,9 @@ New tests (new files), green on today's code:
   `SqlIn(primary key column, statement)` through `EntityQueryConditionBuilder.AddCondition` (no `Raw`, no alias text).
 - The words and types are `SqlValue`s; the type list is `SqlIn(column, values)` (the `ParameterGroupQueryBuilder`
   goes from FTS); `Params`, `BindTo`, `QueryParameter` per decision 4.
-- `ToInteger(column)` is `SqlCall(ToInteger, column of the source)` (today the bare column name); the cleanup's
-  `HAVING MAX(id) IS NULL` is `SqlIsNull(SqlAggregate(Max, column))`.
+- `ToInteger(column)` is `SqlCall(ToInteger, column of the source)` (today the bare column name); the cleanup is
+  `NOT EXISTS` of the links correlated to the deleted word, one statement on every dialect (§2.1 item 6; it replaces
+  the planned `SqlIsNull(SqlAggregate(Max, column))` and MySQL's separate path).
 - The two deletes of links use the model condition; the string API of `EntityConditionBuilder` goes (count 11 → 0).
 
 ### Step 3 — OData
@@ -337,8 +341,8 @@ One that turns red is reported to NG with the reason before anything is done abo
 | Step | Commit | Result |
 |---|---|---|
 | 0 | `0db12a1`, `03bbaf8`, `392a822`, this commit (decision 9) | Golden of the texts: `consumer-text.golden.txt` (OData, FTS, the lock, the accessor) and `parser-text.golden.txt` (Sql.Test), each on the dialects. Rows on six connections: `ConsumerRowsDbTests` (OData: four theories skipped until step 3, red today as §2.1 says: dates in `in`, `eq null`, a string key on all six, a bare boolean on SQL Server and Oracle; `$count=true` skipped outside SQLite until step 3, §2.1 item 7); `ParserRowsDbTests` 12 skipped until step 4 (all red today). Item 4: the cause is in the runner (§2.1 item 2). The equivalence tool knows `p_param_p_N`, `const_param_N`, `autoparamsqN` (`{__ef_ftsparamN}_M` and `{__ef_autoN}_M` it knew). `ConsumerTextCountTest` at step 0: text sql 24, odata 19, fts 5, lock 5; values sql 6, odata 12, fts 4, accessor 1. |
-| 1 | this commit | Instance lock: the claim sets `expires_at` to `SqlExpressions.Add(Function(LinuxSeconds), Parameter("lease", Int64))` and compares `expires_at < LinuxSeconds()` by `.Expression(node)`; the release assigns `SqlExpressions.Null` and `Number(0L)`; `SuppressScalarProtection` and the early `GetSqlFunction` check go (a dialect without LinuxSeconds still throws `FeatureNotSupported`, now from the generator: new `InstanceLockNodeTests`). Accessor: the `WhereParamPrefix` assignment goes (the filter's values are nodes). The consumer golden is unchanged byte for byte on all dialects. `ConsumerTextCountTest`: lock text 5 → 0, accessor values 1 → 0. |
-| 2 | | |
+| 1 | `acf2726` | Instance lock: the claim sets `expires_at` to `SqlExpressions.Add(Function(LinuxSeconds), Parameter("lease", Int64))` and compares `expires_at < LinuxSeconds()` by `.Expression(node)`; the release assigns `SqlExpressions.Null` and `Number(0L)`; `SuppressScalarProtection` and the early `GetSqlFunction` check go (a dialect without LinuxSeconds still throws `FeatureNotSupported`, now from the generator: new `InstanceLockNodeTests`). Accessor: the `WhereParamPrefix` assignment goes (the filter's values are nodes). The consumer golden is unchanged byte for byte on all dialects. `ConsumerTextCountTest`: lock text 5 → 0, accessor values 1 → 0. |
+| 2 | this commit | `FtsSelectQueryBuilder` takes the command of its select on `PrepareQuery` (`Compiled`, `CompiledPrefix`), so `GetQuery` binds the values, and embeds as the statement of its select (`EmbeddedStatement` → `QueryBuilder.StatementToEmbed()`, which freezes the select). The words are `SqlValue`s; one type is `= value`, several are `SqlIn` of values (no `ParameterGroupQueryBuilder`); `ToInteger` is `SqlCall` of the column of its source; the cleanup is `DELETE … WHERE NOT EXISTS (SELECT links WHERE word = fts_words.id)` on every dialect (the correlated column is a `SqlColumnRef` of the delete's source; MySQL's read-and-delete-each path gone; new rows test `FtsCleanup_DeletesTheWordsNoObjectRefersTo` on six connections); `AddFtsSearch` adds `SqlIn` / `NOT IN` of the key column (resolved by `TryResolveColumn`) and the statement by `AddCondition`. `Params`, `BindTo`, `QueryParameter` removed (decision 4). The two deletes of links use `ConditionBuilder.Property(column)`; `SingleEntityConditionBuilder` and the string API of `EntityConditionBuilder` removed, `EntityQueryConditionBuilder`'s public string members forward to `ConditionBuilder` / `IEntityInfoProvider` directly. Consumer golden: 1245 texts the same; changed on purpose, checked by hand: the cleanup (6, one per dialect), `ToInteger` names the column of its source (`CONVERT(int, entity3.object_id)` for `CONVERT(int, object_id)`, 24 texts) and `fts-query-types` now records the bound values (the test calls `GetQuery` without `BindTo`). Measures: `EntityStringApiCountTest` `EntityConditionBuilder` 11 → 0; `ConsumerTextCountTest` FTS text 5 → 0, values 4 → 0. |
 | 3 | | |
 | 4 | | |
 | 5 (gate) | | |

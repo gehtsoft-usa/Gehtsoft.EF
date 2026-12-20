@@ -515,7 +515,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual void Add(LogOp logOp, string rawExpression)
         {
             SetCurrentSingleEntityQueryConditionBuilder(null);
-            BaseWhere.Add(logOp, rawExpression);
+            BaseWhere.ConditionBuilder.Add(logOp, rawExpression);
         }
 
         /// <summary>
@@ -538,20 +538,20 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual void Add(LogOp logOp, string left, CmpOp op, string right)
         {
             SetCurrentSingleEntityQueryConditionBuilder(null);
-            BaseWhere.Add(logOp, left, op, right);
+            BaseWhere.ConditionBuilder.Add(logOp, left, op, right);
         }
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
-        public virtual string PropertyName(string propertyPath) => propertyPath == null ? null : BaseWhere.PropertyName(propertyPath);
+        public virtual string PropertyName(string propertyPath) => propertyPath == null ? null : BaseWhere.EntityInfoProvider.Alias(propertyPath, out DbType _);
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
-        public virtual string PropertyOfName(string name, Type type = null, int occurrence = 0) => BaseWhere.PropertyOfName(name, type, occurrence);
+        public virtual string PropertyOfName(string name, Type type = null, int occurrence = 0) => BaseWhere.EntityInfoProvider.Alias(type, occurrence, name, out DbType _);
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
-        public virtual string PropertyOfName<T>(string name, int occurrence = 0) => BaseWhere.PropertyOfName<T>(name, occurrence);
+        public virtual string PropertyOfName<T>(string name, int occurrence = 0) => BaseWhere.EntityInfoProvider.Alias(typeof(T), occurrence, name, out DbType _);
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
@@ -571,15 +571,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
-        public virtual string Parameter(string parameterName) => BaseWhere.Parameter(parameterName);
+        public virtual string Parameter(string parameterName) => BaseWhere.ConditionBuilder.ParameterName(parameterName);
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
-        public virtual string Parameters(string[] parameterNames) => BaseWhere.Parameters(parameterNames);
+        public virtual string Parameters(string[] parameterNames) => BaseWhere.ConditionBuilder.ParameterList(parameterNames);
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
-        public virtual string Query(AQueryBuilder queryBuilder) => BaseWhere.Query(queryBuilder);
+        public virtual string Query(AQueryBuilder queryBuilder) => BaseWhere.ConditionBuilder.Query(queryBuilder);
 
         [DocgenIgnore]
         [ExcludeFromCodeCoverage]
@@ -600,7 +600,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual OpBracket AddGroup(LogOp logOp = LogOp.And)
         {
             SetCurrentSingleEntityQueryConditionBuilder(null);
-            var g = BaseWhere.AddGroup(logOp);
+            var g = BaseWhere.ConditionBuilder.AddGroup(logOp);
             g.OnClose += (s, e) => this.SetCurrentSingleEntityQueryConditionBuilder(null);
             return g;
         }
@@ -624,7 +624,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public override string ToString()
         {
             SetCurrentSingleEntityQueryConditionBuilder(null);
-            return BaseWhere.ToString();
+            return BaseWhere.ConditionBuilder.ToString();
         }
     }
 

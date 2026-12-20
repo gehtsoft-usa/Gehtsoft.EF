@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 using Gehtsoft.Tools2.Extensions;
@@ -181,8 +182,7 @@ namespace Gehtsoft.EF.FTS
             else
                 objectEntity = await connection.FtsFindOrCreateObjectCore(false, objectID, type, sorter, true, token);
 
-            DeleteEntityQueryBuilder builder = connection.GetDeleteEntityQueryBuilder(typeof(FtsWord2ObjectEntity));
-            builder.Where.Add(LogOp.And).PropertyOf(nameof(FtsWord2ObjectEntity.Object), typeof(FtsWord2ObjectEntity)).Is(CmpOp.Eq).Parameter(ObjectIdParameterName);
+            DeleteEntityQueryBuilder builder = connection.FtsDeleteLinksBuilder();
             using (SqlDbQuery query = connection.GetQuery(builder.QueryBuilder))
             {
                 query.BindParam(ObjectIdParameterName, objectEntity.ID);
@@ -215,6 +215,15 @@ namespace Gehtsoft.EF.FTS
         public static Task FtsSetObjectTextAsync(this SqlDbConnection connection, string type, string objectID, string sorter, string text, CancellationToken? token = null)
             => connection.FtsSetObjectTextCore(false, type, objectID, sorter, text, token).AsTask();
 
+        // the delete of the links of an object to its words; the caller binds the object
+        private static DeleteEntityQueryBuilder FtsDeleteLinksBuilder(this SqlDbConnection connection)
+        {
+            DeleteEntityQueryBuilder builder = connection.GetDeleteEntityQueryBuilder(typeof(FtsWord2ObjectEntity));
+            TableDescriptor links = AllEntities.Inst[typeof(FtsWord2ObjectEntity)].TableDescriptor;
+            builder.Where.ConditionBuilder.Property(links[nameof(FtsWord2ObjectEntity.Object)]).Is(CmpOp.Eq).Parameter(ObjectIdParameterName);
+            return builder;
+        }
+
         private static async ValueTask FtsDeleteObjectCore(this SqlDbConnection connection, bool sync, string type, string objectID, CancellationToken? token)
         {
             FtsObjectEntity entity;
@@ -226,8 +235,7 @@ namespace Gehtsoft.EF.FTS
 
             if (entity != null)
             {
-                DeleteEntityQueryBuilder builder = connection.GetDeleteEntityQueryBuilder(typeof(FtsWord2ObjectEntity));
-                builder.Where.Add(LogOp.And).PropertyOf(nameof(FtsWord2ObjectEntity.Object), typeof(FtsWord2ObjectEntity)).Is(CmpOp.Eq).Parameter(ObjectIdParameterName);
+                DeleteEntityQueryBuilder builder = connection.FtsDeleteLinksBuilder();
 
                 using (SqlDbQuery query = connection.GetQuery(builder))
                 {
@@ -255,63 +263,30 @@ namespace Gehtsoft.EF.FTS
         public static Task FtsDeleteObjectAsync(this SqlDbConnection connection, string type, string objectID, CancellationToken? token = null)
             => FtsDeleteObjectCore(connection, false, type, objectID, token).AsTask();
 
+        // Deletes the words no object refers to: DELETE FROM words WHERE NOT EXISTS (SELECT links of the word), one
+        // statement on every dialect. MySQL refuses a delete whose subquery reads the table being deleted from (error
+        // 1093); the correlated NOT EXISTS reads only the links, so it needs no separate path (Phase 7 step 2).
         private static async ValueTask FtsCleanupWordsCore(this SqlDbConnection connection, bool sync, CancellationToken? token)
         {
             TableDescriptor words = AllEntities.Inst[typeof(FtsWordEntity)].TableDescriptor;
             TableDescriptor words2objects = AllEntities.Inst[typeof(FtsWord2ObjectEntity)].TableDescriptor;
 
-            SelectQueryBuilder subquery = new SelectQueryBuilder(connection.GetLanguageSpecifics(), words);
-            subquery.AddTable(words2objects, words2objects[nameof(FtsWord2ObjectEntity.Word)],
-                TableJoinType.Left, subquery.Entities[0], words[nameof(FtsWordEntity.ID)]);
-            subquery.AddToResultset(words[nameof(FtsWordEntity.ID)]);
-            subquery.Having.Add(LogOp.And, subquery.Having.PropertyName(AggFn.Max, null, words2objects[nameof(FtsWord2ObjectEntity.ID)]), CmpOp.IsNull, null);
-            subquery.AddGroupBy(words[nameof(FtsWordEntity.ID)]);
+            DeleteQueryBuilder mainquery = connection.GetDeleteQueryBuilder(words);
+            SqlExpr wordId = new SqlColumnRef(mainquery.Entities[0].Source, words[nameof(FtsWordEntity.ID)]);
 
-            if (connection.ConnectionType == "mysql")
+            SelectQueryBuilder links = connection.GetSelectQueryBuilder(words2objects);
+            links.AddToResultset(words2objects[nameof(FtsWord2ObjectEntity.ID)]);
+            links.Where.AddCondition(LogOp.And,
+                SqlExpressions.Eq(links.Where.ColumnExpression(AggFn.None, null, words2objects[nameof(FtsWord2ObjectEntity.Word)]), wordId));
+
+            mainquery.Where.AddCondition(LogOp.And, SqlExpressions.NotExists(links));
+
+            using (SqlDbQuery query = connection.GetQuery(mainquery))
             {
-                List<int> ids = new List<int>();
-                using (SqlDbQuery query = connection.GetQuery(subquery))
-                {
-                    if (sync)
-                    {
-                        query.ExecuteReader();
-                        while (query.ReadNext())
-                            ids.Add(query.GetValue<int>(0));
-                    }
-                    else
-                    {
-                        await query.ExecuteReaderAsync(token);
-                        while (await query.ReadNextAsync(token))
-                            ids.Add(query.GetValue<int>(0));
-                    }
-                }
-
-                DeleteQueryBuilder mainquery = new DeleteQueryBuilder(connection.GetLanguageSpecifics(), words);
-                mainquery.Where.Property(words[nameof(FtsWordEntity.ID)]).Is(CmpOp.Eq).Parameter("id");
-                using (SqlDbQuery query = connection.GetQuery(mainquery))
-                {
-                    foreach (int id in ids)
-                    {
-                        query.BindParam("id", id);
-                        if (sync)
-                            query.ExecuteNoData();
-                        else
-                            await query.ExecuteNoDataAsync(token);
-                    }
-                }
-            }
-            else
-            {
-                DeleteQueryBuilder mainquery = new DeleteQueryBuilder(connection.GetLanguageSpecifics(), words);
-                mainquery.Where.Property(words[nameof(FtsWordEntity.ID)]).Is(CmpOp.In).Query(subquery);
-
-                using (SqlDbQuery query = connection.GetQuery(mainquery))
-                {
-                    if (sync)
-                        query.ExecuteNoData();
-                    else
-                        await query.ExecuteNoDataAsync(token);
-                }
+                if (sync)
+                    query.ExecuteNoData();
+                else
+                    await query.ExecuteNoDataAsync(token);
             }
         }
 
@@ -323,22 +298,18 @@ namespace Gehtsoft.EF.FTS
 
         internal static void FtsAddWhereToQuery(this SqlDbConnection connection, FtsSelectQueryBuilder builder, string[] words, bool allWords, string[] types)
         {
-            string paramBase = QueryNames.Placeholder("ftsparam") + "_";
-            int param = 0;
             TableDescriptor entityObjects = AllEntities.Inst[typeof(FtsObjectEntity)].TableDescriptor;
             TableDescriptor entityWords = AllEntities.Inst[typeof(FtsWordEntity)].TableDescriptor;
             TableDescriptor entityWords2Object = AllEntities.Inst[typeof(FtsWord2ObjectEntity)].TableDescriptor;
-            List<FtsSelectQueryBuilder.QueryParameter> parameters = new List<FtsSelectQueryBuilder.QueryParameter>();
             if (words != null && words.Length > 0)
             {
                 using (var bracket = builder.QueryBuilder.Where.AddGroup())
                 {
                     foreach (string word in words)
                     {
-                        string paramName = $"{paramBase}{param++}";
                         SelectQueryBuilder subquery2 = connection.GetSelectQueryBuilder(entityWords);
                         subquery2.AddToResultset(entityWords[nameof(FtsWordEntity.ID)]);
-                        subquery2.Where.Property(entityWords[nameof(FtsWordEntity.Word)]).Is(word.Contains("%") ? CmpOp.Like : CmpOp.Eq).Parameter(paramName);
+                        subquery2.Where.Property(entityWords[nameof(FtsWordEntity.Word)]).Is(word.Contains("%") ? CmpOp.Like : CmpOp.Eq).Expression(SqlExpressions.Value(word, DbType.String));
 
                         SelectQueryBuilder subquery1 = connection.GetSelectQueryBuilder(entityWords2Object);
                         subquery1.AddToResultset(entityWords2Object[nameof(FtsWord2ObjectEntity.Object)]);
@@ -348,37 +319,19 @@ namespace Gehtsoft.EF.FTS
                             .Property(entityObjects[nameof(FtsObjectEntity.ID)])
                             .Is(CmpOp.In)
                             .Query(subquery1);
-
-                        parameters.Add(new FtsSelectQueryBuilder.QueryParameter() { Name = paramName, Type = typeof(string), Value = word });
                     }
                 }
             }
 
             if (types != null && types.Length > 0)
             {
+                ConditionBuilder where = builder.QueryBuilder.Where;
+                SqlExpr objectType = where.ColumnExpression(AggFn.None, null, entityObjects[nameof(FtsObjectEntity.ObjectType)]);
                 if (types.Length > 1)
-                {
-                    ParameterGroupQueryBuilder subquery1 = connection.GetLanguageSpecifics().GetParameterGroupBuilder();
-                    foreach (string type in types)
-                    {
-                        string paramName = $"{paramBase}{param++}";
-                        subquery1.AddParameter(paramName);
-                        parameters.Add(new FtsSelectQueryBuilder.QueryParameter() { Name = paramName, Type = typeof(string), Value = type });
-                    }
-                    builder.QueryBuilder.Where.Property(entityObjects[nameof(FtsObjectEntity.ObjectType)]).Is(CmpOp.In).Query(subquery1);
-                }
+                    where.AddCondition(LogOp.And, SqlExpressions.In(objectType, types.Select(type => SqlExpressions.Value(type, DbType.String)).ToArray()));
                 else
-                {
-#pragma warning disable S1854 // Unused assignments should be removed
-                    // done for purpose: risk of forgetting add increase if code is extended
-                    // is higher than blind minor "optimization"
-                    string paramName = $"{paramBase}{param++}";
-#pragma warning restore S1854 
-                    parameters.Add(new FtsSelectQueryBuilder.QueryParameter() { Name = paramName, Type = typeof(string), Value = types[0] });
-                    builder.QueryBuilder.Where.Property(entityObjects[nameof(FtsObjectEntity.ObjectType)]).Is(CmpOp.Eq).Parameter(paramName);
-                }
+                    where.AddCondition(LogOp.And, SqlExpressions.Eq(objectType, SqlExpressions.Value(types[0], DbType.String)));
             }
-            builder.Params = parameters.ToArray();
         }
 
         public static FtsSelectQueryBuilder FtsBuildQuery(this SqlDbConnection connection, FtsSelectQueryBuilder.QueryType type, string text, bool useMask, bool allWords, string[] types, int limit, int skip)
@@ -408,7 +361,8 @@ namespace Gehtsoft.EF.FTS
                 case FtsSelectQueryBuilder.QueryType.ObjectIdsAsInt:
                     {
                         builder.QueryBuilder.Distinct = true;
-                        builder.QueryBuilder.AddExpressionToResultset(connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.ToInteger, new string[] { words[nameof(FtsObjectEntity.ObjectID)].Name }), DbType.Int32, false, "id");
+                        SqlExpr objectId = builder.QueryBuilder.Where.ColumnExpression(AggFn.None, null, words[nameof(FtsObjectEntity.ObjectID)]);
+                        builder.QueryBuilder.AddToResultset(SqlExpressions.Function(SqlFunctionId.ToInteger, objectId), "id");
                         builder.QueryBuilder.Limit = limit;
                         builder.QueryBuilder.Skip = skip;
                     }
@@ -433,7 +387,6 @@ namespace Gehtsoft.EF.FTS
             FtsSelectQueryBuilder builder = FtsBuildQuery(connection, FtsSelectQueryBuilder.QueryType.Count, text, true, allWords, types, 0, 0);
             using (SqlDbQuery query = connection.GetQuery(builder))
             {
-                builder.BindTo(query);
                 if (sync)
                 {
                     query.ExecuteReader();
@@ -462,7 +415,6 @@ namespace Gehtsoft.EF.FTS
             FtsSelectQueryBuilder builder = FtsBuildQuery(connection, FtsSelectQueryBuilder.QueryType.ObjectList, text, true, allWords, types, limit, skip);
             using (SqlDbQuery query = connection.GetQuery(builder))
             {
-                builder.BindTo(query);
                 if (sync)
                     query.ExecuteReader();
                 else
@@ -534,29 +486,24 @@ namespace Gehtsoft.EF.FTS
             Count,
         }
 
-        public class QueryParameter
-        {
-            public string Name { get; internal set; }
-            public object Value { get; internal set; }
-            public Type Type { get; internal set; }
-        }
-
         public SelectQueryBuilder QueryBuilder { get; internal set; }
-        public QueryParameter[] Params { get; internal set; }
 
         public FtsSelectQueryBuilder(SqlDbLanguageSpecifics specifics) : base(specifics)
         {
         }
 
-        public override void PrepareQuery() => QueryBuilder.PrepareQuery();
+        // the command of the select is the command of this builder: its values are bound by GetQuery
+        public override void PrepareQuery()
+        {
+            QueryBuilder.PrepareQuery();
+            Compiled = QueryBuilder.Compiled;
+            CompiledPrefix = QueryBuilder.CompiledPrefix;
+        }
 
         public override string Query => QueryBuilder.Query;
 
-        public void BindTo(SqlDbQuery query)
-        {
-            foreach (QueryParameter param in Params)
-                query.BindParam(param.Name, ParameterDirection.Input, param.Value, param.Type);
-        }
+        // embedded as the statement of its select, which is frozen with it
+        internal override SqlQueryStatement EmbeddedStatement() => QueryBuilder.StatementToEmbed();
     }
 
     public static class FtsQueryExtension
@@ -582,11 +529,11 @@ namespace Gehtsoft.EF.FTS
                 text.Contains("%"), queryType == QueryType.AllWordsExclude || queryType == QueryType.AllWordsInclude,
                 new string[] { ftsType }, limit ?? 0, 0);
 
-            foreach (FtsSelectQueryBuilder.QueryParameter p in subquery.Params)
-                condition.BaseQuery.BindParam(p.Name, ParameterDirection.Input, p.Value, p.Type);
-
-            string leftSide = condition.BaseQuery.ConditionQueryBuilder.Alias(primaryKey.ID, out DbType _);
-            condition.Add().Raw(leftSide).Is(queryType == QueryType.AnyWordInclude || queryType == QueryType.AllWordsInclude ? CmpOp.In : CmpOp.NotIn).Query(subquery);
+            if (!condition.BaseWhere.EntityInfoProvider.TryResolveColumn(primaryKey.ID, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity))
+                throw new EfSqlException(EfExceptionCode.ColumnNotFound, primaryKey.ID);
+            SqlExpr key = condition.BaseWhere.ConditionBuilder.ColumnExpression(AggFn.None, entity, column);
+            bool include = queryType == QueryType.AnyWordInclude || queryType == QueryType.AllWordsInclude;
+            condition.AddCondition(LogOp.And, include ? SqlExpressions.In(key, subquery) : SqlExpressions.NotIn(key, subquery));
         }
     }
 }

@@ -34,8 +34,8 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the copy of the parameters the caller bound by name to the statements of a plan that hold the caller's
             // condition or values (Phase 5, decision 2)
             [Path.Combine("EntityQuery", "EntityOperationPlan.cs")] = 1,
-            // the builder-level condition builder, used by FTS on a delete builder (Phase 7)
-            [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 11,
+            // the builder-level condition builder: its string API went in Phase 7 step 2 (FTS builds nodes)
+            [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 0,
             // GetAlias, under GetReference (Phase 9)
             [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 1,
         };

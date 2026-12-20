@@ -246,6 +246,33 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
             codes.ReadAll<List<Qm7Code>, Qm7Code>().Select(code => code.Code).Should().Equal("X1");
         }
 
+        private static List<string> Words(SqlDbConnection connection) =>
+            connection.FtsGetWords(null, 0, 0).Select(w => w.Word.ToUpperInvariant()).OrderBy(w => w, StringComparer.Ordinal).ToList();
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void FtsCleanup_DeletesTheWordsNoObjectRefersTo(string connectionName)
+        {
+            // Phase 7 step 2: one DELETE ... WHERE NOT EXISTS on every dialect (MySQL had a delete per word)
+            using var s = new Indexed(mFixture.GetInstance(connectionName));
+            var c = s.Data.Connection;
+            Words(c).Should().Equal("ALPHA", "BETA", "GAMMA");
+
+            c.FtsCleanupWords();
+            Words(c).Should().Equal("ALPHA", "BETA", "GAMMA");
+
+            c.FtsDeleteObject("good", s.Data.Goods[0].Id.ToString());
+            c.FtsDeleteObject("code", "X1");
+            c.FtsCleanupWords();
+            Words(c).Should().Equal("BETA", "GAMMA");
+
+            c.FtsDeleteObject("good", s.Data.Goods[1].Id.ToString());
+            c.FtsDeleteObject("good", s.Data.Goods[2].Id.ToString());
+            c.FtsDeleteObject("code", "X2");
+            c.FtsCleanupWords();
+            Words(c).Should().BeEmpty();
+        }
+
         // ---- the generic accessor ----
 
         [Theory]
