@@ -75,7 +75,7 @@ namespace Gehtsoft.EF.Test.Entity.Tools
                             case '9':
                                 if (query == null)
                                     throw new ArgumentException("Specify query in order to use references to the alias (e.g. @1)", nameof(pattern));
-                                r.Append(Regex.Escape(query.Entities[c - '1'].Alias));
+                                r.Append(Regex.Escape(query.SourceName(c - '1')));
                                 break;
                             default:
                                 r.Append(c);

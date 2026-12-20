@@ -286,6 +286,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public abstract string GetAlias(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity queryEntity);
 
         /// <summary>
+        /// The name the generator writes for the n-th source of the query, for the tests that look for it in a text with
+        /// no statement to read it from (Phase 8, decision 2). It is the name of the source in the model, which the
+        /// generator writes as it is today; Phase 9 step 1 keeps the two equal.
+        /// </summary>
+        internal string SourceName(int index) => mEntities[index].Source.TransitionalName;
+
+        /// <summary>
         /// Gets reference to a column of the specified query table.
         ///
         /// The reference is used when a sub-query condition need to have a reference to an entity in the main query.
