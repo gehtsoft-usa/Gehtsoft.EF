@@ -648,13 +648,23 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 query = q.Query;
             else if (source is SqlCteSource c)
                 query = c.Cte.Query;
+            else if (source is SqlHierarchySource h)
+                return HierarchyColumnName(h, column);
             else
                 return column.Name;
+            if (query is SqlHierarchyQuery hierarchyQuery)
+                return HierarchyColumnName(hierarchyQuery.Hierarchy, column);
             int index = IndexOf(query.ResultColumns, column);
             if (index < 0)
                 throw new InvalidOperationException("The column is not a result column of the source it is read from");
             return ResultName(query, index);
         }
+
+        /// <summary>
+        /// The name of a column of a hierarchy (id, parent, level) as the dialect writes it, in the walk and in a reference
+        /// to it from the query around it.
+        /// </summary>
+        protected virtual string HierarchyColumnName(SqlHierarchySource hierarchy, SqlResultColumn column) => column.Name;
 
         private static int IndexOf(IReadOnlyList<SqlResultColumn> columns, SqlResultColumn column)
         {

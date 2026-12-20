@@ -59,7 +59,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         public void Oracle_ConnectBy()
         {
             Prepared(New(new OracleDbLanguageSpecifics(), true)).Should().Be("SELECT id AS id FROM qm_tree START WITH id = :root CONNECT BY PRIOR id = parent");
-            Prepared(New(new OracleDbLanguageSpecifics(), false, null)).Should().Be("SELECT id AS id, parent AS parent, LEVEL FROM qm_tree START WITH parent IS NULL CONNECT BY PRIOR id = parent");
+            Prepared(New(new OracleDbLanguageSpecifics(), false, null)).Should().Be("SELECT id AS id, parent AS parent, LEVEL AS \"LEVEL\" FROM qm_tree START WITH parent IS NULL CONNECT BY PRIOR id = parent");
         }
 
         [Fact]

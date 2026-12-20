@@ -189,7 +189,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 var oldEntity = oldSelect.AddTable(oldHierarchy.QueryTableDescriptor, false);
                 oldEntity.JoinType = TableJoinType.Inner;
                 oldEntity.On.Property(oldHierarchy.QueryTableDescriptor["id"], oldEntity).Eq().Property(Employees.PrimaryKey);
-                oldSelect.AddToResultset(oldHierarchy.QueryTableDescriptor["level"], oldEntity, "level");
+                oldSelect.AddToResultset(oldHierarchy.QueryTableDescriptor["level"], oldEntity, "lvl");
                 oldSelect.PrepareQuery();
             }
 
@@ -198,7 +198,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             newSelect.AddToResultset(Employees[nameof(Employee.LastName)]);
             var newEntity = newSelect.AddTable(newHierarchy, TableJoinType.Inner);
             newEntity.On.Property(newEntity.Table["id"], newEntity).Eq().Property(Employees.PrimaryKey);
-            newSelect.AddToResultset(newEntity.Table["level"], newEntity, "level");
+            newSelect.AddToResultset(newEntity.Table["level"], newEntity, "lvl");
             if (!supported)
             {
                 // the new way when the query is compiled
@@ -214,6 +214,14 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 // the new statement takes it to the top (its rows: QueryAsSourceRowsDbTests).
                 oldSelect.Query.Should().Contain("JOIN (WITH ");
                 newSelect.Query.Should().StartWith("WITH ").And.NotContain("(WITH ");
+                return;
+            }
+            if (dialect == "oracle")
+            {
+                // The old text named the level as the pseudo-column, LEVEL, which Oracle refuses in the query around the
+                // walk (ORA-01747); the walk now names it "LEVEL" and the reference writes that name.
+                oldSelect.Query.Should().Contain(".level AS lvl");
+                newSelect.Query.Should().Contain("LEVEL AS \"LEVEL\" FROM").And.Contain(".\"LEVEL\" AS lvl");
                 return;
             }
             ShouldBeEquivalent(oldSelect.Query, newSelect.Query);

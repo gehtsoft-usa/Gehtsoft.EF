@@ -214,15 +214,12 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             var hierarchy = s.Connection.GetHierarchicalSelectQueryBuilder(Nodes, Nodes[nameof(Qm8Node.Parent)], "root");
             hierarchy.IdOnlyMode = false;
 
-            // The level of an Oracle hierarchy is its pseudo-column LEVEL, which a query around it cannot name (ORA-01747),
-            // with the old text as with the new: on Oracle only the nodes are read.
-            bool level = s.Connection.ConnectionType != UniversalSqlDbFactory.ORACLE;
+            // the level is read on Oracle too: the walk names its pseudo-column LEVEL "LEVEL"
             var select = s.Connection.GetSelectQueryBuilder(Nodes);
             select.AddToResultset(Nodes[nameof(Qm8Node.Name)], "name");
             var entity = select.AddTable(hierarchy, TableJoinType.Inner);
             entity.On.Property(entity.Table["id"], entity).Eq().Property(Nodes.PrimaryKey);
-            if (level)
-                select.AddToResultset(entity.Table["level"], entity, "lvl");
+            select.AddToResultset(entity.Table["level"], entity, "lvl");
             select.AddOrderBy(Nodes[nameof(Qm8Node.Name)]);
 
             if (s.Connection.ConnectionType == UniversalSqlDbFactory.MYSQL)
@@ -232,7 +229,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 act.Should().Throw<EfSqlException>();
                 return;
             }
-            Rows(s.Connection, select, q => q.BindParam("root", s.Root.Id)).Should().Equal(level ? new[] { "r 1", "x 2", "y 3" } : new[] { "r", "x", "y" });
+            Rows(s.Connection, select, q => q.BindParam("root", s.Root.Id)).Should().Equal("r 1", "x 2", "y 3");
         }
 
         [Theory]

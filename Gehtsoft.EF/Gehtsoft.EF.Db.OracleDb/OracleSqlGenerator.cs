@@ -104,14 +104,22 @@ namespace Gehtsoft.EF.Db.OracleDb
                 w.Append(" FETCH NEXT ").Append(select.Limit).Append(" ROWS ONLY");
         }
 
-        /// <summary>The walk of a hierarchy as CONNECT BY, as the Oracle builder wrote it.</summary>
+        /// <summary>
+        /// The level of the walk is the pseudo-column LEVEL, a reserved word a query around the walk cannot name: the walk
+        /// names it "LEVEL", quoted, in upper case as Oracle names a column (and as the query reads a name), and a
+        /// reference writes that name.
+        /// </summary>
+        protected override string HierarchyColumnName(SqlHierarchySource hierarchy, SqlResultColumn column)
+            => ReferenceEquals(column, hierarchy.Level) ? "\"LEVEL\"" : base.HierarchyColumnName(hierarchy, column);
+
+        /// <summary>The walk of a hierarchy as CONNECT BY, as the Oracle builder wrote it, with the level named.</summary>
         protected override void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w)
         {
             string id = hierarchy.Table.PrimaryKey.Name;
             string parent = hierarchy.ParentColumn.Name;
             w.Append("SELECT ").Append(id).Append(" AS id");
             if (!hierarchy.IdOnly)
-                w.Append(", ").Append(parent).Append(" AS parent, LEVEL");
+                w.Append(", ").Append(parent).Append(" AS parent, LEVEL AS ").Append(HierarchyColumnName(hierarchy, hierarchy.Level));
             w.Append(" FROM ").Append(hierarchy.Table.Name).Append(" START WITH ");
             if (hierarchy.Root == null)
                 w.Append(parent).Append(" IS NULL");
