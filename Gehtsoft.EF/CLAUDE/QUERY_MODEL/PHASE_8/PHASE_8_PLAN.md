@@ -325,9 +325,9 @@ Patterns, referred to below:
    changes); the 11 tests call it instead of `Entities[n].Alias` (one line each). *Alternative:* rewrite those
    assertions to equality of nodes (`r.Should().Be(SqlExpressions.Concat(ref1.Expression, ref2.Expression))`) —
    stronger, but 77 + 11 rewritten assertions.
-3. **Renderer tests (§5.7, 82 uses).** The renderers of design §9.5 move into the generators in Phase 9 step 3. A trial
-   of the first idea (the same expected strings through `Generator.ExpressionText` over the nodes) shows it does not
-   hold: the requests carry their operands as text (`t.shape`, `@g`, `col`), the expected strings keep them (`@g` even
+3. **Renderer tests (§5.7, 82 uses).** The renderers of design §9.5 move into the generators in Phase 9 step 3. A look at
+   the expected strings shows that the first idea (the same strings through `Generator.ExpressionText` over the nodes)
+   does not hold: the requests carry their operands as text (`t.shape`, `@g`, `col`), the expected strings keep them (`@g` even
    for Oracle), and a node would be written with the generator's alias and the dialect's prefix (`:g`).
    *Recommendation:* R9 — no change now; in Phase 9 step 3 the same calls move to the leaf renderers inside the
    generators (internal, operands already rendered), the expected text unchanged; approval of that change now.
