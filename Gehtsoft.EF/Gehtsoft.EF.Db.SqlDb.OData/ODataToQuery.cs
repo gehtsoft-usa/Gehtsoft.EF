@@ -1,11 +1,14 @@
 ﻿using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Microsoft.OData;
 using Microsoft.OData.Edm;
 using Microsoft.OData.UriParser;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -19,14 +22,6 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             Array,
             OneValue,
             Plain
-        }
-
-        public enum ArifOp
-        {
-            Add,
-            Minus,
-            Divide,
-            Multiply
         }
 
         private const string DELIMETER = "$$$";
@@ -48,7 +43,29 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
 
         internal void ForceTop(int top) => Top = top;
 
-        internal Dictionary<string, object> BindParams = new Dictionary<string, object>();
+        // true while the query of $count=true is built: the columns of the result are left out and COUNT(*) is the result
+        private bool mCounting;
+
+        // the query built last, for the view of its values
+        private SelectQueryBuilder mBuilt;
+
+        /// <summary>
+        /// The values of the command the query built last was prepared into, by their names in its text (decision 8 of
+        /// CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md). The translation names no value; the view is kept for the tests
+        /// that look a value up by the name they find in the text. Read after <c>PrepareQuery</c>.
+        /// </summary>
+        internal IDictionary<string, object> BindParams
+        {
+            get
+            {
+                var values = new Dictionary<string, object>();
+                if (mBuilt?.Compiled != null)
+                    foreach (CompiledParameter parameter in mBuilt.Compiled.Parameters)
+                        if (parameter.HasValue)
+                            values[parameter.Name] = parameter.Value;
+                return new ReadOnlyDictionary<string, object>(values);
+            }
+        }
 
         public ODataToQuery(EdmModelBuilder modelBuilder, ODataUri uriParser, SqlDbConnection connection)
         {
@@ -57,8 +74,15 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             mConnection = connection;
         }
 
-        public SelectQueryBuilder BuildQuery(bool withoutSorting = false)
+        public SelectQueryBuilder BuildQuery(bool withoutSorting = false) => BuildQuery(withoutSorting, false);
+
+        /// <summary>
+        /// Builds the query; for <c>$count=true</c> (<paramref name="forCount"/>) the query of the same rows with
+        /// COUNT(*) as its result (decision 5 of CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md).
+        /// </summary>
+        public SelectQueryBuilder BuildQuery(bool withoutSorting, bool forCount)
         {
+            mCounting = forCount;
             SelectQueryBuilder builder = null;
             SelectQueryBuilder mainBuilder = null;
             EntityDescriptor entityDescriptor = null;
@@ -82,15 +106,8 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                     {
                         foreach (KeyValuePair<string, object> keyPair in keySegment.Keys)
                         {
-                            SingleConditionBuilder condBuilder = builder.Where.And().Property(entityDescriptor.TableDescriptor[keyPair.Key]).Is(CmpOp.Eq);
-                            if (keyPair.Value is int intValue)
-                            {
-                                condBuilder.Value(intValue);
-                            }
-                            else
-                            {
-                                condBuilder.Value(keyPair.Value.ToString());
-                            }
+                            SqlExpr key = keyPair.Value is int intValue ? new SqlValue(intValue, DbType.Int32) : new SqlValue(keyPair.Value.ToString(), DbType.String);
+                            builder.Where.And().Property(entityDescriptor.TableDescriptor[keyPair.Key]).Is(CmpOp.Eq).Expression(key);
                         }
                         ResultMode = ResultType.OneValue;
                     }
@@ -146,7 +163,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             if (mUri.SelectAndExpand != null)
             {
                 ProcessSelectAndExpand(builder, entityDescriptor, mUri.SelectAndExpand);
-                if (!mUri.SelectAndExpand.AllSelected)
+                if (!mUri.SelectAndExpand.AllSelected && !mCounting)
                 {
                     int pagingLimit = mModelBuilder.EntityPagingLimitByName(entityDescriptor.EntityType.Name + "_Type");
                     if (pagingLimit > 0)
@@ -162,11 +179,11 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                         }
                         if (primaryKeyName != null)
                         {
-                            string primaryKeyAlias = mainBuilder.GetAlias(entityDescriptor.TableDescriptor[primaryKeyName], null);
+                            SqlExpr primaryKey = mainBuilder.Where.ColumnExpression(AggFn.None, null, entityDescriptor.TableDescriptor[primaryKeyName]);
                             bool found = false;
                             foreach (SelectQueryBuilderResultsetItem item in mainBuilder.Resultset)
                             {
-                                if (primaryKeyAlias == item.Expression)
+                                if (primaryKey.Equals(item.Node))
                                 {
                                     found = true;
                                     break;
@@ -238,7 +255,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                         var value = part.Substring(ix + 1);
                         var field = MainEntityDescriptor.TableDescriptor[id];
 
-                        builder.Where.And().Property(field).Is(last ? CmpOp.Gt : CmpOp.Ge).Parameter(ParseToken(value, field.PropertyAccessor.PropertyType));
+                        builder.Where.And().Property(field).Is(last ? CmpOp.Gt : CmpOp.Ge).Expression(Value(ParseToken(value, field.PropertyAccessor.PropertyType)));
                     }
                     else
                     {
@@ -246,35 +263,35 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                         var pk = MainEntityDescriptor.TableDescriptor.PrimaryKey;
                         if (pk == null)
                             throw new EfODataException(EfODataExceptionCode.SkiptokenWithoutId);
-                        builder.Where.And().Property(pk).Is(CmpOp.Gt).Parameter(ParseToken(token, pk.PropertyAccessor.PropertyType));
+                        builder.Where.And().Property(pk).Is(CmpOp.Gt).Expression(Value(ParseToken(token, pk.PropertyAccessor.PropertyType)));
                     }
                 }
             }
 #pragma warning restore S2259 // Null pointers should not be dereferenced 
+            if (mCounting)
+                mainBuilder.AddToResultset(AggFn.Count);
+            mBuilt = mainBuilder;
             return mainBuilder;
         }
 
-        private string ParseToken(string token, Type type)
+        private static object ParseToken(string token, Type type)
         {
-            string paramName = $"const_param_{BindParams.Count}";
-
             if (type == typeof(string))
-                BindParams.Add(paramName, token);
+                return token;
             else if (type == typeof(int))
-                BindParams.Add(paramName, int.Parse(token));
+                return int.Parse(token);
             else if (type == typeof(double))
-                BindParams.Add(paramName, double.Parse(token));
+                return double.Parse(token);
             else if (type == typeof(uint))
-                BindParams.Add(paramName, uint.Parse(token));
+                return uint.Parse(token);
             else if (type == typeof(long))
-                BindParams.Add(paramName, long.Parse(token));
+                return long.Parse(token);
             else if (type == typeof(ulong))
-                BindParams.Add(paramName, ulong.Parse(token));
+                return ulong.Parse(token);
             else if (type == typeof(Guid))
-                BindParams.Add(paramName, Guid.Parse(token));
+                return Guid.Parse(token);
             else
                 throw new ArgumentException("The type is not supported", nameof(type));
-            return paramName;
         }
 
         private void ProcessOrderBy(QueryBuilder.SelectQueryBuilder builder, EntityDescriptor entityDescriptor, OrderByClause clause)
@@ -357,12 +374,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
 
         private void ProcessFilter(QueryBuilder.SelectQueryBuilder builder, EntityDescriptor entityDescriptor, FilterClause clause)
         {
-            string expression = GetStrExpression(clause.Expression, builder.Where, entityDescriptor);
-            if (!builder.Where.IsEmpty)
-            {
-                expression = $"{expression}";
-            }
-            builder.Where.Add(LogOp.And, expression);
+            builder.Where.AddCondition(LogOp.And, AsCondition(Translate(clause.Expression, builder.Where, entityDescriptor)));
         }
 
         private SqlFunctionId GetFunctionId(string name)
@@ -399,165 +411,169 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             throw new ArgumentException($"Unsupported function {name}. Try matchesPattern, contains, endswith, startswith, toupper, tolower, trim, trimleft, concat", nameof(name));
         }
 
-        private string ProcessLikeParam(string param, string prefix, string suffix)
+        // ---- the translation of $filter into nodes (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md step 3) ----
+
+        /// <summary>
+        /// A constant of OData as a value, typed as the values were bound before the translation (rule 3 of the plan):
+        /// <c>int</c>, <c>double</c>, <c>bool</c> and <c>DateTime</c> as they are, <c>DateTimeOffset</c> as its local
+        /// time, an <c>Edm.Date</c> (<c>DateOnly</c>) as the midnight of the day, a null as a null string, anything else
+        /// as its text.
+        /// </summary>
+        internal static SqlExpr Value(object value)
         {
-            var qprefix = mConnection.GetLanguageSpecifics().ParameterInQueryPrefix;
-            string key;
-            if (qprefix.Length > 0)
-                key = param.Substring(qprefix.Length);
-            else
-                key = param;
-            if (BindParams.TryGetValue(key, out var v))
+            switch (value)
             {
-                string s = (string)v;
-                if (!string.IsNullOrEmpty(prefix))
-                    s = prefix + s;
-                if (!string.IsNullOrEmpty(suffix))
-                    s = s + suffix;
-                BindParams[key] = s;
-                return param;
-            }
-            else
-            {
-                List<string> args = new List<string>();
-                if (!string.IsNullOrEmpty(prefix))
-                    args.Add("'" + prefix + "'");
-                args.Add(param);
-                if (!string.IsNullOrEmpty(suffix))
-                    args.Add("'" + suffix + "'");
-                return mConnection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.Concat, args.ToArray());
+                case null:
+                    return new SqlValue(null, DbType.String);
+                case int intValue:
+                    return new SqlValue(intValue, DbType.Int32);
+                case double doubleValue:
+                    return new SqlValue(doubleValue, DbType.Double);
+                case bool boolValue:
+                    return new SqlValue(boolValue, DbType.Boolean);
+                case DateTime dateTimeValue:
+                    return new SqlValue(dateTimeValue, DbType.DateTime);
+                case DateTimeOffset dateTimeOffsetValue:
+                    return new SqlValue(dateTimeOffsetValue.LocalDateTime, DbType.DateTime);
+                case DateOnly dateValue:    // ODL 9 delivers Edm.Date literals as System.DateOnly
+                    return new SqlValue(dateValue.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), DbType.DateTime);
+                default:
+                    return new SqlValue(value.ToString(), DbType.String);
             }
         }
 
-        private string BuildFunctionCall(SingleValueFunctionCallNode func, ConditionBuilder where, EntityDescriptor entityDescriptor)
+        // A boolean value where a condition is expected is value = true (decision 2 of the plan): a bare boolean column
+        // is not a condition on SQL Server and Oracle.
+        private static SqlExpr AsCondition(SqlExpr expression)
         {
-            string retval = null;
+            if (!expression.IsCondition && expression.DbType == DbType.Boolean)
+                return new SqlBinary(SqlBinaryOp.Eq, expression, new SqlValue(true, DbType.Boolean));
+            return expression;
+        }
+
+        private static bool IsNullConstant(QueryNode node)
+        {
+            while (node is ConvertNode convert)
+                node = convert.Source;
+            return node is ConstantNode constant && constant.Value == null;
+        }
+
+        private SqlExpr TranslateCall(SingleValueFunctionCallNode func, ConditionBuilder where, EntityDescriptor entityDescriptor)
+        {
             SqlFunctionId funcId = GetFunctionId(func.Name);
-            List<string> pars = new List<string>();
+            List<SqlExpr> args = new List<SqlExpr>();
             foreach (QueryNode node in func.Parameters)
-            {
-                if (node is ConstantNode constant)
-                {
-                    string paramName = $"const_param_{BindParams.Count}";
-                    object v = constant.Value;
-                    BindParams.Add(paramName, v);
-                    pars.Add(where.ParameterName(paramName));
-                }
-                else
-                    pars.Add(GetStrExpression(node, where, entityDescriptor));
-            }
+                args.Add(Translate(node, where, entityDescriptor));
 
             switch (funcId)
             {
                 case SqlFunctionId.Like:
-                    if (pars.Count != 2)
-                        throw new ArgumentException($"Function {func.Name} should have two parameters");
-                    //adjust value
-                    if (func.Name == "contains")
-                        pars[1] = ProcessLikeParam(pars[1], "%", "%");
-                    else if (func.Name == "startswith")
-                        pars[1] = ProcessLikeParam(pars[1], "", "%");
-                    else if (func.Name == "endswith")
-                        pars[1] = ProcessLikeParam(pars[1], "%", "");
-                    break;
+                    {
+                        if (args.Count != 2)
+                            throw new ArgumentException($"Function {func.Name} should have two parameters");
+                        bool prefix = func.Name == "contains" || func.Name == "endswith";
+                        bool suffix = func.Name == "contains" || func.Name == "startswith";
+                        SqlExpr pattern;
+                        if (args[1] is SqlValue value)
+                        {
+                            // a constant: the mask goes into the value
+                            pattern = new SqlValue((prefix ? "%" : "") + (string)value.Value + (suffix ? "%" : ""), DbType.String);
+                        }
+                        else
+                        {
+                            // an expression: '%' || expression || '%', nested to the left
+                            pattern = args[1];
+                            if (prefix)
+                                pattern = new SqlBinary(SqlBinaryOp.Concat, SqlLiteral.LibraryString("%"), pattern);
+                            if (suffix)
+                                pattern = new SqlBinary(SqlBinaryOp.Concat, pattern, SqlLiteral.LibraryString("%"));
+                        }
+                        return new SqlBinary(SqlBinaryOp.Like, args[0], pattern);
+                    }
                 case SqlFunctionId.Trim:
                 case SqlFunctionId.TrimLeft:
                 case SqlFunctionId.Upper:
                 case SqlFunctionId.Lower:
-                    if (pars.Count != 1)
+                    if (args.Count != 1)
                         throw new ArgumentException($"Function {func.Name} should have one parameter");
                     break;
             }
 
-            retval = $"({mConnection.GetLanguageSpecifics().GetSqlFunction(funcId, pars.ToArray())})";
-
-            return retval;
+            return new SqlCall(funcId, args.ToArray());
         }
 
-        private string GetStrExpression(QueryNode node, ConditionBuilder where, EntityDescriptor entityDescriptor)
+        private SqlExpr TranslateBinary(BinaryOperatorNode binaryNode, ConditionBuilder where, EntityDescriptor entityDescriptor)
+        {
+            SqlExpr left = Translate(binaryNode.Left, where, entityDescriptor);
+            SqlExpr right = Translate(binaryNode.Right, where, entityDescriptor);
+
+            switch (binaryNode.OperatorKind)
+            {
+                case BinaryOperatorKind.Equal:
+                case BinaryOperatorKind.NotEqual:
+                    {
+                        // eq null / ne null is a check of null (decision 7)
+                        bool negated = binaryNode.OperatorKind == BinaryOperatorKind.NotEqual;
+                        if (IsNullConstant(binaryNode.Right))
+                            return new SqlIsNull(left, negated);
+                        if (IsNullConstant(binaryNode.Left))
+                            return new SqlIsNull(right, negated);
+                        return new SqlBinary(negated ? SqlBinaryOp.Neq : SqlBinaryOp.Eq, left, right);
+                    }
+                case BinaryOperatorKind.GreaterThan:
+                    return new SqlBinary(SqlBinaryOp.Gt, left, right);
+                case BinaryOperatorKind.GreaterThanOrEqual:
+                    return new SqlBinary(SqlBinaryOp.Ge, left, right);
+                case BinaryOperatorKind.LessThan:
+                    return new SqlBinary(SqlBinaryOp.Ls, left, right);
+                case BinaryOperatorKind.LessThanOrEqual:
+                    return new SqlBinary(SqlBinaryOp.Le, left, right);
+                case BinaryOperatorKind.Or:
+                    return SqlFactory.Or(AsCondition(left), AsCondition(right));
+                case BinaryOperatorKind.And:
+                    return SqlFactory.And(AsCondition(left), AsCondition(right));
+                case BinaryOperatorKind.Add:
+                    return new SqlBinary(SqlBinaryOp.Add, left, right);
+                case BinaryOperatorKind.Subtract:
+                    return new SqlBinary(SqlBinaryOp.Subtract, left, right);
+                case BinaryOperatorKind.Divide:
+                    return new SqlBinary(SqlBinaryOp.Divide, left, right);
+                case BinaryOperatorKind.Multiply:
+                    return new SqlBinary(SqlBinaryOp.Multiply, left, right);
+                default:
+                    throw new EfODataException(EfODataExceptionCode.UnknownOperator);
+            }
+        }
+
+        private SqlExpr Translate(QueryNode node, ConditionBuilder where, EntityDescriptor entityDescriptor)
         {
             if (node is SingleValueFunctionCallNode func)
             {
-                return BuildFunctionCall(func, where, entityDescriptor);
+                return TranslateCall(func, where, entityDescriptor);
             }
             else if (node is UnaryOperatorNode unar)
             {
-                string start = string.Empty;
-                string end = string.Empty;
+                SqlExpr operand = Translate(unar.Operand, where, entityDescriptor);
                 switch (unar.OperatorKind)
                 {
                     case UnaryOperatorKind.Negate:
-                        start = " -(";
-                        break;
+                        return new SqlUnary(SqlUnaryOp.Negate, operand);
                     case UnaryOperatorKind.Not:
-                        start = where.InfoProvider.Specifics.GetLogOp(LogOp.Not);
-                        break;
+                        return new SqlNot(AsCondition(operand));
+                    default:
+                        return operand;
                 }
-                if (start.Contains('(')) end = ")";
-                return $"{start}{GetStrExpression(unar.Operand, where, entityDescriptor)}{end}";
             }
             else if (node is InNode inNode)
             {
-                string leftOperand = GetStrExpression(inNode.Left, where, entityDescriptor);
-                string rightOperand = GetStrExpression(inNode.Right, where, entityDescriptor);
-                return where.InfoProvider.Specifics.GetOp(CmpOp.In, leftOperand, rightOperand);
+                SqlExpr left = Translate(inNode.Left, where, entityDescriptor);
+                if (Translate(inNode.Right, where, entityDescriptor) is SqlValueList list)
+                    return new SqlIn(left, list);
+                throw new EfODataException(EfODataExceptionCode.UnknownOperator);
             }
             else if (node is BinaryOperatorNode binaryNode)
             {
-                string leftOperand = GetStrExpression(binaryNode.Left, where, entityDescriptor);
-                string rightOperand = GetStrExpression(binaryNode.Right, where, entityDescriptor);
-
-                CmpOp? op = null;
-                LogOp? logOp = null;
-                ArifOp? arifOp = null;
-                switch (binaryNode.OperatorKind)
-                {
-                    case BinaryOperatorKind.Equal:
-                        op = CmpOp.Eq;
-                        break;
-                    case BinaryOperatorKind.NotEqual:
-                        op = CmpOp.Neq;
-                        break;
-                    case BinaryOperatorKind.GreaterThan:
-                        op = CmpOp.Gt;
-                        break;
-                    case BinaryOperatorKind.GreaterThanOrEqual:
-                        op = CmpOp.Ge;
-                        break;
-                    case BinaryOperatorKind.LessThan:
-                        op = CmpOp.Ls;
-                        break;
-                    case BinaryOperatorKind.LessThanOrEqual:
-                        op = CmpOp.Le;
-                        break;
-                    case BinaryOperatorKind.Or:
-                        logOp = LogOp.Or;
-                        break;
-                    case BinaryOperatorKind.And:
-                        logOp = LogOp.And;
-                        break;
-                    case BinaryOperatorKind.Add:
-                        arifOp = ArifOp.Add;
-                        break;
-                    case BinaryOperatorKind.Subtract:
-                        arifOp = ArifOp.Minus;
-                        break;
-                    case BinaryOperatorKind.Divide:
-                        arifOp = ArifOp.Divide;
-                        break;
-                    case BinaryOperatorKind.Multiply:
-                        arifOp = ArifOp.Multiply;
-                        break;
-                    default:
-                        throw new EfODataException(EfODataExceptionCode.UnknownOperator);
-                }
-
-                if (op.HasValue)
-                    return $"({where.InfoProvider.Specifics.GetOp(op.Value, leftOperand, rightOperand)})";
-                else if (logOp.HasValue)
-                    return $"({leftOperand}{where.InfoProvider.Specifics.GetLogOp(logOp.Value)}{rightOperand})";
-                else
-                    return $"({GetArifOp(arifOp.Value, leftOperand, rightOperand)})";
+                return TranslateBinary(binaryNode, where, entityDescriptor);
             }
             else if (node is SingleValuePropertyAccessNode prop)
             {
@@ -591,23 +607,34 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                 {
                     throw new EfODataException(EfODataExceptionCode.UnknownOperator, prop.Property.Name);
                 }
-                return where.PropertyName(null, column);
+                return where.ColumnExpression(AggFn.None, null, column);
             }
             else if (node is ConstantNode constant)
             {
-                string paramName = $"const_param_{BindParams.Count}";
-                BindParams.Add(paramName, constant.Value);
-                return where.ParameterName(paramName);
+                return Value(constant.Value);
             }
             else if (node is CollectionConstantNode constantCollection)
             {
-                return constantCollection.LiteralText.ToString();
+                return new SqlValueList(constantCollection.Items.Select(item => Translate(item, where, entityDescriptor)));
             }
             else if (node is ConvertNode convertNode)
             {
-                return GetStrExpression(convertNode.Source, where, entityDescriptor);
+                return Translate(convertNode.Source, where, entityDescriptor);
             }
             throw new EfODataException(EfODataExceptionCode.UnknownOperator);
+        }
+
+        // the columns of the result; the query of $count=true has none (its result is COUNT(*))
+        private void AddColumn(SelectQueryBuilder builder, TableDescriptor.ColumnInfo column, string alias = null)
+        {
+            if (!mCounting)
+                builder.AddToResultset(column, alias);
+        }
+
+        private void AddColumns(SelectQueryBuilder builder, TableDescriptor table, string prefix)
+        {
+            if (!mCounting)
+                builder.AddToResultset(table, prefix);
         }
 
         private void ProcessSelectAndExpand(SelectQueryBuilder builder, EntityDescriptor entityDescriptor, SelectExpandClause clause, string prefix = "")
@@ -624,10 +651,10 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                             if (prefix.Length > 0)
                             {
                                 string ident = mModelBuilder.FieldByName(entityDescriptor.EntityType, pathSegment.Identifier);
-                                builder.AddToResultset(entityDescriptor.TableDescriptor[pathSegment.Identifier], $"{prefix}{ident}");
+                                AddColumn(builder, entityDescriptor.TableDescriptor[pathSegment.Identifier], $"{prefix}{ident}");
                             }
                             else
-                                builder.AddToResultset(entityDescriptor.TableDescriptor[pathSegment.Identifier]);
+                                AddColumn(builder, entityDescriptor.TableDescriptor[pathSegment.Identifier]);
                         }
                     }
                 }
@@ -642,12 +669,12 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                             if (prefix.Length > 0)
                             {
                                 string ident = mModelBuilder.FieldByName(entityDescriptor.EntityType, identifier);
-                                builder.AddToResultset(entityDescriptor.TableDescriptor[identifier], $"{prefix}{ident}");
+                                AddColumn(builder, entityDescriptor.TableDescriptor[identifier], $"{prefix}{ident}");
                             }
                             else
-                                builder.AddToResultset(entityDescriptor.TableDescriptor[identifier]);
+                                AddColumn(builder, entityDescriptor.TableDescriptor[identifier]);
                         }
-                        else if (prefix.Length == 0) builder.AddToResultset(entityDescriptor.TableDescriptor);
+                        else if (prefix.Length == 0) AddColumns(builder, entityDescriptor.TableDescriptor, "");
 
                         if (navigationPropertySegment.EdmType is IEdmEntityType entytyType)
                         {
@@ -667,7 +694,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
 
                             entityDescriptors.Add(newPrefix, localEntityDescriptor);
                             if (navigationSelectItem.SelectAndExpand.AllSelected)
-                                builder.AddToResultset(localEntityDescriptor.TableDescriptor, newPrefix);
+                                AddColumns(builder, localEntityDescriptor.TableDescriptor, newPrefix);
                             if (navigationSelectItem.FilterOption != null)
                                 ProcessFilter(builder, localEntityDescriptor, navigationSelectItem.FilterOption);
                             ProcessSelectAndExpand(builder, localEntityDescriptor, navigationSelectItem.SelectAndExpand, newPrefix);
@@ -686,7 +713,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                                 entityDescriptors.Add(newPrefix, localEntityDescriptor);
                                 if (navigationSelectItem.SelectAndExpand.AllSelected)
                                 {
-                                    builder.AddToResultset(localEntityDescriptor.TableDescriptor, newPrefix);
+                                    AddColumns(builder, localEntityDescriptor.TableDescriptor, newPrefix);
                                 }
 
                                 if (navigationSelectItem.FilterOption != null)
@@ -803,26 +830,6 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                     placeTo.Add(name, value);
             }
             return result;
-        }
-
-        public string GetArifOp(ArifOp op, string leftSide, string rightSide)
-        {
-            switch (op)
-            {
-                case ArifOp.Add:
-                    return $"{leftSide} + {rightSide}";
-
-                case ArifOp.Minus:
-                    return $"{leftSide} - {rightSide}";
-
-                case ArifOp.Multiply:
-                    return $"{leftSide} * {rightSide}";
-
-                case ArifOp.Divide:
-                    return $"{leftSide} / {rightSide}";
-                default:
-                    throw new EfODataException(EfODataExceptionCode.UnknownOperator);
-            }
         }
     }
 }

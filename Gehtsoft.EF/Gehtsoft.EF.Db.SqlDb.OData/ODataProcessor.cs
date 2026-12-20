@@ -1,11 +1,14 @@
 ﻿using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Microsoft.OData;
 using Microsoft.OData.Edm;
 using Microsoft.OData.UriParser;
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -149,8 +152,6 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                     if (inlinecount && oDataToQuery.ResultMode != ODataToQuery.ResultType.Array)
                         throw new EfODataException(EfODataExceptionCode.QueryOptionsFault);
 
-                    BindParams(query, oDataToQuery);
-
                     string primaryKeyName = oDataToQuery.MainEntityDescriptor.TableDescriptor.PrimaryKey?.ID;
                     Type primaryKeyType = null;
 
@@ -215,6 +216,10 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                         }
                     }
 
+                    // the page is read: the connection is free for the count of $count=true (decision 9 of
+                    // CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md; only SQLite took a second command while a reader is open)
+                    query.CloseReader();
+
                     string segment = oDataToQuery.MainEntityDescriptor.EntityType.Name;
                     string metadata = $"{Root}/$metadata#{segment}";
                     if (oDataToQuery.ResultMode != ODataToQuery.ResultType.Array)
@@ -259,22 +264,17 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                             uriParserForCount.Skip = null;
                             uriParserForCount.Top = null;
                             ODataToQuery oDataToQueryForCount = new ODataToQuery(mModelBuilder, uriParserForCount, connection);
-                            AQueryBuilder queryBuilderForCount = oDataToQueryForCount.BuildQuery(true);
-                            SelectQueryBuilder builderForCount = (SelectQueryBuilder)queryBuilderForCount;
-                            builderForCount.ResetResultset();
-                            builderForCount.AddToResultset(AggFn.Count);
+                            SelectQueryBuilder builderForCount = oDataToQueryForCount.BuildQuery(true, true);
 
                             using (SqlDbQuery queryForCount = connection.GetQuery(builderForCount))
                             {
-                                BindParams(queryForCount, oDataToQueryForCount);
-
                                 if (asyncCall)
                                     await queryForCount.ExecuteReaderAsync(token);
                                 else
                                     queryForCount.ExecuteReader();
                                 if (asyncCall ? await queryForCount.ReadNextAsync(token) : queryForCount.ReadNext())
                                 {
-                                    totalCount = (long)queryForCount.GetValue(0);
+                                    totalCount = Convert.ToInt64(queryForCount.GetValue(0), CultureInfo.InvariantCulture);
                                 }
                             }
                         }
@@ -451,27 +451,6 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             return document.Document;
         }
 
-        private void BindParams(SqlDbQuery query, ODataToQuery oDataToQuery)
-        {
-            foreach (KeyValuePair<string, object> pair in oDataToQuery.BindParams)
-            {
-                if (pair.Value is int intValue)
-                    query.BindParam(pair.Key, intValue);
-                else if (pair.Value is double doubleValue)
-                    query.BindParam(pair.Key, doubleValue);
-                else if (pair.Value is bool boolValue)
-                    query.BindParam(pair.Key, boolValue);
-                else if (pair.Value is DateTime dateTimeValue)
-                    query.BindParam(pair.Key, dateTimeValue);
-                else if (pair.Value is DateTimeOffset dateTimeOffsetValue)
-                    query.BindParam(pair.Key, dateTimeOffsetValue.LocalDateTime);
-                else if (pair.Value is DateOnly dateValue)  // ODL 9 delivers Edm.Date literals as System.DateOnly
-                    query.BindParam(pair.Key, dateValue.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified));
-                else
-                    query.BindParam(pair.Key, pair.Value.ToString());
-            }
-        }
-
         public Task<string> GetFormattedDataAsync(Uri uri, CancellationToken? token) => GetFormattedDataCore(true, uri, token);
 
         public string GetFormattedData(Uri uri) => GetFormattedDataCore(false, uri, null).ConfigureAwait(false).GetAwaiter().GetResult();
@@ -530,10 +509,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                     throw new EfODataException(EfODataExceptionCode.NoEntityInBuildQuery);
                 EntityDescriptor entityDescriptor = AllEntities.Inst[entityType];
                 DeleteQueryBuilder builder = connection.GetDeleteQueryBuilder(entityDescriptor.TableDescriptor);
-                string pKey = builder.Where.PropertyName(null, entityDescriptor.TableDescriptor.PrimaryKey);
-                string expression = builder.Where.InfoProvider.Specifics.GetOp(CmpOp.Eq, pKey, id.ToString());
-                builder.Where.Add(LogOp.And, expression);
-                builder.PrepareQuery();
+                builder.Where.Property(entityDescriptor.TableDescriptor.PrimaryKey).Is(CmpOp.Eq).Expression(SqlExpressions.Value(id, DbType.Int32));
 
                 using (SqlDbQuery query = connection.GetQuery(builder))
                 {
@@ -600,9 +576,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                 {
                     using (SelectEntitiesQuery getQuery = connection.GetSelectEntitiesQuery(entityType))
                     {
-                        string key = getQuery.Where.PropertyName(pKey);
-                        string expression = getQuery.LanguageSpecifics.GetOp(CmpOp.Eq, key, sourceId.ToString());
-                        getQuery.Where.Add(LogOp.And, expression);
+                        getQuery.Where.Add().Property(pKey).Is(CmpOp.Eq).Value(sourceId);
                         entity = asyncCall ? await getQuery.ReadOneAsync(token) : getQuery.ReadOne();
                     }
                 }

@@ -1,5 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Gehtsoft.EF.FTS")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqlDb.OData")]
 [assembly: InternalsVisibleTo("Gehtsoft.EF.Test")]
 [assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqlDb.Sql")]
 [assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqlDb.Sql.Test")]

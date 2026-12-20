@@ -3,16 +3,30 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Gehtsoft.EF.QueryModel.Tools
 {
     /// <summary>
     /// Compares two text goldens (blocks headed <c>### case / dialect</c>, one text a line) with
     /// <see cref="SqlEquivalence"/>: the way Phase 6 step 2 checks the text of the new compiler against today's.
+    /// The lines of the bound values a golden writes under a text (<c>  p1 Int32 = 5 (Int32)</c>) belong to that text:
+    /// two texts are compared with the values put in place of their parameters, so a constant that became a bound
+    /// value of the same value is the same statement.
     /// </summary>
-    internal static class GoldenEquivalence
+    internal static partial class GoldenEquivalence
     {
         private const string Throws = "!throws";
+        private const string ValueIndent = "  ";
+
+        [GeneratedRegex(@"^\s*(p\d+) \w+ = (.*)$", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex ValueLine();
+
+        [GeneratedRegex(@"^(-?[0-9.E+-]+|True|False) \(\w+\)$", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Number();
+
+        [GeneratedRegex(@"(?<![\w@:])[@:](p\d+)\b", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex Placeholder();
 
         internal static Dictionary<string, List<string>> Blocks(string file)
         {
@@ -25,6 +39,8 @@ namespace Gehtsoft.EF.QueryModel.Tools
                     current = new List<string>();
                     blocks[line.Substring(4)] = current;
                 }
+                else if (current != null && line.StartsWith(ValueIndent, StringComparison.Ordinal) && current.Count > 0)
+                    current[current.Count - 1] += "\n" + line;
                 else if (current != null && line.Length > 0)
                     current.Add(line);
             }
@@ -39,7 +55,39 @@ namespace Gehtsoft.EF.QueryModel.Tools
                 return old == now ? null : "a throw on one side";
             if (old == now)
                 return null;
-            return SqlEquivalence.Equivalent(old, now) ? null : "different";
+            return SqlEquivalence.Equivalent(WithValues(old), WithValues(now)) ? null : "different";
+        }
+
+        /// <summary>
+        /// The text of a golden entry with its bound values in place of the parameters: a number or a boolean as it
+        /// is, a string quoted (its quotes doubled), null as NULL, anything else (a date, a token) quoted as written.
+        /// A text with no values is returned as it is.
+        /// </summary>
+        internal static string WithValues(string entry)
+        {
+            string[] lines = entry.Split('\n');
+            if (lines.Length == 1)
+                return entry;
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                Match m = ValueLine().Match(lines[i]);
+                if (m.Success)
+                    values[m.Groups[1].Value] = Literal(m.Groups[2].Value);
+            }
+            return Placeholder().Replace(lines[0], m => values.TryGetValue(m.Groups[1].Value, out string v) ? v : m.Value);
+        }
+
+        private static string Literal(string value)
+        {
+            if (value == "null" || value == "DBNull")
+                return "NULL";
+            Match number = Number().Match(value);
+            if (number.Success)
+                return number.Groups[1].Value.ToUpperInvariant();
+            if (value.Length >= 2 && value[0] == '\'' && value[value.Length - 1] == '\'')
+                value = value.Substring(1, value.Length - 2);
+            return "'" + value.Replace("'", "''") + "'";
         }
 
         public static int Run(string oldFile, string newFile, string report)
@@ -110,7 +158,8 @@ namespace Gehtsoft.EF.QueryModel.Tools
         {
             foreach (string line in File.ReadLines(file))
             {
-                if (line.StartsWith("###", StringComparison.Ordinal) || line.StartsWith(Throws, StringComparison.Ordinal) || line.Length == 0)
+                if (line.StartsWith("###", StringComparison.Ordinal) || line.StartsWith(Throws, StringComparison.Ordinal) || line.Length == 0 ||
+                    line.StartsWith(ValueIndent, StringComparison.Ordinal))
                     Console.WriteLine(line);
                 else
                 {

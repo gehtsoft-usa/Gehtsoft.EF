@@ -79,6 +79,38 @@ namespace Gehtsoft.EF.Test.QueryModel.Tools
         }
 
         [Fact]
+        public void TheValuesOfAText_BelongToItAndAreComparedInPlace()
+        {
+            string old = File("old.txt",
+                "### key / x\nSELECT a FROM t WHERE id = 5\n!error not found\n" +
+                "### name / x\nSELECT a FROM t WHERE name IN ('a','b''c')\n" +
+                "### other / x\nSELECT a FROM t WHERE id = 5\n");
+            string now = File("new.txt",
+                "### key / x\nSELECT a FROM t WHERE id = @p1\n  p1 Int32 = 5 (Int32)\n!error not found\n" +
+                "### name / x\nSELECT a FROM t WHERE name IN (:p1, :p2)\n  p1 String = 'a'\n  p2 String = 'b'c'\n" +
+                "### other / x\nSELECT a FROM t WHERE id = @p1\n  p1 Int32 = 6 (Int32)\n");
+            string report = Path.Combine(mFolder, "report.md");
+
+            GoldenEquivalence.Blocks(now)["key / x"].Should().Equal("SELECT a FROM t WHERE id = @p1\n  p1 Int32 = 5 (Int32)", "!error not found");
+            GoldenEquivalence.Run(old, now, report).Should().Be(1);
+
+            string text = System.IO.File.ReadAllText(report);
+            text.Should().Contain("same text: 1; changed and equivalent: 2; problems: 1");
+            text.Should().Contain("### other / x, text 1: different");
+        }
+
+        [Theory]
+        [InlineData("SELECT a FROM t", "SELECT a FROM t")]
+        [InlineData("SELECT a FROM t WHERE b = @p1 AND c = @p2 AND d = @p3\n  p1 Double = 1.5 (Double)\n  p2 Boolean = True (Boolean)\n  p3 String = null",
+                    "SELECT a FROM t WHERE b = 1.5 AND c = TRUE AND d = NULL")]
+        [InlineData("SELECT a FROM t WHERE b = :p1 AND c = @p10\n  p1 DateTime = 2020-01-02T00:00:00.0000000/Unspecified",
+                    "SELECT a FROM t WHERE b = '2020-01-02T00:00:00.0000000/Unspecified' AND c = @p10")]
+        public void WithValues_PutsTheValuesInPlaceOfTheParameters(string entry, string expected)
+        {
+            GoldenEquivalence.WithValues(entry).Should().Be(expected);
+        }
+
+        [Fact]
         public void Canonical_PrintsATreeForEveryText()
         {
             string file = File("g.txt", "### a / x\nSELECT a FROM t WHERE (a = 1)\n!throws X\n");

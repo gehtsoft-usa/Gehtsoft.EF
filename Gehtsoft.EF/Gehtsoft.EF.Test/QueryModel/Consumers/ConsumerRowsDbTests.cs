@@ -17,8 +17,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
 {
     /// <summary>
     /// The safety net of Phase 7 step 0 (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md): the rows of OData, FTS and the
-    /// generic accessor on every connection, for what the phase moves (§2.1). The tests skipped here are enabled by the
-    /// step their reason names.
+    /// generic accessor on every connection, for what the phase moves (§2.1).
     ///
     /// Goods: a (price 1.5, active, made 2020-01-02, kind x), b'c (price 2.5, not active, made 2021-03-04, kind y),
     /// c (price 10, active, made 2022-05-06, no kind), a good with no name (price 0.5, not active, made 2023-01-01).
@@ -26,8 +25,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
     /// </summary>
     public sealed class ConsumerRowsDbTests : IClassFixture<SqlConnectionFixtureBase>
     {
-        private const string Step3 = "Phase 7 step 3: OData translates into nodes";
-
         private readonly SqlConnectionFixtureBase mFixture;
 
         public ConsumerRowsDbTests(SqlConnectionFixtureBase fixture)
@@ -128,7 +125,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
             Names(s.Connection, "Name in ('a','b''c')").Should().Equal("a", "b'c");
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void ODataInOfDates_SelectsTheRowsOfTheList(string connectionName)
         {
@@ -140,16 +137,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
         [MemberData(nameof(Connections))]
         public void ODataBareBoolean_IsACondition(string connectionName)
         {
-            var connection = mFixture.GetInstance(connectionName);
-            // the column is pasted as the condition today, which SQL Server and Oracle refuse
-            if (connection.ConnectionType == UniversalSqlDbFactory.MSSQL || connection.ConnectionType == UniversalSqlDbFactory.ORACLE)
-                Assert.Skip(Step3);
-            using var s = new Seeded(connection);
+            // a bare boolean is column = true: SQL Server and Oracle refuse a bare column as a condition
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
             Names(s.Connection, "Active").Should().Equal("a", "c");
             Names(s.Connection, "not Active").Should().Equal("(null)", "b'c");
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void ODataNullConstant_IsANullCheck(string connectionName)
         {
@@ -158,7 +152,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
             Names(s.Connection, "Name ne null").Should().Equal("a", "b'c", "c");
         }
 
-        [Theory(Skip = Step3)]
+        [Theory]
         [MemberData(nameof(Connections))]
         public void ODataStringKey_SelectsTheRecord(string connectionName)
         {
@@ -172,10 +166,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Consumers
         public void ODataCountTrue_CountsTheFilteredRowsOfAllPages(string connectionName)
         {
             using var s = new Seeded(mFixture.GetInstance(connectionName));
-            // ODataProcessor runs the count while the reader of the page is still open, which only SQLite allows, and casts
-            // the count to long, which fails for the decimal of Oracle: found at step 0, fixed by step 3 (decision 9)
-            if (s.Connection.ConnectionType != UniversalSqlDbFactory.SQLITE)
-                Assert.Skip(Step3);
+            // the count runs after the reader of the page is closed and is read as any number (decision 9)
             var result = (IDictionary<string, object>)Select(s.Connection, "/Qm7Good?$filter=Price gt 1&$orderby=Id&$top=1&$skip=1&$count=true");
             Convert.ToInt64(result["odata.count"]).Should().Be(3);
             ((IEnumerable<object>)result["value"]).Should().HaveCount(1);

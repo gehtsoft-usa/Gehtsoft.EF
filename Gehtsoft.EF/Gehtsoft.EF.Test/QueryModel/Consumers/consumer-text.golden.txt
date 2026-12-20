@@ -1,31 +1,38 @@
 ### odata-key-int / mssql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-key-string / mssql
-!error : Query should not consists of string scalars (Parameter 'rawExpression')
+SELECT * FROM nw_cust AS entity0 WHERE entity0.customerID = @p1;
+  p1 String = 'ALFKI'
+!error ResourceNotFound: Resource not found for the segment Customer
 ### odata-navigation-single / mssql
-SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = @p1);
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-navigation-collection / mssql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
 ### odata-count-segment / mssql
 SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
 !error ResourceNotFound: Resource not found for the segment Product
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-property / mssql
-SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-expand / mssql
 SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
-SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = @p1;
+  p1 Int32 = 1 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-select-paging / mssql
 SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 ORDER BY entity0.productID OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
 SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 ORDER BY entity0.productID OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
 ### odata-filter-comparisons / mssql
-SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1 OR entity0.productID <> @p2 OR entity0.productID > @p3 OR entity0.productID < @p4 OR entity0.unitPrice >= @p5 OR entity0.unitPrice <= @p6;
   p1 Int32 = 1 (Int32)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -33,26 +40,26 @@ SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity
   p5 Double = 5.5 (Double)
   p6 Double = 6 (Double)
 ### odata-filter-logic / mssql
-SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 AND entity0.productID < @p2 OR NOT (entity0.productName = @p3);
   p1 Int32 = 1 (Int32)
   p2 Int32 = 5 (Int32)
   p3 String = 'x'
 ### odata-filter-arithmetic / mssql
-SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > entity0.unitsInStock * @p2 - entity0.unitsOnOrder / @p3;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
-SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+SELECT * FROM nw_prod AS entity0 WHERE -entity0.unitPrice < @p1;
   p1 Double = 0 (Double)
 ### odata-filter-functions / mssql
-SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((LTRIM(RTRIM(entity0.productName))) = @p3)) AND ((CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+SELECT * FROM nw_prod AS entity0 WHERE UPPER(entity0.productName) = @p1 AND LOWER(entity0.productName) = @p2 AND LTRIM(RTRIM(entity0.productName)) = @p3 AND (CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4 AND ROUND(entity0.unitPrice, 0) = @p5;
   p1 String = 'A'
   p2 String = 'a'
   p3 String = 'a'
   p4 String = 'ab'
   p5 Double = 2 (Double)
 ### odata-filter-date-functions / mssql
-SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((DATEPART(HOUR, entity0.orderDate)) = @p4)) AND ((DATEPART(MINUTE, entity0.orderDate)) = @p5)) AND ((DATEPART(SECOND, entity0.orderDate)) = @p6));
+SELECT * FROM nw_ord AS entity0 WHERE YEAR(entity0.orderDate) = @p1 AND MONTH(entity0.orderDate) = @p2 AND DAY(entity0.orderDate) = @p3 AND DATEPART(HOUR, entity0.orderDate) = @p4 AND DATEPART(MINUTE, entity0.orderDate) = @p5 AND DATEPART(SECOND, entity0.orderDate) = @p6;
   p1 Int32 = 2020 (Int32)
   p2 Int32 = 1 (Int32)
   p3 Int32 = 2 (Int32)
@@ -60,33 +67,42 @@ SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND
   p5 Int32 = 4 (Int32)
   p6 Int32 = 5 (Int32)
 ### odata-filter-date-constant / mssql
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate > @p1;
   p1 DateTime = 2020-01-02T03:04:05.0000000/Local
 ### odata-filter-like-constant / mssql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = 'a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / mssql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName, '%'));
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%'));
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT((CONCAT('%', entity0.productName)), '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName);
 ### odata-filter-in / mssql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
-SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN (@p1, @p2);
+  p1 String = 'a'
+  p2 String = 'b'c'
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (@p1, @p2);
+  p1 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
+  p2 DateTime = 2021-03-04T00:00:00.0000000/Unspecified
 ### odata-filter-bool / mssql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
-SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1);
+  p1 Int32 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-filter-null / mssql
-!error : Object reference not set to an instance of an object.
-!error : Object reference not set to an instance of an object.
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NULL;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NOT NULL;
 ### odata-filter-navigation / mssql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-orderby / mssql
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
@@ -94,9 +110,9 @@ SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categor
 ### odata-top-skip / mssql
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID OFFSET 5 ROW FETCH NEXT 10 ROWS ONLY;
 ### odata-count-true / mssql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID OFFSET 5 ROW FETCH NEXT 10 ROWS ONLY;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1 ORDER BY entity0.productID OFFSET 5 ROW FETCH NEXT 10 ROWS ONLY;
   p1 Double = 5 (Double)
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 ### odata-skiptoken / mssql
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID OFFSET 0 ROW FETCH NEXT 5 ROWS ONLY;
@@ -105,10 +121,12 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.pr
   p1 String = 'abc'
   p2 Int32 = 5 (Int32)
 ### odata-remove / mssql
-DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+DELETE FROM nw_prod WHERE nw_prod.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !result
 ### odata-update / mssql
-SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = @p1;
+  p1 Int32 = 5 (Int32)
 !result Object reference not set to an instance of an object. (error)
 ### odata-add / mssql
 INSERT INTO nw_cat ( categoryName, description) OUTPUT INSERTED.categoryID VALUES (@p1, @p2 ) ;
@@ -270,33 +288,40 @@ DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> 
   p1 String = 'agg2'
   p2 String = 'agg3'
 ### odata-key-int / oracle
-SELECT * FROM nw_prod entity0 WHERE entity0.productID = 5
+SELECT * FROM nw_prod entity0 WHERE entity0.productID = :p1
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-key-string / oracle
-!error : Query should not consists of string scalars (Parameter 'rawExpression')
+SELECT * FROM nw_cust entity0 WHERE entity0.customerID = :p1
+  p1 String = 'ALFKI'
+!error ResourceNotFound: Resource not found for the segment Customer
 ### odata-navigation-single / oracle
-SELECT * FROM nw_cat entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod entity1 WHERE entity1.productID = 5)
+SELECT * FROM nw_cat entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod entity1 WHERE entity1.productID = :p1)
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-navigation-collection / oracle
-SELECT * FROM nw_prod entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat entity1 WHERE entity1.categoryID = 1)
+SELECT * FROM nw_prod entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat entity1 WHERE entity1.categoryID = :p1)
+  p1 Int32 = 1 (Int32)
 ### odata-count-segment / oracle
 SELECT COUNT(*) AS column1 FROM nw_prod entity0
 !error ResourceNotFound: Resource not found for the segment Product
-SELECT COUNT(*) AS column1 FROM nw_prod entity0 WHERE (entity0.unitPrice > :p1)
+SELECT COUNT(*) AS column1 FROM nw_prod entity0 WHERE entity0.unitPrice > :p1
   p1 Double = 5 (Double)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-property / oracle
-SELECT entity0.productName FROM nw_prod entity0 WHERE entity0.productID = 5
+SELECT entity0.productName FROM nw_prod entity0 WHERE entity0.productID = :p1
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-expand / oracle
 SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod entity0 INNER JOIN nw_cat entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp entity2 ON entity2.supplierID = entity0.supplierID
-SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat entity0 INNER JOIN nw_prod entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat entity0 INNER JOIN nw_prod entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = :p1
+  p1 Int32 = 1 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-select-paging / oracle
 SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod entity0 FETCH NEXT 5 ROWS ONLY
 SELECT entity0.productID, entity0.productName FROM nw_prod entity0 FETCH NEXT 5 ROWS ONLY
 ### odata-filter-comparisons / oracle
-SELECT * FROM nw_prod entity0 WHERE ((((((entity0.productID = :p1) OR (entity0.productID <> :p2)) OR (entity0.productID > :p3)) OR (entity0.productID < :p4)) OR (entity0.unitPrice >= :p5)) OR (entity0.unitPrice <= :p6))
+SELECT * FROM nw_prod entity0 WHERE entity0.productID = :p1 OR entity0.productID <> :p2 OR entity0.productID > :p3 OR entity0.productID < :p4 OR entity0.unitPrice >= :p5 OR entity0.unitPrice <= :p6
   p1 Int32 = 1 (Int32)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -304,26 +329,26 @@ SELECT * FROM nw_prod entity0 WHERE ((((((entity0.productID = :p1) OR (entity0.p
   p5 Double = 5.5 (Double)
   p6 Double = 6 (Double)
 ### odata-filter-logic / oracle
-SELECT * FROM nw_prod entity0 WHERE (((entity0.productID > :p1) AND (entity0.productID < :p2)) OR NOT ((entity0.productName = :p3)))
+SELECT * FROM nw_prod entity0 WHERE entity0.productID > :p1 AND entity0.productID < :p2 OR NOT (entity0.productName = :p3)
   p1 Int32 = 1 (Int32)
   p2 Int32 = 5 (Int32)
   p3 String = 'x'
 ### odata-filter-arithmetic / oracle
-SELECT * FROM nw_prod entity0 WHERE ((entity0.unitPrice + :p1) > ((entity0.unitsInStock * :p2) - (entity0.unitsOnOrder / :p3)))
+SELECT * FROM nw_prod entity0 WHERE entity0.unitPrice + :p1 > entity0.unitsInStock * :p2 - entity0.unitsOnOrder / :p3
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
-SELECT * FROM nw_prod entity0 WHERE ( -(entity0.unitPrice) < :p1)
+SELECT * FROM nw_prod entity0 WHERE -entity0.unitPrice < :p1
   p1 Double = 0 (Double)
 ### odata-filter-functions / oracle
-SELECT * FROM nw_prod entity0 WHERE ((((((UPPER(entity0.productName)) = :p1) AND ((LOWER(entity0.productName)) = :p2)) AND ((TRIM(entity0.productName)) = :p3)) AND ((entity0.productName || entity0.quantityPerUnit) = :p4)) AND ((ROUND(entity0.unitPrice, 0)) = :p5))
+SELECT * FROM nw_prod entity0 WHERE UPPER(entity0.productName) = :p1 AND LOWER(entity0.productName) = :p2 AND TRIM(entity0.productName) = :p3 AND (entity0.productName || entity0.quantityPerUnit) = :p4 AND ROUND(entity0.unitPrice, 0) = :p5
   p1 String = 'A'
   p2 String = 'a'
   p3 String = 'a'
   p4 String = 'ab'
   p5 Double = 2 (Double)
 ### odata-filter-date-functions / oracle
-SELECT * FROM nw_ord entity0 WHERE (((((((EXTRACT(YEAR FROM entity0.orderDate)) = :p1) AND ((EXTRACT(MONTH FROM entity0.orderDate)) = :p2)) AND ((EXTRACT(DAY FROM entity0.orderDate)) = :p3)) AND ((EXTRACT(HOUR FROM entity0.orderDate)) = :p4)) AND ((EXTRACT(MINUTE FROM entity0.orderDate)) = :p5)) AND ((EXTRACT(SECOND FROM entity0.orderDate)) = :p6))
+SELECT * FROM nw_ord entity0 WHERE EXTRACT(YEAR FROM entity0.orderDate) = :p1 AND EXTRACT(MONTH FROM entity0.orderDate) = :p2 AND EXTRACT(DAY FROM entity0.orderDate) = :p3 AND EXTRACT(HOUR FROM entity0.orderDate) = :p4 AND EXTRACT(MINUTE FROM entity0.orderDate) = :p5 AND EXTRACT(SECOND FROM entity0.orderDate) = :p6
   p1 Int32 = 2020 (Int32)
   p2 Int32 = 1 (Int32)
   p3 Int32 = 2 (Int32)
@@ -331,33 +356,42 @@ SELECT * FROM nw_ord entity0 WHERE (((((((EXTRACT(YEAR FROM entity0.orderDate)) 
   p5 Int32 = 4 (Int32)
   p6 Int32 = 5 (Int32)
 ### odata-filter-date-constant / oracle
-SELECT * FROM nw_ord entity0 WHERE (entity0.orderDate > :p1)
+SELECT * FROM nw_ord entity0 WHERE entity0.orderDate > :p1
   p1 DateTime = 2020-01-02T03:04:05.0000000/Local
 ### odata-filter-like-constant / oracle
-SELECT * FROM nw_prod entity0 WHERE (entity0.productName LIKE :p1)
+SELECT * FROM nw_prod entity0 WHERE entity0.productName LIKE :p1
   p1 String = '%a%'
-SELECT * FROM nw_prod entity0 WHERE (entity0.productName LIKE :p1)
+SELECT * FROM nw_prod entity0 WHERE entity0.productName LIKE :p1
   p1 String = 'a%'
-SELECT * FROM nw_prod entity0 WHERE (entity0.productName LIKE :p1)
+SELECT * FROM nw_prod entity0 WHERE entity0.productName LIKE :p1
   p1 String = '%a'
 ### odata-filter-like-field / oracle
-SELECT * FROM nw_prod entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName || '%')
-SELECT * FROM nw_prod entity0 WHERE (entity0.quantityPerUnit LIKE entity0.productName || '%')
-SELECT * FROM nw_prod entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName)
+SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName) || '%'
+SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE entity0.productName || '%'
+SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE '%' || entity0.productName
 ### odata-filter-in / oracle
-SELECT * FROM nw_prod entity0 WHERE entity0.productID IN (1,2,3)
-SELECT * FROM nw_prod entity0 WHERE entity0.productName IN ('a','b''c')
-SELECT * FROM nw_ord entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04)
+SELECT * FROM nw_prod entity0 WHERE entity0.productID IN (:p1, :p2, :p3)
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+SELECT * FROM nw_prod entity0 WHERE entity0.productName IN (:p1, :p2)
+  p1 String = 'a'
+  p2 String = 'b'c'
+SELECT * FROM nw_ord entity0 WHERE entity0.orderDate IN (:p1, :p2)
+  p1 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
+  p2 DateTime = 2021-03-04T00:00:00.0000000/Unspecified
 ### odata-filter-bool / oracle
-SELECT * FROM nw_prod entity0 WHERE entity0.discontinued
-SELECT * FROM nw_prod entity0 WHERE NOT (entity0.discontinued)
-SELECT * FROM nw_prod entity0 WHERE (entity0.discontinued = :p1)
+SELECT * FROM nw_prod entity0 WHERE entity0.discontinued = :p1
+  p1 Int32 = 1 (Int32)
+SELECT * FROM nw_prod entity0 WHERE NOT (entity0.discontinued = :p1)
+  p1 Int32 = 1 (Int32)
+SELECT * FROM nw_prod entity0 WHERE entity0.discontinued = :p1
   p1 Int32 = 1 (Int32)
 ### odata-filter-null / oracle
-!error : Object reference not set to an instance of an object.
-!error : Object reference not set to an instance of an object.
+SELECT * FROM nw_prod entity0 WHERE entity0.productName IS NULL
+SELECT * FROM nw_prod entity0 WHERE entity0.productName IS NOT NULL
 ### odata-filter-navigation / oracle
-SELECT * FROM nw_prod entity0 WHERE (entity0.categoryID = :p1)
+SELECT * FROM nw_prod entity0 WHERE entity0.categoryID = :p1
   p1 Int32 = 1 (Int32)
 ### odata-orderby / oracle
 SELECT * FROM nw_prod entity0 ORDER BY entity0.productName DESC, entity0.productID
@@ -365,9 +399,9 @@ SELECT * FROM nw_prod entity0 INNER JOIN nw_cat entity1 ON entity1.categoryID = 
 ### odata-top-skip / oracle
 SELECT * FROM nw_prod entity0 ORDER BY entity0.productID OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY
 ### odata-count-true / oracle
-SELECT * FROM nw_prod entity0 WHERE (entity0.unitPrice > :p1) ORDER BY entity0.productID OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY
+SELECT * FROM nw_prod entity0 WHERE entity0.unitPrice > :p1 ORDER BY entity0.productID OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY
   p1 Double = 5 (Double)
-SELECT COUNT(*) AS column1 FROM nw_prod entity0 WHERE (entity0.unitPrice > :p1)
+SELECT COUNT(*) AS column1 FROM nw_prod entity0 WHERE entity0.unitPrice > :p1
   p1 Double = 5 (Double)
 ### odata-skiptoken / oracle
 SELECT * FROM nw_prod entity0 WHERE entity0.productID > :p1 ORDER BY entity0.productID FETCH NEXT 5 ROWS ONLY
@@ -376,10 +410,12 @@ SELECT * FROM nw_prod entity0 WHERE entity0.productName >= :p1 AND entity0.produ
   p1 String = 'abc'
   p2 Int32 = 5 (Int32)
 ### odata-remove / oracle
-DELETE FROM nw_prod WHERE nw_prod.productID = 5
+DELETE FROM nw_prod WHERE nw_prod.productID = :p1
+  p1 Int32 = 5 (Int32)
 !result
 ### odata-update / oracle
-SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat entity0 WHERE entity0.categoryID = 5
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat entity0 WHERE entity0.categoryID = :p1
+  p1 Int32 = 5 (Int32)
 !result Object reference not set to an instance of an object. (error)
 ### odata-add / oracle
 INSERT INTO nw_cat ( categoryID, categoryName, description) VALUES (nw_cat_categoryID.nextval, :p1, :p2 ) RETURNING categoryID INTO :p3
@@ -550,33 +586,40 @@ DELETE FROM laggregating WHERE laggregating.name = :p1 AND laggregating.name <> 
   p1 String = 'agg2'
   p2 String = 'agg3'
 ### odata-key-int / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-key-string / pgsql
-!error : Query should not consists of string scalars (Parameter 'rawExpression')
+SELECT * FROM nw_cust AS entity0 WHERE entity0.customerID = @p1;
+  p1 String = 'ALFKI'
+!error ResourceNotFound: Resource not found for the segment Customer
 ### odata-navigation-single / pgsql
-SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = @p1);
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-navigation-collection / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
 ### odata-count-segment / pgsql
 SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
 !error ResourceNotFound: Resource not found for the segment Product
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-property / pgsql
-SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-expand / pgsql
 SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
-SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = @p1;
+  p1 Int32 = 1 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-select-paging / pgsql
 SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
 SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
 ### odata-filter-comparisons / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1 OR entity0.productID <> @p2 OR entity0.productID > @p3 OR entity0.productID < @p4 OR entity0.unitPrice >= @p5 OR entity0.unitPrice <= @p6;
   p1 Int32 = 1 (Int32)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -584,26 +627,26 @@ SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity
   p5 Double = 5.5 (Double)
   p6 Double = 6 (Double)
 ### odata-filter-logic / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 AND entity0.productID < @p2 OR NOT (entity0.productName = @p3);
   p1 Int32 = 1 (Int32)
   p2 Int32 = 5 (Int32)
   p3 String = 'x'
 ### odata-filter-arithmetic / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > entity0.unitsInStock * @p2 - entity0.unitsOnOrder / @p3;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
-SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+SELECT * FROM nw_prod AS entity0 WHERE -entity0.unitPrice < @p1;
   p1 Double = 0 (Double)
 ### odata-filter-functions / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((entity0.productName || entity0.quantityPerUnit) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+SELECT * FROM nw_prod AS entity0 WHERE UPPER(entity0.productName) = @p1 AND LOWER(entity0.productName) = @p2 AND TRIM(entity0.productName) = @p3 AND (entity0.productName || entity0.quantityPerUnit) = @p4 AND ROUND(entity0.unitPrice, 0) = @p5;
   p1 String = 'A'
   p2 String = 'a'
   p3 String = 'a'
   p4 String = 'ab'
   p5 Double = 2 (Double)
 ### odata-filter-date-functions / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE (((((((EXTRACT(YEAR FROM entity0.orderDate)) = @p1) AND ((EXTRACT(MONTH FROM entity0.orderDate)) = @p2)) AND ((EXTRACT(DAY FROM entity0.orderDate)) = @p3)) AND ((EXTRACT(HOUR FROM entity0.orderDate)) = @p4)) AND ((EXTRACT(MINUTE FROM entity0.orderDate)) = @p5)) AND ((EXTRACT(SECOND FROM entity0.orderDate)) = @p6));
+SELECT * FROM nw_ord AS entity0 WHERE EXTRACT(YEAR FROM entity0.orderDate) = @p1 AND EXTRACT(MONTH FROM entity0.orderDate) = @p2 AND EXTRACT(DAY FROM entity0.orderDate) = @p3 AND EXTRACT(HOUR FROM entity0.orderDate) = @p4 AND EXTRACT(MINUTE FROM entity0.orderDate) = @p5 AND EXTRACT(SECOND FROM entity0.orderDate) = @p6;
   p1 Int32 = 2020 (Int32)
   p2 Int32 = 1 (Int32)
   p3 Int32 = 2 (Int32)
@@ -611,33 +654,42 @@ SELECT * FROM nw_ord AS entity0 WHERE (((((((EXTRACT(YEAR FROM entity0.orderDate
   p5 Int32 = 4 (Int32)
   p6 Int32 = 5 (Int32)
 ### odata-filter-date-constant / pgsql
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate > @p1;
   p1 DateTime = 2020-01-02T03:04:05.0000000/Local
 ### odata-filter-like-constant / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = 'a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName || '%');
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE entity0.productName || '%');
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName) || '%';
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE entity0.productName || '%';
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE '%' || entity0.productName;
 ### odata-filter-in / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
-SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN (@p1, @p2);
+  p1 String = 'a'
+  p2 String = 'b'c'
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (@p1, @p2);
+  p1 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
+  p2 DateTime = 2021-03-04T00:00:00.0000000/Unspecified
 ### odata-filter-bool / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
-SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Boolean = True (Boolean)
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1);
+  p1 Boolean = True (Boolean)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
   p1 Boolean = True (Boolean)
 ### odata-filter-null / pgsql
-!error : Object reference not set to an instance of an object.
-!error : Object reference not set to an instance of an object.
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NULL;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NOT NULL;
 ### odata-filter-navigation / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-orderby / pgsql
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
@@ -645,9 +697,9 @@ SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categor
 ### odata-top-skip / pgsql
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
 ### odata-count-true / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
   p1 Double = 5 (Double)
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 ### odata-skiptoken / pgsql
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
@@ -656,10 +708,12 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.pr
   p1 String = 'abc'
   p2 Int32 = 5 (Int32)
 ### odata-remove / pgsql
-DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+DELETE FROM nw_prod WHERE nw_prod.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !result
 ### odata-update / pgsql
-SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = @p1;
+  p1 Int32 = 5 (Int32)
 !result Object reference not set to an instance of an object. (error)
 ### odata-add / pgsql
 INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; SELECT last_value from nw_cat_categoryID_seq;
@@ -821,33 +875,40 @@ DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> 
   p1 String = 'agg2'
   p2 String = 'agg3'
 ### odata-key-int / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-key-string / sqlite
-!error : Query should not consists of string scalars (Parameter 'rawExpression')
+SELECT * FROM nw_cust AS entity0 WHERE entity0.customerID = @p1;
+  p1 String = 'ALFKI'
+!error ResourceNotFound: Resource not found for the segment Customer
 ### odata-navigation-single / sqlite
-SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = @p1);
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-navigation-collection / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
 ### odata-count-segment / sqlite
 SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
 !error ResourceNotFound: Resource not found for the segment Product
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-property / sqlite
-SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-expand / sqlite
 SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
-SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = @p1;
+  p1 Int32 = 1 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-select-paging / sqlite
 SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
 SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
 ### odata-filter-comparisons / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1 OR entity0.productID <> @p2 OR entity0.productID > @p3 OR entity0.productID < @p4 OR entity0.unitPrice >= @p5 OR entity0.unitPrice <= @p6;
   p1 Int32 = 1 (Int32)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -855,26 +916,26 @@ SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity
   p5 Double = 5.5 (Double)
   p6 Double = 6 (Double)
 ### odata-filter-logic / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 AND entity0.productID < @p2 OR NOT (entity0.productName = @p3);
   p1 Int32 = 1 (Int32)
   p2 Int32 = 5 (Int32)
   p3 String = 'x'
 ### odata-filter-arithmetic / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > entity0.unitsInStock * @p2 - entity0.unitsOnOrder / @p3;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
-SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+SELECT * FROM nw_prod AS entity0 WHERE -entity0.unitPrice < @p1;
   p1 Double = 0 (Double)
 ### odata-filter-functions / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((entity0.productName || entity0.quantityPerUnit) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+SELECT * FROM nw_prod AS entity0 WHERE UPPER(entity0.productName) = @p1 AND LOWER(entity0.productName) = @p2 AND TRIM(entity0.productName) = @p3 AND (entity0.productName || entity0.quantityPerUnit) = @p4 AND ROUND(entity0.unitPrice, 0) = @p5;
   p1 String = 'A'
   p2 String = 'a'
   p3 String = 'a'
   p4 String = 'ab'
   p5 Double = 2 (Double)
 ### odata-filter-date-functions / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((HOUR(entity0.orderDate)) = @p4)) AND ((MINUTE(entity0.orderDate)) = @p5)) AND ((SECOND(entity0.orderDate)) = @p6));
+SELECT * FROM nw_ord AS entity0 WHERE YEAR(entity0.orderDate) = @p1 AND MONTH(entity0.orderDate) = @p2 AND DAY(entity0.orderDate) = @p3 AND HOUR(entity0.orderDate) = @p4 AND MINUTE(entity0.orderDate) = @p5 AND SECOND(entity0.orderDate) = @p6;
   p1 Int32 = 2020 (Int32)
   p2 Int32 = 1 (Int32)
   p3 Int32 = 2 (Int32)
@@ -882,33 +943,42 @@ SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND
   p5 Int32 = 4 (Int32)
   p6 Int32 = 5 (Int32)
 ### odata-filter-date-constant / sqlite
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate > @p1;
   p1 Double = 43831.91950231481 (Double)
 ### odata-filter-like-constant / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = 'a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName || '%');
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE entity0.productName || '%');
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE '%' || entity0.productName);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName) || '%';
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE entity0.productName || '%';
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE '%' || entity0.productName;
 ### odata-filter-in / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
-SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN (@p1, @p2);
+  p1 String = 'a'
+  p2 String = 'b'c'
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (@p1, @p2);
+  p1 Double = 43832 (Double)
+  p2 Double = 44259 (Double)
 ### odata-filter-bool / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
-SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int32 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1);
+  p1 Int32 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-filter-null / sqlite
-!error : Object reference not set to an instance of an object.
-!error : Object reference not set to an instance of an object.
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NULL;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NOT NULL;
 ### odata-filter-navigation / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-orderby / sqlite
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
@@ -916,9 +986,9 @@ SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categor
 ### odata-top-skip / sqlite
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
 ### odata-count-true / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
   p1 Double = 5 (Double)
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 ### odata-skiptoken / sqlite
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
@@ -927,10 +997,12 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.pr
   p1 String = 'abc'
   p2 Int32 = 5 (Int32)
 ### odata-remove / sqlite
-DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+DELETE FROM nw_prod WHERE nw_prod.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !result
 ### odata-update / sqlite
-SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = @p1;
+  p1 Int32 = 5 (Int32)
 !result Object reference not set to an instance of an object. (error)
 ### odata-add / sqlite
 INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; select last_insert_rowid();
@@ -1092,33 +1164,40 @@ DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> 
   p1 String = 'agg2'
   p2 String = 'agg3'
 ### odata-key-int / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-key-string / mysql8
-!error : Query should not consists of string scalars (Parameter 'rawExpression')
+SELECT * FROM nw_cust AS entity0 WHERE entity0.customerID = @p1;
+  p1 String = 'ALFKI'
+!error ResourceNotFound: Resource not found for the segment Customer
 ### odata-navigation-single / mysql8
-SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = @p1);
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-navigation-collection / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
 ### odata-count-segment / mysql8
 SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
 !error ResourceNotFound: Resource not found for the segment Product
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-property / mysql8
-SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-expand / mysql8
 SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
-SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = @p1;
+  p1 Int32 = 1 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-select-paging / mysql8
 SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
 SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
 ### odata-filter-comparisons / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1 OR entity0.productID <> @p2 OR entity0.productID > @p3 OR entity0.productID < @p4 OR entity0.unitPrice >= @p5 OR entity0.unitPrice <= @p6;
   p1 Int32 = 1 (Int32)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -1126,26 +1205,26 @@ SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity
   p5 Double = 5.5 (Double)
   p6 Double = 6 (Double)
 ### odata-filter-logic / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 AND entity0.productID < @p2 OR NOT (entity0.productName = @p3);
   p1 Int32 = 1 (Int32)
   p2 Int32 = 5 (Int32)
   p3 String = 'x'
 ### odata-filter-arithmetic / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > entity0.unitsInStock * @p2 - entity0.unitsOnOrder / @p3;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
-SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+SELECT * FROM nw_prod AS entity0 WHERE -entity0.unitPrice < @p1;
   p1 Double = 0 (Double)
 ### odata-filter-functions / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+SELECT * FROM nw_prod AS entity0 WHERE UPPER(entity0.productName) = @p1 AND LOWER(entity0.productName) = @p2 AND TRIM(entity0.productName) = @p3 AND (CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4 AND ROUND(entity0.unitPrice, 0) = @p5;
   p1 String = 'A'
   p2 String = 'a'
   p3 String = 'a'
   p4 String = 'ab'
   p5 Double = 2 (Double)
 ### odata-filter-date-functions / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((HOUR(entity0.orderDate)) = @p4)) AND ((MINUTE(entity0.orderDate)) = @p5)) AND ((SECOND(entity0.orderDate)) = @p6));
+SELECT * FROM nw_ord AS entity0 WHERE YEAR(entity0.orderDate) = @p1 AND MONTH(entity0.orderDate) = @p2 AND DAY(entity0.orderDate) = @p3 AND HOUR(entity0.orderDate) = @p4 AND MINUTE(entity0.orderDate) = @p5 AND SECOND(entity0.orderDate) = @p6;
   p1 Int32 = 2020 (Int32)
   p2 Int32 = 1 (Int32)
   p3 Int32 = 2 (Int32)
@@ -1153,33 +1232,42 @@ SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND
   p5 Int32 = 4 (Int32)
   p6 Int32 = 5 (Int32)
 ### odata-filter-date-constant / mysql8
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate > @p1;
   p1 DateTime = 2020-01-02T03:04:05.0000000/Local
 ### odata-filter-like-constant / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = 'a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName, '%'));
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%'));
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT((CONCAT('%', entity0.productName)), '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName);
 ### odata-filter-in / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
-SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN (@p1, @p2);
+  p1 String = 'a'
+  p2 String = 'b'c'
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (@p1, @p2);
+  p1 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
+  p2 DateTime = 2021-03-04T00:00:00.0000000/Unspecified
 ### odata-filter-bool / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
-SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int16 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1);
+  p1 Int16 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
   p1 Int16 = 1 (Int32)
 ### odata-filter-null / mysql8
-!error : Object reference not set to an instance of an object.
-!error : Object reference not set to an instance of an object.
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NULL;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NOT NULL;
 ### odata-filter-navigation / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-orderby / mysql8
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
@@ -1187,9 +1275,9 @@ SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categor
 ### odata-top-skip / mysql8
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
 ### odata-count-true / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
   p1 Double = 5 (Double)
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 ### odata-skiptoken / mysql8
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
@@ -1198,10 +1286,12 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.pr
   p1 String = 'abc'
   p2 Int32 = 5 (Int32)
 ### odata-remove / mysql8
-DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+DELETE FROM nw_prod WHERE nw_prod.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !result
 ### odata-update / mysql8
-SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = @p1;
+  p1 Int32 = 5 (Int32)
 !result Object reference not set to an instance of an object. (error)
 ### odata-add / mysql8
 INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
@@ -1363,33 +1453,40 @@ DELETE FROM laggregating WHERE laggregating.name = @p1 AND laggregating.name <> 
   p1 String = 'agg2'
   p2 String = 'agg3'
 ### odata-key-int / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-key-string / mariadb
-!error : Query should not consists of string scalars (Parameter 'rawExpression')
+SELECT * FROM nw_cust AS entity0 WHERE entity0.customerID = @p1;
+  p1 String = 'ALFKI'
+!error ResourceNotFound: Resource not found for the segment Customer
 ### odata-navigation-single / mariadb
-SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = 5);
+SELECT * FROM nw_cat AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_prod AS entity1 WHERE entity1.productID = @p1);
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-navigation-collection / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = 1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (SELECT entity1.categoryID FROM nw_cat AS entity1 WHERE entity1.categoryID = @p1);
+  p1 Int32 = 1 (Int32)
 ### odata-count-segment / mariadb
 SELECT COUNT(*) AS column1 FROM nw_prod AS entity0;
 !error ResourceNotFound: Resource not found for the segment Product
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-property / mariadb
-SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = 5;
+SELECT entity0.productName FROM nw_prod AS entity0 WHERE entity0.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !error ResourceNotFound: Resource not found for the segment Product
 ### odata-expand / mariadb
 SELECT entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity1.categoryID AS Category$$$categoryID, entity1.categoryName AS Category$$$categoryName, entity1.description AS Category$$$description, entity0.productID AS productID, entity0.productName AS productName, entity0.supplierID AS supplierID, entity0.categoryID AS categoryID, entity0.quantityPerUnit AS quantityPerUnit, entity0.unitPrice AS unitPrice, entity0.unitsInStock AS unitsInStock, entity0.unitsOnOrder AS unitsOnOrder, entity0.reorderLevel AS reorderLevel, entity0.discontinued AS discontinued, entity2.supplierID AS Supplier$$$supplierID, entity2.companyName AS Supplier$$$companyName, entity2.contactName AS Supplier$$$contactName, entity2.contactTitle AS Supplier$$$contactTitle, entity2.address AS Supplier$$$address, entity2.city AS Supplier$$$city, entity2.region AS Supplier$$$region, entity2.postalCode AS Supplier$$$postalCode, entity2.country AS Supplier$$$country, entity2.phone AS Supplier$$$phone, entity2.fax AS Supplier$$$fax, entity2.homePage AS Supplier$$$homePage FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categoryID = entity0.categoryID INNER JOIN nw_supp AS entity2 ON entity2.supplierID = entity0.supplierID;
-SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = 1;
+SELECT entity0.categoryID AS categoryID, entity0.categoryName AS categoryName, entity0.description AS description, entity1.productID AS _$0_$1_$2_Product$$$productID, entity1.productName AS _$0_$1_$2_Product$$$productName, entity1.supplierID AS _$0_$1_$2_Product$$$supplierID, entity1.categoryID AS _$0_$1_$2_Product$$$categoryID, entity1.quantityPerUnit AS _$0_$1_$2_Product$$$quantityPerUnit, entity1.unitPrice AS _$0_$1_$2_Product$$$unitPrice, entity1.unitsInStock AS _$0_$1_$2_Product$$$unitsInStock, entity1.unitsOnOrder AS _$0_$1_$2_Product$$$unitsOnOrder, entity1.reorderLevel AS _$0_$1_$2_Product$$$reorderLevel, entity1.discontinued AS _$0_$1_$2_Product$$$discontinued FROM nw_cat AS entity0 INNER JOIN nw_prod AS entity1 ON entity1.categoryID = entity0.categoryID WHERE entity0.categoryID = @p1;
+  p1 Int32 = 1 (Int32)
 !error ResourceNotFound: Resource not found for the segment Category
 ### odata-select-paging / mariadb
 SELECT entity0.productName, entity0.unitPrice, entity0.productID FROM nw_prod AS entity0 LIMIT 5;
 SELECT entity0.productID, entity0.productName FROM nw_prod AS entity0 LIMIT 5;
 ### odata-filter-comparisons / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity0.productID <> @p2)) OR (entity0.productID > @p3)) OR (entity0.productID < @p4)) OR (entity0.unitPrice >= @p5)) OR (entity0.unitPrice <= @p6));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID = @p1 OR entity0.productID <> @p2 OR entity0.productID > @p3 OR entity0.productID < @p4 OR entity0.unitPrice >= @p5 OR entity0.unitPrice <= @p6;
   p1 Int32 = 1 (Int32)
   p2 Int32 = 2 (Int32)
   p3 Int32 = 3 (Int32)
@@ -1397,26 +1494,26 @@ SELECT * FROM nw_prod AS entity0 WHERE ((((((entity0.productID = @p1) OR (entity
   p5 Double = 5.5 (Double)
   p6 Double = 6 (Double)
 ### odata-filter-logic / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE (((entity0.productID > @p1) AND (entity0.productID < @p2)) OR NOT ((entity0.productName = @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 AND entity0.productID < @p2 OR NOT (entity0.productName = @p3);
   p1 Int32 = 1 (Int32)
   p2 Int32 = 5 (Int32)
   p3 String = 'x'
 ### odata-filter-arithmetic / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE ((entity0.unitPrice + @p1) > ((entity0.unitsInStock * @p2) - (entity0.unitsOnOrder / @p3)));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice + @p1 > entity0.unitsInStock * @p2 - entity0.unitsOnOrder / @p3;
   p1 Double = 1 (Double)
   p2 Double = 2 (Double)
   p3 Double = 3 (Double)
-SELECT * FROM nw_prod AS entity0 WHERE ( -(entity0.unitPrice) < @p1);
+SELECT * FROM nw_prod AS entity0 WHERE -entity0.unitPrice < @p1;
   p1 Double = 0 (Double)
 ### odata-filter-functions / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE ((((((UPPER(entity0.productName)) = @p1) AND ((LOWER(entity0.productName)) = @p2)) AND ((TRIM(entity0.productName)) = @p3)) AND ((CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4)) AND ((ROUND(entity0.unitPrice, 0)) = @p5));
+SELECT * FROM nw_prod AS entity0 WHERE UPPER(entity0.productName) = @p1 AND LOWER(entity0.productName) = @p2 AND TRIM(entity0.productName) = @p3 AND (CONCAT(entity0.productName, entity0.quantityPerUnit)) = @p4 AND ROUND(entity0.unitPrice, 0) = @p5;
   p1 String = 'A'
   p2 String = 'a'
   p3 String = 'a'
   p4 String = 'ab'
   p5 Double = 2 (Double)
 ### odata-filter-date-functions / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND ((MONTH(entity0.orderDate)) = @p2)) AND ((DAY(entity0.orderDate)) = @p3)) AND ((HOUR(entity0.orderDate)) = @p4)) AND ((MINUTE(entity0.orderDate)) = @p5)) AND ((SECOND(entity0.orderDate)) = @p6));
+SELECT * FROM nw_ord AS entity0 WHERE YEAR(entity0.orderDate) = @p1 AND MONTH(entity0.orderDate) = @p2 AND DAY(entity0.orderDate) = @p3 AND HOUR(entity0.orderDate) = @p4 AND MINUTE(entity0.orderDate) = @p5 AND SECOND(entity0.orderDate) = @p6;
   p1 Int32 = 2020 (Int32)
   p2 Int32 = 1 (Int32)
   p3 Int32 = 2 (Int32)
@@ -1424,33 +1521,42 @@ SELECT * FROM nw_ord AS entity0 WHERE (((((((YEAR(entity0.orderDate)) = @p1) AND
   p5 Int32 = 4 (Int32)
   p6 Int32 = 5 (Int32)
 ### odata-filter-date-constant / mariadb
-SELECT * FROM nw_ord AS entity0 WHERE (entity0.orderDate > @p1);
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate > @p1;
   p1 DateTime = 2020-01-02T03:04:05.0000000/Local
 ### odata-filter-like-constant / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = 'a%'
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.productName LIKE @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName, '%'));
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%'));
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT((CONCAT('%', entity0.productName)), '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName);
 ### odata-filter-in / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (1,2,3);
-SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN ('a','b''c');
-SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (2020-01-02,2021-03-04);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 2 (Int32)
+  p3 Int32 = 3 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IN (@p1, @p2);
+  p1 String = 'a'
+  p2 String = 'b'c'
+SELECT * FROM nw_ord AS entity0 WHERE entity0.orderDate IN (@p1, @p2);
+  p1 DateTime = 2020-01-02T00:00:00.0000000/Unspecified
+  p2 DateTime = 2021-03-04T00:00:00.0000000/Unspecified
 ### odata-filter-bool / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued;
-SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued);
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.discontinued = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int16 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1);
+  p1 Int16 = 1 (Int32)
+SELECT * FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
   p1 Int16 = 1 (Int32)
 ### odata-filter-null / mariadb
-!error : Object reference not set to an instance of an object.
-!error : Object reference not set to an instance of an object.
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NULL;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.productName IS NOT NULL;
 ### odata-filter-navigation / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.categoryID = @p1);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID = @p1;
   p1 Int32 = 1 (Int32)
 ### odata-orderby / mariadb
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productName DESC, entity0.productID;
@@ -1458,9 +1564,9 @@ SELECT * FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity1.categor
 ### odata-top-skip / mariadb
 SELECT * FROM nw_prod AS entity0 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
 ### odata-count-true / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1) ORDER BY entity0.productID LIMIT 10 OFFSET 5;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1 ORDER BY entity0.productID LIMIT 10 OFFSET 5;
   p1 Double = 5 (Double)
-SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE (entity0.unitPrice > @p1);
+SELECT COUNT(*) AS column1 FROM nw_prod AS entity0 WHERE entity0.unitPrice > @p1;
   p1 Double = 5 (Double)
 ### odata-skiptoken / mariadb
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID > @p1 ORDER BY entity0.productID LIMIT 5;
@@ -1469,10 +1575,12 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName >= @p1 AND entity0.pr
   p1 String = 'abc'
   p2 Int32 = 5 (Int32)
 ### odata-remove / mariadb
-DELETE FROM nw_prod WHERE nw_prod.productID = 5;
+DELETE FROM nw_prod WHERE nw_prod.productID = @p1;
+  p1 Int32 = 5 (Int32)
 !result
 ### odata-update / mariadb
-SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = 5;
+SELECT entity0.categoryID AS entity0_categoryID, entity0.categoryName AS entity0_categoryName, entity0.description AS entity0_description FROM nw_cat AS entity0 WHERE entity0.categoryID = @p1;
+  p1 Int32 = 5 (Int32)
 !result Object reference not set to an instance of an object. (error)
 ### odata-add / mariadb
 INSERT INTO nw_cat ( categoryName, description) VALUES (@p1, @p2 ) ; SELECT LAST_INSERT_ID();
