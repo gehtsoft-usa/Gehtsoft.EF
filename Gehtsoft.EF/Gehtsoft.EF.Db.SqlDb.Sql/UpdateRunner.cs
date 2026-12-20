@@ -89,7 +89,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                 if (updateAssign.Expression != null)
                 {
                     // a constant is a value, typed as before; an expression its node
-                    mUpdateBuilder.AddUpdateColumn(column, Translate(updateAssign.Expression));
+                    mUpdateBuilder.AddUpdateColumn(column, Required(updateAssign.Expression));
                 }
                 else if (updateAssign.Select != null)
                 {

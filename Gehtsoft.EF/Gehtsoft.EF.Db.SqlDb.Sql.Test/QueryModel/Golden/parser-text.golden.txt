@@ -122,6 +122,25 @@ SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.fr
   p2 Double = 2 (Double)
   p3 String = '123'
   p4 String = '!'
+### where-bool-bare / mssql
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int32 = 1 (Int32)
+### where-bool-not / mssql
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1) AND entity0.productID > @p2;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 0 (Int32)
+### condition-as-value / mssql
+SELECT CASE WHEN entity0.unitPrice > @p1 THEN @p2 ELSE @p3 END AS Expensive FROM nw_prod AS entity0 WHERE entity0.discontinued = CASE WHEN entity0.unitPrice > @p4 THEN @p5 ELSE @p6 END OR CASE WHEN entity0.unitPrice > @p7 THEN @p8 ELSE @p9 END = @p10;
+  p1 Double = 10 (Double)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 0 (Int32)
+  p4 Double = 10 (Double)
+  p5 Int32 = 1 (Int32)
+  p6 Int32 = 0 (Int32)
+  p7 Double = 10 (Double)
+  p8 Int32 = 1 (Int32)
+  p9 Int32 = 0 (Int32)
+  p10 Int32 = 1 (Int32)
 ### insert-values / mssql
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, phone, fax, homePage) OUTPUT INSERTED.supplierID VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11 ) ;
   p1 String = 'Gehtsoft'
@@ -139,6 +158,12 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) OUTPUT INSERTED.supplierID SELECT CONCAT(entity0.companyName, @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2;
   p1 String = ' Copy'
   p2 String = 'USA'
+### insert-select-condition-as-value / mssql
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) OUTPUT INSERTED.supplierID SELECT entity0.companyName AS CompanyName, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE CASE WHEN entity0.supplierID > @p1 THEN @p2 ELSE @p3 END = @p4;
+  p1 Int32 = 3 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 0 (Int32)
+  p4 Int32 = 1 (Int32)
 ### update-values / mssql
 UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
@@ -283,6 +308,25 @@ SELECT entity0.freight - :p1 AS Minus, entity0.freight / :p2 AS Div, -entity0.fr
   p2 Double = 2 (Double)
   p3 String = '123'
   p4 String = '!'
+### where-bool-bare / oracle
+SELECT entity0.productName AS ProductName FROM nw_prod entity0 WHERE entity0.discontinued = :p1
+  p1 Int32 = 1 (Int32)
+### where-bool-not / oracle
+SELECT entity0.productName AS ProductName FROM nw_prod entity0 WHERE NOT (entity0.discontinued = :p1) AND entity0.productID > :p2
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 0 (Int32)
+### condition-as-value / oracle
+SELECT CASE WHEN entity0.unitPrice > :p1 THEN :p2 ELSE :p3 END AS Expensive FROM nw_prod entity0 WHERE entity0.discontinued = CASE WHEN entity0.unitPrice > :p4 THEN :p5 ELSE :p6 END OR CASE WHEN entity0.unitPrice > :p7 THEN :p8 ELSE :p9 END = :p10
+  p1 Double = 10 (Double)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 0 (Int32)
+  p4 Double = 10 (Double)
+  p5 Int32 = 1 (Int32)
+  p6 Int32 = 0 (Int32)
+  p7 Double = 10 (Double)
+  p8 Int32 = 1 (Int32)
+  p9 Int32 = 0 (Int32)
+  p10 Int32 = 1 (Int32)
 ### insert-values / oracle
 INSERT INTO nw_supp ( supplierID, companyName, contactName, contactTitle, address, city, region, postalCode, country, phone, fax, homePage) VALUES (nw_supp_supplierID.nextval, :p1, :p2, :p3, :p4, :p5, :p6, :p7, :p8, :p9, :p10, :p11 ) RETURNING supplierID INTO :p12
   p1 String = 'Gehtsoft'
@@ -302,6 +346,13 @@ BEGIN INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, cit
   p1 String = ' Copy'
   p2 String = 'USA'
   p3 Int32 = DBNull
+### insert-select-condition-as-value / oracle
+BEGIN INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, supplierID) SELECT entity0.companyName AS CompanyName, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country, nw_supp_supplierID.nextval AS column1 FROM nw_supp entity0 WHERE CASE WHEN entity0.supplierID > :p1 THEN :p2 ELSE :p3 END = :p4; SELECT nw_supp_supplierID.currval INTO :p5 FROM dual; END;
+  p1 Int32 = 3 (Int32)
+  p2 Int32 = 1 (Int32)
+  p3 Int32 = 0 (Int32)
+  p4 Int32 = 1 (Int32)
+  p5 Int32 = DBNull
 ### update-values / oracle
 UPDATE nw_supp SET city=:p1, region=:p2 WHERE nw_supp.supplierID = :p3
   p1 String = 'Town'
@@ -446,6 +497,25 @@ SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.fr
   p2 Double = 2 (Double)
   p3 String = '123'
   p4 String = '!'
+### where-bool-bare / pgsql
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Boolean = True (Boolean)
+### where-bool-not / pgsql
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1) AND entity0.productID > @p2;
+  p1 Boolean = True (Boolean)
+  p2 Int32 = 0 (Int32)
+### condition-as-value / pgsql
+SELECT CASE WHEN entity0.unitPrice > @p1 THEN @p2 ELSE @p3 END AS Expensive FROM nw_prod AS entity0 WHERE entity0.discontinued = CASE WHEN entity0.unitPrice > @p4 THEN @p5 ELSE @p6 END OR CASE WHEN entity0.unitPrice > @p7 THEN @p8 ELSE @p9 END = @p10;
+  p1 Double = 10 (Double)
+  p2 Boolean = True (Boolean)
+  p3 Boolean = False (Boolean)
+  p4 Double = 10 (Double)
+  p5 Boolean = True (Boolean)
+  p6 Boolean = False (Boolean)
+  p7 Double = 10 (Double)
+  p8 Boolean = True (Boolean)
+  p9 Boolean = False (Boolean)
+  p10 Boolean = True (Boolean)
 ### insert-values / pgsql
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, phone, fax, homePage) VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11 ) ; SELECT last_value from nw_supp_supplierID_seq;
   p1 String = 'Gehtsoft'
@@ -463,6 +533,12 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName || @p1 AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; SELECT last_value from nw_supp_supplierID_seq;
   p1 String = ' Copy'
   p2 String = 'USA'
+### insert-select-condition-as-value / pgsql
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName AS CompanyName, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE CASE WHEN entity0.supplierID > @p1 THEN @p2 ELSE @p3 END = @p4; SELECT last_value from nw_supp_supplierID_seq;
+  p1 Int32 = 3 (Int32)
+  p2 Boolean = True (Boolean)
+  p3 Boolean = False (Boolean)
+  p4 Boolean = True (Boolean)
 ### update-values / pgsql
 UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
@@ -607,6 +683,19 @@ SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.fr
   p2 Double = 2 (Double)
   p3 String = '123'
   p4 String = '!'
+### where-bool-bare / sqlite
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int32 = 1 (Int32)
+### where-bool-not / sqlite
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1) AND entity0.productID > @p2;
+  p1 Int32 = 1 (Int32)
+  p2 Int32 = 0 (Int32)
+### condition-as-value / sqlite
+SELECT entity0.unitPrice > @p1 AS Expensive FROM nw_prod AS entity0 WHERE entity0.discontinued = (entity0.unitPrice > @p2) OR (entity0.unitPrice > @p3) = @p4;
+  p1 Double = 10 (Double)
+  p2 Double = 10 (Double)
+  p3 Double = 10 (Double)
+  p4 Int32 = 1 (Int32)
 ### insert-values / sqlite
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, phone, fax, homePage) VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11 ) ; select last_insert_rowid();
   p1 String = 'Gehtsoft'
@@ -624,6 +713,10 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName || @p1 AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; select last_insert_rowid();
   p1 String = ' Copy'
   p2 String = 'USA'
+### insert-select-condition-as-value / sqlite
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName AS CompanyName, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE (entity0.supplierID > @p1) = @p2; select last_insert_rowid();
+  p1 Int32 = 3 (Int32)
+  p2 Int32 = 1 (Int32)
 ### update-values / sqlite
 UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
@@ -768,6 +861,25 @@ SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.fr
   p2 Double = 2 (Double)
   p3 String = '123'
   p4 String = '!'
+### where-bool-bare / mysql8
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int16 = 1 (Int32)
+### where-bool-not / mysql8
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1) AND entity0.productID > @p2;
+  p1 Int16 = 1 (Int32)
+  p2 Int32 = 0 (Int32)
+### condition-as-value / mysql8
+SELECT CASE WHEN entity0.unitPrice > @p1 THEN @p2 ELSE @p3 END AS Expensive FROM nw_prod AS entity0 WHERE entity0.discontinued = CASE WHEN entity0.unitPrice > @p4 THEN @p5 ELSE @p6 END OR CASE WHEN entity0.unitPrice > @p7 THEN @p8 ELSE @p9 END = @p10;
+  p1 Double = 10 (Double)
+  p2 Int16 = 1 (Int32)
+  p3 Int16 = 0 (Int32)
+  p4 Double = 10 (Double)
+  p5 Int16 = 1 (Int32)
+  p6 Int16 = 0 (Int32)
+  p7 Double = 10 (Double)
+  p8 Int16 = 1 (Int32)
+  p9 Int16 = 0 (Int32)
+  p10 Int16 = 1 (Int32)
 ### insert-values / mysql8
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, phone, fax, homePage) VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11 ) ; SELECT LAST_INSERT_ID();
   p1 String = 'Gehtsoft'
@@ -785,6 +897,12 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT CONCAT(entity0.companyName, @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; SELECT MAX(supplierID) FROM nw_supp;
   p1 String = ' Copy'
   p2 String = 'USA'
+### insert-select-condition-as-value / mysql8
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName AS CompanyName, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE CASE WHEN entity0.supplierID > @p1 THEN @p2 ELSE @p3 END = @p4; SELECT MAX(supplierID) FROM nw_supp;
+  p1 Int32 = 3 (Int32)
+  p2 Int16 = 1 (Int32)
+  p3 Int16 = 0 (Int32)
+  p4 Int16 = 1 (Int32)
 ### update-values / mysql8
 UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'
@@ -929,6 +1047,25 @@ SELECT entity0.freight - @p1 AS Minus, entity0.freight / @p2 AS Div, -entity0.fr
   p2 Double = 2 (Double)
   p3 String = '123'
   p4 String = '!'
+### where-bool-bare / mariadb
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE entity0.discontinued = @p1;
+  p1 Int16 = 1 (Int32)
+### where-bool-not / mariadb
+SELECT entity0.productName AS ProductName FROM nw_prod AS entity0 WHERE NOT (entity0.discontinued = @p1) AND entity0.productID > @p2;
+  p1 Int16 = 1 (Int32)
+  p2 Int32 = 0 (Int32)
+### condition-as-value / mariadb
+SELECT CASE WHEN entity0.unitPrice > @p1 THEN @p2 ELSE @p3 END AS Expensive FROM nw_prod AS entity0 WHERE entity0.discontinued = CASE WHEN entity0.unitPrice > @p4 THEN @p5 ELSE @p6 END OR CASE WHEN entity0.unitPrice > @p7 THEN @p8 ELSE @p9 END = @p10;
+  p1 Double = 10 (Double)
+  p2 Int16 = 1 (Int32)
+  p3 Int16 = 0 (Int32)
+  p4 Double = 10 (Double)
+  p5 Int16 = 1 (Int32)
+  p6 Int16 = 0 (Int32)
+  p7 Double = 10 (Double)
+  p8 Int16 = 1 (Int32)
+  p9 Int16 = 0 (Int32)
+  p10 Int16 = 1 (Int32)
 ### insert-values / mariadb
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country, phone, fax, homePage) VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11 ) ; SELECT LAST_INSERT_ID();
   p1 String = 'Gehtsoft'
@@ -946,6 +1083,12 @@ INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, reg
 INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT CONCAT(entity0.companyName, @p1) AS autocolumn1, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE entity0.country = @p2; SELECT MAX(supplierID) FROM nw_supp;
   p1 String = ' Copy'
   p2 String = 'USA'
+### insert-select-condition-as-value / mariadb
+INSERT INTO nw_supp ( companyName, contactName, contactTitle, address, city, region, postalCode, country) SELECT entity0.companyName AS CompanyName, entity0.contactName AS ContactName, entity0.contactTitle AS ContactTitle, entity0.address AS Address, entity0.city AS City, entity0.region AS Region, entity0.postalCode AS PostalCode, entity0.country AS Country FROM nw_supp AS entity0 WHERE CASE WHEN entity0.supplierID > @p1 THEN @p2 ELSE @p3 END = @p4; SELECT MAX(supplierID) FROM nw_supp;
+  p1 Int32 = 3 (Int32)
+  p2 Int16 = 1 (Int32)
+  p3 Int16 = 0 (Int32)
+  p4 Int16 = 1 (Int32)
 ### update-values / mariadb
 UPDATE nw_supp SET city=@p1, region=@p2 WHERE nw_supp.supplierID = @p3;
   p1 String = 'Town'

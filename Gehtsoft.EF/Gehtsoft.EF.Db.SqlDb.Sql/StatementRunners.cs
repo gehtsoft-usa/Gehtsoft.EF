@@ -452,6 +452,9 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             return expression;
         }
 
+        /// <summary>The node of an expression that must make one: a global parameter with no value or anything else nothing is made of is reported.</summary>
+        protected SqlExpr Required(SqlBaseExpression expression) => Translate(expression) ?? throw MissedOperand(expression, "Unknown expression");
+
         private static SqlParserException MissedOperand(SqlBaseExpression operand, string message)
         {
             if (operand is GlobalParameter globalParameter)
@@ -696,26 +699,35 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                     return null;
             }
 
+            // the mask of STARTSWITH, ENDSWITH and CONTAINS is concatenated to the value by an expression of the Code DOM,
+            // translated as any other: its checks of the operands and its errors are the ones of a concatenation, as before
+            SqlBaseExpressionCollection parameters = callFunc.Parameters;
+            SqlConstant Mask() => new SqlConstant("%", SqlBaseExpression.ResultTypes.String);
+            switch (callFunc.Name)
+            {
+                case "STARTSWITH":
+                    parameters = new SqlBaseExpressionCollection { callFunc.Parameters[0], new SqlBinaryExpression(callFunc.Parameters[1], SqlBinaryExpression.OperationType.Concat, Mask()) };
+                    break;
+                case "ENDSWITH":
+                    parameters = new SqlBaseExpressionCollection { callFunc.Parameters[0], new SqlBinaryExpression(Mask(), SqlBinaryExpression.OperationType.Concat, callFunc.Parameters[1]) };
+                    break;
+                case "CONTAINS":
+                    parameters = new SqlBaseExpressionCollection
+                    {
+                        callFunc.Parameters[0],
+                        new SqlBinaryExpression(Mask(), SqlBinaryExpression.OperationType.Concat,
+                            new SqlBinaryExpression(callFunc.Parameters[1], SqlBinaryExpression.OperationType.Concat, Mask())),
+                    };
+                    break;
+            }
+
             var args = new List<SqlExpr>();
-            foreach (SqlBaseExpression parameter in callFunc.Parameters)
-                args.Add(Translate(parameter));
+            foreach (SqlBaseExpression parameter in parameters)
+                args.Add(Translate(parameter) ?? throw MissedOperand(parameter, "Unknown expression"));
 
             if (funcId != SqlFunctionId.Like)
                 return new SqlCall(funcId, args.ToArray());
 
-            // the mask of STARTSWITH, ENDSWITH and CONTAINS is concatenated to the value, '%' a value as before
-            switch (callFunc.Name)
-            {
-                case "STARTSWITH":
-                    args[1] = new SqlBinary(SqlBinaryOp.Concat, args[1], Value("%"));
-                    break;
-                case "ENDSWITH":
-                    args[1] = new SqlBinary(SqlBinaryOp.Concat, Value("%"), args[1]);
-                    break;
-                case "CONTAINS":
-                    args[1] = new SqlBinary(SqlBinaryOp.Concat, Value("%"), new SqlBinary(SqlBinaryOp.Concat, args[1], Value("%")));
-                    break;
-            }
             SqlExpr like = new SqlBinary(SqlBinaryOp.Like, args[0], args[1]);
             return isNot ? new SqlNot(like) : like;
         }
@@ -728,7 +740,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             {
                 var items = new List<SqlExpr>();
                 foreach (SqlBaseExpression expr in inExpression.RightOperandAsList)
-                    items.Add(Translate(expr));
+                    items.Add(Translate(expr) ?? throw MissedOperand(expr, "Unknown expression"));
                 return new SqlIn(left, new SqlValueList(items), negated);
             }
             if (inExpression.RightOperandAsSelect != null)

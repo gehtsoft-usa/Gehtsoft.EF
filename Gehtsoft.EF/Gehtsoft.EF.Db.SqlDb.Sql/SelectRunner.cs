@@ -205,7 +205,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         {
             foreach (SqlGroupSpecification group in grouping)
             {
-                mMainBuilder.AddGroupBy(Translate(group.Expression));
+                mMainBuilder.AddGroupBy(Required(group.Expression));
             }
         }
 
@@ -213,7 +213,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         {
             foreach (SqlSortSpecification sort in sorting)
             {
-                mMainBuilder.AddOrderBy(Translate(sort.Expression), sort.Ordering);
+                mMainBuilder.AddOrderBy(Required(sort.Expression), sort.Ordering);
             }
         }
 

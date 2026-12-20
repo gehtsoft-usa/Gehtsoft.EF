@@ -141,5 +141,30 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Rows
                     connection.Dispose();
             }
         }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public async Task AConditionAsAValue_IsCompared(string name, string driver, string connectionString)
+        {
+            // a condition where a value is expected is a CASE on SQL Server and Oracle, which have no boolean value
+            // (decision 2 of the plan: the statements of the parser normalize booleans)
+            var (connection, factory) = await Open(name, driver, connectionString);
+            try
+            {
+                var products = All<Product>(connection);
+                int same = products.Count(p => p.Discontinued == (p.UnitPrice > 10.0));
+
+                dynamic result = Environment(connection).Parse("test", "SELECT ProductName FROM Product WHERE Discontinued = (UnitPrice > 10.0)")(null);
+                ((int)result.Count).Should().Be(same);
+
+                result = Environment(connection).Parse("test", "SELECT COUNT(*) AS Cnt FROM Product WHERE (UnitPrice > 10.0) = TRUE")(null);
+                Convert.ToInt32(((IDictionary<string, object>)result[0])["Cnt"]).Should().Be(products.Count(p => p.UnitPrice > 10.0));
+            }
+            finally
+            {
+                if (factory.NeedDispose)
+                    connection.Dispose();
+            }
+        }
     }
 }

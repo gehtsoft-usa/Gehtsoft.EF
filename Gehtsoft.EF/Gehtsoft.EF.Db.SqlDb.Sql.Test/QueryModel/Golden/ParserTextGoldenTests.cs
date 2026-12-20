@@ -80,9 +80,15 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.Test.QueryModel.Golden
             yield return Case("distinct-limit-offset", "SELECT DISTINCT Country FROM Customer ORDER BY Country LIMIT 5 OFFSET 10");
             yield return Case("select-expressions", "SELECT Freight - 1.0 AS Minus, Freight / 2.0 AS Div, -Freight AS Neg, +Freight AS Pos, TOINT('123') AS Val, ShipName || '!' AS Bang FROM Order");
 
+            // ---- booleans (decision 2: a bare boolean is = true, a condition as a value a CASE where there is no boolean value) ----
+            yield return Case("where-bool-bare", "SELECT ProductName FROM Product WHERE Discontinued");
+            yield return Case("where-bool-not", "SELECT ProductName FROM Product WHERE NOT Discontinued AND ProductID > 0");
+            yield return Case("condition-as-value", "SELECT UnitPrice > 10.0 AS Expensive FROM Product WHERE Discontinued = (UnitPrice > 10.0) OR (UnitPrice > 10.0) = TRUE");
+
             // ---- modification ----
             yield return Case("insert-values", "INSERT INTO Supplier (CompanyName, ContactName, ContactTitle, Address, City, Region, PostalCode, Country) VALUES ('Gehtsoft', 'Just Gehtsoft', 'Wow', '1-st street 1', 'Omsk', NULL, '644000', 'Russia')");
             yield return Case("insert-select", "INSERT INTO Supplier (CompanyName, ContactName, ContactTitle, Address, City, Region, PostalCode, Country) SELECT CompanyName || ' Copy', ContactName, ContactTitle, Address, City, Region, PostalCode, Country FROM Supplier WHERE Country = 'USA'");
+            yield return Case("insert-select-condition-as-value", "INSERT INTO Supplier (CompanyName, ContactName, ContactTitle, Address, City, Region, PostalCode, Country) SELECT CompanyName, ContactName, ContactTitle, Address, City, Region, PostalCode, Country FROM Supplier WHERE (SupplierID > 3) = TRUE");
             yield return Case("update-values", "UPDATE Supplier SET City = 'Town', Region = NULL WHERE SupplierID = 5");
             yield return Case("update-expression", "UPDATE OrderDetail SET Quantity = Quantity + 1, Discount = UnitPrice * 0.1 WHERE Quantity > 100.0");
             yield return Case("update-subquery", "UPDATE Product SET UnitPrice = (SELECT MAX(UnitPrice) FROM OrderDetail) WHERE ProductID = 1");
