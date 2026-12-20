@@ -1,6 +1,6 @@
 # Phase 8 — Tests moved to the expression API (by permission) (plan)
 
-*Drafted 2026-12-19. Status: **draft, for NG's approval**. Part of `../PLAN.md` (approved, Gate 1).
+*Drafted 2026-12-19. Status: **approved by NG 2026-12-20** (the list of §5 and decisions 1–8 as recommended, the D list of decision 4 included). Part of `../PLAN.md` (approved, Gate 1).
 Phase 7 gate approved by NG 2026-12-19. The rules of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not
 changed without NG's explicit permission; new tests go into new files. This phase is mostly that permission: §5 is the
 list, test by test, and nothing in it is edited before NG approves it.*
