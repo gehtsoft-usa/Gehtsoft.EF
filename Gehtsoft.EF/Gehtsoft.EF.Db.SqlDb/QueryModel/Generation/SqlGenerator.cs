@@ -611,7 +611,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (query is SqlUnion union)
                 return ResultName(union.Parts[0].Query, index);
-            var select = (SqlSelect)query;
+            // a hierarchy names its columns (id, parent, level)
+            if (!(query is SqlSelect select))
+                return query.ResultColumns[index].Name;
             SqlResultColumn column = select.Columns[index];
             if (column.Name != null)
                 return column.Name;

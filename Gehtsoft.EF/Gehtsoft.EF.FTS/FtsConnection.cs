@@ -272,7 +272,7 @@ namespace Gehtsoft.EF.FTS
             TableDescriptor words2objects = AllEntities.Inst[typeof(FtsWord2ObjectEntity)].TableDescriptor;
 
             DeleteQueryBuilder mainquery = connection.GetDeleteQueryBuilder(words);
-            SqlExpr wordId = new SqlColumnRef(mainquery.Entities[0].Source, words[nameof(FtsWordEntity.ID)]);
+            SqlExpr wordId = new SqlColumnRef(mainquery.Entities[0].TableSource, words[nameof(FtsWordEntity.ID)]);
 
             SelectQueryBuilder links = connection.GetSelectQueryBuilder(words2objects);
             links.AddToResultset(words2objects[nameof(FtsWord2ObjectEntity.ID)]);

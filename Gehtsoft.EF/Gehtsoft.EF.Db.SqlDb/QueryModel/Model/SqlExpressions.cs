@@ -233,6 +233,66 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
+        /// A geometry function of the dialect.
+        ///
+        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlGeoFunctionId.FromWkb]FromWkb[/clink] makes a geometry of a WKB value, for
+        /// example `Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape", DbType.Binary), srid: 4326)`
+        /// as the value of a geometry column of an insert or an update. Distance takes two geometries; every other
+        /// function takes one.
+        /// </summary>
+        /// <param name="function">The function.</param>
+        /// <param name="geometry">The geometry; for FromWkb, the WKB value.</param>
+        /// <param name="other">The second geometry of Distance; null otherwise.</param>
+        /// <param name="srid">The SRID of the geometry FromWkb makes; 0 otherwise.</param>
+        /// <param name="tolerance">The tolerance of the measure, for the dialects that take one (Oracle); 0 for their default.</param>
+        public static SqlExpr Geometry(SqlGeoFunctionId function, SqlExpr geometry, SqlExpr other = null, int srid = 0, double tolerance = 0)
+        {
+            Required(geometry, nameof(geometry));
+            if (function == SqlGeoFunctionId.Distance)
+            {
+                if (other == null)
+                    throw new ArgumentNullException(nameof(other), "Distance takes two geometries");
+            }
+            else if (other != null)
+                throw new ArgumentException($"{function} takes one geometry", nameof(other));
+            if (srid != 0 && function != SqlGeoFunctionId.FromWkb)
+                throw new ArgumentException("Only FromWkb takes an SRID", nameof(srid));
+            if (tolerance < 0)
+                throw new ArgumentOutOfRangeException(nameof(tolerance), "The tolerance cannot be negative");
+            if (function == SqlGeoFunctionId.FromWkb)
+            {
+                if (tolerance != 0)
+                    throw new ArgumentException("FromWkb takes no tolerance", nameof(tolerance));
+                return new SqlGeoFunction(function, parameter: geometry, srid: srid);
+            }
+            return new SqlGeoFunction(function, a: geometry, b: other, tolerance: tolerance);
+        }
+
+        /// <summary>
+        /// A geometry predicate of the dialect: a relation of two geometries, a condition.
+        /// </summary>
+        /// <param name="predicate">The predicate.</param>
+        /// <param name="a">The first geometry.</param>
+        /// <param name="b">The second geometry.</param>
+        /// <param name="distance">The distance of DWithin; 0 otherwise.</param>
+        /// <param name="tolerance">The tolerance, for the dialects that take one (Oracle); 0 for their default.</param>
+        public static SqlExpr GeometryPredicate(SqlGeoPredicateId predicate, SqlExpr a, SqlExpr b, double distance = 0, double tolerance = 0)
+        {
+            Required(a, nameof(a));
+            Required(b, nameof(b));
+            if (predicate == SqlGeoPredicateId.DWithin)
+            {
+                if (distance < 0)
+                    throw new ArgumentOutOfRangeException(nameof(distance), "The distance cannot be negative");
+            }
+            else if (distance != 0)
+                throw new ArgumentException("Only DWithin takes a distance", nameof(distance));
+            if (tolerance < 0)
+                throw new ArgumentOutOfRangeException(nameof(tolerance), "The tolerance cannot be negative");
+            return new SqlGeoPredicate(predicate, a, b, distance, tolerance);
+        }
+
+        /// <summary>
         /// An aggregate function of an expression.
         /// </summary>
         /// <param name="function">The aggregate function.</param>

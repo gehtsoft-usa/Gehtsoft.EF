@@ -112,7 +112,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             /// Use it with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink]. It names the
             /// entity occurrence of this query, not its alias.
             /// </summary>
-            public SqlExpr Expression => new SqlColumnRef(Item.QueryEntity.Source, Item.Column);
+            public SqlExpr Expression => Item.QueryEntity.Reference(Item.Column);
 
             internal InQueryName(EntityQueryWithWhereBuilder.EntityQueryItem item, string alias)
             {
@@ -178,7 +178,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         /// <summary>A column of an entity of this query or of an enclosing one, as a reference to its source.</summary>
         internal static SqlExpr ColumnOf(EntityQueryWithWhereBuilder.EntityQueryItem item)
-            => new SqlColumnRef(item.QueryEntity.Source, item.Column);
+            => item.QueryEntity.Reference(item.Column);
 
         /// <summary>
         /// The type a value of the CLR type is bound with: the dialect's map, an enumeration as its number, an entity

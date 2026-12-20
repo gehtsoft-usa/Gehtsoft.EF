@@ -229,6 +229,36 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         internal QueryBuilderEntity AddTable(TableDescriptor table, TableJoinType joinType) => base.AddTable(table, null, joinType, null, null);
 
         /// <summary>
+        /// Adds a query to FROM: a select, a union or a hierarchical select, as a derived table.
+        ///
+        /// The [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.Table]Table[/clink] of the entity returned
+        /// lists the result columns of the query, by the names the query gives them and their types; use them as the
+        /// columns of the entity, for example `select.AddToResultset(entity.Table["total"], entity)` or
+        /// `entity.On.Property(entity.Table["id"], entity).Eq().Property(otherColumn)`. Set the join condition with
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On]On[/clink].
+        ///
+        /// The query is taken as it is now: a change of it afterwards throws, as for a subquery.
+        /// </summary>
+        /// <param name="query">The query; a builder that has no statement (a text-only builder) is not accepted.</param>
+        /// <param name="joinType">How the query is joined; `None` for a source of its own (no `ON`).</param>
+        /// <returns>The entity of the derived table.</returns>
+        public QueryBuilderEntity AddTable(AQueryBuilder query, TableJoinType joinType)
+        {
+            if (query == null)
+                throw new ArgumentNullException(nameof(query));
+            if (ReferenceEquals(query, this))
+                throw new ArgumentException("A query cannot be a source of its own", nameof(query));
+            if (query.EmbeddedStatement() == null)
+                throw new ArgumentException("The query has no statement to use as a source", nameof(query));
+            SqlQueryStatement statement = query.StatementToEmbed();
+            var columns = new TableDescriptor($"(query {Entities.Count})");
+            IReadOnlyList<SqlResultColumn> results = statement.ResultColumns;
+            for (int i = 0; i < results.Count; i++)
+                columns.Add(new TableDescriptor.ColumnInfo { Name = mSpecifics.Generator.ResultName(statement, i), DbType = results[i].DbType });
+            return AddSource(columns, alias => new SqlQuerySource(statement, alias), joinType);
+        }
+
+        /// <summary>
         /// The flag indicating that the query must return only distinct resultset rows.
         /// </summary>
         public bool Distinct
@@ -879,7 +909,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (reference != null)
                 return reference;
             string text = GetAlias(column, entity);
-            return entity?.Source != null ? new SqlColumnRef(entity.Source, column) : ConditionBuilder.Text(text);
+            return entity?.Source != null ? entity.Reference(column) : ConditionBuilder.Text(text);
         }
 
         // The text of a column reference in transitional names: what GetAlias returned for it.
@@ -895,12 +925,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             {
                 foreach (QueryBuilderEntity candidate in mEntities)
                     if (candidate.Table == column.Table)
-                        return new SqlColumnRef(candidate.Source, column);
+                        return candidate.Reference(column);
                 return null;
             }
             foreach (QueryBuilderEntity candidate in mEntities)
                 if (candidate == entity)
-                    return new SqlColumnRef(candidate.Source, column);
+                    return candidate.Reference(column);
             return null;
         }
 

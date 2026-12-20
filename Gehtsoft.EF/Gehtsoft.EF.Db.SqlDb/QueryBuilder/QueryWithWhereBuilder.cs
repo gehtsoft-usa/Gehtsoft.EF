@@ -28,8 +28,33 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public string Alias { get; internal set; }
 
-        // The source of the statement this table is (Phase 2); its transitional name is the alias.
-        internal SqlTableSource Source { get; set; }
+        // The source of the statement this table is (Phase 2); its transitional name is the alias. A table, or a query
+        // added by SelectQueryBuilder.AddTable(AQueryBuilder, …) (Phase 8).
+        internal SqlSource Source { get; set; }
+
+        // The source as a table; null for a query.
+        internal SqlTableSource TableSource => Source as SqlTableSource;
+
+        /// <summary>
+        /// A column of this entity: of its table, or a result column of its query (a column of <see cref="Table"/>, or one
+        /// of the same name).
+        /// </summary>
+        internal SqlExpr Reference(TableDescriptor.ColumnInfo column)
+        {
+            if (Source is SqlTableSource table)
+                return new SqlColumnRef(table, column);
+            IReadOnlyList<SqlResultColumn> outputs = Source.OutputColumns;
+            int index = -1;
+            for (int i = 0; i < Table.Count && index < 0; i++)
+                if (ReferenceEquals(Table[i], column))
+                    index = i;
+            for (int i = 0; i < Table.Count && index < 0; i++)
+                if (string.Equals(Table[i].Name, column.Name, StringComparison.Ordinal))
+                    index = i;
+            if (index < 0 || index >= outputs.Count)
+                throw new ArgumentException($"The column {column.Name} is not a result column of the query", nameof(column));
+            return new SqlOutputRef(Source, outputs[index]);
+        }
 
         /// <summary>
         /// How to table is connected.
@@ -166,6 +191,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 JoinType = joinType,
                 ConnectedToTable = connectedToTable,
                 ConnectedToField = connectedToColumn,
+            };
+            BeforeChange();
+            mEntities.Add(rentity);
+            return rentity;
+        }
+
+        // A source that is not a table (a query, Phase 8): the table describes its result columns.
+        internal QueryBuilderEntity AddSource(TableDescriptor table, Func<string, SqlSource> source, TableJoinType joinType)
+        {
+            string alias = NextAlias;
+            QueryBuilderEntity rentity = new QueryBuilderEntity(this)
+            {
+                Table = table,
+                Alias = alias,
+                Source = source(alias),
+                JoinType = joinType,
             };
             BeforeChange();
             mEntities.Add(rentity);
@@ -381,13 +422,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>The source of the target table: a statement that reads the same rows can share it.</summary>
-        internal SqlTableSource Target => mEntities[0].Source;
+        internal SqlTableSource Target => mEntities[0].TableSource;
 
         SqlExpr ISqlColumnSource.ColumnReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
             if (entity != null && entity != mEntities[0])
                 return null;
-            return column.Table == mDescriptor ? new SqlColumnRef(mEntities[0].Source, column) : null;
+            return column.Table == mDescriptor ? new SqlColumnRef(mEntities[0].TableSource, column) : null;
         }
 
         /// <summary>

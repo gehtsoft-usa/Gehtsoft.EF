@@ -143,6 +143,9 @@ namespace Gehtsoft.EF.Test.QueryModel.RemovedApi
         [InlineData("union.AddOrderBy(union.QueryTableDescriptor[\"b\"], SortDir.Desc);")]
         [InlineData("q.AddToResultset(SqlExpressions.Function(SqlFunctionId.Left, r.Expression, SqlExpressions.Number(2)), typeof(string), \"fn\");")]
         [InlineData("p.ParameterName.Should().Be(\"a\");")]
+        [InlineData("var e = select.AddTable(totals, TableJoinType.Left);\nselect.AddToResultset(e.Table[\"total\"], e, \"k1\");")]
+        [InlineData("q.Where.And().Expression(SqlExpressions.GeometryPredicate(SqlGeoPredicateId.DWithin, q.Column(t[\"shape\"]), SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter(\"area\"), srid: 4326), distance: 2.5));")]
+        [InlineData("insert.SetColumnValue(\"shape\", SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter(\"shape\"), srid: 9999));")]
         [InlineData("// builder.Raw(\"TRUE\") and Entities[0].Alias in a comment")]
         [InlineData("string s = \"builder.Raw(x) .Alias QueryNames.Resolve\";")]
         public void ThePatterns_DoNotFindTheReplacementsOrWhatStays(string code)
