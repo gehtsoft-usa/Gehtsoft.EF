@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
@@ -302,9 +303,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetSelectEntitiesQueryBase<TestFunctionEntity>())
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
-                query.AddExpressionToResultset(connection.GetLanguageSpecifics().GetSqlFunction(
-                    functionId, new[] { query.GetReference(propertyName).Alias }
-                    ), DbType.Object, "fn");
+                query.AddToResultset(SqlExpressions.Function(functionId, query.GetReference(propertyName).Expression), typeof(T), "fn");
                 query.Execute();
                 if (!query.ReadNext())
                     return default;
@@ -318,9 +317,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetGenericSelectEntityQuery<TestFunctionEntity>())
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
-                query.AddExpressionToResultset(connection.GetLanguageSpecifics().GetSqlFunction(
-                    functionId, new[] { query.GetReference(propertyName).Alias, arg2.ToString() }
-                    ), DbType.Object, "fn");
+                query.AddToResultset(SqlExpressions.Function(functionId, query.GetReference(propertyName).Expression, SqlExpressions.Number((int)arg2)), typeof(T), "fn");
                 query.Execute();
                 if (!query.ReadNext())
                     return default;
@@ -569,14 +566,11 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetGenericSelectEntityQuery<TestFunctionEntity>())
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
-                query.AddExpressionToResultset(
-                    connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.Concat,
-                        new[]
-                        {
-                            query.GetReference(nameof(TestFunctionEntity.StringValue)).Alias,
-                            query.GetReference(nameof(TestFunctionEntity.StringValue1)).Alias,
-                        }),
-                    DbType.String, "r");
+                query.AddToResultset(
+                    SqlExpressions.Function(SqlFunctionId.Concat,
+                        query.GetReference(nameof(TestFunctionEntity.StringValue)).Expression,
+                        query.GetReference(nameof(TestFunctionEntity.StringValue1)).Expression),
+                    typeof(string), "r");
 
                 query.Execute();
                 query.ReadNext();
@@ -602,20 +596,12 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetGenericSelectEntityQuery<TestFunctionEntity>())
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
-                query.AddExpressionToResultset(
-                    connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.Length,
-                        new[]
-                        {
-                            query.GetReference(nameof(TestFunctionEntity.StringValue)).Alias,
-                        }),
-                    DbType.Int32, "r");
-                query.AddExpressionToResultset(
-                    connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.Length,
-                        new[]
-                        {
-                            query.GetReference(nameof(TestFunctionEntity.StringValue1)).Alias,
-                        }),
-                    DbType.Int32, "r");
+                query.AddToResultset(
+                    SqlExpressions.Function(SqlFunctionId.Length, query.GetReference(nameof(TestFunctionEntity.StringValue)).Expression),
+                    typeof(int), "r");
+                query.AddToResultset(
+                    SqlExpressions.Function(SqlFunctionId.Length, query.GetReference(nameof(TestFunctionEntity.StringValue1)).Expression),
+                    typeof(int), "r");
 
                 query.Execute();
                 query.ReadNext();
@@ -646,12 +632,12 @@ namespace Gehtsoft.EF.Test.Entity.Query
             {
                 var r = query.GetReference(nameof(TestFunctionEntity.DateValue));
                 query.AddToResultset(nameof(TestFunctionEntity.DateValue), "dt");
-                query.AddExpressionToResultset($"YEAR({r.Alias})", DbType.Int32, "y");
-                query.AddExpressionToResultset($"MONTH({r.Alias})", DbType.Int32, "m");
-                query.AddExpressionToResultset($"DAY({r.Alias})", DbType.Int32, "d");
-                query.AddExpressionToResultset($"HOUR({r.Alias})", DbType.Int32, "h");
-                query.AddExpressionToResultset($"MINUTE({r.Alias})", DbType.Int32, "n");
-                query.AddExpressionToResultset($"SECOND({r.Alias})", DbType.Int32, "s");
+                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Year, r.Expression), typeof(int), "y");
+                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Month, r.Expression), typeof(int), "m");
+                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Day, r.Expression), typeof(int), "d");
+                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Hour, r.Expression), typeof(int), "h");
+                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Minute, r.Expression), typeof(int), "n");
+                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Second, r.Expression), typeof(int), "s");
 
                 query.Execute();
                 query.ReadNext();

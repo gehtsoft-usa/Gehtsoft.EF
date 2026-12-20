@@ -112,7 +112,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var r = ec.Value(ex);
 
             r.Should().BeOfType<SqlColumnRef>();
-            Text(dummyConnection, r).Should().Be(query.GetReference(nameof(Dict.Name)).Alias);
+            r.Should().Be(query.GetReference(nameof(Dict.Name)).Expression);
         }
 
         [Fact]
@@ -128,7 +128,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var ec = new ExpressionCompiler(query);
             var r = ec.Value(ex);
 
-            Text(dummyConnection, r).Should().Be(query.GetReference(typeof(Dict), nameof(Dict.Name)).Alias);
+            r.Should().Be(query.GetReference(typeof(Dict), nameof(Dict.Name)).Expression);
         }
 
         [Fact]
@@ -144,7 +144,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var ec = new ExpressionCompiler(query);
             var r = ec.Value(ex);
 
-            Text(dummyConnection, r).Should().Be(query.GetReference(typeof(Entity), nameof(Entity.IntValue)).Alias);
+            r.Should().Be(query.GetReference(typeof(Entity), nameof(Entity.IntValue)).Expression);
         }
 
         [Fact]
@@ -163,7 +163,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var ec = new ExpressionCompiler(query);
             var r = ec.Value(ex);
 
-            Text(dummyConnection, r).Should().Be(query.GetReference(typeof(Entity), 1, nameof(Entity.IntValue)).Alias);
+            r.Should().Be(query.GetReference(typeof(Entity), 1, nameof(Entity.IntValue)).Expression);
         }
 
         [Fact]
@@ -564,7 +564,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var ec = new ExpressionCompiler(query);
             var r = ec.Value<Entity[], int>(e => e[1].IntValue);
 
-            Text(dummyConnection, r).Should().Be(query.GetReference(typeof(Entity), 1, nameof(Entity.IntValue)).Alias);
+            r.Should().Be(query.GetReference(typeof(Entity), 1, nameof(Entity.IntValue)).Expression);
         }
 
         [Fact]

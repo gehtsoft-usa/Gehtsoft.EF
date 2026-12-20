@@ -326,9 +326,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition();
@@ -356,9 +355,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition();
@@ -381,9 +379,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition();
@@ -411,9 +408,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition();
@@ -441,9 +437,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition();
@@ -516,9 +511,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition().ExprOpArg(0);
@@ -543,9 +537,8 @@ namespace Gehtsoft.EF.Test.Entity.OData
             var odataQuery = new ODataToQuery(mFixture.Builder, odataUriParser.ParseUri(), connection);
             var builder = odataQuery.BuildQuery();
             builder.PrepareQuery();
-            var alias = (builder as QueryWithWhereBuilder).Entities[0].Alias;
-
             var select = builder.Query.ParseSql().SelectStatement();
+            var alias = select.Table(0).TableAlias().Value;
             select.Should().HaveWhereClause();
 
             var condition = select.SelectWhere().ClauseCondition();

@@ -60,8 +60,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
             query.SelectBuilder.ResultColumn(0)
                 .Alias.Should().Be("v1");
-            query.SelectBuilder.ResultColumn(0)
-                .Expression.Should().MatchPattern(query, "@1.intvalue");
+            dummyConnection.GetLanguageSpecifics().Generator.ExpressionText(query.SelectBuilder.ResultColumn(0).Node)
+                .Should().MatchPattern(query, "@1.intvalue");
         }
 
         [Fact]
@@ -75,8 +75,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
             query.SelectBuilder.ResultColumn(0)
                 .Alias.Should().Be("v2");
-            query.SelectBuilder.ResultColumn(0)
-                .Expression.Should().MatchPattern(query, "@2.name");
+            dummyConnection.GetLanguageSpecifics().Generator.ExpressionText(query.SelectBuilder.ResultColumn(0).Node)
+                .Should().MatchPattern(query, "@2.name");
         }
 
         [Fact]
@@ -90,8 +90,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
             query.SelectBuilder.ResultColumn(0)
                .Alias.Should().Be("v3");
-            query.SelectBuilder.ResultColumn(0)
-                .Expression.Should().MatchPattern(query, "@1.stringvalue || @2.name");
+            dummyConnection.GetLanguageSpecifics().Generator.ExpressionText(query.SelectBuilder.ResultColumn(0).Node)
+                .Should().MatchPattern(query, "@1.stringvalue || @2.name");
         }
 
         [Fact]

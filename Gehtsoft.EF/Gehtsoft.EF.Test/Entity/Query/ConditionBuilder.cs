@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder;
 using Gehtsoft.EF.Test.SqlParser;
@@ -14,6 +15,7 @@ using AwesomeAssertions;
 using Xunit;
 using System.Data;
 using System.Reflection;
+using static Gehtsoft.EF.Test.Entity.Query.QueryAliases;
 
 namespace Gehtsoft.EF.Test.Entity.Query
 {
@@ -102,10 +104,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
 
-            ((Action)(() => query.Where.Add().Raw($"{alias1}.a")
-                                             .Raw($"{alias1}.b"))).Should().Throw<InvalidOperationException>();
+            ((Action)(() => query.Where.Add().Property("A")
+                                             .Property("B"))).Should().Throw<InvalidOperationException>();
         }
 
         [Fact]
@@ -113,12 +114,11 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
 
-            ((Action)(() => query.Where.Add().Raw($"{alias1}.a")
+            ((Action)(() => query.Where.Add().Property("A")
                                              .Is(CmpOp.Eq)
                                              .Is(CmpOp.Neq)
-                                             .Raw($"{alias1}.b"))).Should().Throw<InvalidOperationException>();
+                                             .Property("B"))).Should().Throw<InvalidOperationException>();
         }
 
         [Fact]
@@ -126,12 +126,11 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
 
-            ((Action)(() => query.Where.Add().Raw($"{alias1}.a")
+            ((Action)(() => query.Where.Add().Property("A")
                                              .Is(CmpOp.Eq)
-                                             .Raw($"{alias1}.b")
-                                             .Raw($"{alias1}.b"))).Should().Throw<InvalidOperationException>();
+                                             .Property("B")
+                                             .Property("B"))).Should().Throw<InvalidOperationException>();
         }
 
         [Fact]
@@ -139,11 +138,10 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
 
             ((Action)(() => query.Where.Add().Value(1)
                                              .Is(CmpOp.Eq)
-                                             .Raw($"{alias1}.b").Raw($"{alias1}.b"))).Should().Throw<InvalidOperationException>();
+                                             .Property("B").Property("B"))).Should().Throw<InvalidOperationException>();
         }
 
         [Fact]
@@ -151,11 +149,10 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
 
             ((Action)(() => query.Where.Add().Value(new object[] { 1, 2 })
                                              .Is(CmpOp.Eq)
-                                             .Raw($"{alias1}.b").Raw($"{alias1}.b"))).Should().Throw<InvalidOperationException>();
+                                             .Property("B").Property("B"))).Should().Throw<InvalidOperationException>();
         }
 
         [Fact]
@@ -163,8 +160,8 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
-            var alias2 = (query.Builder as QueryWithWhereBuilder).Entities[1].Alias;
+            var alias1 = AliasOf(query, 0);
+            var alias2 = AliasOf(query, 1);
 
             query.Where.Property("A").Eq().Property("D.N");
 
@@ -186,8 +183,8 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
-            var alias3 = (query.Builder as QueryWithWhereBuilder).Entities[2].Alias;
+            var alias1 = AliasOf(query, 0);
+            var alias3 = AliasOf(query, 2);
 
             var r1 = query.GetReference(typeof(Entity1), "A");
             var r2 = query.GetReference(typeof(Dict1), 1, "N");
@@ -212,8 +209,8 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
-            var alias2 = (query.Builder as QueryWithWhereBuilder).Entities[1].Alias;
+            var alias1 = AliasOf(query, 0);
+            var alias2 = AliasOf(query, 1);
 
             query.Where.PropertyOf("A", typeof(Entity1)).Eq().PropertyOf<Dict1>("N");
 
@@ -235,8 +232,8 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias2 = (query.Builder as QueryWithWhereBuilder).Entities[1].Alias;
-            var alias3 = (query.Builder as QueryWithWhereBuilder).Entities[2].Alias;
+            var alias2 = AliasOf(query, 1);
+            var alias3 = AliasOf(query, 2);
 
             query.Where.PropertyOf("N", typeof(Dict1), 0).Eq().PropertyOf<Dict1>("N", 1);
 
@@ -258,7 +255,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Property("B").Eq().Parameter("P");
 
@@ -279,7 +276,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Property("B").In().Parameters(new string[] { "P1", "P2" });
 
@@ -304,7 +301,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Property("B").Eq().Value("Hello");
 
@@ -330,7 +327,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Property("B").Eq().Value(null, DbType.Int32);
 
@@ -356,7 +353,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Property("B").In().Values(1, "2", 3.5);
 
@@ -716,44 +713,49 @@ namespace Gehtsoft.EF.Test.Entity.Query
                 .And.NotBeJoin();
         }
 
+        // The fillers of the tests of the logical operators (Phase 8, P3): a true and a false comparison in place of the
+        // text TRUE and FALSE, which the assertions read by their operators (EQ_OP, NEQ_OP).
+        private static SqlExpr True => SqlExpressions.Eq(SqlExpressions.Number(1), SqlExpressions.Number(1));
+        private static SqlExpr False => SqlExpressions.Neq(SqlExpressions.Number(1), SqlExpressions.Number(1));
+
         private static void LogOp_First_Ignored_Add_Default(EntityQueryConditionBuilder builder)
-            => builder.Add().Raw("TRUE");
+            => builder.Add().Expression(True);
 
         private static void LogOp_First_Ignored_Add_And(EntityQueryConditionBuilder builder)
-            => builder.Add(LogOp.And).Raw("TRUE");
+            => builder.Add(LogOp.And).Expression(True);
 
         private static void LogOp_First_Ignored_Add_AndNot(EntityQueryConditionBuilder builder)
-            => builder.Add(LogOp.And | LogOp.Not).Raw("TRUE");
+            => builder.Add(LogOp.And | LogOp.Not).Expression(True);
 
         private static void LogOp_First_Ignored_Add_Or(EntityQueryConditionBuilder builder)
-            => builder.Add(LogOp.Or).Raw("TRUE");
+            => builder.Add(LogOp.Or).Expression(True);
 
         private static void LogOp_First_Ignored_Add_OrNot(EntityQueryConditionBuilder builder)
-            => builder.Add(LogOp.Or | LogOp.Not).Raw("TRUE");
+            => builder.Add(LogOp.Or | LogOp.Not).Expression(True);
 
         private static void LogOp_First_Ignored_Ext_And(EntityQueryConditionBuilder builder)
-            => builder.And().Raw("TRUE");
+            => builder.And().Expression(True);
 
         private static void LogOp_First_Ignored_Ext_AndNot(EntityQueryConditionBuilder builder)
-            => builder.AndNot().Raw("TRUE");
+            => builder.AndNot().Expression(True);
 
         private static void LogOp_First_Ignored_Ext_Or(EntityQueryConditionBuilder builder)
-            => builder.Or().Raw("TRUE");
+            => builder.Or().Expression(True);
 
         private static void LogOp_First_Ignored_Ext_OrNot(EntityQueryConditionBuilder builder)
-            => builder.OrNot().Raw("TRUE");
+            => builder.OrNot().Expression(True);
 
         private static void LogOp_First_Ignored_Grp_And(EntityQueryConditionBuilder builder)
-            => builder.And(g => g.Raw("TRUE"));
+            => builder.And(g => g.Expression(True));
 
         private static void LogOp_First_Ignored_Grp_AndNot(EntityQueryConditionBuilder builder)
-            => builder.AndNot(g => g.Raw("TRUE"));
+            => builder.AndNot(g => g.Expression(True));
 
         private static void LogOp_First_Ignored_Grp_Or(EntityQueryConditionBuilder builder)
-            => builder.Or(g => g.Raw("TRUE"));
+            => builder.Or(g => g.Expression(True));
 
         private static void LogOp_First_Ignored_Grp_OrNot(EntityQueryConditionBuilder builder)
-            => builder.OrNot(g => g.Raw("TRUE"));
+            => builder.OrNot(g => g.Expression(True));
 
         [Theory]
         [InlineData(nameof(LogOp_First_Ignored_Add_Default), false)]
@@ -783,67 +785,67 @@ namespace Gehtsoft.EF.Test.Entity.Query
             if (hasNot)
             {
                 expr.Should().BeUnaryOp("NOT_OP");
-                expr.ExprOpArg(0).Should().BeConstant(true);
+                expr.ExprOpArg(0).Should().BeBinaryOp("EQ_OP");
             }
             else
             {
-                expr.Should().BeConstant(true);
+                expr.Should().BeBinaryOp("EQ_OP");
             }
         }
 
         private static void LogOp_Second_Ignored_Add_Default(EntityQueryConditionBuilder builder)
         {
-            builder.Raw("TRUE");
-            builder.Add().Raw("FALSE");
+            builder.Expression(True);
+            builder.Add().Expression(False);
         }
 
         private static void LogOp_Second_Ignored_Add_And(EntityQueryConditionBuilder builder)
         {
-            builder.Raw("TRUE");
-            builder.Add(LogOp.And).Raw("FALSE");
+            builder.Expression(True);
+            builder.Add(LogOp.And).Expression(False);
         }
 
         private static void LogOp_Second_Ignored_Add_AndNot(EntityQueryConditionBuilder builder)
         {
-            builder.Raw("TRUE");
-            builder.Add(LogOp.And | LogOp.Not).Raw("FALSE");
+            builder.Expression(True);
+            builder.Add(LogOp.And | LogOp.Not).Expression(False);
         }
 
         private static void LogOp_Second_Ignored_Add_Or(EntityQueryConditionBuilder builder)
         {
-            builder.Raw("TRUE");
-            builder.Add(LogOp.Or).Raw("FALSE");
+            builder.Expression(True);
+            builder.Add(LogOp.Or).Expression(False);
         }
 
         private static void LogOp_Second_Ignored_Add_OrNot(EntityQueryConditionBuilder builder)
         {
-            builder.Raw("TRUE");
-            builder.Add(LogOp.Or | LogOp.Not).Raw("FALSE");
+            builder.Expression(True);
+            builder.Add(LogOp.Or | LogOp.Not).Expression(False);
         }
 
         private static void LogOp_Second_Ignored_Ext_And(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").And().Raw("FALSE");
+            => builder.Expression(True).And().Expression(False);
 
         private static void LogOp_Second_Ignored_Ext_AndNot(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").AndNot().Raw("FALSE");
+            => builder.Expression(True).AndNot().Expression(False);
 
         private static void LogOp_Second_Ignored_Ext_Or(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").Or().Raw("FALSE");
+            => builder.Expression(True).Or().Expression(False);
 
         private static void LogOp_Second_Ignored_Ext_OrNot(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").OrNot().Raw("FALSE");
+            => builder.Expression(True).OrNot().Expression(False);
 
         private static void LogOp_Second_Ignored_Grp_And(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").And(g => g.Raw("FALSE"));
+            => builder.Expression(True).And(g => g.Expression(False));
 
         private static void LogOp_Second_Ignored_Grp_AndNot(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").AndNot(g => g.Raw("FALSE"));
+            => builder.Expression(True).AndNot(g => g.Expression(False));
 
         private static void LogOp_Second_Ignored_Grp_Or(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").Or(g => g.Raw("FALSE"));
+            => builder.Expression(True).Or(g => g.Expression(False));
 
         private static void LogOp_Second_Ignored_Grp_OrNot(EntityQueryConditionBuilder builder)
-            => builder.Raw("TRUE").OrNot(g => g.Raw("FALSE"));
+            => builder.Expression(True).OrNot(g => g.Expression(False));
 
         [Theory]
         [InlineData(nameof(LogOp_Second_Ignored_Add_Default), "AND_OP", false)]
@@ -871,14 +873,14 @@ namespace Gehtsoft.EF.Test.Entity.Query
             var expr = ("DEBUG " + query.Where.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeBinaryOp(op);
-            expr.ExprOpArg(0).Should().BeConstant(true);
+            expr.ExprOpArg(0).Should().BeBinaryOp("EQ_OP");
             if (hasNot)
             {
                 expr.ExprOpArg(1).Should().BeUnaryOp("NOT_OP");
-                expr.ExprOpArg(1).ExprOpArg(0).Should().BeConstant(false);
+                expr.ExprOpArg(1).ExprOpArg(0).Should().BeBinaryOp("NEQ_OP");
             }
             else
-                expr.ExprOpArg(1).Should().BeConstant(false);
+                expr.ExprOpArg(1).Should().BeBinaryOp("NEQ_OP");
         }
 
         [Fact]
@@ -886,7 +888,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Add().Count().Eq().Property("A");
 
@@ -925,7 +927,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
+            var alias1 = AliasOf(query, 0);
 
             query.Where.Property("A").Eq().Count();
 
