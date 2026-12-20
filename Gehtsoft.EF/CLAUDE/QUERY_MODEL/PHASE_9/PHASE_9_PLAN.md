@@ -1,0 +1,283 @@
+# Phase 9 — Removal, cleanup, documentation, release (plan)
+
+*Drafted 2026-12-20. Status: **draft, for NG's approval**. Part of `../PLAN.md` (approved, Gate 1). Phase 8 gate
+approved by NG 2026-12-20, with the list of what this phase removes (`../PHASE_8/PHASE_8_PLAN.md` §10, row 7). The rules
+of `../PLAN.md` §1 apply; in particular §1.2: existing tests are not changed without NG's explicit permission; new tests
+go into new files. Nothing is coded before NG approves this plan.*
+
+## 1. Goal
+
+`../PLAN.md` Phase 9: the transition ends. After the phase:
+
+- the library writes no SQL text from text: no transitional node (`SqlTransitionalText`), no name placeholders
+  (`QueryNames`, `QueryNameResolver`, the resolution in `SqlDbQuery`), no text subquery, no text prefix of a CTE;
+- the public string API of `../DESIGN.md` §11.3 (as amended at the Phase 8 gate) is gone, with the tests NG approved
+  for deletion (`D`); the tests tied to the placeholders (`D9`) and to the renderers (`R9`) are moved;
+- the leaf renderers of `SqlDbLanguageSpecifics` live in the generators (design §9.5);
+- injection protection is reduced to `GetQuery(string)` (design §12);
+- `EF.md`, `skill/SKILL.md`, the docgen sources and the XML comments describe the new API; version 1.11.0.
+
+Then the branch is ready for NG's review and the merge to `master`, which only NG decides.
+
+## 2. Scope
+
+### 2.1 What the probe showed (2026-12-20, scratch worktree, not committed)
+
+The naming switch of `../PLAN.md` step 1 was tried first: the own naming of the generator turned on by default, the
+rest of `HEAD` (`d12fbf9`) unchanged, the full tier on all connections.
+
+| Run | `Gehtsoft.EF.Test` failed | `Sql.Test` failed | Cause |
+|---|---:|---:|---|
+| Own naming only | 646 of 5549 | 35 of 244 | ~570: the library itself still writes an alias as text, which the own naming leaves unresolved (`entityN.id` unknown); the rest: tests that read names |
+| + the auto-join as column references | 201 | 1 | see below |
+
+The cause of most failures is one line: the automatic join of `QueryWithWhereBuilder.AddTable` writes its `ON` through
+`Raw($"{entity.Alias}.{column}")`. The library still has text of its own, so **the naming cannot change before the
+library stops writing text**, and a caller's `Raw(GetAlias(…))` breaks the same way: the public string API cannot
+outlive the switch. Hence the order of §4, which differs from `../PLAN.md` (decision 1).
+
+The 201 of the second run (names `t0` / `qmp0` as Phase 1 planned):
+
+- **The library's text again** (13 tests, all six connections): a correlated subquery names the outer table by its
+  alias text (`QueryiesOnDb_*` `…_ConnectedSelect`, `Resultset_Query`, `Where_Query`, `AdvancedSelectTest.QueryInWhere`,
+  `Legacy.EntityTests`, `Select.Where_Subquery` …), and GROUP BY compared by text (PostgreSQL: a column "must appear in
+  the GROUP BY clause"). Step 1 and step 2 scope; no test change.
+- **Existing tests that read names: 68**, in five files: `Entity/Linq/LinqUnit` 24, `SelectCompiler` 20, `LinqExtension`
+  11 (all through the helper `Entity/Tools/StringAssertionsExtension`, whose `@n`, `@p`, `@w` match the placeholder
+  syntax `{__ef_entityN}`, `@{__ef_qmpN}`), `Entity/Query/ConditionBuilder` 11 (through `AliasOf`, i.e. `SourceName`),
+  `SqlDb/SqlQueryBuilder/Select` 2 (`From_TwoTables_NoJoin` compares with `SourceName`; `Where_Subquery` is the
+  correlated case above). `SourceName` returning the name the generator writes and the three patterns of the helper
+  cover all 68 (§5).
+- **Branch tests: 30** in 15 files (the old forms of `QueryAsSourceTests`, texts with `t0` in the facade and writer
+  tests, the four golden files); adjusted and reported (rule 5).
+- `Legacy/BsonSerializerTests` 3: a time-zone difference of the scratch worktree, not of the naming (they pass in the
+  same run of the gate); checked again in step 3.
+
+The probe also showed that the corpus tool normalises the placeholder names (`<ENTITY0>`, `<gp0>`) but not names the
+generator writes itself: all 9797 changed commands came out `different`.
+
+### 2.2 The library's own text (census at drafting, from the tagged build of the Phase 8 gate)
+
+198 uses of members of §11.3 in the library projects. Most go with the members themselves (a removed member built on
+another one). The ones that are consumers and must move first:
+
+| Where | What | Becomes |
+|---|---|---|
+| `QueryWithWhereBuilder.AddTable` (auto-join) | `On.Raw("alias.col").Eq().Raw("alias.col")` | `On.Property(col, entity).Eq().Property(col, other)` |
+| `SelectEntityQueryBuilder` (3) | result column names `{entity.Alias}_{column}` | the name from the source in the writer (decision 3) |
+| `ConditionEntityQueryBase`, `EntityQueryWithWhereBuilder` | `InQueryName.Alias`, `GetAlias` under `GetReference` | the reference object (Phase 4 decision 7) |
+| `DynamicPropertiesPlanner` | `from.Alias = owner.Target.TransitionalName` | the source |
+| `SelectEntityTreeQueryBuilder`, `SelectEntitiesQueryBase`, `HierarchicalSelectQueryBuilder` | `QueryNames`, `ResolveNames` | names of the compiled command |
+| `OracleSqlGenerator` | `nextval` as transitional text | a node of its own (sequence value) |
+| `UpdateQueryBuilder`, `ConditionBuilder`, `EntityQueryConditionBuilder`, `ConditionEntityQueryBase`, LINQ `ExpressionCompiler` | a subquery of a text-only builder as text; the MSSQL CTE prefix of a text subquery | nothing: the only text-only builders are `RawSqlQueryBuilder` and `ParameterGroupQueryBuilder`, both removed |
+| `SqlGenerator` (GROUP BY completion) | compares the rendered text | structural comparison (Phase 2 decision 3) |
+| `InsertQueryBuilder`, `UpdateQueryBuilder` | `SetColumnValueExpressions`, `AddUpdateColumnExpression` | removed with them |
+| `ConditionEntityQueryBase`, `EntityOperationPlan` | `CopyParametersFrom`, `WhereParamPrefix` | only the parameters a statement writes (`../PLAN.md` step 4) |
+
+The renderers of design §9.5 (`GetSqlFunction`, `GeometryFunction`, `GeometryPredicate`, `JsonExtract`, `FormatValue`,
+`ParameterInQueryPrefix`, `TableAliasInSelect`, the block texts …): about 80 uses in `SqlGenerator`, its DDL part, the
+driver generators and the builders, plus 38 driver overrides of them.
+
+### 2.3 Earlier deferrals collected here
+
+| From | Item | Here |
+|---|---|---|
+| Phase 2 decision 3 | GROUP BY by text | step 2 |
+| Phase 3 decision 1 | `MssqlTableDdlBuilder` (minimal public) | step 4 |
+| Phase 3 decision 5 | `forDdl` of `JsonExtract`; the builder factories non-virtual | step 4 |
+| Phase 3 decision 4, Phase 4 decision 4 | the schema controllers on DDL operations | decision 7 |
+| Phase 4 decision 4 | the generated-key style and the statement kind from `CompiledCommand` (no `IsInsert` text sniffing) | step 3 |
+| Phase 4 decision 7 (NG) | `GetReference` returns the resolved reference; `.Alias`, `GetAlias` go | step 2 |
+| Phase 5 gate (NG) | a statement of a plan gets only the parameters its compile writes | step 5 |
+| Phase 7 decision 1 | `TransitionalNodeCountTest` at 0 (the facades and Oracle `nextval`) | steps 1–2 |
+| Phase 8 gate (a), (b) | the mock set-up of `SqlDb/SqlQueryBuilder/ConditionBuilder.cs`; `PrepareQueryCalled` | decisions 4, 5 |
+| `PLAN.md` step 6 | `KNOWN_BUGS.md` item 4 | already under "Fixed" (Phase 7); only `ENTITY_WHERE_PROBLEM.md` is left |
+
+### 2.4 Out
+
+- Anything not in §11.3 or §9.5; MongoDB; the Code DOM of the parser.
+- The `[Obsolete]` members not about text (`CreateEntityController`, `SelectQueryTypeBinder`, `MD5HashCreator`,
+  `MongoQuery.Reset`).
+- The merge to `master`: NG's decision after the gate.
+
+## 3. Rules
+
+1. §1.2 of `../PLAN.md`: an existing test changes only as §5 says and only after NG approves that line. A line that
+   cannot be done as approved stops and goes to NG with the reason.
+2. The `D`, `D9`, `R9` rows approved at the Phase 8 gate are the permission for those tests: `D` are deleted with their
+   member, `D9` / `R9` move keeping their assertions (only the means change), as in Phase 8 rule 2.
+3. **The corpus is the oracle at every step.** Steps 1, 2, 4, 5: what the database tests send is the same, or equivalent
+   by the tool, against the corpus of step 0 (the tests deleted in step 2 show as missing, nothing else). Step 3: every
+   command is the same or a rename (decision 2): equivalent by the tool once the names are normalised.
+4. Each step leaves the full tier green and is committed on its own; the counters of §6 hold their rows both ways, so a
+   step removes its rows and nothing comes back.
+5. New tests go into new files. Branch tests may be adjusted; each is reported in the outcome.
+6. Public API that goes is removed without an `[Obsolete]` stage (NG 2026-12-18); the 1.11 release notes list it.
+
+## 4. Steps
+
+### Step 0 — Measures and safety net
+
+- **Corpus tool:** names the generator writes itself (the aliases and value names of decision 2) are normalised like
+  the placeholders, so a pure rename is `same` / `equivalent`; new tests of the tool for it.
+- **`LibraryTextCountTest`** (new, `QueryModel/`): per library project, holds to a table the uses of what this phase
+  removes from the library: `SqlTransitionalText`, `QueryNames` / `QueryNameResolver` / `ResolveNames`,
+  `TransitionalName` / `TransitionalPrefix`, the members of §11.3 used inside the library, and `Replace` / `Substring` /
+  `IndexOf` / `StartsWith` on SQL text outside the `SqlDbQuery` plumbing (`../PLAN.md` acceptance). Each step removes
+  its rows; the gate asserts the table empty. `TransitionalNodeCountTest` and `EntityStringApiCountTest` are held to 0
+  and then deleted with what they count (they are branch tests).
+- `RemovedApiTestUseCountTest` keeps its table: step 2 removes the `D` rows, step 3 the `D9`, step 4 the `R9`; the
+  gate asserts only `kept` rows are left.
+- Corpus baseline: one run of the full tier with `EF_SQL_CORPUS`, kept in `TestResults/query-model/phase9/`.
+
+### Step 1 — The library stops writing text (names still transitional)
+
+The consumers of §2.2: the auto-join, the result column names (decision 3), references instead of aliases, the
+dynamic-property planner, the tree select, Oracle `nextval` as a node, `QueryNames` out of the entity read path.
+The string API still exists and still works (it is the caller's text now, nothing of the library's). Corpus: the same
+(rule 3); this is the last step where it is byte for byte.
+
+### Step 2 — The string API goes
+
+The members of §11.3 except the renderers (step 4), `QueryNames` (step 3) and `SuppressScalarProtection` (step 5);
+`RawSqlQueryBuilder`, `ParameterGroupQueryBuilder` and with them every text-subquery branch; `GetReference` returns the
+reference (`.Alias`, `GetAlias`, `IInQueryFieldReference.Alias`, `QueryBuilderEntity.Alias` go);
+`SqlTransitionalText`, `ConditionBuilder.Text`, `TransitionalPrefix` / `ITransitionalPrefixTarget`; GROUP BY compared
+by structure. Tests: the `D` rows deleted; the mock set-up of decision 4; the branch tests of the old forms
+(`QueryAsSourceTests`, the mocks of Phase 8 step 6). `QueryTableDescriptor` loses its text (decision 5).
+Corpus: the same, except the deleted tests (missing).
+
+### Step 3 — The generator's own names
+
+`SqlNamingMode.Transitional` goes, the generator names sources and values itself (decision 2); `QueryNames`,
+`QueryNameResolver`, `SqlDbQuery.ResolveNames` and the placeholder resolution, Oracle's `HasPlaceholders` check (the
+statement cache applies to builder texts again), `TransitionalName` of the sources. The internal `SourceName(n)` of
+Phase 8 returns the name the generator writes. The statement kind and the generated-key style come from
+`CompiledCommand`. Tests: the `D9` rows; the tests of §5 that read names, as NG approves them; the benchmarks stop
+calling `QueryNameResolver` (they measure the same path without the resolution).
+
+### Step 4 — Renderers into the generators (design §9.5)
+
+The members of the right column of §9.5 leave `SqlDbLanguageSpecifics` and become internal members of the generators;
+the driver overrides move to the driver generators; `forDdl` goes; the builder factories become non-virtual;
+`MssqlTableDdlBuilder` goes. Tests: the `R9` rows move to the internal renderers (same assertions).
+
+### Step 5 — Injection protection and parameters
+
+Design §12: `ContainsScalar` on builders, the bypass entry points and `SuppressScalarProtection` go;
+`ProtectFromScalarsInQueries` applies to `GetQuery(string)` only (its tests, `SqlInjectPolicy.Override`, `InsertRun`,
+`UpdateRun`, use it there and stay). A statement of an entity plan gets only the parameters its compile writes
+(`../PLAN.md` step 4; the 95 commands of the Phase 5 gate that bind an unused value go to 0, measured by the corpus).
+
+### Step 6 — Documentation
+
+`EF.md`, `skill/SKILL.md`, the docgen sources (`doc1`), and the XML comments of every changed public member (docgen
+skill, `../../WRITING-DOC-COMMENTS.md`). The new public members of Phases 4–8 (`SqlExpressions`, `AddTable(AQueryBuilder,
+…)`, `SqlExpressions.Geometry`, the expression overloads) get their pages; the removed ones lose theirs.
+
+### Step 7 — Release
+
+`../../ENTITY_WHERE_PROBLEM.md` marked solved and archived. Version 1.11.0: a new `<version id="1.11.0">` entry at the top
+of `nuget/config.xml` (the user-visible changes, the removed API, and that `CommandText` is now the text sent, with no
+placeholders: 1.10.1 announced `QueryNames.Resolve`) and `VersionMajor` in `version.proj`.
+
+### Step 8 — Gate
+
+Full tier twice (EF.Test, Sql.Test), schema snapshot, corpus against step 0 (rule 3), benchmark, coverage and Sonar,
+`test-net11.bat`, the structural checks of §6. NG reviews; the merge to `master` only on NG's word.
+
+## 5. Existing tests to change (needs NG's explicit approval, test by test)
+
+Beyond the `D` / `D9` / `R9` rows already approved at the Phase 8 gate, the probe (§2.1) finds these existing files:
+
+| File | Tests | Why | Change (step) |
+|---|---:|---|---|
+| `Entity/Tools/StringAssertionsExtension.cs` (helper) | — (callers: `LinqUnit` 24, `SelectCompiler` 20, `LinqExtension` 11) | `@n`, `@p`, `@w` are regular expressions of the placeholder syntax | the three patterns match the generator's names (`entity(\d+)`, `@qmp(\d+)`, `\w+`); no caller changes (step 3) |
+| `SqlDb/SqlQueryBuilder/ConditionBuilder.cs` (class `Condition`) | its tests through the constructor | the `GetAlias` set-up of the mock (decision 4) | the set-up gives a column as a node (step 2) |
+| `SqlDb/SqlQueryBuilder/Select.cs` | `HierachicalSelectCore_IdOnly`, `_Complete` | only if decision 5 takes the alternative | the `PrepareQueryCalled` line goes |
+| `Entity/Query/ConditionBuilder.cs`, `SqlDb/SqlQueryBuilder/Select.cs` (13) | — | read names through `SourceName` (Phase 8) | none: `SourceName` returns the generator's name (library, step 3) |
+
+With decision 2 as recommended nothing else; with the alternative (`t0`), the helper patterns differ but the list is the
+same (the probe ran with `t0`).
+
+## 6. Measure of the phase
+
+1. `LibraryTextCountTest`: **0** rows (no transitional node, no placeholders, no removed member, no text operation on
+   SQL outside `SqlDbQuery`).
+2. `RemovedApiTestUseCountTest`: only `kept` rows.
+3. Corpus per step (rule 3): 100 % same or equivalent; step 2 adds only `missing` for the deleted tests; step 5 removes
+   the unused bound values.
+4. The public surface: a list of the public types and members removed, checked against design §11.3 (and §11.0: only
+   `SqlExpr` / `SqlExpressions` of the model public).
+
+## 7. Acceptance
+
+- `../PLAN.md` Phase 9: all of §2 green; no `QueryNames`, no transitional node, no `Replace` / `Substring` / `IndexOf`
+  / `StartsWith` on SQL text in the library outside `SqlDbQuery` plumbing.
+- The full tier twice, the schema snapshot, `test-net11.bat`; the numbers of §6; benchmark and Sonar as at the gates.
+- NG's review; the merge to `master` on NG's word.
+
+## 8. Decisions for NG
+
+1. **Order of the steps** (deviation from `../PLAN.md`, which has the naming switch first). *Recommendation:* the
+   library's own text first (step 1), then the string API (step 2), then the names (step 3), as §2.1 shows the switch
+   cannot come first. *Alternative:* none that keeps the tier green between steps.
+2. **The generator's own names.** Phase 1 decision 3 chose `t0`, `t1` … and `qmp0` …. Today the resolver turns the
+   placeholders into `entity0`, `entity1` …, `qmp0` …, `cte0`, `hier0` (numbered in the order they first appear in the
+   text). *Recommendation:* the generator writes those same names, numbered the same way, so the text sent stays what it
+   is today: the corpus stays the same, the tests that read names change only through the helper of decision 8, and the visible names of the entity
+   result columns (`entity0_id`, decision 3) stay. Where the generator cannot number in the order of the text (a prefix
+   written after the body), the tool's normalisation of step 0 accepts the rename. *Alternative:* `t0` / `qmp0` as
+   planned in Phase 1: shorter names, but every command's text changes, and the tests of §5 change with it.
+3. **The names of the entity result columns** (`{alias}_{column}`, read back by the entity read path). With decision 2
+   as recommended they stay `entity0_id` …; the writer gives them from the source instead of the alias text.
+   *Alternative* (with `t0` naming): `t0_id` …, a visible change for anyone who reads an entity select's reader by name.
+4. **The mock set-up of `SqlDb/SqlQueryBuilder/ConditionBuilder.cs`** (Phase 8 gate, point a): the `GetAlias` set-up of
+   the `IConditionBuilderInfoProvider` mock in the constructor of class `Condition` goes with `GetAlias`; its tests stay.
+   *Recommendation:* permission to rewrite the set-up so the provider gives a column as a node (the tests' assertions
+   unchanged). *Alternative:* delete the tests that need it.
+5. **`QueryTableDescriptor` and `PrepareQueryCalled`** (Phase 8 gate, point b). *Recommendation:* taking the descriptor
+   keeps preparing the query (it is how the result columns get their types), so `Select.HierachicalSelectCore_IdOnly` /
+   `_Complete` do not change. *Alternative:* the descriptor is built without preparing, and the two assertions change.
+6. **`BuilderLayout`** (the builders' old spacing of UPDATE and INSERT, `SET a=@p`, `( a, b)`), a transitional option
+   that existing tests compare. *Recommendation:* keep it as the layout of the builder facades (not transitional in
+   meaning: it is spacing, no names), and drop the word "transitional" from it; nothing changes. *Alternative:* the
+   generator's layout everywhere, and the tests that compare the old spacing change (listed in §5 if chosen).
+7. **The schema controllers on DDL operations** (design §13; deferred by Phases 3 and 4). The DDL text is already the
+   generator's; moving the controllers from the DDL builders to operations changes nothing that is sent.
+   *Recommendation:* leave them on the public DDL builders (which stay) and drop the item. *Alternative:* move them in
+   step 3.
+8. **The helper `Entity/Tools/StringAssertionsExtension`** matches the placeholder syntax, which is gone after step 3
+   whatever the names. *Recommendation:* permission to change its three patterns (§5); its 55 callers do not change.
+   *Alternative:* change the expected patterns of the 55 tests one by one.
+
+## 9. Risks
+
+- **Numbering in text order** (decision 2): the generator must give names in the order they appear in the final text,
+  also when a part is written before another one it follows (the MSSQL `WITH` prefix, Oracle's hierarchy). A test per
+  dialect pins it against the resolver's numbering while both exist (step 3, before the resolver goes).
+- **A condition or column rendered alone** (`Where.ToString()`, `SourceName(n)`, the `@n` of the helper) must get the
+  name the source has in the whole statement, not a number of its own fragment; the names are given over the statement
+  and the fragment reads them (Phase 8 risk, the same).
+- **Texts glued by a caller**: two builder texts put into one `GetQuery(string)` had distinct placeholders; with the
+  generator's names both may say `entity0`. The string API that did this is gone; noted in the release notes.
+- **Removing public API breaks consumers** outside the repository: NG checked (2026-12-18) that the string API is not
+  used; `QueryNames.Resolve` was announced in 1.10.1 notes and goes in 1.11 (release notes).
+- **The parameter copy** (step 5) changes which values a statement binds; a caller who binds a name only one statement
+  of a plan uses must still reach it. The corpus shows each removed binding.
+- **Documentation drift**: three sources (EF.md, SKILL.md, docgen) describe the removed members; step 6 greps them for
+  every removed name.
+
+## 10. Outcome
+
+| Step | Commit | Result |
+|---|---|---|
+| 0 | | |
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+| 7 | | |
+| 8 (gate) | | |
