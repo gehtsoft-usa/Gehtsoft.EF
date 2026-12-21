@@ -55,7 +55,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
-        /// Asynchronous version of <see cref="Execute"/>.
+        /// Asynchronous version of [c]Execute[/c].
         /// </summary>
         /// <param name="token"></param>
         public override async Task<int> ExecuteAsync(CancellationToken? token = null)

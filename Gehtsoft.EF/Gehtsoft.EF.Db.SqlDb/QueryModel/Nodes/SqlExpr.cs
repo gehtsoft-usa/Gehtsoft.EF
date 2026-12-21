@@ -5,7 +5,7 @@ using System.Data;
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
     /// <summary>
-    /// An expression of the query model (CLAUDE/QUERY_MODEL/DESIGN.md §5.3).
+    /// An expression of a query: built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink] and passed to a query builder.
     /// </summary>
     /// <remarks>
     /// Expressions are immutable and compare structurally, so they can be shared between statements and

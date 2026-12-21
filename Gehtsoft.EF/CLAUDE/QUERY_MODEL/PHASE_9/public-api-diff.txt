@@ -1,0 +1,443 @@
+# Public API of the branch point 091f3ad against step 6 (Release builds; apidump over System.Reflection.Metadata)
+# modifier only: virtual/abstract changed; removed: gone from the public/protected surface; added: new
+
+## modifier only (14)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public abstract AlterTableQueryBuilder GetAlterTableQueryBuilder()  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public AlterTableQueryBuilder GetAlterTableQueryBuilder()
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual CreateIndexBuilder GetCreateIndexBuilder(TableDescriptor descriptor, CompositeIndex index)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public CreateIndexBuilder GetCreateIndexBuilder(TableDescriptor descriptor, CompositeIndex index)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual CreateViewBuilder GetCreateViewBuilder(String name, SelectQueryBuilder selectBuilder)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public CreateViewBuilder GetCreateViewBuilder(String name, SelectQueryBuilder selectBuilder)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual DeleteQueryBuilder GetDeleteQueryBuilder(TableDescriptor descriptor)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public DeleteQueryBuilder GetDeleteQueryBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual DropViewBuilder GetDropViewBuilder(String name)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public DropViewBuilder GetDropViewBuilder(String name)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public abstract HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor+ColumnInfo parentReferenceColumn, String rootParameter)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor+ColumnInfo parentReferenceColumn, String rootParameter)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual UnionQueryBuilder GetUnionQueryBuilder(SelectQueryBuilder firstQuery)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public UnionQueryBuilder GetUnionQueryBuilder(SelectQueryBuilder firstQuery)
+Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public virtual UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)  ->  Gehtsoft.EF.Db.SqlDb.SqlDbConnection :: public UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)
+
+## removed (354)
+Gehtsoft.EF.Db.MssqlDb.MssqlCreateTableBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics, TableDescriptor tableDescriptor)
+Gehtsoft.EF.Db.MssqlDb.MssqlCreateTableBuilder :: type
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual DropViewBuilder GetDropViewBuilder(String name)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, ColumnInfo parentReferenceColumn, String rootParameter)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbConnection :: public virtual SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbLanguageSpecifics :: property Boolean SelectRequiresLimitWhenOffsetIsSet {public get; }
+Gehtsoft.EF.Db.MssqlDb.MssqlDbLanguageSpecifics :: public virtual String FormatValue(Object value)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbLanguageSpecifics :: public virtual String GeometryColumnDDL(ColumnInfo column)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbLanguageSpecifics :: public virtual String GeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbLanguageSpecifics :: public virtual String GeometryPredicate(ref GeoPredicateRequest request)
+Gehtsoft.EF.Db.MssqlDb.MssqlDbLanguageSpecifics :: public virtual String GetSqlFunction(SqlFunctionId function, String[] args)
+Gehtsoft.EF.Db.MssqlDb.MssqlDropIndexBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics, String table, String name)
+Gehtsoft.EF.Db.MssqlDb.MssqlDropIndexBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.MssqlDb.MssqlDropIndexBuilder :: type
+Gehtsoft.EF.Db.MssqlDb.MssqlDropQueryBuilder :: protected virtual Void AppendDropTable(StringBuilder builder, TableDescriptor descriptor)
+Gehtsoft.EF.Db.MssqlDb.MssqlDropQueryBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics, TableDescriptor table)
+Gehtsoft.EF.Db.MssqlDb.MssqlDropQueryBuilder :: type
+Gehtsoft.EF.Db.MssqlDb.MssqlDropViewBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics, String name)
+Gehtsoft.EF.Db.MssqlDb.MssqlDropViewBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.MssqlDb.MssqlDropViewBuilder :: type
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics)
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: public virtual Void CollectCreateSpatialIndex(List`1<String> queries, ColumnInfo column, SpatialIndexDefinition index)
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: public virtual Void CollectDropSpatialIndex(List`1<String> queries, ColumnInfo column, SpatialIndexDefinition index)
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: public virtual Void HandleAutoincrement(StringBuilder builder, ColumnInfo ci)
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: public virtual Void HandleGeometryAfterQuery(StringBuilder builder, ColumnInfo column)
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: public virtual Void HandlePostfixDDL(StringBuilder builder, ColumnInfo column, Boolean alterTable)
+Gehtsoft.EF.Db.MssqlDb.MssqlTableDdlBuilder :: type
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, ColumnInfo parentReferenceColumn, String rootParameter)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbConnection :: public virtual UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbLanguageSpecifics :: property Boolean SelectRequiresLimitWhenOffsetIsSet {public get; }
+Gehtsoft.EF.Db.MysqlDb.MysqlDbLanguageSpecifics :: public virtual String FormatValue(Object value)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbLanguageSpecifics :: public virtual String GeometryColumnDDL(ColumnInfo column)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbLanguageSpecifics :: public virtual String GeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbLanguageSpecifics :: public virtual String GeometryPredicate(ref GeoPredicateRequest request)
+Gehtsoft.EF.Db.MysqlDb.MysqlDbLanguageSpecifics :: public virtual String GetSqlFunction(SqlFunctionId function, String[] args)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual DropViewBuilder GetDropViewBuilder(String name)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, ColumnInfo parentReferenceColumn, String rootParameter)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.OracleDb.OracleDbConnection :: public virtual SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property Boolean SelectRequiresLimitWhenOffsetIsSet {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property Boolean TerminateWithSemicolon {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property String ParameterInQueryPrefix {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property String PostBlock {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property String PostQueryInBlock {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property String PreBlock {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property String PreQueryInBlock {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: property String TableAliasInSelect {public get; }
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: public virtual String FormatValue(Object value)
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: public virtual String GeometryColumnDDL(ColumnInfo column)
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: public virtual String GeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: public virtual String GeometryPredicate(ref GeoPredicateRequest request)
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: public virtual String GetSqlFunction(SqlFunctionId function, String[] args)
+Gehtsoft.EF.Db.OracleDb.OracleDbLanguageSpecifics :: public virtual String JsonExtract(String column, String path, DbType type, Boolean forDdl)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbConnection :: public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+Gehtsoft.EF.Db.PostgresDb.PostgresDbConnection :: public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbConnection :: public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbConnection :: public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, ColumnInfo parentReferenceColumn, String rootParameter)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbConnection :: public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbConnection :: public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbLanguageSpecifics :: public virtual String FormatValue(Object value)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbLanguageSpecifics :: public virtual String GeometryColumnDDL(ColumnInfo column)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbLanguageSpecifics :: public virtual String GeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbLanguageSpecifics :: public virtual String GeometryPredicate(ref GeoPredicateRequest request)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbLanguageSpecifics :: public virtual String GetSqlFunction(SqlFunctionId function, String[] args)
+Gehtsoft.EF.Db.PostgresDb.PostgresDbLanguageSpecifics :: public virtual String JsonExtract(String column, String path, DbType type, Boolean forDdl)
+Gehtsoft.EF.Db.PostgresDb.PostgresDropIndexBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics, String table, String name)
+Gehtsoft.EF.Db.PostgresDb.PostgresDropIndexBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.PostgresDb.PostgresDropIndexBuilder :: type
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase :: property String NextParam {protected get; }
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase :: property String WhereParamPrefix {public get; public set; }
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase+InQueryName :: property String Alias {public get; }
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static OpBracket AddWhereGroup(ConditionEntityQueryBase query, LogOp logOp)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, String propertyName, CmpOp op, Object parameter)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, Int32 occurrence, String propertyName, CmpOp op, Object parameter)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, String propertyName, CmpOp op, Object parameter)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String AddWhereFilter(ConditionEntityQueryBase query, String propertyName, CmpOp op, Object parameter)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String AddWhereFilter(ConditionEntityQueryBase query, Type type, Int32 occurrence, String propertyName, CmpOp op, Object parameter)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String AddWhereFilter(ConditionEntityQueryBase query, Type type, String propertyName, CmpOp op, Object parameter)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String[] AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, String propertyName, CmpOp op, Object[] parameters)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String[] AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, Int32 occurrence, String propertyName, CmpOp op, Object[] parameters)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String[] AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, String propertyName, CmpOp op, Object[] parameters)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String[] AddWhereFilter(ConditionEntityQueryBase query, String propertyName, CmpOp op, Object[] parameters)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String[] AddWhereFilter(ConditionEntityQueryBase query, Type type, Int32 occurrence, String propertyName, CmpOp op, Object[] parameters)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static String[] AddWhereFilter(ConditionEntityQueryBase query, Type type, String propertyName, CmpOp op, Object[] parameters)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereExpression(ConditionEntityQueryBase query, LogOp op, String expression)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, String propertyName, CmpOp op)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, String propertyName, CmpOp op, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, String propertyName, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, Int32 occurrence, String propertyName, CmpOp op)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, Int32 occurrence, String propertyName, CmpOp op, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, Int32 occurrence, String propertyName, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, String propertyName, CmpOp op)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, String propertyName, CmpOp op, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp logOp, Type type, String propertyName, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, LogOp lop, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, String propertyName, CmpOp op)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, String propertyName, CmpOp op, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, String propertyName, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, Type type, Int32 occurrence, String propertyName, CmpOp op)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, Type type, Int32 occurrence, String propertyName, CmpOp op, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, Type type, Int32 occurrence, String propertyName, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, Type type, String propertyName, CmpOp op)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, Type type, String propertyName, CmpOp op, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: public static Void AddWhereFilter(ConditionEntityQueryBase query, Type type, String propertyName, CmpOp op, SelectEntitiesQueryBase subquery)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBaseBackwardCompatibility :: type static
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String Parameter(String parameterName)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String Parameters(String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String PropertyName(String propertyPath)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String PropertyOfName(String name, Type type, Int32 occurrence)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String PropertyOfName`1(String name, Int32 occurrence)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String Query(AQueryBuilder queryBuilder)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String Query(SelectEntitiesQueryBase query)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String ReferenceName(ConditionEntityQueryBase+InQueryName reference)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual String Value(Object parameterValue, DbType dbType)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual Void Add(LogOp logOp, String left, CmpOp op, String right)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public virtual Void Add(LogOp logOp, String rawExpression)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilderExtension :: public static SingleEntityQueryConditionBuilder Raw(EntityQueryConditionBuilder builder, String raw)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.MultiUpdateEntityQuery :: public Void AddUpdateColumnByExpression(String propertyName, String rawExpression)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase :: public Void AddExpressionToResultset(String expression, DbType type, String alias)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase :: public Void AddOrderByExpr(String expression, SortDir direction)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SingleEntityQueryConditionBuilder :: property String ParameterName {public get; }
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SingleEntityQueryConditionBuilder :: property String[] ParameterNames {public get; }
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SingleEntityQueryConditionBuilder :: public SingleEntityQueryConditionBuilder Raw(String raw, Nullable`1<DbType> columnType)
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: property Double Tolerance {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: property Int32 Srid {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: property SqlGeoFunctionId Op {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: property String A {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: property String B {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: property String Parameter {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: public Void .ctor(SqlGeoFunctionId op, String a, String b, String parameter, Int32 srid, Double tolerance)
+Gehtsoft.EF.Db.SqlDb.GeoFunctionRequest :: type
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: property Double Distance {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: property Double Tolerance {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: property SqlGeoPredicateId Op {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: property String A {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: property String B {public get; }
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: public Void .ctor(SqlGeoPredicateId op, String a, String b, Double distance, Double tolerance)
+Gehtsoft.EF.Db.SqlDb.GeoPredicateRequest :: type
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AQueryBuilder :: property Boolean SuppressScalarProtection {public get; public set; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: field List`1<String> mQueries
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: field SqlDbLanguageSpecifics mSpecifics
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: field TableDescriptor mDescriptor
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: field TableDescriptor+ColumnInfo[] mAddColumns
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: field TableDescriptor+ColumnInfo[] mDropColumns
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: property String AddColumnKeyword {protected get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: property TableDdlBuilder DdlBuilder {protected get; protected set; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual TableDdlBuilder CreateDdlBuilder()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual Void HandleAfterCreateQuery(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual Void HandleCreateGeometryColumn(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual Void HandleCreateQuery(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual Void HandleDropQuery(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual Void HandlePreDropQuery(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.AlterTableQueryBuilder :: protected virtual Void Prepare()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String ParameterList(String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String ParameterName(String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String PropertyName(AggFn aggFn, QueryBuilderEntity entity, TableDescriptor+ColumnInfo columnDescriptor)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String PropertyName(AggFn aggFn, TableDescriptor+ColumnInfo columnDescriptor)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String PropertyName(QueryBuilderEntity entity, TableDescriptor+ColumnInfo columnDescriptor)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String PropertyName(TableDescriptor+ColumnInfo columnDescriptor)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual String Query(AQueryBuilder queryBuilder)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual Void Add(LogOp logOp, String leftSide, CmpOp cmpOp, String rightSide)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual Void Add(LogOp logOp, String rawExpression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public virtual Void Add(String leftSide, CmpOp cmpOp, String rightSide)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilderExtension :: public static SingleConditionBuilder Raw(ConditionBuilder builder, String rawExpression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateIndexBuilder :: field CompositeIndex mIndex
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateIndexBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateIndexBuilder :: field TableDescriptor mDescriptor
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateIndexBuilder :: protected virtual Void HandleCompositeIndexColumns(StringBuilder builder, CompositeIndex index)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateTableBuilder :: field List`1<TableDescriptor> mDescriptors
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateTableBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateTableBuilder :: property TableDdlBuilder DdlBuilder {protected get; protected set; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateTableBuilder :: protected virtual Void HandleCompositeIndex(StringBuilder builder, TableDescriptor descriptor, CompositeIndex index)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateTableBuilder :: protected virtual Void HandleCompositeIndexColumns(StringBuilder builder, TableDescriptor descriptor, CompositeIndex index)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateViewBuilder :: field SelectQueryBuilder mSelectQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateViewBuilder :: field String mName
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.CreateViewBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropIndexBuilder :: field String mName
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropIndexBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropIndexBuilder :: field String mTable
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropTableBuilder :: field List`1<TableDescriptor> mDescriptors
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropTableBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropTableBuilder :: protected virtual Void AppendDropTable(StringBuilder builder, TableDescriptor descriptor)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropViewBuilder :: field String mName
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.DropViewBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.HierarchicalSelectQueryBuilder :: property String NextAlias {protected get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.IConditionBuilderInfoProvider :: property Boolean SuppressScalarProtection {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.IConditionBuilderInfoProvider :: public String GetAlias(TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity queryEntity)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.IInQueryFieldReference :: property String Alias {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: field Dictionary`2<String,String> mColumnValueExpressions
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: field String ParameterToken
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: property Boolean HasExpressionForAutoincrement {protected get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: property String EmptyInsertClause {protected get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: protected virtual String BuildQuery(StringBuilder leftSide, StringBuilder rightSide, TableDescriptor+ColumnInfo autoIncrement)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: protected virtual String ExpressionForAutoincrement(TableDescriptor+ColumnInfo autoIncrement)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: public Void SetColumnValueExpressions(ValueTuple`2<String,String>[] expressions)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertSelectQueryBuilder :: property Boolean HasExpressionForAutoincrement {protected get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertSelectQueryBuilder :: protected virtual String BuildQuery(StringBuilder leftSide, TableDescriptor+ColumnInfo autoIncrement)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertSelectQueryBuilder :: protected virtual String ExpressionForAutoincrement(TableDescriptor+ColumnInfo autoIncrement)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ParameterGroupQueryBuilder :: property String Query {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ParameterGroupQueryBuilder :: protected Void .ctor(SqlDbLanguageSpecifics specifics)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ParameterGroupQueryBuilder :: public Void AddParameter(String parameter)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ParameterGroupQueryBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ParameterGroupQueryBuilder :: type
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity :: property String Alias {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity :: property String Expression {public set; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity :: public Void SetJoin(TableJoinType type, String expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNameResolver :: public String Resolve(String text)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNameResolver :: public Void .ctor()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNameResolver :: type
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames :: public static Boolean HasPlaceholders(String text)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames :: public static String Placeholder(String kind)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames :: public static String Resolve(String text)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames :: type static
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder :: public abstract String GetAlias(TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity queryEntity)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static OpBracket AddWhereGroup(QueryWithWhereBuilder builder)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static OpBracket AddWhereGroup(QueryWithWhereBuilder builder, LogOp logOp)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereExpression(QueryWithWhereBuilder builder, LogOp logOp, String rawExpression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, TableDescriptor+ColumnInfo columnInfo, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, TableDescriptor+ColumnInfo columnInfo, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, TableDescriptor+ColumnInfo columnInfo, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddWhereFilter(QueryWithWhereBuilder builder, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilderBackwardCompatibilityExtension :: type static
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilder :: field String mQuery
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilder :: property String Query {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilder :: protected Void .ctor(SqlDbLanguageSpecifics specifics, String query)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilder :: type
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilderConnectionExtension :: public static RawSqlQueryBuilder GetRawSqlQueryBuilder(SqlDbConnection connection, String query)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.RawSqlQueryBuilderConnectionExtension :: type static
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: protected Void AddGroupByExpr(String expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: protected Void AddOrderByExpr(String expression, SortDir direction)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: protected virtual StringBuilder BuildFrom()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: protected virtual StringBuilder BuildGroupBy()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: protected virtual StringBuilder BuildOrderBy()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: protected virtual StringBuilder BuildResultset()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: public virtual String GetAlias(TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity queryEntity)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: public virtual Void AddExpressionToResultset(String expression, DbType type, Boolean isAggregate, String alias)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilderByItem :: property String Expression {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilderByItem :: public Void .ctor(String expression, SortDir direction)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilderResultsetItem :: property String Expression {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static OpBracket AddHavingGroup(SelectQueryBuilder builder)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static OpBracket AddHavingGroup(SelectQueryBuilder builder, LogOp logOp)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, AggFn aggFn, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, AggFn aggFn, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, AggFn aggFn, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, AggFn aggFn, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, AggFn aggFn, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, AggFn aggFn, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, SelectQueryBuilderResultsetItem rsItem, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, LogOp logOp, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, SelectQueryBuilderResultsetItem rsItem, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String parameterName)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: public static Void AddHaving(SelectQueryBuilder builder, TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, String[] parameterNames)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryWithWhereBuilderBackwardCompatibilityExtension :: type static
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SingleConditionBuilder :: public SingleConditionBuilder Raw(String rawExpression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SingleConditionBuilderExtension :: public static SingleConditionBuilder Value(SingleConditionBuilder builder, String value)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SingleTableQueryWithWhereBuilder :: public virtual String GetAlias(TableDescriptor+ColumnInfo columnInfo, QueryBuilderEntity queryEntity)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: field SqlDbLanguageSpecifics mSpecifics
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Boolean NeedIndex(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Boolean SkipInlineColumn(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void CollectCreateSpatialIndex(List`1<String> queries, TableDescriptor+ColumnInfo column, SpatialIndexDefinition index)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void CollectDropSpatialIndex(List`1<String> queries, TableDescriptor+ColumnInfo column, SpatialIndexDefinition index)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void CollectRegisterGeometryColumn(List`1<String> queries, TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void CollectUnregisterGeometryColumn(List`1<String> queries, TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void HandleAfterQuery(StringBuilder builder, TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void HandleAutoincrement(StringBuilder builder, TableDescriptor+ColumnInfo ci)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void HandleColumnDDL(StringBuilder builder, TableDescriptor+ColumnInfo column, Boolean alterTable)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void HandleGeometryAfterQuery(StringBuilder builder, TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: public virtual Void HandlePostfixDDL(StringBuilder builder, TableDescriptor+ColumnInfo column, Boolean alterTable)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.TableDdlBuilder :: type
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.UpdateQueryBuilder :: protected virtual String TransformSubquery(String subquerySql)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.UpdateQueryBuilder :: public Void AddUpdateColumnExpression(TableDescriptor+ColumnInfo column, String rawExpression, String parameterDelimiter)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property Boolean SelectRequiresLimitWhenOffsetIsSet {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property Boolean TerminateWithSemicolon {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String ParameterInQueryPrefix {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String PostBlock {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String PostQueryInBlock {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String PreBlock {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String PreQueryInBlock {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String StatementTerminator {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: property String TableAliasInSelect {public get; }
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: protected static String RenderOgcGeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: protected static String RenderOgcGeometryPredicate(ref GeoPredicateRequest request, Boolean nativeDWithin)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual ParameterGroupQueryBuilder GetParameterGroupBuilder()
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String CloseLogOp(LogOp op)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String FormatValue(Object value)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GeometryColumnDDL(TableDescriptor+ColumnInfo column)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GeometryPredicate(ref GeoPredicateRequest request)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GetAggFn(AggFn aggregate, String argument)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GetLogOp(LogOp op)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GetOp(CmpOp op, String leftSide, String rightSide)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String GetSqlFunction(SqlFunctionId function, String[] args)
+Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics :: public virtual String JsonExtract(String column, String path, DbType type, Boolean forDdl)
+Gehtsoft.EF.Db.SqlDb.SqlDbQuery :: public String ResolveNames(String text)
+Gehtsoft.EF.Db.SqliteDb.SqliteAlterTableQueryBuilder :: protected virtual TableDdlBuilder CreateDdlBuilder()
+Gehtsoft.EF.Db.SqliteDb.SqliteAlterTableQueryBuilder :: protected virtual Void HandleDropQuery(ColumnInfo column)
+Gehtsoft.EF.Db.SqliteDb.SqliteAlterTableQueryBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics)
+Gehtsoft.EF.Db.SqliteDb.SqliteAlterTableQueryBuilder :: type
+Gehtsoft.EF.Db.SqliteDb.SqliteDbConnection :: public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+Gehtsoft.EF.Db.SqliteDb.SqliteDbConnection :: public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbConnection :: public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, String name)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbConnection :: public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, ColumnInfo parentReferenceColumn, String rootParameter)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbConnection :: public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbConnection :: public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, Boolean ignoreAutoIncrement)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbLanguageSpecifics :: property Boolean SelectRequiresLimitWhenOffsetIsSet {public get; }
+Gehtsoft.EF.Db.SqliteDb.SqliteDbLanguageSpecifics :: public virtual String FormatValue(Object value)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbLanguageSpecifics :: public virtual String GeometryFunction(ref GeoFunctionRequest request)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbLanguageSpecifics :: public virtual String GeometryPredicate(ref GeoPredicateRequest request)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbLanguageSpecifics :: public virtual String GetSqlFunction(SqlFunctionId function, String[] args)
+Gehtsoft.EF.Db.SqliteDb.SqliteDbLanguageSpecifics :: public virtual String JsonExtract(String column, String path, DbType type, Boolean forDdl)
+Gehtsoft.EF.Db.SqliteDb.SqliteDropIndexBuilder :: public Void .ctor(SqlDbLanguageSpecifics specifics, String table, String name)
+Gehtsoft.EF.Db.SqliteDb.SqliteDropIndexBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.SqliteDb.SqliteDropIndexBuilder :: type
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder :: property FtsSelectQueryBuilder+QueryParameter[] Params {public get; }
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder :: public Void BindTo(SqlDbQuery query)
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: property Object Value {public get; }
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: property String Name {public get; }
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: property Type Type {public get; }
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: public Void .ctor()
+Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: type
+
+## added (67)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase+InQueryName :: property SqlExpr Expression {public get; }
+Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder :: public SingleEntityQueryConditionBuilder IsNull()
+Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder :: public SingleEntityQueryConditionBuilder NotNull()
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilder :: public Void Add(LogOp logOp, SqlExpr condition)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilderExtension :: public static SingleEntityQueryConditionBuilder Expression(EntityQueryConditionBuilder builder, SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.MultiDeleteEntityQuery :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.SqlDb.EntityQueries.MultiUpdateEntityQuery :: public Void AddUpdateColumn(String propertyName, SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase :: public Void AddGroupBy(SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase :: public Void AddOrderBy(SqlExpr expression, SortDir direction)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase :: public Void AddToResultset(SqlExpr expression, Type type, String alias)
+Gehtsoft.EF.Db.SqlDb.EntityQueries.SingleEntityQueryConditionBuilder :: public SingleEntityQueryConditionBuilder Expression(SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder :: public Void Add(LogOp logOp, SqlExpr condition)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilderExtension :: public static SingleConditionBuilder Expression(ConditionBuilder builder, SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.HierarchicalSelectQueryBuilder :: public virtual Void PrepareQuery()
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.InsertQueryBuilder :: public Void SetColumnValue(String column, SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder :: public SqlExpr Column(TableDescriptor+ColumnInfo column, QueryBuilderEntity entity)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: public QueryBuilderEntity AddTable(AQueryBuilder query, TableJoinType joinType)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: public Void AddGroupBy(SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: public Void AddOrderBy(SqlExpr expression, SortDir direction)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder :: public Void AddToResultset(SqlExpr expression, String alias)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SingleConditionBuilder :: public SingleConditionBuilder Expression(SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.SingleConditionBuilderExtension :: public static SingleConditionBuilder Value(SingleConditionBuilder builder, Object value, DbType type)
+Gehtsoft.EF.Db.SqlDb.QueryBuilder.UpdateQueryBuilder :: public Void AddUpdateColumn(TableDescriptor+ColumnInfo column, SqlExpr expression)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr :: public Boolean Equals(Object obj)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr :: public Boolean Equals(SqlExpr other)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr :: public Int32 GetHashCode()
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr :: type
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: property SqlExpr Null {public get; }
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Add(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Aggregate(AggFn function, SqlExpr argument, Boolean distinct)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr And(SqlExpr[] conditions)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Case(IEnumerable`1<ValueTuple`2<SqlExpr,SqlExpr>> branches, SqlExpr otherwise)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Case(SqlExpr when, SqlExpr then, SqlExpr otherwise)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Compare(SqlExpr left, CmpOp op, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Concat(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Count()
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Divide(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Eq(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Exists(AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Function(SqlFunctionId function, SqlExpr[] arguments)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Ge(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Geometry(SqlGeoFunctionId function, SqlExpr geometry, SqlExpr other, Int32 srid, Double tolerance)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr GeometryPredicate(SqlGeoPredicateId predicate, SqlExpr a, SqlExpr b, Double distance, Double tolerance)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Gt(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr In(SqlExpr operand, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr In(SqlExpr operand, SqlExpr[] items)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr IsNull(SqlExpr operand)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Le(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Like(SqlExpr value, SqlExpr pattern)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Ls(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Multiply(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Neq(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Not(SqlExpr condition)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr NotExists(AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr NotIn(SqlExpr operand, AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr NotIn(SqlExpr operand, SqlExpr[] items)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr NotNull(SqlExpr operand)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Number(Decimal value)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Number(Double value)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Number(Int32 value)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Number(Int64 value)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Or(SqlExpr[] conditions)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Parameter(String name, Nullable`1<DbType> type)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Subquery(AQueryBuilder subquery)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Subtract(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Value(Object value, DbType type)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: type static

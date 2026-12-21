@@ -472,7 +472,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
-        /// Asynchronous version of <see cref="LoadPropertiesFor{T}(SqlDbConnection, T)"/>.
+        /// Asynchronous version of [c]LoadPropertiesFor[/c].
         /// </summary>
         public static Task LoadPropertiesForAsync<T>(this SqlDbConnection connection, T entity, CancellationToken? token = null) where T : class
         {

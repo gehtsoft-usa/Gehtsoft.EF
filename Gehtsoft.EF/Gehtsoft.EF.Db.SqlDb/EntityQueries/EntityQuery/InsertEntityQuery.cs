@@ -40,7 +40,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
-        /// Asynchronous version of <see cref="Execute(object)"/>.
+        /// Asynchronous version of [c]Execute[/c].
         /// </summary>
         /// <param name="entity"></param>
         /// <param name="token"></param>

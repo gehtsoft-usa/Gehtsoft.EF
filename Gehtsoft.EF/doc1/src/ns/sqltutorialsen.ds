@@ -2248,11 +2248,13 @@
        !TableDescriptor entityTable = AllEntities.Inst[typeof(Entity)].TableDescriptor;
        !TableDescriptor subentityTable = AllEntities.Inst[typeof(Subentity)].TableDescriptor;
        !
-       !UpdateQueryBuilder updateBuilder = new UpdateQueryBuilder(connection.GetLanguageSpecifics(), entityTable);
+       !UpdateQueryBuilder updateBuilder = connection.GetUpdateQueryBuilder(entityTable);
        !
-       !SelectQueryBuilder selectQueryBuilder = new SelectQueryBuilder(connection.GetLanguageSpecifics(), subentityTable);
+       !//the subquery refers to the row being updated by the column expression of the update
+       !SelectQueryBuilder selectQueryBuilder = connection.GetSelectQueryBuilder(subentityTable);
        !selectQueryBuilder.AddToResultset(AggFn.Count);
-       !selectQueryBuilder.Where.Property(subentityTable[nameof(Subentity.Entity)]).Is(CmpOp.Eq).Raw(updateBuilder.GetAlias(entityTable[nameof(Entity.ID)]));
+       !selectQueryBuilder.Where.Property(subentityTable[nameof(Subentity.Entity)]).Is(CmpOp.Eq)
+       !    .Expression(updateBuilder.Column(entityTable[nameof(Entity.ID)]));
        !
        !updateBuilder.AddUpdateColumnSubquery(entityTable[nameof(Entity.Statistics)], selectQueryBuilder);
        !updateBuilder.Where.Property(entityTable[nameof(Entity.Statistics)]).Is(CmpOp.Eq).Parameter("param1");
@@ -2264,18 +2266,24 @@
        !}
     @end
 
-    Note: You can always check what is the plain SQL select query by checking [c]SelectBuilder.SelectQueryBuilder.Query[/c] at your query
-    AFTER your entity query is executed. The builder text has placeholders such as [c]{__ef_entity1234}[/c] instead of the table aliases
-    and the generated parameter names. The text actually sent to the server, with the placeholders replaced, is
-    [c]Query.Command.CommandText[/c] of the executed query, or use
-    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink] to replace them.
+    A builder takes no SQL text. A column of a query is referred to by the expression that
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder.Column.yDE]Column[/clink] returns (for an entity query, by
+    [c]GetReference(...).Expression[/c]), and an expression is composed with
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink]. A value is always bound as a parameter.
+
+    Note: You can always check what is the plain SQL select query by checking [c]SelectBuilder.Query[/c] at your query
+    AFTER your entity query is prepared or executed. It is the text sent to the server, the same as
+    [c]Command.CommandText[/c] of the executed query.
 
     [b]SQL Queries on the result of an entity query[/b]
 
     You can always apply a plain SQL select query on the results of entity select query. To add the entity select query result as a table to
-    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder]SelectQueryBuilder[/clink], use
-    [c]SelectBuilder.SelectQueryBuilder.QueryTableDescriptor[/c] property of your query. (NOTE: You do not NEED to execute your query, it will be executed
-    as a subquery of the plain SQL select query that you will construct).
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder]SelectQueryBuilder[/clink], pass the
+    [c]SelectBuilder[/c] property of your query to
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.AddTable.LpG]AddTable[/clink]. The
+    [c]Table[/c] of the returned entity lists the result columns of the query by their aliases; join it with [c]On[/c].
+    (NOTE: You do not NEED to execute your query, it will be executed as a subquery of the plain SQL select query that you will construct,
+    and the values bound in it go with it.)
 
     @example
         @title=Example
@@ -2287,17 +2295,19 @@
        !{
        !    subquery.AddEntity<MyDictionary>();
        !    subquery.AddToResultset(typeof(MyDictionary), nameof(MyDictionary.ID), "dictid");
-       !    subquery.AddToResultset(typeof(MyDictionary), nameof(MyDictionary.Name), "dictname");
        !    subquery.AddToResultset(AggFn.Count, null, "count");
        !    subquery.AddGroupBy(typeof(MyDictionary), nameof(MyDictionary.ID));
        !
-       !    SelectQueryBuilder builder = new SelectQueryBuilder(connection.GetLanguageSpecifics(), subquery.SelectBuilder.SelectQueryBuilder.QueryTableDescriptor);
-       !    builder.AddToResultset(AggFn.Avg, subquery.SelectBuilder.SelectQueryBuilder.QueryTableDescriptor["count"]);
+       !    TableDescriptor dictionaryTable = AllEntities.Inst[typeof(MyDictionary)].TableDescriptor;
+       !    SelectQueryBuilder builder = connection.GetSelectQueryBuilder(dictionaryTable);
+       !    QueryBuilderEntity counts = builder.AddTable(subquery.SelectBuilder, TableJoinType.Inner);
+       !    counts.On.Property(counts.Table["dictid"], counts).Eq().Property(dictionaryTable.PrimaryKey);
+       !    builder.AddToResultset(AggFn.Avg, counts.Table["count"], counts, "average");
        !    using (SqlDbQuery query = connection.GetQuery(builder))
        !    {
        !            query.ExecuteReader();
        !            query.ReadNext();
-       !            return query.GetValue<int>(0);
+       !            return query.GetValue<double>(0);
        !    }
        !}
     @end

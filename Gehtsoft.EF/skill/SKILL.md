@@ -167,6 +167,7 @@ Gehtsoft.EF.Entities              — [Entity], [EntityProperty], [AutoId], [For
 Gehtsoft.EF.Db.SqlDb              — SqlDbConnection, UniversalSqlDbFactory, SqlDbQuery
 Gehtsoft.EF.Db.SqlDb.EntityQueries — EntityQuery, SelectEntitiesQuery, ModifyEntityQuery, CatalogEntityController, EntityUpdateMode, CreateEntityController (obsolete)
 Gehtsoft.EF.Db.SqlDb.QueryBuilder  — SelectQueryBuilder, TableDescriptor, ConditionBuilder
+Gehtsoft.EF.Db.SqlDb.QueryModel    — SqlExpressions, SqlExpr (expressions for builders and entity queries)
 Gehtsoft.EF.Db.SqlDb.EntityGenericAccessor — GenericEntityAccessor, FilterPropertyAttribute
 ```
 
@@ -929,10 +930,15 @@ query.Where.Property(nameof(Product.Price)).Ls(10.0);
 query.Execute();
 ```
 
-`AddUpdateColumnByExpression` for raw SQL expressions in the SET clause:
+An expression in the SET clause is an `SqlExpr` (see "Expressions (SqlExpressions)" below); the column of the
+property is `GetReference(...).Expression`. There is no SQL text overload.
 
 ```csharp
-query.AddUpdateColumnByExpression(nameof(Product.Stock), "stock - 1");
+using var query = connection.GetMultiUpdateEntityQuery<Product>();
+SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
+query.AddUpdateColumn(nameof(Product.Stock), SqlExpressions.Subtract(stock, SqlExpressions.Number(1)));
+query.Where.Property(nameof(Product.Stock)).Gt(0);
+query.Execute();
 ```
 
 ## Delete (Single Entity)
@@ -2092,10 +2098,13 @@ int result = query.GetParamValue<int>("result");
 ```
 
 ### SQL injection protection
-Enabled by default. To suppress (for dynamic SQL):
+A query made from text (`GetQuery(string)`) is refused when the text contains a string literal, while
+`SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries` is on (the default). To suppress it for one query:
 ```csharp
 using var query = connection.GetQuery(dynamicSql, suppressScalarProtection: true);
 ```
+Builders and entity queries take no SQL text at all: a value is always bound as a parameter, and a column alias or a
+parameter name must be an identifier (a letter or `_`, then letters, digits, `_` or `$`), whatever the policy.
 
 ### Async
 ```csharp
@@ -2149,7 +2158,7 @@ builder.AddToResultset(table["name"]);
 builder.AddToResultset(AggFn.Sum, table["value"]);
 builder.Where.Property(table["name"]).Is(CmpOp.Like).Parameter("pattern");
 builder.AddGroupBy(table["name"]);
-builder.OrderBy.Add(table["name"]);
+builder.AddOrderBy(table["name"]);
 
 using var query = connection.GetQuery(builder);
 query.BindParam("pattern", "A%");
@@ -2188,7 +2197,8 @@ query.ExecuteNoData();
 ### JOINs with QueryBuilder
 ```csharp
 var builder = connection.GetSelectQueryBuilder(ordersTable);
-var join = builder.AddTable(productsTable, TableJoinType.Inner);
+var join = builder.AddTable(productsTable, false);   // false: no automatic connection by the foreign key
+join.JoinType = TableJoinType.Inner;
 join.On.Property(ordersTable["product_id"]).Is(CmpOp.Eq).Property(productsTable["id"]);
 
 builder.AddToResultset(ordersTable["id"]);
@@ -2205,6 +2215,88 @@ alter.AddColumn(table, new TableDescriptor.ColumnInfo
 using var query = connection.GetQuery(alter);
 query.ExecuteNoData();
 ```
+
+### Expressions (SqlExpressions)
+
+A builder takes no SQL text. Anything beyond a plain column, value or parameter is an expression: build it with
+`SqlExpressions` (namespace `Gehtsoft.EF.Db.SqlDb.QueryModel`) and pass it to an expression overload:
+`AddToResultset(expr, alias)`, `AddOrderBy(expr, dir)`, `AddGroupBy(expr)`, `Where.Expression(condition)` or
+`.Expression(expr)` as a side of a comparison, `Where.Add(LogOp, condition)`, `AddUpdateColumn(column, expr)`,
+`InsertQueryBuilder.SetColumnValue(column, expr)`.
+
+- A column of the query: `builder.Column(column, entity)`; in an entity query: `query.GetReference(path).Expression`.
+- `SqlExpressions.Value(v, DbType)` — a value, always bound as a parameter.
+- `SqlExpressions.Number(n)` — a number written into the SQL; `SqlExpressions.Null`.
+- `SqlExpressions.Parameter("name")` — a parameter the caller binds with `BindParam`.
+- Arithmetic (`Add`, `Subtract`, `Multiply`, `Divide`, `Concat`), comparisons (`Eq`, `Gt`, `Like`, `IsNull`, `In`, …),
+  `And`/`Or`/`Not`, `Function(SqlFunctionId, …)`, `Aggregate(AggFn, expr)`, `Count()`, `Case(...)`,
+  `Exists`/`NotExists`/`In(expr, subquery)`/`Subquery(builder)`, `Geometry(...)`/`GeometryPredicate(...)`.
+
+There is deliberately no string literal factory: text values travel as bound values.
+
+```csharp
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+
+var builder = connection.GetSelectQueryBuilder(table);
+SqlExpr doubled = SqlExpressions.Multiply(builder.Column(table["stock"]), SqlExpressions.Number(2));
+builder.AddToResultset(doubled, "doubled");
+builder.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Parameter("limit")));
+builder.AddOrderBy(doubled, SortDir.Desc);
+using var query = connection.GetQuery(builder);
+query.BindParam("limit", 5);
+query.ExecuteReader();
+```
+
+UPDATE with an expression:
+```csharp
+var update = connection.GetUpdateQueryBuilder(table);
+update.AddUpdateColumn(table["stock"],
+    SqlExpressions.Add(update.Column(table["stock"]), SqlExpressions.Parameter("delta")));
+update.Where.Property(table["stock"]).Eq().Value(0, DbType.Int32);
+```
+
+A subquery that refers to the row of the outer query uses the outer builder's `Column`:
+```csharp
+var select = connection.GetSelectQueryBuilder(categoriesTable);
+select.AddToResultset(categoriesTable["name"]);
+var used = connection.GetSelectQueryBuilder(productsTable);
+used.AddToResultset(productsTable.PrimaryKey);
+used.Where.Property(productsTable["category_id"]).Eq().Expression(select.Column(categoriesTable.PrimaryKey));
+select.Where.Expression(SqlExpressions.Exists(used));
+```
+
+In an entity query:
+```csharp
+using var query = connection.GetSelectEntitiesQuery<Product>();
+SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
+SqlExpr doubled = SqlExpressions.Multiply(stock, SqlExpressions.Number(2));
+query.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Value(4, DbType.Int32)));
+query.AddOrderBy(doubled, SortDir.Desc);
+var products = query.ReadAll<Product>();
+
+// a generic query can return an expression
+using var totals = connection.GetGenericSelectEntityQuery<Product>();
+SqlExpr s = totals.GetReference(nameof(Product.Stock)).Expression;
+totals.AddToResultset(SqlExpressions.Aggregate(AggFn.Sum, SqlExpressions.Multiply(s, SqlExpressions.Number(2))), typeof(int), "total");
+```
+
+### A query as a source (derived table)
+A select, a union or a hierarchical select (or the `SelectBuilder` of an entity query) is added to FROM with
+`AddTable(query, joinType)`. The `Table` of the returned entity lists the result columns by their aliases.
+```csharp
+using var counts = connection.GetGenericSelectEntityQuery<Product>();
+counts.AddEntity<Category>();
+counts.AddToResultset(typeof(Category), nameof(Category.ID), "catid");
+counts.AddToResultset(AggFn.Count, null, "count");
+counts.AddGroupBy(typeof(Category), nameof(Category.ID));
+
+var builder = connection.GetSelectQueryBuilder(categoriesTable);
+var derived = builder.AddTable(counts.SelectBuilder, TableJoinType.Inner);
+derived.On.Property(derived.Table["catid"], derived).Eq().Property(categoriesTable.PrimaryKey);
+builder.AddToResultset(AggFn.Avg, derived.Table["count"], derived, "average");
+```
+The values bound in the inner query go with it; it does not need to be executed. A `QueryTableDescriptor` is only
+the list of the result columns: it cannot be used as a table.
 
 ### Hierarchical (CTE) queries
 ```csharp

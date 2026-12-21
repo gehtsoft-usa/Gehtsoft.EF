@@ -1,0 +1,38 @@
+@group
+    @title=Namespace Gehtsoft.EF.Db.SqlDb.QueryModel
+    @key=Gehtsoft.EF.Db.SqlDb.QueryModel
+    @ingroup=sql
+    @brief=The expressions that the query builders and the entity queries accept.
+
+    The query builders and the entity queries take no SQL text. A computed value, a condition beyond the
+    property-and-operator form, an expression in the resultset, the order or the grouping is an
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink], built with the factory
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink], and passed to an expression overload
+    of a builder: [c]AddToResultset[/c], [c]AddOrderBy[/c], [c]AddGroupBy[/c], [c]Where.Expression[/c] or the
+    [c]Expression[/c] side of a comparison, [c]AddUpdateColumn[/c] and [c]SetColumnValue[/c].
+
+    A column of a query is taken from the query that owns the table:
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder.Column.yDE]Column[/clink] of a query builder, or
+    [c]GetReference(path).Expression[/c] of an entity query. The same expression used in a subquery refers to the row
+    of the outer query.
+
+    A value is always bound as a parameter, a number is written as a number, and a parameter name must be an
+    identifier. There is no factory of a string literal: a text value is bound, never written into the SQL.
+
+    @example
+        @title=Example
+        @show=yes
+        @highlight=cs
+       !using var query = connection.GetSelectEntitiesQuery<Product>();
+       !SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
+       !SqlExpr doubled = SqlExpressions.Multiply(stock, SqlExpressions.Number(2));
+       !query.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Value(4, DbType.Int32)));
+       !query.AddOrderBy(doubled, SortDir.Desc);
+       !
+       !using var update = connection.GetMultiUpdateEntityQuery<Product>();
+       !SqlExpr current = update.GetReference(nameof(Product.Stock)).Expression;
+       !update.AddUpdateColumn(nameof(Product.Stock), SqlExpressions.Subtract(current, SqlExpressions.Number(1)));
+       !update.Where.Property(nameof(Product.Stock)).Gt(0);
+       !update.Execute();
+    @end
+@end

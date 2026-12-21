@@ -67,14 +67,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog
         /// its own update in parallel. If a single step of your update can run longer than 5 minutes (for example,
         /// creating an index on a large table), raise the lease to cover it.</para>
         /// <para>The lease is also how long other processes wait after the process holding the lock crashes.
-        /// A process that waits longer than [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockTimeout]LockTimeout[/clink] fails with the [c]LockTimeout[/c] error.</para>
+        /// A process that waits longer than [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockTimeout.VlA]LockTimeout[/clink] fails with the [c]LockTimeout[/c] error.</para>
         /// <para>The value null means the connection's default lease,
-        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlDbConnection.DefaultInstanceLockLease]DefaultInstanceLockLease[/clink] (30 seconds).</para>
+        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlDbConnection.DefaultInstanceLockLease.HnA]DefaultInstanceLockLease[/clink] (30 seconds).</para>
         /// </summary>
         public TimeSpan? LockLease { get; set; } = DefaultLockLease;
 
         /// <summary>
-        /// The default value of [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockLease]LockLease[/clink]: 5 minutes.
+        /// The default value of [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockLease.36B]LockLease[/clink]: 5 minutes.
         /// </summary>
         public static readonly TimeSpan DefaultLockLease = TimeSpan.FromMinutes(5);
 

@@ -235,7 +235,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>
         /// A geometry function of the dialect.
         ///
-        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlGeoFunctionId.FromWkb]FromWkb[/clink] makes a geometry of a WKB value, for
+        /// [clink=Gehtsoft.EF.Db.SqlDb.SqlGeoFunctionId.FromWkb.ZP4]FromWkb[/clink] makes a geometry of a WKB value, for
         /// example `Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape", DbType.Binary), srid: 4326)`
         /// as the value of a geometry column of an insert or an update. Distance takes two geometries; every other
         /// function takes one.

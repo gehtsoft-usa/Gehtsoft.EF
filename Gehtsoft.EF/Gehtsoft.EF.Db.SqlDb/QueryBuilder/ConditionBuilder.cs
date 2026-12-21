@@ -115,8 +115,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => JsonValueCore(entity, columnInfo, jsonPath, type);
 
         /// <summary>
-        /// Adds the value at a JSON path inside a JSON column of the first table in the query,
-        /// extracted and cast to the specified type, as the current argument.
+        /// Adds the value at a JSON path inside a JSON column of the first table in the query, extracted and cast to the specified type, as the current argument.
         /// </summary>
         /// <param name="columnInfo">The JSON column.</param>
         /// <param name="jsonPath">The JSON path, for example <c>"$.age"</c>.</param>

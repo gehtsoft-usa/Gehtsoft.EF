@@ -191,7 +191,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// or by being reference via foreign key from this entity.
         ///
         /// If the automatic connection does not product the desired result, please use disable auto-connection
-        /// <see cref="QueryBuilderEntity.On"/> property of the returned object to configure the join condition.
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On.p81]On[/clink] property of the returned object to configure the join condition.
         /// </summary>
         /// <param name="table">The table descriptor</param>
         /// <param name="autoConnect">The flag indicating whether the table needs to be auto-connected to the existing tables</param>
@@ -204,11 +204,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Adds a query to FROM: a select, a union or a hierarchical select, as a derived table.
         ///
-        /// The [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.Table]Table[/clink] of the entity returned
+        /// The [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.Table.GdG]Table[/clink] of the entity returned
         /// lists the result columns of the query, by the names the query gives them and their types; use them as the
-        /// columns of the entity, for example `select.AddToResultset(entity.Table["total"], entity)` or
-        /// `entity.On.Property(entity.Table["id"], entity).Eq().Property(otherColumn)`. Set the join condition with
-        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On]On[/clink].
+        /// columns of the entity, for example [c]select.AddToResultset(entity.Table["total"], entity)[/c] or
+        /// [c]entity.On.Property(entity.Table["id"], entity).Eq().Property(otherColumn)[/c]. Set the join condition with
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On.p81]On[/clink].
         ///
         /// The query is taken as it is now: a change of it afterwards throws, as for a subquery.
         /// </summary>
@@ -575,8 +575,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Adds a geometry column of the first table in the query to the resultset (see the table-qualified
-        /// overload for the <paramref name="form"/> semantics).
+        /// Adds a geometry column of the first table in the query to the resultset.
+        ///
+        /// See the table-qualified overload for the meaning of the form.
         /// </summary>
         public virtual void AddGeometryValueToResultset(TableDescriptor.ColumnInfo column, string alias = null, GeometryValueForm form = GeometryValueForm.Wkb)
             => AddGeometryValueToResultset(column, null, alias, form);
@@ -588,8 +589,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddJsonValueToResultset(column, null, jsonPath, type, alias);
 
         /// <summary>
-        /// Adds the value at a JSON path inside a JSON column of the specified table, aggregated with
-        /// the specified function, to the resultset.
+        /// Adds the value at a JSON path inside a JSON column of the specified table, aggregated with the specified function, to the resultset.
         /// </summary>
         public virtual void AddJsonValueToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type, string alias = null)
         {
@@ -600,8 +600,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Adds the value at a JSON path inside a JSON column of the first table in the query,
-        /// aggregated with the specified function, to the resultset.
+        /// Adds the value at a JSON path inside a JSON column of the first table in the query, aggregated with the specified function, to the resultset.
         /// </summary>
         public virtual void AddJsonValueToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, string jsonPath, DbType type, string alias = null)
             => AddJsonValueToResultset(aggregate, column, null, jsonPath, type, alias);
@@ -647,10 +646,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Adds a geometry scalar (measurement or accessor - area, length, distance, X, Y, ...) over a
-        /// geometry column of the specified table to the resultset, projected as an ordinary value. For a
-        /// binary measurement (<see cref="SqlGeoFunctionId.Distance"/>) pass <paramref name="parameterName"/>
-        /// for the second geometry (a WKB <c>byte[]</c> parameter); leave it null for a unary scalar.
+        /// Adds a geometry scalar (a measurement or an accessor) over a geometry column of the specified table to the resultset.
+        ///
+        /// The scalar (area, length, distance, X, Y and so on) is projected as an ordinary value. For a binary
+        /// measurement ([c]SqlGeoFunctionId.Distance[/c]) pass the name of the parameter of the second geometry
+        /// (a WKB [c]byte[][/c] parameter); leave it null for a unary scalar.
         /// </summary>
         public virtual void AddGeometryScalarToResultset(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, DbType type, string alias = null, string parameterName = null, double tolerance = 0)
         {
@@ -666,8 +666,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddGeometryScalarToResultset(op, column, null, type, alias, parameterName, tolerance);
 
         /// <summary>
-        /// Adds a geometry scalar over a geometry column of the specified table, aggregated with the
-        /// specified function, to the resultset (for example <c>AVG(Area(col))</c>).
+        /// Adds a geometry scalar over a geometry column of the specified table, aggregated with the specified function, to the resultset.
+        ///
+        /// For example [c]AVG(Area(col))[/c].
         /// </summary>
         public virtual void AddGeometryScalarToResultset(AggFn aggregate, SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, DbType type, string alias = null, string parameterName = null, double tolerance = 0)
         {
@@ -684,8 +685,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddGeometryScalarToResultset(aggregate, op, column, null, type, alias, parameterName, tolerance);
 
         /// <summary>
-        /// Orders the query by a geometry scalar over a geometry column of the specified table (for example
-        /// order-by-distance for a nearest-neighbour query).
+        /// Orders the query by a geometry scalar over a geometry column of the specified table.
+        ///
+        /// For example, the order by distance of a nearest-neighbour query.
         /// </summary>
         public virtual void AddGeometryScalarToOrderBy(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SortDir direction = SortDir.Asc, string parameterName = null, double tolerance = 0)
             => mOrderBy.Add(new SelectQueryBuilderByItem(GeometryScalarExpr(column, entity, op, parameterName, tolerance), direction));
@@ -697,8 +699,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddGeometryScalarToOrderBy(op, column, null, direction, parameterName, tolerance);
 
         /// <summary>
-        /// Groups the query by a geometry scalar over a geometry column of the specified table. The
-        /// grouping expression is byte-identical to the same scalar added to the resultset.
+        /// Groups the query by a geometry scalar over a geometry column of the specified table.
+        ///
+        /// The grouping expression is the same as the same scalar added to the resultset.
         /// </summary>
         public virtual void AddGeometryScalarToGroupBy(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string parameterName = null, double tolerance = 0)
             => mGroupBy.Add(new SelectQueryBuilderByItem(GeometryScalarExpr(column, entity, op, parameterName, tolerance), SortDir.Asc));

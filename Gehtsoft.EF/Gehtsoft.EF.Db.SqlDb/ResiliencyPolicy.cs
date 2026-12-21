@@ -80,9 +80,9 @@ namespace Gehtsoft.EF.Db.SqlDb
     public class SqlInjectionProtectionPolicy
     {
         /// <summary>
-        /// The flag indicating whether a query made from text ([c]SqlDbConnection.GetQuery(string)[/c]) is refused when
-        /// the text contains a string literal.
+        /// The flag indicating whether a query made from text is refused when the text contains a string literal.
         ///
+        /// The text is the one given to [c]SqlDbConnection.GetQuery(string)[/c].
         /// The flag applies to the text a caller gives only. The query builders take no text: a value is bound as a
         /// parameter, and the names a caller gives (the name of a parameter, of a result column) must be
         /// identifiers, whatever the flag.

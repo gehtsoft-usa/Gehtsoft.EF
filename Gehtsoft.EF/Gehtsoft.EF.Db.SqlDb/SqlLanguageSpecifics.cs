@@ -102,9 +102,10 @@ namespace Gehtsoft.EF.Db.SqlDb
         }
 
         /// <summary>
-        /// Decodes a value read back from a JSON extraction expression into the CLR value of
-        /// the declared <paramref name="type"/> - the inverse of <see cref="JsonEncodeValue"/>. Used
-        /// when a projected JSON value is materialized. The default is identity.
+        /// Decodes a value read back from a JSON extraction expression into the CLR value of the declared type.
+        ///
+        /// The inverse of [c]JsonEncodeValue[/c]. Used when a projected JSON value is materialized. The default is
+        /// identity.
         /// </summary>
         /// <param name="type">The declared value type of the JSON path.</param>
         /// <param name="value">The value read from the database, or <c>null</c>.</param>
