@@ -8,20 +8,8 @@ using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
-    /// <summary>
-    /// The factory of the expressions a query builder accepts.
-    ///
-    /// An expression is built here from values, parameters, numbers and other expressions, and passed to a builder,
-    /// for example to [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.AddToResultset]AddToResultset[/clink]
-    /// or to the Expression side of a condition. A reference to a column is taken from the builder or the query that
-    /// owns the table: [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder]QueryWithWhereBuilder.Column[/clink]
-    /// at the low level, [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase.InQueryName]InQueryName.Expression[/clink]
-    /// for an entity query.
-    ///
-    /// No text is carried into the SQL: a value is bound as a parameter, a number is written as a number, and a
-    /// parameter name must be an identifier.
-    /// </summary>
-    public static class SqlExpressions
+    // The factory of the expressions: a static method per kind of expression.
+    public abstract partial class SqlExpr
     {
         private static readonly Regex gIdentifier = new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -84,7 +72,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// [c]Value(value, DbType.String)[/c]; a null text is a null string value.
         /// </summary>
         /// <param name="value">The text.</param>
-        public static SqlExpr Text(string value) => new SqlValue(value, DbType.String);
+        public static SqlExpr Text(string value) => new SqlValue(value, System.Data.DbType.String);
 
         /// <summary>
         /// A comparison of two expressions.
@@ -245,7 +233,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// A geometry function of the dialect.
         ///
         /// [clink=Gehtsoft.EF.Db.SqlDb.SqlGeoFunctionId.FromWkb.ZP4]FromWkb[/clink] makes a geometry of a WKB value, for
-        /// example `Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape", DbType.Binary), srid: 4326)`
+        /// example `Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape", DbType.Binary), srid: 4326)`
         /// as the value of a geometry column of an insert or an update. Distance takes two geometries; every other
         /// function takes one.
         /// </summary>
@@ -339,8 +327,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         // ---- checks ----------------------------------------------------------------------------------------------
-
-        private static SqlExpr Required(SqlExpr expression, string name) => expression ?? throw new ArgumentNullException(name);
 
         private static SqlExpr Condition(SqlExpr expression, string name)
         {

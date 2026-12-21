@@ -235,12 +235,12 @@ namespace Gehtsoft.EF.Db.SqlDb
             UpdateQueryBuilder update = GetUpdateQueryBuilder(mInstanceLockTable);
             update.AddUpdateColumn(InstanceLockOwnerColumn, "owner");
             update.AddUpdateColumn(InstanceLockExpiresColumn,
-                SqlExpressions.Add(SqlExpressions.Function(SqlFunctionId.LinuxSeconds), SqlExpressions.Parameter("lease", DbType.Int64)));
+                SqlExpr.Add(SqlExpr.Function(SqlFunctionId.LinuxSeconds), SqlExpr.Parameter("lease", DbType.Int64)));
             update.Where.Property(InstanceLockNameColumn).Eq().Parameter("name");
             update.Where.And(group =>
             {
                 group.Property(InstanceLockOwnerColumn).IsNull();
-                group.Or().Property(InstanceLockExpiresColumn).Ls().Expression(SqlExpressions.Function(SqlFunctionId.LinuxSeconds));
+                group.Or().Property(InstanceLockExpiresColumn).Ls().Expression(SqlExpr.Function(SqlFunctionId.LinuxSeconds));
             });
 
             using (var query = GetQuery(update))
@@ -256,8 +256,8 @@ namespace Gehtsoft.EF.Db.SqlDb
         internal void ReleaseInstanceLockLease(string name, string owner)
         {
             UpdateQueryBuilder update = GetUpdateQueryBuilder(mInstanceLockTable);
-            update.AddUpdateColumn(InstanceLockOwnerColumn, SqlExpressions.Null);
-            update.AddUpdateColumn(InstanceLockExpiresColumn, SqlExpressions.Number(0L));
+            update.AddUpdateColumn(InstanceLockOwnerColumn, SqlExpr.Null);
+            update.AddUpdateColumn(InstanceLockExpiresColumn, SqlExpr.Number(0L));
             update.Where.Property(InstanceLockNameColumn).Eq().Parameter("name");
             update.Where.And().Property(InstanceLockOwnerColumn).Eq().Parameter("owner");
 

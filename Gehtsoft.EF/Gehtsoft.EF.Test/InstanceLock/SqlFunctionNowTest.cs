@@ -54,8 +54,8 @@ namespace Gehtsoft.EF.Test.InstanceLock
             using (connection.AcquireInstanceLock(probe, TimeSpan.FromSeconds(5))) { }
 
             SqlDbLanguageSpecifics specifics = connection.GetLanguageSpecifics();
-            SqlExpr nowExpr = SqlExpressions.Function(SqlFunctionId.Now);
-            SqlExpr secondsExpr = SqlExpressions.Function(SqlFunctionId.LinuxSeconds);
+            SqlExpr nowExpr = SqlExpr.Function(SqlFunctionId.Now);
+            SqlExpr secondsExpr = SqlExpr.Function(SqlFunctionId.LinuxSeconds);
             specifics.Generator.ExpressionText(nowExpr).Should().NotBeNullOrEmpty();
             specifics.Generator.ExpressionText(secondsExpr).Should().NotBeNullOrEmpty();
 

@@ -6,8 +6,8 @@
 
     The query builders and the entity queries take no SQL text. A computed value, a condition beyond the
     property-and-operator form, an expression in the resultset, the order or the grouping is an
-    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink], built with the factory
-    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink], and passed to an expression overload
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink], built with the static methods of the same class
+    ([c]SqlExpr.Number[/c], [c]SqlExpr.Text[/c], [c]SqlExpr.Eq[/c] and so on), and passed to an expression overload
     of a builder: [c]AddToResultset[/c], [c]AddOrderBy[/c], [c]AddGroupBy[/c], [c]Where.Expression[/c] or the
     [c]Expression[/c] side of a comparison, [c]AddUpdateColumn[/c] and [c]SetColumnValue[/c].
 
@@ -17,7 +17,7 @@
     of the outer query.
 
     A value is always bound as a parameter, a number is written as a number, and a parameter name must be an
-    identifier. A text ([c]SqlExpressions.Text("abc")[/c]) is written in the code as a number is, but it is bound as a
+    identifier. A text ([c]SqlExpr.Text("abc")[/c]) is written in the code as a number is, but it is bound as a
     string parameter, never written into the SQL, so quotes in it are safe.
 
     @example
@@ -26,13 +26,13 @@
         @highlight=cs
        !using var query = connection.GetSelectEntitiesQuery<Product>();
        !SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
-       !SqlExpr doubled = SqlExpressions.Multiply(stock, SqlExpressions.Number(2));
-       !query.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Value(4, DbType.Int32)));
+       !SqlExpr doubled = SqlExpr.Multiply(stock, SqlExpr.Number(2));
+       !query.Where.Expression(SqlExpr.Gt(doubled, SqlExpr.Value(4, DbType.Int32)));
        !query.AddOrderBy(doubled, SortDir.Desc);
        !
        !using var update = connection.GetMultiUpdateEntityQuery<Product>();
        !SqlExpr current = update.GetReference(nameof(Product.Stock)).Expression;
-       !update.AddUpdateColumn(nameof(Product.Stock), SqlExpressions.Subtract(current, SqlExpressions.Number(1)));
+       !update.AddUpdateColumn(nameof(Product.Stock), SqlExpr.Subtract(current, SqlExpr.Number(1)));
        !update.Where.Property(nameof(Product.Stock)).Gt(0);
        !update.Execute();
     @end

@@ -23,8 +23,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
         // The fillers of the tests of the operators (Phase 8, P3): a true and a false comparison in place of the text
         // TRUE and FALSE, which the assertions read by their operators (EQ_OP, NEQ_OP), and the columns a, b, c, d.
-        private static SqlExpr True => SqlExpressions.Eq(SqlExpressions.Number(1), SqlExpressions.Number(1));
-        private static SqlExpr False => SqlExpressions.Neq(SqlExpressions.Number(1), SqlExpressions.Number(1));
+        private static SqlExpr True => SqlExpr.Eq(SqlExpr.Number(1), SqlExpr.Number(1));
+        private static SqlExpr False => SqlExpr.Neq(SqlExpr.Number(1), SqlExpr.Number(1));
 
         private static readonly TableDescriptor gLetters = new TableDescriptor("t", new[]
         {
@@ -174,7 +174,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void BinaryOp(CmpOp op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            builder.Expression(SqlExpressions.Number(1)).Is(op).Expression(SqlExpressions.Number(2));
+            builder.Expression(SqlExpr.Number(1)).Is(op).Expression(SqlExpr.Number(2));
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -195,7 +195,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void BinaryOp_ByExtension(string op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            var sb = builder.Expression(SqlExpressions.Number(1));
+            var sb = builder.Expression(SqlExpr.Number(1));
             var m = typeof(SingleConditionBuilderExtension).GetMethod(op);
             m.Should().NotBeNull()
                 .And.Subject.GetParameters()
@@ -204,7 +204,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                         .Should().Be(typeof(SingleConditionBuilder));
 
             m.Invoke(null, new object[] { sb });
-            sb.Expression(SqlExpressions.Number(2));
+            sb.Expression(SqlExpr.Number(2));
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -221,7 +221,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void Unart(CmpOp op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            builder.Expression(SqlExpressions.Number(1)).Is(op);
+            builder.Expression(SqlExpr.Number(1)).Is(op);
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -238,7 +238,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         public void Unart_ByExension(string op, string expectedOp)
         {
             var builder = new ConditionBuilder(mProvider);
-            var sb = builder.Expression(SqlExpressions.Number(1));
+            var sb = builder.Expression(SqlExpr.Number(1));
 
             var m = typeof(SingleConditionBuilderExtension).GetMethod(op);
             m.Should().NotBeNull()
@@ -270,7 +270,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             select.AddToResultset(mTable2[0]);
 
             var builder = new ConditionBuilder(mProvider);
-            (hasLeft ? builder.Expression(SqlExpressions.Number(1)) : builder.And()).Is(op).Query(select);
+            (hasLeft ? builder.Expression(SqlExpr.Number(1)) : builder.And()).Is(op).Query(select);
 
             var expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
@@ -295,7 +295,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             SingleConditionBuilder sb;
 
             if (hasLeft)
-                sb = builder.Expression(SqlExpressions.Number(1));
+                sb = builder.Expression(SqlExpr.Number(1));
             else
                 sb = builder.And();
 
@@ -387,7 +387,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var builder = new ConditionBuilder(mProvider);
 
             builder.And()
-                .Expression(SqlExpressions.Number(1))
+                .Expression(SqlExpr.Number(1))
                 .Gt()
                 .Property(mTable1[1]).Wrap(function);
 
@@ -475,7 +475,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var builder = new ConditionBuilder(mProvider);
 
             builder.And()
-                .Expression(SqlExpressions.Number(1))
+                .Expression(SqlExpr.Number(1))
                 .Gt()
                 .Count();
 
@@ -499,7 +499,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             method.Invoke(this, new object[] { builder });
         }
 
-        private void And_IsDefault_Direct(ConditionBuilder builder) => builder.Expression(SqlExpressions.Gt(Letter("a"), Letter("b")));
+        private void And_IsDefault_Direct(ConditionBuilder builder) => builder.Expression(SqlExpr.Gt(Letter("a"), Letter("b")));
         private void And_IsDefault_Extension(ConditionBuilder builder) => builder.Expression(Letter("a")).Is(CmpOp.Gt).Expression(Letter("b"));
 
         [Theory]
@@ -515,7 +515,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             expr.ExprOp().Should().Be("GT_OP");
 
-            builder.Expression(SqlExpressions.Le(Letter("c"), Letter("d")));
+            builder.Expression(SqlExpr.Le(Letter("c"), Letter("d")));
             expr = ("DEBUG " + builder.ToString()).ParseSql().Statement(0).DebugExpr();
 
             expr.Should().BeOpExpression("AND_OP")

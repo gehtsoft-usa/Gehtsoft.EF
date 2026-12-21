@@ -279,9 +279,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
                 var r2 = query.GetReference(typeof(Product), nameof(Product.ProductName));
                 query.AddToResultset(typeof(Product), nameof(Product.ProductID), "pid");
                 query.AddToResultset(
-                    SqlExpressions.Function(SqlFunctionId.Concat,
-                        SqlExpressions.Function(SqlFunctionId.Left, r1.Expression, SqlExpressions.Number(2)),
-                        SqlExpressions.Function(SqlFunctionId.Left, r2.Expression, SqlExpressions.Number(3))),
+                    SqlExpr.Function(SqlFunctionId.Concat,
+                        SqlExpr.Function(SqlFunctionId.Left, r1.Expression, SqlExpr.Number(2)),
+                        SqlExpr.Function(SqlFunctionId.Left, r2.Expression, SqlExpr.Number(3))),
                     typeof(string), "n");
 
                 var ss = mFixture.Snapshot;

@@ -661,8 +661,8 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
         // The fillers of the tests of the logical operators (Phase 8, P3): a true and a false comparison in place of the
         // text TRUE and FALSE, which the assertions read by their operators (EQ_OP, NEQ_OP).
-        private static SqlExpr True => SqlExpressions.Eq(SqlExpressions.Number(1), SqlExpressions.Number(1));
-        private static SqlExpr False => SqlExpressions.Neq(SqlExpressions.Number(1), SqlExpressions.Number(1));
+        private static SqlExpr True => SqlExpr.Eq(SqlExpr.Number(1), SqlExpr.Number(1));
+        private static SqlExpr False => SqlExpr.Neq(SqlExpr.Number(1), SqlExpr.Number(1));
 
         private static void LogOp_First_Ignored_Add_Default(EntityQueryConditionBuilder builder)
             => builder.Add().Expression(True);

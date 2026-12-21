@@ -422,7 +422,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Adds an expression to the resultset.
         ///
-        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// The column has the type of the expression when it is known.
         /// </summary>
         /// <param name="expression">The expression.</param>

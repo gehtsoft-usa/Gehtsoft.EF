@@ -28,7 +28,7 @@ namespace Gehtsoft.EF.Test.QueryModel.RemovedApi
                                              "PreQueryInBlock|PostQueryInBlock|StatementTerminator|TerminateWithSemicolon|" +
                                              "SelectRequiresLimitWhenOffsetIsSet";
 
-        private const string NotAFactory = @"(?<!\bSqlExpressions\s*)";
+        private const string NotAFactory = @"(?<!\bSqlExpr\s*)";
 
         private const string NotTheGenerator = @"(?<!\b(Generator|base)\s*)";
 

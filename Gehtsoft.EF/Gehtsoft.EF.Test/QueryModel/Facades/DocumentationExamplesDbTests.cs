@@ -203,7 +203,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using (var query = connection.GetMultiUpdateEntityQuery<QmDocEntity>())
             {
                 SqlExpr stock = query.GetReference(nameof(QmDocEntity.Stock)).Expression;
-                query.AddUpdateColumn(nameof(QmDocEntity.Stock), SqlExpressions.Subtract(stock, SqlExpressions.Number(1)));
+                query.AddUpdateColumn(nameof(QmDocEntity.Stock), SqlExpr.Subtract(stock, SqlExpr.Number(1)));
                 query.Where.Property(nameof(QmDocEntity.Stock)).Gt(0);
                 query.Execute().Should().Be(3);
             }
@@ -221,9 +221,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             TableDescriptor table = AllEntities.Inst[typeof(QmDocEntity)].TableDescriptor;
 
             var builder = connection.GetSelectQueryBuilder(table);
-            SqlExpr doubled = SqlExpressions.Multiply(builder.Column(table["stock"]), SqlExpressions.Number(2));
+            SqlExpr doubled = SqlExpr.Multiply(builder.Column(table["stock"]), SqlExpr.Number(2));
             builder.AddToResultset(doubled, "doubled");
-            builder.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Parameter("limit")));
+            builder.Where.Expression(SqlExpr.Gt(doubled, SqlExpr.Parameter("limit")));
             builder.AddOrderBy(doubled, SortDir.Desc);
 
             var rows = new System.Collections.Generic.List<int>();
@@ -247,7 +247,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             TableDescriptor table = AllEntities.Inst[typeof(QmDocEntity)].TableDescriptor;
 
             var update = connection.GetUpdateQueryBuilder(table);
-            update.AddUpdateColumn(table["stock"], SqlExpressions.Add(update.Column(table["stock"]), SqlExpressions.Parameter("delta")));
+            update.AddUpdateColumn(table["stock"], SqlExpr.Add(update.Column(table["stock"]), SqlExpr.Parameter("delta")));
             update.Where.Property(table["stock"]).Eq().Value(0, System.Data.DbType.Int32);
             using (var query = connection.GetQuery(update))
             {
@@ -275,7 +275,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             var used = connection.GetSelectQueryBuilder(entities);
             used.AddToResultset(entities.PrimaryKey);
             used.Where.Property(entities[nameof(QmDocEntity.Dictionary)]).Eq().Expression(select.Column(dictionaries.PrimaryKey));
-            select.Where.Expression(SqlExpressions.Exists(used));
+            select.Where.Expression(SqlExpr.Exists(used));
             select.AddOrderBy(dictionaries["name"]);
 
             var rows = new System.Collections.Generic.List<string>();
@@ -298,8 +298,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             using var query = connection.GetSelectEntitiesQuery<QmDocEntity>();
             SqlExpr stock = query.GetReference(nameof(QmDocEntity.Stock)).Expression;
-            SqlExpr doubled = SqlExpressions.Multiply(stock, SqlExpressions.Number(2));
-            query.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Value(4, System.Data.DbType.Int32)));
+            SqlExpr doubled = SqlExpr.Multiply(stock, SqlExpr.Number(2));
+            query.Where.Expression(SqlExpr.Gt(doubled, SqlExpr.Value(4, System.Data.DbType.Int32)));
             query.AddOrderBy(doubled, SortDir.Desc);
 
             query.ReadAll<QmDocEntity>().Select(e => e.Stock).Should().Equal(5, 3);
@@ -316,8 +316,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using (var query = connection.GetSelectEntitiesQuery<QmDocEntity>())
             {
                 SqlExpr total = query.GetReference(nameof(QmDocEntity.Total)).Expression;
-                SqlExpr withTax = SqlExpressions.Multiply(total, SqlExpressions.Value(1.2m, System.Data.DbType.Decimal));
-                query.Where.Expression(SqlExpressions.Gt(withTax, SqlExpressions.Value(1000m, System.Data.DbType.Decimal)));
+                SqlExpr withTax = SqlExpr.Multiply(total, SqlExpr.Value(1.2m, System.Data.DbType.Decimal));
+                query.Where.Expression(SqlExpr.Gt(withTax, SqlExpr.Value(1000m, System.Data.DbType.Decimal)));
                 query.AddOrderBy(withTax, SortDir.Desc);
                 query.ReadAll<QmDocEntity>().Select(e => e.Total).Should().Equal(2000m, 900m);
             }
@@ -325,7 +325,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using (var query = connection.GetMultiUpdateEntityQuery<QmDocEntity>())
             {
                 SqlExpr total = query.GetReference(nameof(QmDocEntity.Total)).Expression;
-                query.AddUpdateColumn(nameof(QmDocEntity.Total), SqlExpressions.Multiply(total, SqlExpressions.Value(0.9m, System.Data.DbType.Decimal)));
+                query.AddUpdateColumn(nameof(QmDocEntity.Total), SqlExpr.Multiply(total, SqlExpr.Value(0.9m, System.Data.DbType.Decimal)));
                 query.Where.Property(nameof(QmDocEntity.Total)).Gt(1000m);
                 query.Execute().Should().Be(1);
             }
@@ -333,14 +333,14 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using (var query = connection.GetGenericSelectEntityQuery<QmDocEntity>())
             {
                 SqlExpr total = query.GetReference(nameof(QmDocEntity.Total)).Expression;
-                query.AddToResultset(SqlExpressions.Aggregate(AggFn.Sum, total), typeof(decimal), "sum");
+                query.AddToResultset(SqlExpr.Aggregate(AggFn.Sum, total), typeof(decimal), "sum");
                 query.Execute();
                 query.ReadNext().Should().BeTrue();
                 query.GetValue<decimal>("sum").Should().Be(3300m);
             }
         }
 
-        // SqlExpressions.Text: a text written like a number, bound as a parameter, quotes included
+        // SqlExpr.Text: a text written like a number, bound as a parameter, quotes included
         [Theory]
         [MemberData(nameof(Connections))]
         public void TheText_IsBound_AndFindsATextWithAQuote(string connectionName)
@@ -353,9 +353,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             var select = connection.GetSelectQueryBuilder(table);
             select.AddToResultset(table["name"]);
-            select.Where.Expression(SqlExpressions.Or(
-                SqlExpressions.Eq(select.Column(table["name"]), SqlExpressions.Text("O'Brien")),
-                SqlExpressions.Eq(select.Column(table["name"]), SqlExpressions.Text("a"))));
+            select.Where.Expression(SqlExpr.Or(
+                SqlExpr.Eq(select.Column(table["name"]), SqlExpr.Text("O'Brien")),
+                SqlExpr.Eq(select.Column(table["name"]), SqlExpr.Text("a"))));
             select.AddOrderBy(table["name"]);
 
             var rows = new System.Collections.Generic.List<string>();
@@ -372,8 +372,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         [Fact]
         public void TheText_IsTheSameAsAStringValue()
         {
-            SqlExpressions.Text("x").Should().Be(SqlExpressions.Value("x", System.Data.DbType.String));
-            SqlExpressions.Text(null).Should().Be(SqlExpressions.Value(null, System.Data.DbType.String));
+            SqlExpr.Text("x").Should().Be(SqlExpr.Value("x", System.Data.DbType.String));
+            SqlExpr.Text(null).Should().Be(SqlExpr.Value(null, System.Data.DbType.String));
         }
 
         // skill/SKILL.md "Expressions": an expression in the resultset of a generic entity query
@@ -386,7 +386,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             using var query = connection.GetGenericSelectEntityQuery<QmDocEntity>();
             SqlExpr stock = query.GetReference(nameof(QmDocEntity.Stock)).Expression;
-            query.AddToResultset(SqlExpressions.Aggregate(AggFn.Sum, SqlExpressions.Multiply(stock, SqlExpressions.Number(2))), typeof(int), "total");
+            query.AddToResultset(SqlExpr.Aggregate(AggFn.Sum, SqlExpr.Multiply(stock, SqlExpr.Number(2))), typeof(int), "total");
             query.Execute();
             query.ReadNext().Should().BeTrue();
             query.GetValue<int>("total").Should().Be(18);

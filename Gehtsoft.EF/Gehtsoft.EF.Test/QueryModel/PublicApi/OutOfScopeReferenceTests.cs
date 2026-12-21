@@ -29,7 +29,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var connection = new DummySqlConnection();
             var stranger = connection.GetSelectQueryBuilder(Other);
             var select = connection.GetSelectQueryBuilder(Row);
-            select.Where.Add(LogOp.And, SqlExpressions.Eq(select.Column(Row[nameof(QmxaRow.Id)]), stranger.Column(Other[nameof(QmxaOther.Id)])));
+            select.Where.Add(LogOp.And, SqlExpr.Eq(select.Column(Row[nameof(QmxaRow.Id)]), stranger.Column(Other[nameof(QmxaOther.Id)])));
 
             Action prepare = () => select.PrepareQuery();
             prepare.Should().Throw<InvalidOperationException>().WithMessage("*qmxa_other*");
@@ -52,11 +52,11 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var connection = new DummySqlConnection();
             var outer = connection.GetSelectQueryBuilder(Row);
             var inner = connection.GetSelectQueryBuilder(Other);
-            inner.Where.Add(LogOp.And, SqlExpressions.Eq(inner.Column(Other[nameof(QmxaOther.Id)]), outer.Column(Row[nameof(QmxaRow.Id)])));
+            inner.Where.Add(LogOp.And, SqlExpr.Eq(inner.Column(Other[nameof(QmxaOther.Id)]), outer.Column(Row[nameof(QmxaRow.Id)])));
 
             ((Action)(() => inner.PrepareQuery())).Should().Throw<InvalidOperationException>("the subquery refers to the row of a query it is not in");
 
-            outer.Where.Add(LogOp.And, SqlExpressions.Exists(inner));
+            outer.Where.Add(LogOp.And, SqlExpr.Exists(inner));
             outer.PrepareQuery();
             outer.Query.Should().Contain("EXISTS (SELECT ");
         }
@@ -67,10 +67,10 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var connection = new DummySqlConnection();
             var outer = connection.GetSelectQueryBuilder(Row);
             var inner = connection.GetSelectQueryBuilder(Other);
-            inner.Where.Add(LogOp.And, SqlExpressions.Eq(inner.Column(Other[nameof(QmxaOther.Id)]), outer.Column(Row[nameof(QmxaRow.Id)])));
+            inner.Where.Add(LogOp.And, SqlExpr.Eq(inner.Column(Other[nameof(QmxaOther.Id)]), outer.Column(Row[nameof(QmxaRow.Id)])));
 
             var third = connection.GetSelectQueryBuilder(Row);      // the same table, another occurrence
-            third.Where.Add(LogOp.And, SqlExpressions.Exists(inner));
+            third.Where.Add(LogOp.And, SqlExpr.Exists(inner));
             ((Action)(() => third.PrepareQuery())).Should().Throw<InvalidOperationException>();
         }
 
@@ -97,7 +97,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var outer = connection.GetSelectEntitiesQuery<QmxaRow>();
             using var inner = connection.GetSelectEntitiesQueryBase<QmxaOther>();
             inner.AddToResultset(nameof(QmxaOther.Id));
-            inner.Where.Add(LogOp.And, SqlExpressions.Eq(inner.GetReference(nameof(QmxaOther.Id)).Expression, outer.GetReference(nameof(QmxaRow.Id)).Expression));
+            inner.Where.Add(LogOp.And, SqlExpr.Eq(inner.GetReference(nameof(QmxaOther.Id)).Expression, outer.GetReference(nameof(QmxaRow.Id)).Expression));
 
             ((Action)(() => inner.PrepareQuery())).Should().Throw<InvalidOperationException>();
         }
@@ -146,8 +146,8 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
                 var outer = connection.GetSelectQueryBuilder(Row);
                 outer.AddToResultset(Row[nameof(QmxsRow.Id)]);
                 var inner = connection.GetSelectQueryBuilder(Row);
-                inner.AddToResultset(SqlExpressions.Count(), "cnt");
-                inner.Where.Add(LogOp.And, SqlExpressions.Eq(inner.Column(Row[nameof(QmxsRow.Name)]), outer.Column(Row[nameof(QmxsRow.Name)])));
+                inner.AddToResultset(SqlExpr.Count(), "cnt");
+                inner.Where.Add(LogOp.And, SqlExpr.Eq(inner.Column(Row[nameof(QmxsRow.Name)]), outer.Column(Row[nameof(QmxsRow.Name)])));
                 outer.AddToResultset(inner, System.Data.DbType.Int32, "same");
                 outer.AddOrderBy(outer.Column(Row[nameof(QmxsRow.Id)]));
 

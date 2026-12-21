@@ -193,7 +193,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
 
-            query.AddToResultset(SqlExpressions.Add(SqlExpressions.Value("a", DbType.String), SqlExpressions.Value("b", DbType.String)), "custom");
+            query.AddToResultset(SqlExpr.Add(SqlExpr.Value("a", DbType.String), SqlExpr.Value("b", DbType.String)), "custom");
             query.AddToResultset(AggFn.Max, category[nameof(Category.CategoryName)], "max");
             query.AddToResultset(AggFn.Sum, category[nameof(Category.CategoryID)], "sum");
             query.AddToResultset(category);
@@ -690,7 +690,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
             query.AddToResultset(category[0]);
-            query.Where.Expression(SqlExpressions.Eq(SqlExpressions.Number(1), SqlExpressions.Number(1)));
+            query.Where.Expression(SqlExpr.Eq(SqlExpr.Number(1), SqlExpr.Number(1)));
             query.PrepareQuery();
             var select = query.Query.ParseSql().SelectStatement();
             select.Should().HaveWhereClause();
@@ -774,7 +774,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
             query.AddToResultset(category[0]);
-            query.Having.Expression(SqlExpressions.Eq(SqlExpressions.Number(1), SqlExpressions.Number(1)));
+            query.Having.Expression(SqlExpr.Eq(SqlExpr.Number(1), SqlExpr.Number(1)));
             query.PrepareQuery();
             var select = query.Query.ParseSql().SelectStatement();
             select.Should().HaveHavingClause();

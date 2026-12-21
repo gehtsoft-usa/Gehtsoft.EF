@@ -506,7 +506,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             else if (expression is SqlInExpression inExpression)
                 return TranslateIn(inExpression);
             else if (expression is SqlSelectExpression selectExpression)
-                return SqlExpressions.Subquery(Subquery(selectExpression.SelectStatement));
+                return SqlExpr.Subquery(Subquery(selectExpression.SelectStatement));
             return null;
         }
 
@@ -536,7 +536,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         private SqlExpr TranslateAggregate(SqlAggrFunc aggrFunc)
         {
             if (aggrFunc.Name == "COUNT" && aggrFunc.Field == null) // COUNT(*)
-                return SqlExpressions.Count();
+                return SqlExpr.Count();
             AggFn fn;
             switch (aggrFunc.Name)
             {
@@ -746,7 +746,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             if (inExpression.RightOperandAsSelect != null)
             {
                 AQueryBuilder subquery = Subquery(inExpression.RightOperandAsSelect);
-                return negated ? SqlExpressions.NotIn(left, subquery) : SqlExpressions.In(left, subquery);
+                return negated ? SqlExpr.NotIn(left, subquery) : SqlExpr.In(left, subquery);
             }
             throw new SqlParserException(new SqlError(null, 0, 0, "Right operand missed"));
         }

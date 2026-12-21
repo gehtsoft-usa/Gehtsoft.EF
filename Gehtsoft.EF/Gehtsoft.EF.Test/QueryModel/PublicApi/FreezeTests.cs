@@ -40,7 +40,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             ShouldBeLost(() => query.AddOrderBy(nameof(QmxaRow.Id)));
             ShouldBeLost(() => query.Skip = 5);
             ShouldBeLost(() => query.Limit = 5);
-            ShouldBeLost(() => query.Where.Add(LogOp.And, SqlExpressions.IsNull(query.GetReference(nameof(QmxaRow.Name)).Expression)));
+            ShouldBeLost(() => query.Where.Add(LogOp.And, SqlExpr.IsNull(query.GetReference(nameof(QmxaRow.Name)).Expression)));
         }
 
         [Fact]
@@ -72,16 +72,16 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var connection = new DummySqlConnection();
             using (var update = connection.GetMultiUpdateEntityQuery<QmxaRow>())
             {
-                update.AddUpdateColumn(nameof(QmxaRow.Name), SqlExpressions.Value("x", DbType.String));
+                update.AddUpdateColumn(nameof(QmxaRow.Name), SqlExpr.Value("x", DbType.String));
                 update.Where.Property(nameof(QmxaRow.Id)).Eq(1);
                 update.PrepareQuery();
-                ShouldBeLost(() => update.Where.Add(LogOp.And, SqlExpressions.IsNull(update.GetReference(nameof(QmxaRow.Name)).Expression)));
+                ShouldBeLost(() => update.Where.Add(LogOp.And, SqlExpr.IsNull(update.GetReference(nameof(QmxaRow.Name)).Expression)));
             }
             using (var delete = connection.GetMultiDeleteEntityQuery<QmxaRow>())
             {
                 delete.Where.Property(nameof(QmxaRow.Id)).Eq(1);
                 delete.PrepareQuery();
-                ShouldBeLost(() => delete.Where.Add(LogOp.And, SqlExpressions.IsNull(delete.GetReference(nameof(QmxaRow.Name)).Expression)));
+                ShouldBeLost(() => delete.Where.Add(LogOp.And, SqlExpr.IsNull(delete.GetReference(nameof(QmxaRow.Name)).Expression)));
             }
         }
 
@@ -93,7 +93,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var inner = connection.GetSelectEntitiesQueryBase<QmxaRow>();
             inner.AddToResultset(nameof(QmxaRow.Id));
             outer.Where.Property(nameof(QmxaRow.Id)).In(inner);
-            ShouldBeLost(() => inner.Where.Add(LogOp.And, SqlExpressions.IsNull(inner.GetReference(nameof(QmxaRow.Name)).Expression)));
+            ShouldBeLost(() => inner.Where.Add(LogOp.And, SqlExpr.IsNull(inner.GetReference(nameof(QmxaRow.Name)).Expression)));
         }
 
         // ---- low-level builders -------------------------------------------------------------------------------
@@ -133,16 +133,16 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             using var connection = new DummySqlConnection();
             var a = connection.GetSelectQueryBuilder(Other);
             a.AddToResultset(Other[nameof(QmxaOther.Id)]);
-            SqlExpressions.Exists(a);
-            ShouldBeLost(() => a.Where.Add(LogOp.And, SqlExpressions.Gt(a.Column(Other[nameof(QmxaOther.Id)]), SqlExpressions.Number(0))));
+            SqlExpr.Exists(a);
+            ShouldBeLost(() => a.Where.Add(LogOp.And, SqlExpr.Gt(a.Column(Other[nameof(QmxaOther.Id)]), SqlExpr.Number(0))));
 
             var b = connection.GetSelectQueryBuilder(Other);
-            b.AddToResultset(SqlExpressions.Count(), "cnt");
+            b.AddToResultset(SqlExpr.Count(), "cnt");
             connection.GetSelectQueryBuilder(Row).AddToResultset(b, DbType.Int32, "sub");
             ShouldBeLost(() => b.AddGroupBy(b.Column(Other[nameof(QmxaOther.Id)])));
 
             var c = connection.GetSelectQueryBuilder(Other);
-            c.AddToResultset(SqlExpressions.Count(), "cnt");
+            c.AddToResultset(SqlExpr.Count(), "cnt");
             connection.GetUpdateQueryBuilder(Row).AddUpdateColumnSubquery(Row[nameof(QmxaRow.Name)], c);
             ShouldBeLost(() => c.Distinct = true);
         }

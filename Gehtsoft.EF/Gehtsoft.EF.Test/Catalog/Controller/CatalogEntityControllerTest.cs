@@ -513,7 +513,7 @@ namespace Gehtsoft.EF.Test.Catalog.Controller
                     if (remaining != null)
                         return;
                     var select = connection.GetSelectQueryBuilder(lockTable);
-                    select.AddToResultset(SqlExpressions.Subtract(select.Column(lockTable["expires_at"]), SqlExpressions.Function(SqlFunctionId.LinuxSeconds)), "remaining");
+                    select.AddToResultset(SqlExpr.Subtract(select.Column(lockTable["expires_at"]), SqlExpr.Function(SqlFunctionId.LinuxSeconds)), "remaining");
                     select.Where.Property(lockTable["name"]).Eq().Parameter("name");
                     using var query = connection.GetQuery(select);
                     query.BindParam("name", "ef_catalog_update:" + Scope);

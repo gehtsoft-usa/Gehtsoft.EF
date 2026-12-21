@@ -5,14 +5,24 @@ using System.Data;
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
     /// <summary>
-    /// An expression of a query: built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink] and passed to a query builder.
+    /// An expression of a query, built with the static methods of this class and passed to a query builder.
+    ///
+    /// An expression is built from values, texts, parameters, numbers and other expressions, and passed to a builder,
+    /// for example to [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.AddToResultset]AddToResultset[/clink]
+    /// or to the Expression side of a condition. A reference to a column is taken from the builder or the query that
+    /// owns the table: [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder]QueryWithWhereBuilder.Column[/clink]
+    /// at the low level, [clink=Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase.InQueryName]InQueryName.Expression[/clink]
+    /// for an entity query.
+    ///
+    /// No text is carried into the SQL: a value and a text are bound as parameters, a number is written as a number,
+    /// and a parameter name must be an identifier.
     /// </summary>
     /// <remarks>
     /// Expressions are immutable and compare structurally, so they can be shared between statements and
     /// compared without rendering. A reference to a column compares by the source object it names.
     /// </remarks>
 #pragma warning disable S4035 // the base of the nodes cannot be sealed; equality compares the exact type of the node
-    public abstract class SqlExpr : IEquatable<SqlExpr>
+    public abstract partial class SqlExpr : IEquatable<SqlExpr>
 #pragma warning restore S4035
     {
         // only the nodes of the library derive from it; outside it an expression is held and passed, not looked into

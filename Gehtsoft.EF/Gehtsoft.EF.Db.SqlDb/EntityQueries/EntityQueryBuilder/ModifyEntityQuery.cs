@@ -99,7 +99,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// Adds a property to be updated by the query to the value of an expression.
         ///
-        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// </summary>
         /// <param name="propertyName">The property.</param>
         /// <param name="expression">The new value.</param>

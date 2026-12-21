@@ -128,7 +128,7 @@ namespace Gehtsoft.EF.Test.SqlDb
             select.AddToResultset(mFixture.ProductTable[nameof(Product.ProductID)]);
             select.AddToResultset(mFixture.ProductTable[nameof(Product.ProductName)]);
             select.AddToResultset(
-                SqlExpressions.Aggregate(AggFn.Sum, SqlExpressions.Multiply(
+                SqlExpr.Aggregate(AggFn.Sum, SqlExpr.Multiply(
                     select.Column(mFixture.OrderDetailTable[nameof(OrderDetail.Quantity)], e1),
                     select.Column(mFixture.OrderDetailTable[nameof(OrderDetail.UnitPrice)], e1))), "total");
 

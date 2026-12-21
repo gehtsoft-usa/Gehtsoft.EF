@@ -303,7 +303,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetSelectEntitiesQueryBase<TestFunctionEntity>())
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
-                query.AddToResultset(SqlExpressions.Function(functionId, query.GetReference(propertyName).Expression), typeof(T), "fn");
+                query.AddToResultset(SqlExpr.Function(functionId, query.GetReference(propertyName).Expression), typeof(T), "fn");
                 query.Execute();
                 if (!query.ReadNext())
                     return default;
@@ -317,7 +317,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetGenericSelectEntityQuery<TestFunctionEntity>())
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
-                query.AddToResultset(SqlExpressions.Function(functionId, query.GetReference(propertyName).Expression, SqlExpressions.Number((int)arg2)), typeof(T), "fn");
+                query.AddToResultset(SqlExpr.Function(functionId, query.GetReference(propertyName).Expression, SqlExpr.Number((int)arg2)), typeof(T), "fn");
                 query.Execute();
                 if (!query.ReadNext())
                     return default;
@@ -567,7 +567,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
                 query.AddToResultset(
-                    SqlExpressions.Function(SqlFunctionId.Concat,
+                    SqlExpr.Function(SqlFunctionId.Concat,
                         query.GetReference(nameof(TestFunctionEntity.StringValue)).Expression,
                         query.GetReference(nameof(TestFunctionEntity.StringValue1)).Expression),
                     typeof(string), "r");
@@ -597,10 +597,10 @@ namespace Gehtsoft.EF.Test.Entity.Query
             {
                 query.Where.Property(nameof(TestFunctionEntity.ID)).Eq(1);
                 query.AddToResultset(
-                    SqlExpressions.Function(SqlFunctionId.Length, query.GetReference(nameof(TestFunctionEntity.StringValue)).Expression),
+                    SqlExpr.Function(SqlFunctionId.Length, query.GetReference(nameof(TestFunctionEntity.StringValue)).Expression),
                     typeof(int), "r");
                 query.AddToResultset(
-                    SqlExpressions.Function(SqlFunctionId.Length, query.GetReference(nameof(TestFunctionEntity.StringValue1)).Expression),
+                    SqlExpr.Function(SqlFunctionId.Length, query.GetReference(nameof(TestFunctionEntity.StringValue1)).Expression),
                     typeof(int), "r");
 
                 query.Execute();
@@ -632,12 +632,12 @@ namespace Gehtsoft.EF.Test.Entity.Query
             {
                 var r = query.GetReference(nameof(TestFunctionEntity.DateValue));
                 query.AddToResultset(nameof(TestFunctionEntity.DateValue), "dt");
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Year, r.Expression), typeof(int), "y");
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Month, r.Expression), typeof(int), "m");
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Day, r.Expression), typeof(int), "d");
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Hour, r.Expression), typeof(int), "h");
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Minute, r.Expression), typeof(int), "n");
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Second, r.Expression), typeof(int), "s");
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Year, r.Expression), typeof(int), "y");
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Month, r.Expression), typeof(int), "m");
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Day, r.Expression), typeof(int), "d");
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Hour, r.Expression), typeof(int), "h");
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Minute, r.Expression), typeof(int), "n");
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Second, r.Expression), typeof(int), "s");
 
                 query.Execute();
                 query.ReadNext();

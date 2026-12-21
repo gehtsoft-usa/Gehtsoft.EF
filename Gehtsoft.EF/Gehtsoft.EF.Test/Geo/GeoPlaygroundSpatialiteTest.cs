@@ -376,8 +376,8 @@ namespace Gehtsoft.EF.Test.Geo
         private static void WrapGeo(InsertQueryBuilder builder, params string[] columns)
         {
             foreach (var column in columns)
-                builder.SetColumnValue(column, SqlExpressions.Geometry(
-                    SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter(column), srid: GeoPlaygroundResources.Srid));
+                builder.SetColumnValue(column, SqlExpr.Geometry(
+                    SqlGeoFunctionId.FromWkb, SqlExpr.Parameter(column), srid: GeoPlaygroundResources.Srid));
         }
     }
 }

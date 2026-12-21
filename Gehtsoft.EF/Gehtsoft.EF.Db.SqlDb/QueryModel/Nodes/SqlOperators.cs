@@ -325,7 +325,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Negated = negated;
         }
 
-        public SqlSubquery Subquery { get; }
+        public new SqlSubquery Subquery { get; }
         public bool Negated { get; }
 
         internal override bool IsCondition => true;

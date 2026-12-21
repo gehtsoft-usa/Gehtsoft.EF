@@ -2268,8 +2268,8 @@
 
     A builder takes no SQL text. A column of a query is referred to by the expression that
     [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder.Column.yDE]Column[/clink] returns (for an entity query, by
-    [c]GetReference(...).Expression[/c]), and an expression is composed with
-    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink]. A value is always bound as a parameter.
+    [c]GetReference(...).Expression[/c]), and an expression is composed with the static methods of
+    [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink]. A value is always bound as a parameter.
 
     Note: You can always check what is the plain SQL select query by checking [c]SelectBuilder.Query[/c] at your query
     AFTER your entity query is prepared or executed. It is the text sent to the server, the same as

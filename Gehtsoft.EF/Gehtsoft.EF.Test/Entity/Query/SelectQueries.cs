@@ -894,7 +894,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             query.AddWholeTree();
             var e = query.FindType(propertyType, propertyOccurrence);
 
-            query.AddToResultset(SqlExpressions.Aggregate(function, query.GetReference(propertyType, propertyOccurrence, property).Expression), typeof(double), "my");
+            query.AddToResultset(SqlExpr.Aggregate(function, query.GetReference(propertyType, propertyOccurrence, property).Expression), typeof(double), "my");
 
             query.PrepareQuery();
             var select = query.Builder.Query.ParseSql().SelectStatement();

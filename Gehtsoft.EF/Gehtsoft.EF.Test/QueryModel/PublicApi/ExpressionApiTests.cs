@@ -17,7 +17,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
 {
     /// <summary>
     /// Phase 4 step 6 (CLAUDE/QUERY_MODEL/PHASE_4/PHASE_4_PLAN.md): the public expression API. An expression is opaque,
-    /// is made by <see cref="SqlExpressions"/> or taken from the builder that owns the table, and is accepted next to the
+    /// is made by <see cref="SqlExpr"/> or taken from the builder that owns the table, and is accepted next to the
     /// string inputs.
     /// </summary>
     public class ExpressionApiShapeTests
@@ -33,22 +33,34 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .Should().OnlyContain(c => c.IsFamilyAndAssembly, "only the library derives from it");
 
-            var visible = type.GetMembers(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-                .Where(m => m is MethodBase method ? method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly
-                          : m is PropertyInfo property ? property.GetAccessors(true).Any(a => a.IsPublic || a.IsFamily || a.IsFamilyOrAssembly)
-                          : false)
+            static bool Visible(MemberInfo m) => m is MethodBase method ? method.IsPublic || method.IsFamily || method.IsFamilyOrAssembly
+                : m is PropertyInfo property ? property.GetAccessors(true).Any(a => a.IsPublic || a.IsFamily || a.IsFamilyOrAssembly)
+                : m is System.Reflection.FieldInfo field && (field.IsPublic || field.IsFamily || field.IsFamilyOrAssembly);
+
+            var visible = type.GetMembers(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(Visible)
                 .Select(m => m.Name)
                 .Distinct()
                 .ToList();
-            // what object gives every class, and nothing else
+            // an instance shows what object gives every class, and nothing else
             visible.Should().BeEquivalentTo(new[] { "Equals", "GetHashCode", "ToString", "GetType", "MemberwiseClone", "Finalize" });
+
+            // the static members are the factory: each one gives an expression
+            var statics = type.GetMembers(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Where(Visible).ToList();
+            statics.Should().NotBeEmpty();
+            foreach (MemberInfo m in statics)
+            {
+                bool factory = (m is MethodInfo method && method.IsPublic && method.ReturnType == typeof(SqlExpr))
+                               || (m is PropertyInfo property && property.GetMethod.IsPublic && property.PropertyType == typeof(SqlExpr));
+                factory.Should().BeTrue("{0} is a static member of the expression, so it is a part of its public factory", m.Name);
+            }
         }
 
         [Fact]
         public void NoPublicSignature_ShowsAnotherTypeOfTheModel()
         {
             Assembly assembly = typeof(SqlExpr).Assembly;
-            var allowed = new HashSet<Type> { typeof(SqlExpr), typeof(SqlExpressions) };
+            var allowed = new HashSet<Type> { typeof(SqlExpr), typeof(SqlExpr) };
             var problems = new List<string>();
 
             foreach (Type type in assembly.GetExportedTypes())
@@ -93,9 +105,9 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             SqlExpr id = select.Column(Owner[nameof(QmxaRow.Id)]);
             SqlExpr name = select.Column(Owner[nameof(QmxaRow.Name)]);
 
-            select.AddToResultset(SqlExpressions.Add(id, SqlExpressions.Number(10)), "idp");
-            select.AddToResultset(SqlExpressions.Case(SqlExpressions.Eq(name, SqlExpressions.Value("a", DbType.String)), SqlExpressions.Number(1), SqlExpressions.Number(0)), "isa");
-            select.Where.Add(LogOp.And, SqlExpressions.And(SqlExpressions.NotNull(name), SqlExpressions.In(id, SqlExpressions.Number(1), SqlExpressions.Parameter("p2"))));
+            select.AddToResultset(SqlExpr.Add(id, SqlExpr.Number(10)), "idp");
+            select.AddToResultset(SqlExpr.Case(SqlExpr.Eq(name, SqlExpr.Value("a", DbType.String)), SqlExpr.Number(1), SqlExpr.Number(0)), "isa");
+            select.Where.Add(LogOp.And, SqlExpr.And(SqlExpr.NotNull(name), SqlExpr.In(id, SqlExpr.Number(1), SqlExpr.Parameter("p2"))));
             select.AddOrderBy(id, SortDir.Desc);
             select.PrepareQuery();
 
@@ -118,7 +130,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
 
             Action asValue = () => query.Where.Property(nameof(QmxaRow.Name)).Eq(name);
             asValue.Should().Throw<ArgumentException>();
-            Action asFactoryValue = () => SqlExpressions.Value(name, DbType.String);
+            Action asFactoryValue = () => SqlExpr.Value(name, DbType.String);
             asFactoryValue.Should().Throw<ArgumentException>();
         }
 
@@ -129,10 +141,10 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             var select = connection.GetSelectQueryBuilder(Owner);
             SqlExpr id = select.Column(Owner[nameof(QmxaRow.Id)]);
 
-            ((Action)(() => SqlExpressions.Parameter("p; drop"))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.Not(id))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.Parameter("p; drop"))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.Not(id))).Should().Throw<ArgumentException>();
             ((Action)(() => select.Where.Add(LogOp.And, id))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.In(id))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.In(id))).Should().Throw<ArgumentException>();
 
             var other = AllEntities.Get<QmxaOther>().TableDescriptor;
             ((Action)(() => select.Column(other[0]))).Should().Throw<Exception>();
@@ -143,7 +155,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
         {
             using var connection = new DummySqlConnection();
             var select = connection.GetSelectQueryBuilder(Owner);
-            select.AddToResultset(SqlExpressions.Count(), "cnt");
+            select.AddToResultset(SqlExpr.Count(), "cnt");
             select.AddGroupBy(select.Column(Owner[nameof(QmxaRow.Name)]));
             select.Having.Expression(select.ResultColumn(0).Node).Gt().Parameter("n");
             select.PrepareQuery();
@@ -155,7 +167,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
         {
             using var connection = new DummySqlConnection();
             var select = connection.GetSelectQueryBuilder(Owner);
-            select.AddToResultset(SqlExpressions.Function(SqlFunctionId.Upper, select.Column(Owner[nameof(QmxaRow.Name)])), "up");
+            select.AddToResultset(SqlExpr.Function(SqlFunctionId.Upper, select.Column(Owner[nameof(QmxaRow.Name)])), "up");
             select.AddGroupBy(select.Column(Owner[nameof(QmxaRow.Name)]));
             select.Having.Expression(select.ResultColumn(0).Node).IsNull();
             select.PrepareQuery();
@@ -167,7 +179,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
         {
             using var connection = new DummySqlConnection();
             var insert = connection.GetInsertQueryBuilder(Owner);
-            ((Action)(() => insert.SetColumnValue("nosuch", SqlExpressions.Number(1)))).Should().Throw<ArgumentException>();
+            ((Action)(() => insert.SetColumnValue("nosuch", SqlExpr.Number(1)))).Should().Throw<ArgumentException>();
         }
     }
 
@@ -237,10 +249,10 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
                 var select = connection.GetSelectQueryBuilder(Owner);
                 SqlExpr id = select.Column(Owner[nameof(QmxaRow.Id)]);
                 SqlExpr name = select.Column(Owner[nameof(QmxaRow.Name)]);
-                select.AddToResultset(SqlExpressions.Function(SqlFunctionId.Upper, name), "up");
-                select.AddToResultset(SqlExpressions.Case(SqlExpressions.Eq(name, SqlExpressions.Value("a", DbType.String)), SqlExpressions.Number(1), SqlExpressions.Number(0)), "isa");
-                select.AddToResultset(SqlExpressions.Multiply(id, SqlExpressions.Number(10)), "id10");
-                select.Where.Add(LogOp.And, SqlExpressions.In(name, SqlExpressions.Value("a", DbType.String), SqlExpressions.Value("c", DbType.String)));
+                select.AddToResultset(SqlExpr.Function(SqlFunctionId.Upper, name), "up");
+                select.AddToResultset(SqlExpr.Case(SqlExpr.Eq(name, SqlExpr.Value("a", DbType.String)), SqlExpr.Number(1), SqlExpr.Number(0)), "isa");
+                select.AddToResultset(SqlExpr.Multiply(id, SqlExpr.Number(10)), "id10");
+                select.Where.Add(LogOp.And, SqlExpr.In(name, SqlExpr.Value("a", DbType.String), SqlExpr.Value("c", DbType.String)));
                 select.Where.And().Expression(id).Gt().Value(0, DbType.Int32);
                 select.AddOrderBy(id);
 
@@ -272,10 +284,10 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
                 var inner = connection.GetSelectQueryBuilder(Owner);
                 inner.AddToResultset(Owner[nameof(QmxaRow.Id)]);
                 // another row with the same name
-                inner.Where.Add(LogOp.And, SqlExpressions.And(
-                    SqlExpressions.Eq(inner.Column(Owner[nameof(QmxaRow.Name)]), outer.Column(Owner[nameof(QmxaRow.Name)])),
-                    SqlExpressions.Neq(inner.Column(Owner[nameof(QmxaRow.Id)]), outer.Column(Owner[nameof(QmxaRow.Id)]))));
-                outer.Where.Add(LogOp.And, SqlExpressions.Exists(inner));
+                inner.Where.Add(LogOp.And, SqlExpr.And(
+                    SqlExpr.Eq(inner.Column(Owner[nameof(QmxaRow.Name)]), outer.Column(Owner[nameof(QmxaRow.Name)])),
+                    SqlExpr.Neq(inner.Column(Owner[nameof(QmxaRow.Id)]), outer.Column(Owner[nameof(QmxaRow.Id)]))));
+                outer.Where.Add(LogOp.And, SqlExpr.Exists(inner));
                 outer.AddOrderBy(outer.Column(Owner[nameof(QmxaRow.Id)]));
 
                 var ids = new List<int>();
@@ -303,8 +315,8 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             {
                 var select = connection.GetSelectQueryBuilder(Owner);
                 SqlExpr id = select.Column(Owner[nameof(QmxaRow.Id)]);
-                select.AddToResultset(SqlExpressions.Multiply(id, SqlExpressions.Number(10)), "id10");
-                select.AddOrderBy(SqlExpressions.Subtract(SqlExpressions.Number(0), id));     // descending by id
+                select.AddToResultset(SqlExpr.Multiply(id, SqlExpr.Number(10)), "id10");
+                select.AddOrderBy(SqlExpr.Subtract(SqlExpr.Number(0), id));     // descending by id
                 select.Skip = 1;
                 select.Limit = 2;
 
@@ -333,12 +345,12 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             {
                 var inner = connection.GetSelectQueryBuilder(Owner);
                 SqlExpr innerId = inner.Column(Owner[nameof(QmxaRow.Id)]);
-                inner.AddToResultset(SqlExpressions.Add(innerId, SqlExpressions.Number(1)), "next");
-                inner.Where.Add(LogOp.And, SqlExpressions.Gt(innerId, SqlExpressions.Number(0)));
+                inner.AddToResultset(SqlExpr.Add(innerId, SqlExpr.Number(1)), "next");
+                inner.Where.Add(LogOp.And, SqlExpr.Gt(innerId, SqlExpr.Number(0)));
 
                 var outer = connection.GetSelectQueryBuilder(Owner);
                 outer.AddToResultset(Owner[nameof(QmxaRow.Id)]);
-                outer.Where.Add(LogOp.And, SqlExpressions.In(outer.Column(Owner[nameof(QmxaRow.Id)]), inner));
+                outer.Where.Add(LogOp.And, SqlExpr.In(outer.Column(Owner[nameof(QmxaRow.Id)]), inner));
                 outer.AddOrderBy(outer.Column(Owner[nameof(QmxaRow.Id)]));
 
                 var ids = new List<int>();
@@ -368,9 +380,9 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
                 using var inner = connection.GetSelectEntitiesQueryBase<QmxaRow>();
                 inner.AddToResultset(nameof(QmxaRow.Id));
                 // another row with the same name
-                inner.Where.Add(LogOp.And, SqlExpressions.And(
-                    SqlExpressions.Eq(inner.GetReference(nameof(QmxaRow.Name)).Expression, outer.GetReference(nameof(QmxaRow.Name)).Expression),
-                    SqlExpressions.Neq(inner.GetReference(nameof(QmxaRow.Id)).Expression, outer.GetReference(nameof(QmxaRow.Id)).Expression)));
+                inner.Where.Add(LogOp.And, SqlExpr.And(
+                    SqlExpr.Eq(inner.GetReference(nameof(QmxaRow.Name)).Expression, outer.GetReference(nameof(QmxaRow.Name)).Expression),
+                    SqlExpr.Neq(inner.GetReference(nameof(QmxaRow.Id)).Expression, outer.GetReference(nameof(QmxaRow.Id)).Expression)));
                 outer.Where.Exists(inner);
                 outer.AddOrderBy(nameof(QmxaRow.Id));
 
@@ -393,10 +405,10 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
                 using var query = connection.GetSelectEntitiesQueryBase<QmxaRow>();
                 SqlExpr name = query.GetReference(nameof(QmxaRow.Name)).Expression;
                 SqlExpr id = query.GetReference(nameof(QmxaRow.Id)).Expression;
-                query.AddToResultset(SqlExpressions.Function(SqlFunctionId.Upper, name), typeof(string), "up");
-                query.AddToResultset(SqlExpressions.Add(id, SqlExpressions.Number(100)), typeof(int), "idp");
-                query.Where.Expression(SqlExpressions.Function(SqlFunctionId.Upper, name)).Neq("B");
-                query.Where.Add(LogOp.And, SqlExpressions.Ge(id, SqlExpressions.Value(1, DbType.Int32)));
+                query.AddToResultset(SqlExpr.Function(SqlFunctionId.Upper, name), typeof(string), "up");
+                query.AddToResultset(SqlExpr.Add(id, SqlExpr.Number(100)), typeof(int), "idp");
+                query.Where.Expression(SqlExpr.Function(SqlFunctionId.Upper, name)).Neq("B");
+                query.Where.Add(LogOp.And, SqlExpr.Ge(id, SqlExpr.Value(1, DbType.Int32)));
                 query.AddOrderBy(id, SortDir.Desc);
 
                 var rows = query.ReadAllDynamic();
@@ -419,20 +431,20 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             try
             {
                 var update = connection.GetUpdateQueryBuilder(Owner);
-                update.AddUpdateColumn(Owner[nameof(QmxaRow.Name)], SqlExpressions.Value("x", DbType.String));
-                update.Where.Add(LogOp.And, SqlExpressions.Eq(update.Column(Owner[nameof(QmxaRow.Id)]), SqlExpressions.Number(1)));
+                update.AddUpdateColumn(Owner[nameof(QmxaRow.Name)], SqlExpr.Value("x", DbType.String));
+                update.Where.Add(LogOp.And, SqlExpr.Eq(update.Column(Owner[nameof(QmxaRow.Id)]), SqlExpr.Number(1)));
                 using (var query = connection.GetQuery(update))
                     query.ExecuteNoData().Should().Be(1);
 
                 var insert = connection.GetInsertQueryBuilder(Owner);
                 insert.ReturnAutoincrement = false;     // no key to read back here (Oracle returns it through an output parameter)
-                insert.SetColumnValue(Owner[nameof(QmxaRow.Name)].Name, SqlExpressions.Value("y", DbType.String));
+                insert.SetColumnValue(Owner[nameof(QmxaRow.Name)].Name, SqlExpr.Value("y", DbType.String));
                 using (var query = connection.GetQuery(insert))
                     query.ExecuteNoData().Should().Be(1);
 
                 using (var multi = connection.GetMultiUpdateEntityQuery<QmxaRow>())
                 {
-                    multi.AddUpdateColumn(nameof(QmxaRow.Name), SqlExpressions.Value("z", DbType.String));
+                    multi.AddUpdateColumn(nameof(QmxaRow.Name), SqlExpr.Value("z", DbType.String));
                     multi.Where.Property(nameof(QmxaRow.Id)).Eq(2);
                     multi.Execute().Should().Be(1);
                 }

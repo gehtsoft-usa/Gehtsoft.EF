@@ -19,7 +19,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 {
     /// <summary>
     /// Phase 8 step 1 (CLAUDE/QUERY_MODEL/PHASE_8/PHASE_8_PLAN.md, decision 5 a): the rows of the geometry expressions of
-    /// <see cref="SqlExpressions"/>: a geometry inserted and updated by an expression, and found back by a predicate and
+    /// <see cref="SqlExpr"/>: a geometry inserted and updated by an expression, and found back by a predicate and
     /// by a distance, on every server engine. SQLite has no geometry without SpatiaLite and is left out, as in the other
     /// geometry acceptance tests.
     /// </summary>
@@ -72,7 +72,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         }
 
         private static SqlExpr FromWkb(string parameter, int srid)
-            => SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter(parameter), srid: srid);
+            => SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter(parameter), srid: srid);
 
         private static void Insert(SqlDbConnection connection, TableDescriptor table, TableDescriptor.ColumnInfo shape, Geometry value)
         {
@@ -88,7 +88,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         {
             var builder = connection.GetSelectQueryBuilder(table);
             builder.AddToResultset(AggFn.Count);
-            builder.Where.And().Expression(SqlExpressions.GeometryPredicate(SqlGeoPredicateId.Intersects,
+            builder.Where.And().Expression(SqlExpr.GeometryPredicate(SqlGeoPredicateId.Intersects,
                 builder.Column(shape), FromWkb("p", shape.Geometry.Srid)));
             using var query = connection.GetQuery(builder);
             query.BindGeometryParam("p", other);
@@ -101,7 +101,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         {
             var builder = connection.GetSelectQueryBuilder(table);
             builder.AddToResultset(AggFn.Count);
-            builder.Where.And().Expression(SqlExpressions.Geometry(SqlGeoFunctionId.Distance,
+            builder.Where.And().Expression(SqlExpr.Geometry(SqlGeoFunctionId.Distance,
                 builder.Column(shape), FromWkb("p", shape.Geometry.Srid))).Le().Value(0.0, DbType.Double);
             using var query = connection.GetQuery(builder);
             query.BindGeometryParam("p", other);
@@ -139,7 +139,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 // the row at A moves to D
                 var update = connection.GetUpdateQueryBuilder(table);
                 update.AddUpdateColumn(shape, FromWkb("shape", srid));
-                update.Where.And().Expression(SqlExpressions.GeometryPredicate(SqlGeoPredicateId.Intersects,
+                update.Where.And().Expression(SqlExpr.GeometryPredicate(SqlGeoPredicateId.Intersects,
                     update.Column(shape), FromWkb("old", srid)));
                 using (var query = connection.GetQuery(update))
                 {

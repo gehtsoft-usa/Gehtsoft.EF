@@ -19,7 +19,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 {
     /// <summary>
     /// Phase 8 step 1 (CLAUDE/QUERY_MODEL/PHASE_8/PHASE_8_PLAN.md, decision 5 a): the geometry expressions of
-    /// <see cref="SqlExpressions"/>. The value of a geometry column set by an expression is pinned on the dummy dialect,
+    /// <see cref="SqlExpr"/>. The value of a geometry column set by an expression is pinned on the dummy dialect,
     /// as GeometryValueWrapTest pins the old text form; the predicate and the function of a condition are compared on
     /// every dialect with the old condition verbs, while both exist.
     /// </summary>
@@ -73,7 +73,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using var connection = GeoConnection();
             var insert = connection.GetInsertQueryBuilder(GeoTable());
             insert.IncludeOnly("shape");
-            insert.SetColumnValue("shape", SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape"), srid: 9999));
+            insert.SetColumnValue("shape", SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape"), srid: 9999));
             insert.PrepareQuery();
             insert.Query.Should().Be("INSERT INTO geo_rt ( shape) VALUES (ST_GeomFromWKB(@shape, 9999) ) ");
         }
@@ -84,7 +84,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using var connection = GeoConnection();
             var table = GeoTable();
             var update = connection.GetUpdateQueryBuilder(table);
-            update.AddUpdateColumn(table["shape"], SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape"), srid: 9999));
+            update.AddUpdateColumn(table["shape"], SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape"), srid: 9999));
             update.PrepareQuery();
             update.Query.Should().Be("UPDATE geo_rt SET shape=ST_GeomFromWKB(@shape, 9999)");
         }
@@ -105,9 +105,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             var newSelect = new SelectQueryBuilder(specifics, table);
             newSelect.AddToResultset(table["name"]);
-            newSelect.Where.And().Expression(SqlExpressions.GeometryPredicate(SqlGeoPredicateId.DWithin,
+            newSelect.Where.And().Expression(SqlExpr.GeometryPredicate(SqlGeoPredicateId.DWithin,
                 newSelect.Column(table["shape"]),
-                SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("area"), srid: 4326),
+                SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("area"), srid: 4326),
                 distance: 2.5));
             newSelect.PrepareQuery();
 
@@ -128,9 +128,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             var newSelect = new SelectQueryBuilder(specifics, table);
             newSelect.AddToResultset(table["name"]);
-            newSelect.Where.And().Expression(SqlExpressions.Geometry(SqlGeoFunctionId.Distance,
+            newSelect.Where.And().Expression(SqlExpr.Geometry(SqlGeoFunctionId.Distance,
                 newSelect.Column(table["shape"]),
-                SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("point"), srid: 4326),
+                SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("point"), srid: 4326),
                 tolerance: 0.5)).Ls().Parameter("limit");
             newSelect.PrepareQuery();
 
@@ -151,7 +151,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             var newSelect = new SelectQueryBuilder(specifics, table);
             newSelect.AddToResultset(table["name"]);
-            newSelect.Where.And().Expression(SqlExpressions.Geometry(SqlGeoFunctionId.Area, newSelect.Column(table["shape"]))).Gt().Parameter("least");
+            newSelect.Where.And().Expression(SqlExpr.Geometry(SqlGeoFunctionId.Area, newSelect.Column(table["shape"]))).Gt().Parameter("least");
             newSelect.PrepareQuery();
 
             ShouldBeEquivalent(oldSelect.Query, newSelect.Query);
@@ -162,32 +162,32 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         [Fact]
         public void TheOperandsOfAFunction_AreChecked()
         {
-            SqlExpr g = SqlExpressions.Parameter("g");
+            SqlExpr g = SqlExpr.Parameter("g");
 
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.Area, null))).Should().Throw<ArgumentNullException>();
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.Distance, g))).Should().Throw<ArgumentNullException>();
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.Area, g, g))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, g, g))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.Area, g, srid: 4326))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, g, tolerance: 1))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.Geometry(SqlGeoFunctionId.Area, g, tolerance: -1))).Should().Throw<ArgumentOutOfRangeException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.Area, null))).Should().Throw<ArgumentNullException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.Distance, g))).Should().Throw<ArgumentNullException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.Area, g, g))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, g, g))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.Area, g, srid: 4326))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, g, tolerance: 1))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.Geometry(SqlGeoFunctionId.Area, g, tolerance: -1))).Should().Throw<ArgumentOutOfRangeException>();
 
-            SqlExpressions.Geometry(SqlGeoFunctionId.Distance, g, g, tolerance: 0.5).Should().NotBeNull();
-            SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, g, srid: 4326).Should().NotBeNull();
+            SqlExpr.Geometry(SqlGeoFunctionId.Distance, g, g, tolerance: 0.5).Should().NotBeNull();
+            SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, g, srid: 4326).Should().NotBeNull();
         }
 
         [Fact]
         public void TheOperandsOfAPredicate_AreChecked()
         {
-            SqlExpr g = SqlExpressions.Parameter("g");
+            SqlExpr g = SqlExpr.Parameter("g");
 
-            ((Action)(() => SqlExpressions.GeometryPredicate(SqlGeoPredicateId.Intersects, null, g))).Should().Throw<ArgumentNullException>();
-            ((Action)(() => SqlExpressions.GeometryPredicate(SqlGeoPredicateId.Intersects, g, null))).Should().Throw<ArgumentNullException>();
-            ((Action)(() => SqlExpressions.GeometryPredicate(SqlGeoPredicateId.Intersects, g, g, distance: 1))).Should().Throw<ArgumentException>();
-            ((Action)(() => SqlExpressions.GeometryPredicate(SqlGeoPredicateId.DWithin, g, g, distance: -1))).Should().Throw<ArgumentOutOfRangeException>();
-            ((Action)(() => SqlExpressions.GeometryPredicate(SqlGeoPredicateId.Within, g, g, tolerance: -1))).Should().Throw<ArgumentOutOfRangeException>();
+            ((Action)(() => SqlExpr.GeometryPredicate(SqlGeoPredicateId.Intersects, null, g))).Should().Throw<ArgumentNullException>();
+            ((Action)(() => SqlExpr.GeometryPredicate(SqlGeoPredicateId.Intersects, g, null))).Should().Throw<ArgumentNullException>();
+            ((Action)(() => SqlExpr.GeometryPredicate(SqlGeoPredicateId.Intersects, g, g, distance: 1))).Should().Throw<ArgumentException>();
+            ((Action)(() => SqlExpr.GeometryPredicate(SqlGeoPredicateId.DWithin, g, g, distance: -1))).Should().Throw<ArgumentOutOfRangeException>();
+            ((Action)(() => SqlExpr.GeometryPredicate(SqlGeoPredicateId.Within, g, g, tolerance: -1))).Should().Throw<ArgumentOutOfRangeException>();
 
-            SqlExpressions.GeometryPredicate(SqlGeoPredicateId.DWithin, g, g, distance: 3).IsCondition.Should().BeTrue();
+            SqlExpr.GeometryPredicate(SqlGeoPredicateId.DWithin, g, g, distance: 3).IsCondition.Should().BeTrue();
         }
     }
 }

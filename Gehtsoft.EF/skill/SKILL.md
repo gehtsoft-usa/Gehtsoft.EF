@@ -167,7 +167,7 @@ Gehtsoft.EF.Entities              — [Entity], [EntityProperty], [AutoId], [For
 Gehtsoft.EF.Db.SqlDb              — SqlDbConnection, UniversalSqlDbFactory, SqlDbQuery
 Gehtsoft.EF.Db.SqlDb.EntityQueries — EntityQuery, SelectEntitiesQuery, ModifyEntityQuery, CatalogEntityController, EntityUpdateMode, CreateEntityController (obsolete)
 Gehtsoft.EF.Db.SqlDb.QueryBuilder  — SelectQueryBuilder, TableDescriptor, ConditionBuilder
-Gehtsoft.EF.Db.SqlDb.QueryModel    — SqlExpressions, SqlExpr (expressions for builders and entity queries)
+Gehtsoft.EF.Db.SqlDb.QueryModel    — SqlExpr (expressions for builders and entity queries, and their factory)
 Gehtsoft.EF.Db.SqlDb.EntityGenericAccessor — GenericEntityAccessor, FilterPropertyAttribute
 ```
 
@@ -930,13 +930,13 @@ query.Where.Property(nameof(Product.Price)).Ls(10.0);
 query.Execute();
 ```
 
-An expression in the SET clause is an `SqlExpr` (see "Expressions (SqlExpressions)" below); the column of the
+An expression in the SET clause is an `SqlExpr` (see "Expressions (SqlExpr)" below); the column of the
 property is `GetReference(...).Expression`. There is no SQL text overload.
 
 ```csharp
 using var query = connection.GetMultiUpdateEntityQuery<Product>();
 SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
-query.AddUpdateColumn(nameof(Product.Stock), SqlExpressions.Subtract(stock, SqlExpressions.Number(1)));
+query.AddUpdateColumn(nameof(Product.Stock), SqlExpr.Subtract(stock, SqlExpr.Number(1)));
 query.Where.Property(nameof(Product.Stock)).Gt(0);
 query.Execute();
 ```
@@ -2216,19 +2216,20 @@ using var query = connection.GetQuery(alter);
 query.ExecuteNoData();
 ```
 
-### Expressions (SqlExpressions)
+### Expressions (SqlExpr)
 
-A builder takes no SQL text. Anything beyond a plain column, value or parameter is an expression: build it with
-`SqlExpressions` (namespace `Gehtsoft.EF.Db.SqlDb.QueryModel`) and pass it to an expression overload:
+A builder takes no SQL text. Anything beyond a plain column, value or parameter is an expression, an `SqlExpr`
+(namespace `Gehtsoft.EF.Db.SqlDb.QueryModel`): build it with the static methods of `SqlExpr` and pass it to an
+expression overload:
 `AddToResultset(expr, alias)`, `AddOrderBy(expr, dir)`, `AddGroupBy(expr)`, `Where.Expression(condition)` or
 `.Expression(expr)` as a side of a comparison, `Where.Add(LogOp, condition)`, `AddUpdateColumn(column, expr)`,
 `InsertQueryBuilder.SetColumnValue(column, expr)`.
 
 - A column of the query: `builder.Column(column, entity)`; in an entity query: `query.GetReference(path).Expression`.
-- `SqlExpressions.Value(v, DbType)` — a value, always bound as a parameter.
-- `SqlExpressions.Number(n)` — a number written into the SQL; `SqlExpressions.Text("abc")` — a text, written the same
-  way but bound as a string parameter (quotes in it are safe); `SqlExpressions.Null`.
-- `SqlExpressions.Parameter("name")` — a parameter the caller binds with `BindParam`.
+- `SqlExpr.Value(v, DbType)` — a value, always bound as a parameter.
+- `SqlExpr.Number(n)` — a number written into the SQL; `SqlExpr.Text("abc")` — a text, written the same
+  way but bound as a string parameter (quotes in it are safe); `SqlExpr.Null`.
+- `SqlExpr.Parameter("name")` — a parameter the caller binds with `BindParam`.
 - Arithmetic (`Add`, `Subtract`, `Multiply`, `Divide`, `Concat`), comparisons (`Eq`, `Gt`, `Like`, `IsNull`, `In`, …),
   `And`/`Or`/`Not`, `Function(SqlFunctionId, …)`, `Aggregate(AggFn, expr)`, `Count()`, `Case(...)`,
   `Exists`/`NotExists`/`In(expr, subquery)`/`Subquery(builder)`, `Geometry(...)`/`GeometryPredicate(...)`.
@@ -2239,9 +2240,9 @@ There is deliberately no string literal in the SQL: `Text` and `Value` travel as
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
 
 var builder = connection.GetSelectQueryBuilder(table);
-SqlExpr doubled = SqlExpressions.Multiply(builder.Column(table["stock"]), SqlExpressions.Number(2));
+SqlExpr doubled = SqlExpr.Multiply(builder.Column(table["stock"]), SqlExpr.Number(2));
 builder.AddToResultset(doubled, "doubled");
-builder.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Parameter("limit")));
+builder.Where.Expression(SqlExpr.Gt(doubled, SqlExpr.Parameter("limit")));
 builder.AddOrderBy(doubled, SortDir.Desc);
 using var query = connection.GetQuery(builder);
 query.BindParam("limit", 5);
@@ -2252,7 +2253,7 @@ UPDATE with an expression:
 ```csharp
 var update = connection.GetUpdateQueryBuilder(table);
 update.AddUpdateColumn(table["stock"],
-    SqlExpressions.Add(update.Column(table["stock"]), SqlExpressions.Parameter("delta")));
+    SqlExpr.Add(update.Column(table["stock"]), SqlExpr.Parameter("delta")));
 update.Where.Property(table["stock"]).Eq().Value(0, DbType.Int32);
 ```
 
@@ -2263,22 +2264,22 @@ select.AddToResultset(categoriesTable["name"]);
 var used = connection.GetSelectQueryBuilder(productsTable);
 used.AddToResultset(productsTable.PrimaryKey);
 used.Where.Property(productsTable["category_id"]).Eq().Expression(select.Column(categoriesTable.PrimaryKey));
-select.Where.Expression(SqlExpressions.Exists(used));
+select.Where.Expression(SqlExpr.Exists(used));
 ```
 
 In an entity query:
 ```csharp
 using var query = connection.GetSelectEntitiesQuery<Product>();
 SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
-SqlExpr doubled = SqlExpressions.Multiply(stock, SqlExpressions.Number(2));
-query.Where.Expression(SqlExpressions.Gt(doubled, SqlExpressions.Value(4, DbType.Int32)));
+SqlExpr doubled = SqlExpr.Multiply(stock, SqlExpr.Number(2));
+query.Where.Expression(SqlExpr.Gt(doubled, SqlExpr.Value(4, DbType.Int32)));
 query.AddOrderBy(doubled, SortDir.Desc);
 var products = query.ReadAll<Product>();
 
 // a generic query can return an expression
 using var totals = connection.GetGenericSelectEntityQuery<Product>();
 SqlExpr s = totals.GetReference(nameof(Product.Stock)).Expression;
-totals.AddToResultset(SqlExpressions.Aggregate(AggFn.Sum, SqlExpressions.Multiply(s, SqlExpressions.Number(2))), typeof(int), "total");
+totals.AddToResultset(SqlExpr.Aggregate(AggFn.Sum, SqlExpr.Multiply(s, SqlExpr.Number(2))), typeof(int), "total");
 ```
 
 ### A query as a source (derived table)

@@ -747,20 +747,20 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// Adds an expression to the order specification.
         /// </summary>
-        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].</param>
+        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].</param>
         /// <param name="direction">The direction.</param>
         public void AddOrderBy(SqlExpr expression, SortDir direction = SortDir.Asc) => SelectBuilder.AddOrderBy(expression, direction);
 
         /// <summary>
         /// Adds an expression to the group specification.
         /// </summary>
-        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].</param>
+        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].</param>
         public void AddGroupBy(SqlExpr expression) => SelectBuilder.AddGroupBy(expression);
 
         /// <summary>
         /// Adds an expression to the resultset.
         ///
-        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// </summary>
         /// <param name="expression">The expression.</param>
         /// <param name="type">The type the value is read as.</param>

@@ -288,7 +288,7 @@ namespace Gehtsoft.EF.Test.Legacy
 
             var updateBuilder = connection.GetUpdateQueryBuilder(gCreateDropTable1);
             updateBuilder.AddUpdateColumn(gCreateDropTable1["vstring"],
-                SqlExpressions.Function(SqlFunctionId.Concat, updateBuilder.Column(gCreateDropTable1["vstring"]), SqlExpressions.Parameter("p", DbType.String)));
+                SqlExpr.Function(SqlFunctionId.Concat, updateBuilder.Column(gCreateDropTable1["vstring"]), SqlExpr.Parameter("p", DbType.String)));
             using (query = connection.GetQuery(updateBuilder))
             {
                 query.BindParam("p", "x");

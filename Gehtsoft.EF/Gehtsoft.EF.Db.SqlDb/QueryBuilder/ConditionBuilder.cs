@@ -278,7 +278,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Sets the left or the right side of the condition to an expression.
         ///
-        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// </summary>
         /// <param name="expression">The expression.</param>
         public SingleConditionBuilder Expression(SqlExpr expression)
@@ -971,7 +971,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Adds a condition and connects it to the previous one with the specified logical operator.
         ///
-        /// Build the condition with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// Build the condition with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// </summary>
         /// <param name="logOp">The logical operator.</param>
         /// <param name="condition">The condition; a value is rejected.</param>
@@ -1072,7 +1072,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Starts a new single condition with an expression as the first argument and connects it to the previous condition with logical and.
         ///
-        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// </summary>
         /// <param name="builder">The condition.</param>
         /// <param name="expression">The expression.</param>

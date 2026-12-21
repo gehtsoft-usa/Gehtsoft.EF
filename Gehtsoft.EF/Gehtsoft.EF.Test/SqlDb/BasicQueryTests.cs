@@ -762,7 +762,7 @@ namespace Gehtsoft.EF.Test.SqlDb
             var update = connection.GetUpdateQueryBuilder(mFixture.Table);
             update.AddUpdateColumn(mFixture.Table["name"]);
             update.AddUpdateColumn(mFixture.Table["longv"],
-                SqlExpressions.Multiply(update.Column(mFixture.Table["longv"]), SqlExpressions.Number(2)));
+                SqlExpr.Multiply(update.Column(mFixture.Table["longv"]), SqlExpr.Number(2)));
             update.Where.Property(mFixture.Table["id"]).Ge().Parameter("id");
 
             using (var query = connection.GetQuery(update))

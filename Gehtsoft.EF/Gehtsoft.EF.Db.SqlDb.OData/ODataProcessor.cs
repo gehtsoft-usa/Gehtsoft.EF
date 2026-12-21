@@ -509,7 +509,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                     throw new EfODataException(EfODataExceptionCode.NoEntityInBuildQuery);
                 EntityDescriptor entityDescriptor = AllEntities.Inst[entityType];
                 DeleteQueryBuilder builder = connection.GetDeleteQueryBuilder(entityDescriptor.TableDescriptor);
-                builder.Where.Property(entityDescriptor.TableDescriptor.PrimaryKey).Is(CmpOp.Eq).Expression(SqlExpressions.Value(id, DbType.Int32));
+                builder.Where.Property(entityDescriptor.TableDescriptor.PrimaryKey).Is(CmpOp.Eq).Expression(SqlExpr.Value(id, DbType.Int32));
 
                 using (SqlDbQuery query = connection.GetQuery(builder))
                 {

@@ -255,7 +255,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var builder = connection.GetUpdateQueryBuilder(table);
             builder.Where.Property(table["f1"]).Le().Parameter("p1");
 
-            builder.AddUpdateColumn(table["f2"], SqlExpressions.Multiply(builder.Column(table["f2"]), SqlExpressions.Number(1.5)));
+            builder.AddUpdateColumn(table["f2"], SqlExpr.Multiply(builder.Column(table["f2"]), SqlExpr.Number(1.5)));
 
             builder.PrepareQuery();
             var ast = builder.Query.ParseSql();

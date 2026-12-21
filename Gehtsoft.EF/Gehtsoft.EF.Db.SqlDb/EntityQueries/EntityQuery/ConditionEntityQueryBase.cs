@@ -96,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             /// <summary>
             /// The expression of the property, for an expression of this query or of a subquery of it.
             ///
-            /// Use it with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink]. It names the
+            /// Use it with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink]. It names the
             /// entity occurrence of this query, not its alias.
             /// </summary>
             public SqlExpr Expression => Item.QueryEntity.Reference(Item.Column);

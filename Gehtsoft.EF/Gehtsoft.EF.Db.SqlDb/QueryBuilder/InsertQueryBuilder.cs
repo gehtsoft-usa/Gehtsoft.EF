@@ -89,8 +89,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Sets the value inserted into a column to an expression instead of the bound parameter of the column.
         ///
-        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink];
-        /// to use the parameter of the column in it, take SqlExpressions.Parameter with the name of the column.
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink];
+        /// to use the parameter of the column in it, take SqlExpr.Parameter with the name of the column.
         /// </summary>
         /// <param name="column">The name of the column; a name that is not a column of the table is rejected.</param>
         /// <param name="expression">The value.</param>

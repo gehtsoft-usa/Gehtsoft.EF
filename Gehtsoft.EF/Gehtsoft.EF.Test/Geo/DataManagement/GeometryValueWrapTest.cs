@@ -69,7 +69,7 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
             // expression, not the metadata-driven one, that rendered.
             var insert = connection.GetInsertQueryBuilder(table);
             insert.IncludeOnly("shape");
-            insert.SetColumnValue("shape", SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape"), srid: 9999));
+            insert.SetColumnValue("shape", SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape"), srid: 9999));
             insert.PrepareQuery();
             insert.Query.Should().Be("INSERT INTO geo_rt ( shape) VALUES (ST_GeomFromWKB(@shape, 9999) ) ");
         }
@@ -105,7 +105,7 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
             var table = GeoTable();
 
             var update = connection.GetUpdateQueryBuilder(table);
-            update.AddUpdateColumn(table["shape"], SqlExpressions.Geometry(SqlGeoFunctionId.FromWkb, SqlExpressions.Parameter("shape"), srid: 9999));
+            update.AddUpdateColumn(table["shape"], SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape"), srid: 9999));
             update.PrepareQuery();
             update.Query.Should().Be("UPDATE geo_rt SET shape=ST_GeomFromWKB(@shape, 9999)");
         }

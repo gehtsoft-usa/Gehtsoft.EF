@@ -286,7 +286,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             {
                 select.AddToResultset(nameof(Dict2.Name), "name");
                 select.AddToResultset(
-                    SqlExpressions.Multiply(select.GetReference(nameof(Dict2.ID)).Expression, SqlExpressions.Number(2)),
+                    SqlExpr.Multiply(select.GetReference(nameof(Dict2.ID)).Expression, SqlExpr.Number(2)),
                     typeof(int), "value");
 
                 if (connection.ConnectionType != UniversalSqlDbFactory.ORACLE)
@@ -324,7 +324,7 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var select = connection.GetSelectEntitiesQueryBase<Dict2>())
             {
                 select.AddToResultset(
-                    SqlExpressions.Add(select.GetReference(nameof(Dict2.ID)).Expression, SqlExpressions.Number(100)),
+                    SqlExpr.Add(select.GetReference(nameof(Dict2.ID)).Expression, SqlExpr.Number(100)),
                     typeof(int), "id");
                 select.AddToResultset(nameof(Dict2.Name), "name");
                 select.AddOrderBy(nameof(Dict2.Name), SortDir.Desc);
@@ -499,9 +499,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var query = connection.GetMultiUpdateEntityQuery<Dict2>())
             {
                 query.AddUpdateColumn(nameof(Dict2.Name),
-                    SqlExpressions.Function(SqlFunctionId.Concat,
+                    SqlExpr.Function(SqlFunctionId.Concat,
                         query.GetReference(nameof(Dict2.Name)).Expression,
-                        SqlExpressions.Parameter("n", DbType.String)));
+                        SqlExpr.Parameter("n", DbType.String)));
                 query.BindParam("n", " new");
                 query.Where.Property(nameof(Dict2.ID)).Ls(5);
                 query.Execute();

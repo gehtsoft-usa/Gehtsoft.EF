@@ -38,7 +38,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             ((Action)(() => Select().AddToResultset(Price, "a; drop table x"))).Should().Throw<ArgumentException>();
             ((Action)(() => Select().AddToResultset(AggFn.Count, "c\"d"))).Should().Throw<ArgumentException>();
             ((Action)(() => Select().AddToResultset(Products, "p--"))).Should().Throw<ArgumentException>();
-            ((Action)(() => Select().AddToResultset(Db.SqlDb.QueryModel.SqlExpressions.Number(1), "1x"))).Should().Throw<ArgumentException>();
+            ((Action)(() => Select().AddToResultset(Db.SqlDb.QueryModel.SqlExpr.Number(1), "1x"))).Should().Throw<ArgumentException>();
             // a modifier letter that looks like an apostrophe
             ((Action)(() => Select().AddToResultset(Price, "a\u02BCb"))).Should().Throw<ArgumentException>();
             ((Action)(() => Select().AddToResultset(Price, "[my col]"))).Should().Throw<ArgumentException>();

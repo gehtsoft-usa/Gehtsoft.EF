@@ -277,9 +277,9 @@ namespace Gehtsoft.EF.FTS
             SelectQueryBuilder links = connection.GetSelectQueryBuilder(words2objects);
             links.AddToResultset(words2objects[nameof(FtsWord2ObjectEntity.ID)]);
             links.Where.AddCondition(LogOp.And,
-                SqlExpressions.Eq(links.Where.ColumnExpression(AggFn.None, null, words2objects[nameof(FtsWord2ObjectEntity.Word)]), wordId));
+                SqlExpr.Eq(links.Where.ColumnExpression(AggFn.None, null, words2objects[nameof(FtsWord2ObjectEntity.Word)]), wordId));
 
-            mainquery.Where.AddCondition(LogOp.And, SqlExpressions.NotExists(links));
+            mainquery.Where.AddCondition(LogOp.And, SqlExpr.NotExists(links));
 
             using (SqlDbQuery query = connection.GetQuery(mainquery))
             {
@@ -309,7 +309,7 @@ namespace Gehtsoft.EF.FTS
                     {
                         SelectQueryBuilder subquery2 = connection.GetSelectQueryBuilder(entityWords);
                         subquery2.AddToResultset(entityWords[nameof(FtsWordEntity.ID)]);
-                        subquery2.Where.Property(entityWords[nameof(FtsWordEntity.Word)]).Is(word.Contains("%") ? CmpOp.Like : CmpOp.Eq).Expression(SqlExpressions.Value(word, DbType.String));
+                        subquery2.Where.Property(entityWords[nameof(FtsWordEntity.Word)]).Is(word.Contains("%") ? CmpOp.Like : CmpOp.Eq).Expression(SqlExpr.Value(word, DbType.String));
 
                         SelectQueryBuilder subquery1 = connection.GetSelectQueryBuilder(entityWords2Object);
                         subquery1.AddToResultset(entityWords2Object[nameof(FtsWord2ObjectEntity.Object)]);
@@ -328,9 +328,9 @@ namespace Gehtsoft.EF.FTS
                 ConditionBuilder where = builder.QueryBuilder.Where;
                 SqlExpr objectType = where.ColumnExpression(AggFn.None, null, entityObjects[nameof(FtsObjectEntity.ObjectType)]);
                 if (types.Length > 1)
-                    where.AddCondition(LogOp.And, SqlExpressions.In(objectType, types.Select(type => SqlExpressions.Value(type, DbType.String)).ToArray()));
+                    where.AddCondition(LogOp.And, SqlExpr.In(objectType, types.Select(type => SqlExpr.Value(type, DbType.String)).ToArray()));
                 else
-                    where.AddCondition(LogOp.And, SqlExpressions.Eq(objectType, SqlExpressions.Value(types[0], DbType.String)));
+                    where.AddCondition(LogOp.And, SqlExpr.Eq(objectType, SqlExpr.Value(types[0], DbType.String)));
             }
         }
 
@@ -362,7 +362,7 @@ namespace Gehtsoft.EF.FTS
                     {
                         builder.QueryBuilder.Distinct = true;
                         SqlExpr objectId = builder.QueryBuilder.Where.ColumnExpression(AggFn.None, null, words[nameof(FtsObjectEntity.ObjectID)]);
-                        builder.QueryBuilder.AddToResultset(SqlExpressions.Function(SqlFunctionId.ToInteger, objectId), "id");
+                        builder.QueryBuilder.AddToResultset(SqlExpr.Function(SqlFunctionId.ToInteger, objectId), "id");
                         builder.QueryBuilder.Limit = limit;
                         builder.QueryBuilder.Skip = skip;
                     }
@@ -533,7 +533,7 @@ namespace Gehtsoft.EF.FTS
                 throw new EfSqlException(EfExceptionCode.ColumnNotFound, primaryKey.ID);
             SqlExpr key = condition.BaseWhere.ConditionBuilder.ColumnExpression(AggFn.None, entity, column);
             bool include = queryType == QueryType.AnyWordInclude || queryType == QueryType.AllWordsInclude;
-            condition.AddCondition(LogOp.And, include ? SqlExpressions.In(key, subquery) : SqlExpressions.NotIn(key, subquery));
+            condition.AddCondition(LogOp.And, include ? SqlExpr.In(key, subquery) : SqlExpr.NotIn(key, subquery));
         }
     }
 }

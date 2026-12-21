@@ -77,7 +77,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             JsonEncoding = jsonEncoding;
         }
 
-        public object Value { get; }
+        public new object Value { get; }
         public DbType ValueType { get; }
         public DbType? JsonEncoding { get; }
 
@@ -150,7 +150,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlLiteral : SqlExpr
     {
-        public static readonly SqlLiteral Null = new SqlLiteral(null);
+        public static new readonly SqlLiteral Null = new SqlLiteral(null);
         public static readonly SqlLiteral True = new SqlLiteral(true);
         public static readonly SqlLiteral False = new SqlLiteral(false);
 
@@ -173,7 +173,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Value = value;
         }
 
-        public object Value { get; }
+        public new object Value { get; }
 
         internal override bool IsCondition => Value is bool;
 

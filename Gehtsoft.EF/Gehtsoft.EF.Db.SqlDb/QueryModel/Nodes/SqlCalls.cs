@@ -23,7 +23,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Distinct = distinct;
         }
 
-        public AggFn Function { get; }
+        public new AggFn Function { get; }
         public SqlExpr Argument { get; }
         public bool Distinct { get; }
 
@@ -65,7 +65,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
         }
 
-        public SqlFunctionId Function { get; }
+        public new SqlFunctionId Function { get; }
         public IReadOnlyList<SqlExpr> Arguments { get; }
 
         /// <summary>The result type when the caller states it; otherwise it follows from the function.</summary>
@@ -231,10 +231,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             ResultType = resultType;
         }
 
-        public SqlGeoFunctionId Function { get; }
+        public new SqlGeoFunctionId Function { get; }
         public SqlExpr A { get; }
         public SqlExpr B { get; }
-        public SqlExpr Parameter { get; }
+        public new SqlExpr Parameter { get; }
         public int Srid { get; }
         public double Tolerance { get; }
         public DbType? ResultType { get; }
