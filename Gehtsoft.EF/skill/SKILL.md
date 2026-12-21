@@ -1,7 +1,7 @@
 ---
 name: gehtsoft-ef
 description: |
-  Guide for working with the Gehtsoft.EF .NET ORM library — defining entities, querying data, managing schemas, and writing tests. Use this skill whenever the project references Gehtsoft.EF packages, or the user works with classes annotated with [Entity], [AutoId], [EntityProperty], [ForeignKey], [JsonEntityProperty], [JsonIndex], [DynamicProperties], or mentions SqlDbConnection, EntityQuery, CatalogEntityController, CreateEntityController, the schema catalogue (ef_catalog), JSON properties/columns, dynamic (per-row) properties, DynamicPropertyBag, GenericEntityAccessor, SelectEntitiesQuery, or any Gehtsoft.EF API. Also trigger when the user asks about data access code or schema migration in a project that already uses Gehtsoft.EF, even if they don't name the library explicitly.
+  Guide for working with the Gehtsoft.EF .NET ORM library — defining entities, querying data, managing schemas, and writing tests. Use this skill whenever the project references Gehtsoft.EF packages, or the user works with classes annotated with [Entity], [AutoId], [EntityProperty], [ForeignKey], [JsonEntityProperty], [JsonIndex], [DynamicProperties], or mentions SqlDbConnection, EntityQuery, SqlExpr, CatalogEntityController, CreateEntityController, the schema catalogue (ef_catalog), JSON properties/columns, dynamic (per-row) properties, DynamicPropertyBag, GenericEntityAccessor, SelectEntitiesQuery, or any Gehtsoft.EF API. Also trigger when the user asks about data access code or schema migration in a project that already uses Gehtsoft.EF, even if they don't name the library explicitly, and when code is upgraded to Gehtsoft.EF 1.11 (removed AddWhereFilter, Raw, GetAlias, AddExpressionToResultset, AddOrderByExpr, AddUpdateColumnByExpression, QueryNames).
 packages: Gehtsoft.EF.Db.SqlDb, Gehtsoft.EF.Db.SqlDb.*, Gehtsoft.EF.Db.MssqlDb, Gehtsoft.EF.Db.MysqlDb, Gehtsoft.EF.Entities
 ---
 
@@ -11,18 +11,23 @@ Gehtsoft.EF is a lightweight .NET ORM that maps C# classes to database tables us
 
 Key differences from EF Core:
 - No DbContext — uses `SqlDbConnection` directly
-- No LINQ-to-SQL query pipeline — uses a fluent query builder API
+- Two query styles: a fluent query builder API (the full-power option) and a LINQ surface translated to SQL
+  (`connection.GetCollectionOf<T>()`, namespace `Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq`) — but no `IQueryable`
+  change-tracking or lazy-navigation pipeline
 - No change tracking — explicit insert/update/delete calls
 - No migrations framework — uses the **schema catalogue** (`CatalogEntityController.UpdateTables()`) for
   schema evolution. The older introspection-based `CreateEntityController` is now `[Obsolete]` — see
   Schema Migration.
-- Supports: SQLite, SQL Server, PostgreSQL, MySQL, Oracle
+- Supports: SQLite, SQL Server, PostgreSQL, MySQL/MariaDB, Oracle
+- Since 1.11 builders take no SQL text: expressions are `SqlExpr` (namespace `Gehtsoft.EF.Db.SqlDb.QueryModel`),
+  built with its static methods. Never suggest `Raw(...)`, `AddWhereFilter`, `GetAlias` or other string-based
+  members to a 1.11 project; check the package version in the `.csproj` first.
 
 ## How to use this skill
 
 This skill is delivered as a single bundle: the overview below is followed by a series of
 reference sections (Setup, Entity Model, CRUD, Advanced SELECT, Generic Accessor, Migration,
-Raw SQL, Patterns). Everything is already in context — there are no separate files to open.
+Raw SQL, Patterns, Upgrading to 1.11). Everything is already in context — there are no separate files to open.
 Jump to the section that matches the task using the map below.
 
 | Section | Use it for |
@@ -35,6 +40,7 @@ Jump to the section that matches the task using the map below.
 | Schema Migration | UpdateTables, obsolete entities/columns, patches, SQLite workarounds |
 | Raw SQL, QueryBuilder | Raw SQL via SqlQuery, low-level QueryBuilder |
 | Real-World Patterns | DAO layer structure, DI integration, testing patterns, common mistakes |
+| Upgrading code to Gehtsoft.EF 1.11 | The removed SQL-text API and its `SqlExpr` replacements, a query as a source, behaviour changes |
 
 ### Work modes
 - **Creating EF code** — read Setup → Entity Model → Entity CRUD Operations → Real-World Patterns.
@@ -42,6 +48,9 @@ Jump to the section that matches the task using the map below.
   schema evolution with `[ObsoleteEntityProperty]`) and the relevant query section.
 - **Testing EF code** — see Real-World Patterns Section 6 (SQLite in-memory pattern); use
   `CatalogEntityController.EnsureCatalogInfrastructure()` + `CreateTables(conn, version)` in test fixtures.
+- **Upgrading to 1.11** — when a project moves to 1.11 or fails to compile against it with a missing
+  string-based member, read Upgrading code to Gehtsoft.EF 1.11 (search patterns, replacements, changes that are
+  not mechanical).
 - **Understanding/describing EF code** — use Entity Model to decode attributes and the SELECT
   sections to explain query logic; pay attention to FK relationships, they drive automatic joins.
 
@@ -529,7 +538,7 @@ var priceColumn = descriptor[nameof(Product.Price)];
 
 ### TableDescriptor
 
-`TableDescriptor` is the lower-level table schema used by `QueryBuilder`. Entity queries use `EntityDescriptor` (which wraps a `TableDescriptor`). See `references/raw-sql.md` Section 2 for `TableDescriptor` usage with `QueryBuilder`.
+`TableDescriptor` is the lower-level table schema used by `QueryBuilder`. Entity queries use `EntityDescriptor` (which wraps a `TableDescriptor`). See Raw SQL, QueryBuilder, Section 2, for `TableDescriptor` usage with `QueryBuilder`.
 
 ### EntityCollection<T>
 
@@ -539,7 +548,8 @@ var priceColumn = descriptor[nameof(Product.Price)];
 
 Implement `ICompositeIndexMetadata` and reference via `Metadata` on `[Entity]`.
 `CompositeIndex` supports plain columns, functions (`SqlFunctionId.Upper`), and sort direction.
-Set `FailIfUnsupported = true` to throw if the database lacks function-index support.
+A function index cannot be built on SQL Server and MySQL: there creating it throws `EfSqlException`
+(`FeatureNotSupported`), unless the index lists those drivers in `ExcludeFor` (then it is silently skipped there).
 
 ```csharp
 [Entity(Scope = "myapp", Table = "clients", Metadata = typeof(ClientMetadata))]
@@ -559,7 +569,7 @@ public class ClientMetadata : ICompositeIndexMetadata
         get
         {
             var index = new CompositeIndex("name_no_case");
-            index.FailIfUnsupported = true;
+            index.ExcludeFor = new[] { UniversalSqlDbFactory.MSSQL, UniversalSqlDbFactory.MYSQL };
             index.Add(SqlFunctionId.Upper, nameof(Client.Name));
             yield return index;
         }
@@ -633,13 +643,15 @@ expression. A row whose value is absent or `null` simply does not match a predic
 ```csharp
 // Filter — path form
 using var q = connection.GetSelectEntitiesQuery<Person>();
-q.Where.JsonPropertyOf<Person>("Profile", "$.Address.State", DbType.String).Eq().Value("CA")
-       .And().JsonPropertyOf<Person>("Profile", "$.Age", DbType.Int32).Ge().Value(30);
+q.Where.JsonPropertyOf<Person>("Profile", "$.Address.State", DbType.String).Eq().Value("CA");
+q.Where.JsonPropertyOf<Person>("Profile", "$.Age", DbType.Int32).Ge().Value(30);       // joined with AND
+// after And()/Or() the member is JsonProperty(propertyPath, jsonPath, type)
+q.Where.Or().JsonProperty("Profile", "$.Age", DbType.Int32).Gt().Value(90);
 var adults = q.ReadAll<Person>();
 
 // Filter — expression form (type inferred from the member; may descend objects / index an array element)
-q.Where.JsonPropertyOf<Person>(e => e.Profile.Address.State).Eq().Value("CA")
-       .And().JsonPropertyOf<Person>(e => e.Profile.Age).Ge().Value(30);
+q.Where.JsonPropertyOf<Person>(e => e.Profile.Address.State).Eq().Value("CA");
+q.Where.JsonPropertyOf<Person>(e => e.Profile.Age).Ge().Value(30);
 ```
 
 Project / order / group / aggregate JSON values via `GetSelectEntitiesQueryBase<T>()` and read them back
@@ -738,8 +750,13 @@ foreach (var doc in q.ReadAll<Document>())
 
 Filter with `DynamicPropertyOf<T>(name)` in any query's `Where` (value column/type inferred from the
 compared value). Composes with `And`/`Or` and normal column conditions; works with
-`SelectEntitiesCountQuery`. A row whose property is absent (or stored under a different type) does not
-match.
+`SelectEntitiesCountQuery`. An absent property (or one stored under a different type) is NULL, like a
+nullable column: it does not match a comparison, and since 1.11 it does not match its negation either
+(`NOT (pages = 10)` does not select a document without `pages`). Test presence with `IsNull()` / `NotNull()`:
+
+```csharp
+q.Where.DynamicPropertyOf<Document>("color").IsNull();    // documents without "color"
+```
 
 ```csharp
 using var q = connection.GetSelectEntitiesQuery<Document>();
@@ -750,8 +767,8 @@ var found = q.ReadAll<Document>();
 
 Project / order / group / aggregate via `GetSelectEntitiesQueryBase<T>()`. Because these clauses have no
 value to infer from, pass the type explicitly with the `DynamicPropertyValueType` enum (`String`,
-`Integer`, `Long`, `Real`, `Boolean`, `DateTime`). A property must be **added to the result set before**
-it can be used in ORDER BY / GROUP BY / HAVING (they reuse that projection).
+`Integer`, `Long`, `Real`, `Boolean`, `DateTime`). Since 1.11 a property can be used in ORDER BY / GROUP BY /
+HAVING without being added to the result set first (before 1.11 it had to be projected first).
 
 ```csharp
 using var q = connection.GetSelectEntitiesQueryBase<Document>();
@@ -1338,7 +1355,7 @@ foreach (dynamic row in results)
 
 ```csharp
 using var query = connection.GetGenericSelectEntityQuery<Product>();
-query.AddToResultset<Product, DateTime>(p => SqlFunction.Max(p.Price), "maxPrice");
+query.AddToResultset<Product, double>(p => SqlFunction.Max(p.Price), "maxPrice");
 dynamic result = query.ReadOneDynamic();
 ```
 
@@ -1420,14 +1437,23 @@ query.BindParam("minQty", 10);
 
 For tree-structured data with self-referencing FK:
 
+The tree query walks a self-referencing entity from a root and gives the ids of the nodes in the walk.
+Use it as the subquery of `IN` to read the entities themselves:
+
 ```csharp
-// Category has Parent FK to itself
-using var query = connection.GetSelectEntitiesTreeQuery<Category>();
-query.Root = parentCategoryId;  // starting node (null for all roots)
-var tree = query.ReadAll<Category>();
+// Category has a nullable Parent FK to itself
+using var query = connection.GetSelectEntitiesQuery<Category>();
+using (var tree = connection.GetSelectEntitiesTreeQuery<Category>())   // GetSelectEntitiesTreeQuery<T>(false): all roots
+{
+    tree.Root = parentCategoryId;            // the starting node: its id or the entity itself
+    tree.AddToResultset(nameof(Category.Id));
+    query.Where.Property(nameof(Category.Id)).In(tree);
+}
+var nodes = query.ReadAll<Category>();       // the root and everything under it
 ```
 
-The query uses recursive CTE internally. The entity must have a nullable self-referencing FK property.
+The query uses a recursive CTE (CONNECT BY on Oracle). The entity must have a nullable self-referencing FK
+property.
 
 
 
@@ -1824,7 +1850,7 @@ For logging or progress tracking:
 ```csharp
 controller.OnAction += (sender, args) =>
 {
-    Console.WriteLine($"{args.Action}: {args.EntityType?.Name ?? args.Table}");
+    Console.WriteLine($"{args.EventAction}: {args.Table}");
 };
 ```
 
@@ -2206,15 +2232,22 @@ builder.AddToResultset(productsTable["name"]);
 ```
 
 ### ALTER TABLE
+The descriptor passed is the table as it is after the change. The builder returns several statements, and
+some dialects need more than one statement for a single change.
 ```csharp
-var alter = connection.GetAlterTableQueryBuilder();
-alter.AddColumn(table, new TableDescriptor.ColumnInfo
+var newColumn = new TableDescriptor.ColumnInfo
 {
     Name = "new_column", DbType = DbType.String, Size = 64, Nullable = true
-});
-using var query = connection.GetQuery(alter);
-query.ExecuteNoData();
+};
+table.Add(newColumn);
+
+var alter = connection.GetAlterTableQueryBuilder();
+alter.SetTable(table, new[] { newColumn }, null);   // columns to add, columns to drop
+foreach (string statement in alter.GetQueries())
+    using (var query = connection.GetQuery(statement, true))
+        query.ExecuteNoData();
 ```
+For an entity model, prefer `CatalogEntityController.UpdateTables` (see Schema Migration).
 
 ### Expressions (SqlExpr)
 
@@ -2313,13 +2346,20 @@ without one it means nothing to the outer query, and SQL Server (and Oracle in `
 gets the query without it. MySQL and MariaDB take no `LIMIT` in the query of `IN`.
 
 ### Hierarchical (CTE) queries
+The hierarchical builder walks a self-referencing table from a root (a recursive CTE, or CONNECT BY on
+Oracle). Its rows are the walk itself: the columns `id`, `parent` and `level`, or only `id` when
+`IdOnlyMode = true`. Use it as a subquery or as a source to get the rows of the table:
 ```csharp
-var builder = connection.GetHierarchicalSelectQueryBuilder(
+var tree = connection.GetHierarchicalSelectQueryBuilder(
     table, table["parent_id"], rootParameter: "rootId");
-builder.AddToResultset(table["id"]);
-builder.AddToResultset(table["name"]);
-using var query = connection.GetQuery(builder);
-query.BindParam("rootId", 1);
+tree.IdOnlyMode = true;
+
+var select = connection.GetSelectQueryBuilder(table);
+select.AddToResultset(table["id"]);
+select.AddToResultset(table["name"]);
+select.Where.Property(table["id"]).In().Query(tree);
+using var query = connection.GetQuery(select);
+query.BindParam("rootId", 1);    // the parameter of the inner query is bound on the outer one
 query.ExecuteReader();
 ```
 
@@ -2720,4 +2760,276 @@ public class MultiDbTests
 3. **Missing `Size` on string properties** -- will cause runtime errors
 4. **Using entity queries without scope** -- entities without matching scope won't be found by the schema controller
 5. **Thread-unsafe connection sharing** -- create one connection per thread/request, or use `Lock()`/`LockAsync()`
+6. **Writing SQL text into a builder** -- since 1.11 builders take no SQL text (`Raw`, `AddWhereFilter`, `GetAlias`,
+   `AddExpressionToResultset`, `AddOrderByExpr`, `AddUpdateColumnByExpression` are gone); use the typed condition
+   chain or an `SqlExpr` (see Raw SQL, QueryBuilder and Upgrading code to Gehtsoft.EF 1.11). Values go in as
+   `.Value(...)` or `SqlExpr.Value/Text` and are bound as parameters, never glued into the SQL
 
+
+
+# Upgrading code to Gehtsoft.EF 1.11
+
+Use this section when a project moves to 1.11 from an older version, or when code fails to compile against 1.11 with a
+missing `AddWhereFilter`, `Raw`, `GetAlias`, `AddExpressionToResultset`, `AddOrderByExpr`,
+`AddUpdateColumnByExpression`, `QueryNames` or a similar member.
+
+## What changed in 1.11
+
+- Queries are built as an object model; each driver renders its own SQL from it. The SQL sent is equivalent
+  to the SQL of 1.10, not the same text.
+- **No SQL text goes into a builder any more.** Every member that took a piece of SQL as a string is gone,
+  without an `[Obsolete]` stage. Conditions, resultset columns, ORDER BY, GROUP BY and the values of UPDATE and
+  INSERT take **expressions** instead: `SqlExpr`, built with the static methods of `SqlExpr` (namespace
+  `Gehtsoft.EF.Db.SqlDb.QueryModel`). The rest of the builder interface is unchanged.
+- A whole SQL statement given as text, `connection.GetQuery("...")`, works as before.
+- `builder.Query` and `query.CommandText` are the text actually sent, with no placeholders.
+- Names are checked. A result column alias and a parameter name must be identifiers: a letter or `_`, then
+  letters, digits, `_` or `$`. A parameter name may start with `@` or `:`. Anything else throws
+  `ArgumentException`.
+- A builder changed after it was compiled, or after it was embedded in another query, throws. Before 1.11
+  the change was silently lost.
+- A column of a table that is not in the query throws when the query is built.
+
+Add `using Gehtsoft.EF.Db.SqlDb.QueryModel;` to every file that uses `SqlExpr`.
+
+## 0. Find the places
+
+Search the `.cs` files of the project (skip `bin` and `obj`):
+
+| What | Pattern (regex) |
+|---|---|
+| Old filter helpers | `\.(AddWhereFilter\|AddWhereGroup\|AddWhereExpression\|AddHaving\|AddHavingGroup)\s*\(` |
+| Text conditions | `\.Add\s*\(\s*LogOp\.\w+\s*,\s*[^,()]+,\s*CmpOp\.` and `\.Add\s*\(\s*LogOp\.\w+\s*,\s*\$?@?"` |
+| Raw | `\.Raw\s*\(` |
+| Text of names | `\.(PropertyName\|PropertyOfName\|ParameterName\|ParameterNames\|ParameterList\|ReferenceName\|GetAlias)\b` and `\.Alias\b` |
+| Expressions as text | `AddExpressionToResultset\|AddOrderByExpr\|AddGroupByExpr\|AddUpdateColumnByExpression\|AddUpdateColumnExpression\|SetColumnValueExpressions\|SetJoin\s*\(` |
+| Language specifics as text | `\.(GetSqlFunction\|GetAggFn\|GetOp\|GetLogOp\|FormatValue\|JsonExtract\|GeometryFunction\|GeometryPredicate\|ParameterInQueryPrefix\|GetParameterGroupBuilder)\b` |
+| Placeholders, protection | `QueryNames\.\|ResolveNames\|SuppressScalarProtection\|WhereParamPrefix\|GetRawSqlQueryBuilder\|RawSqlQueryBuilder` |
+| A query as a table | `QueryTableDescriptor` |
+
+A hit inside a comment or a string is not a use. A MongoDB query (`Gehtsoft.EF.MongoDb`) has its own
+`Add(LogOp, "field", CmpOp, value)`; that call is not affected.
+
+## 1. Entity queries (select, count, delete, multi-update)
+
+### 1.1 `AddWhereFilter` (obsolete for years, now removed)
+
+In the table, `p` is a property path (`nameof(Entity.Prop)` or `"Ref.Prop"`), `t` a type, `n` an occurrence and
+`op` a `CmpOp`. `v` is a value, `vs` an `object[]`, and `sub` a subquery (an entity query or an `AQueryBuilder`).
+
+| Was | Becomes |
+|---|---|
+| `q.AddWhereFilter(p, op, v)` | `q.Where.Property(p).Is(op).Value(v)` |
+| `q.AddWhereFilter(lop, p, op, v)` | `q.Where.Add(lop).Property(p).Is(op).Value(v)` |
+| `q.AddWhereFilter(t, p, op, v)` | `q.Where.PropertyOf(p, t).Is(op).Value(v)` |
+| `q.AddWhereFilter(t, n, p, op, v)` | `q.Where.PropertyOf(p, t, n).Is(op).Value(v)` |
+| `q.AddWhereFilter(lop, t, p, op, v)` | `q.Where.Add(lop).PropertyOf(p, t).Is(op).Value(v)` |
+| `q.AddWhereFilter(lop, t, n, p, op, v)` | `q.Where.Add(lop).PropertyOf(p, t, n).Is(op).Value(v)` |
+| any of the above with `object[] vs` | the same chain with `.Values(vs)` |
+| `q.AddWhereFilter(p, CmpOp.IsNull)` (no value) | `q.Where.Property(p).Is(CmpOp.IsNull)` |
+| `q.AddWhereFilter(lop, p, op)` | `q.Where.Add(lop).Property(p).Is(op)` |
+| `q.AddWhereFilter(p, op, sub)` | `q.Where.Property(p).Is(op).Query(sub)` |
+| `q.AddWhereFilter(lop, p, op, sub)` | `q.Where.Add(lop).Property(p).Is(op).Query(sub)` |
+| `q.AddWhereFilter(CmpOp.Exists, sub)` | `q.Where.Exists(sub)` (`CmpOp.NotExists`: `q.Where.NotExists(sub)`) |
+| `q.AddWhereFilter(LogOp.Or, CmpOp.Exists, sub)` | `q.Where.Or().Exists(sub)` (`AndNot()`, `OrNot()` likewise) |
+
+When the value comes from a reference of the query (`q.GetReference(...)`), use `.Reference(name)` in place of
+`.Value(v)`.
+
+The old methods returned the name of the parameter they created. That name is gone. If code bound something to
+it, it now binds its own parameter: `.Parameter("name")` and `q.BindParam("name", value)`.
+
+**Trap: a parameter name passed as the value (code from 1.2.x).** In 1.2.x the third argument of
+`AddWhereFilter` was a parameter *name*, bound later:
+
+```csharp
+builder.AddWhereFilter(nameof(Rec.Book), CmpOp.Eq, "df_book");
+query.BindParam("df_book", book.ID);
+```
+
+In later versions (1.10 included) a string in that position is bound as a *value* (the text `df_book`), so such
+code was already wrong before 1.11. It becomes `.Parameter("df_book")` with the `BindParam` kept, or simply `.Value(book.ID)` with the
+`BindParam` removed. To tell the two cases apart, look for a `BindParam` with the same string after the call.
+A call whose third argument is `nameof(...)` of a property needs the same check.
+
+### 1.2 Groups and text conditions
+
+| Was | Becomes |
+|---|---|
+| `using (q.AddWhereGroup(lop)) { ... }` | `using (q.Where.AddGroup(lop)) { ... }`, or `q.Where.AddGroup(lop, g => { ... })` |
+| `q.AddWhereExpression(lop, "sql")`, `q.Where.Add(lop, "sql")` | `q.Where.Add(lop, SqlExpr...)` or the typed chain |
+| `q.Where.Add(lop, "Prop", op, "text")` | `q.Where.Add(lop).Property("Prop").Is(op).Value(...)` (see below) |
+| `....Raw("x")` | `.Expression(SqlExpr...)` or `.Reference(name)` |
+| `q.Where.PropertyName(p)`, `ReferenceName(name)` used as text | `q.GetReference(p).Expression` (an `SqlExpr`), or `.Property(p)` / `.Reference(name)` on the chain |
+| `cond.ParameterName`, `cond.ParameterNames` | see the note at the end of 1.1 |
+| `q.WhereParamPrefix = ...` | delete |
+| `name.Alias` of a reference (`InQueryName`) | `name.Expression` (an `SqlExpr`) or `.Reference(name)` |
+
+`Where.Add(lop, "Prop", op, "text")` took both sides as SQL text. The right side is usually a value glued in
+with quotes, a list, or `x.ToString()`. All of these become a bound value, which also closes the injection hole:
+
+| Right side was | Becomes |
+|---|---|
+| `"'" + s + "'"` | `.Value(s)` |
+| `$"({string.Join(",", ids)})"` with `CmpOp.In` | `.Values(ids.Cast<object>().ToArray())` |
+| `n.ToString()` | `.Value(n)` |
+| `"'%" + s.ToUpper() + "%'"` with `CmpOp.Like` | `.Value("%" + s.ToUpper() + "%")` |
+| another property, `"Prop2"` | `.Reference(q.GetReference("Prop2"))` |
+
+### 1.3 Resultset, order, update
+
+| Was | Becomes |
+|---|---|
+| `q.AddExpressionToResultset("sql", DbType.X, "alias")` | `q.AddToResultset(SqlExpr..., typeof(T), "alias")` |
+| `q.AddOrderByExpr("sql", dir)` | `q.AddOrderBy(SqlExpr..., dir)` |
+| `multiUpdate.AddUpdateColumnByExpression("Prop", "sql")` | `multiUpdate.AddUpdateColumn("Prop", SqlExpr...)` |
+
+```csharp
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+
+// was: update.AddUpdateColumnByExpression(nameof(Product.Stock), "stock - 1");
+using var update = connection.GetMultiUpdateEntityQuery<Product>();
+SqlExpr stock = update.GetReference(nameof(Product.Stock)).Expression;
+update.AddUpdateColumn(nameof(Product.Stock), SqlExpr.Subtract(stock, SqlExpr.Number(1)));
+update.Where.Property(nameof(Product.Stock)).Gt(0);
+update.Execute();
+```
+
+### 1.4 Writing the expression
+
+The SQL text in the old call becomes a tree of `SqlExpr` calls:
+- a column of an entity query is `q.GetReference("Prop").Expression`;
+- a column of a low-level builder is `builder.Column(column, entity)`;
+- a value is `SqlExpr.Value(v, DbType)` or `SqlExpr.Text(s)` (both bound as parameters), or `SqlExpr.Number(n)`;
+- a named parameter is `SqlExpr.Parameter("name")`.
+
+| SQL text | Expression |
+|---|---|
+| `stock - 1` | `SqlExpr.Subtract(stock, SqlExpr.Number(1))` |
+| `a = b` | `SqlExpr.Eq(a, b)` (`Neq`, `Ls`, `Le`, `Gt`, `Ge`, `Like`, `Compare(a, op, b)`) |
+| `x IS NULL` | `SqlExpr.IsNull(x)` / `SqlExpr.NotNull(x)` |
+| `x IN (1, 2)` / `x IN (select ...)` | `SqlExpr.In(x, SqlExpr.Number(1), SqlExpr.Number(2))` / `SqlExpr.In(x, sub)` |
+| `EXISTS (select ...)` | `SqlExpr.Exists(sub)` / `SqlExpr.NotExists(sub)` |
+| `(select ...)` as a value | `SqlExpr.Subquery(sub)` |
+| `a AND b`, `a OR b`, `NOT a` | `SqlExpr.And(a, b)`, `SqlExpr.Or(a, b)`, `SqlExpr.Not(a)` |
+| `a + b`, `a * b`, `a / b`, `a \|\| b` | `SqlExpr.Add`, `Multiply`, `Divide`, `Concat` |
+| `UPPER(x)` and other functions | `SqlExpr.Function(SqlFunctionId.Upper, x)` |
+| `SUM(x)`, `COUNT(*)` | `SqlExpr.Aggregate(AggFn.Sum, x)`, `SqlExpr.Count()` |
+| `CASE WHEN c THEN a ELSE b END` | `SqlExpr.Case(c, a, b)` |
+| `'text'` | `SqlExpr.Text("text")` |
+| `NULL` | `SqlExpr.Null` |
+| geometry functions and predicates | `SqlExpr.Geometry(...)`, `SqlExpr.GeometryPredicate(...)` |
+
+In the `SqlExpr` methods, `sub` is a builder (`AQueryBuilder`). For an entity query, pass its `SelectBuilder`:
+`SqlExpr.Exists(entitySub.SelectBuilder)`. The condition chain (`.Query(sub)`, `Where.Exists(sub)`) takes either.
+
+## 2. Low-level builders (`SelectQueryBuilder`, `UpdateQueryBuilder`, `DeleteQueryBuilder`, ...)
+
+### 2.1 `AddWhereFilter` and `AddHaving` (obsolete, removed)
+
+Here the string argument was always a parameter **name**, never a value. In the table, `c` is a `ColumnInfo`,
+`e` a `QueryBuilderEntity` and `b` the builder.
+
+| Was | Becomes |
+|---|---|
+| `b.AddWhereFilter(c, op, "name")` | `b.Where.Property(c).Is(op).Parameter("name")` |
+| `b.AddWhereFilter(c, e, op, "name")` | `b.Where.Property(c, e).Is(op).Parameter("name")` |
+| `b.AddWhereFilter(lop, c, ...)` | `b.Where.Add(lop).Property(c, ...)...` |
+| `b.AddWhereFilter(c, op)` (no name, `IsNull`) | `b.Where.Property(c).Is(op)` |
+| `... string[] names` | `.Parameters(names)` |
+| `... AQueryBuilder sub` | `.Query(sub)` |
+| `b.AddWhereFilter(CmpOp.Exists, sub)` / `(lop, CmpOp.Exists, sub)` | `b.Where.Exists().Query(sub)` / `b.Where.Add(lop).Exists().Query(sub)` (`NotExists` likewise) |
+| `b.AddWhereFilter(c, op, "table.col")` (a name with a dot meant a column) | `b.Where.Property(c).Is(op).Expression(b.Column(otherColumn, otherEntity))` |
+| `b.AddWhereGroup(lop)` / `b.AddHavingGroup(lop)` | `b.Where.AddGroup(lop)` / `b.Having.AddGroup(lop)` |
+| `b.AddWhereExpression(lop, "sql")` | `b.Where.Add(lop, SqlExpr...)` |
+| `b.AddHaving(c, e, op, "name")` | `b.Having.Property(c, e).Is(op).Parameter("name")` |
+| `b.AddHaving(aggFn, c, e, op, "name")` | `b.Having.Property(aggFn, e, c).Is(op).Parameter("name")` (note the order: entity, then column) |
+| `b.AddHaving(rsItem, op, "name")` | `b.Having.Expression(<the SqlExpr of the item>).Is(op).Parameter("name")` |
+
+### 2.2 Text and names
+
+| Was | Becomes |
+|---|---|
+| `b.Where.Add(lop, "left", op, "right")`, `b.Where.Add("left", op, "right")` | the typed chain, or `b.Where.Add(lop, SqlExpr.Compare(...))` |
+| `b.Where.Add(lop, "sql")` | `b.Where.Add(lop, SqlExpr...)` |
+| `.Raw("sql")` | `.Expression(SqlExpr...)` |
+| `.Raw(reference.Alias)` | `.Reference(reference)` |
+| `.Value("text")` (it wrote `"text"` in double quotes: a quoted *name* in most SQL dialects) | a column: `.Expression(b.Column(c, e))`; a text: `.Value("text", DbType.String)` or `.Expression(SqlExpr.Text("text"))` |
+| `b.GetAlias(c, e)`, `b.Where.PropertyName(e, c)` | `b.Column(c, e)` (an `SqlExpr`) |
+| `b.Where.ParameterName("n")`, `ParameterList(ns)` | `SqlExpr.Parameter("n")`, or `.Parameter("n")` / `.Parameters(ns)` on the chain |
+| `b.Where.Query(sub)` used as text | `SqlExpr.Subquery(sub)` or `.Query(sub)` |
+| `entity.Alias`, `entity.Expression = "..."`, `entity.SetJoin(type, "sql")` | `entity.JoinType = type` and `entity.On.Property(...).Eq().Property(...)` |
+| `b.AddExpressionToResultset("sql", type, isAggregate, "alias")` | `b.AddToResultset(SqlExpr..., "alias")` |
+| `item.Expression` of a resultset or order item | keep the `SqlExpr` you passed in |
+| `update.AddUpdateColumnExpression(c, "sql", ...)` | `update.AddUpdateColumn(c, SqlExpr...)` |
+| `insert.SetColumnValueExpressions(("col", "sql"), ...)` | `insert.SetColumnValue("col", SqlExpr...)` for each column |
+| `connection.GetRawSqlQueryBuilder("sql")` | a builder (for a subquery), or `connection.GetQuery("sql")` for a whole statement |
+
+### 2.3 Language specifics as text
+
+The SQL dialect is now the generator's job; the methods that returned pieces of SQL as text are gone.
+
+| Was | Becomes |
+|---|---|
+| `specifics.GetSqlFunction(SqlFunctionId.X, args)` | `SqlExpr.Function(SqlFunctionId.X, ...)` |
+| `specifics.GetAggFn(fn, "arg")` | `SqlExpr.Aggregate(fn, ...)` |
+| `specifics.GetOp(op, "l", "r")`, `GetLogOp` | `SqlExpr.Compare(...)`, `SqlExpr.And/Or/Not` |
+| `specifics.FormatValue(v)` | a bound value: `SqlExpr.Value/Number/Text` |
+| `specifics.JsonExtract(...)` | `JsonPropertyOf` / `AddJsonValueToResultset` and the other JSON members of the queries |
+| `specifics.GeometryFunction/GeometryPredicate(...)` | `SqlExpr.Geometry/GeometryPredicate`, `GeoScalarOf` / `GeoPredicateOf` on the condition |
+| `specifics.ParameterInQueryPrefix + "name"` | `"name"`: `BindParam` and `SqlExpr.Parameter` take the plain name |
+| `GetParameterGroupBuilder()`, `TableAliasInSelect`, statement terminators and blocks | delete; the generator writes them |
+
+### 2.4 Query text
+
+| Was | Becomes |
+|---|---|
+| `QueryNames.Resolve(text)`, `query.ResolveNames(text)`, `QueryNames.HasPlaceholders` (1.10.1) | delete: `builder.Query` and `CommandText` are the text sent |
+| `builder.SuppressScalarProtection = true` | delete: text the generator writes is never mistaken for an injection |
+| FTS: `ftsBuilder.BindTo(query)`, `ftsBuilder.Params` | delete: `connection.GetQuery(ftsBuilder)` binds the values |
+
+`connection.GetQuery(text, suppressScalarProtection)` stays: the injection check applies only to a whole SQL
+statement given as text.
+
+## 3. Not mechanical
+
+- **A query as a source.** `QueryTableDescriptor` is now only the list of result columns, not a table named by
+  the query's text; `AddTable` refuses it.
+  - Main source: `connection.GetSelectQueryBuilder(query.QueryTableDescriptor)` becomes
+    `connection.GetSelectQueryBuilder(query)`. Its columns are `select.Entities[0].Table["name"]`.
+  - Joined: `select.AddTable(query.QueryTableDescriptor, ...)` becomes `select.AddTable(query, joinType)`. Its
+    columns are `entity.Table["name"]` of the entity returned.
+  - For an entity query, pass its `SelectBuilder`. A named parameter of the inner query is bound on the outer
+    query, as before.
+- **The last condition of an entity query used through its `SelectBuilder`.** In 1.10 the condition written last
+  was lost when `entityQuery.SelectBuilder` was used as a source or a subquery before the entity query ran.
+  Now it is applied, so a query that depended on that loss returns fewer rows.
+- **ORDER BY of an inner query without a page** (`Skip`, `Limit`) is not sent on SQL Server (any inner query) or
+  on Oracle (the query of `IN`, `EXISTS`, or a scalar subquery), where the server rejected it. MySQL and MariaDB
+  still refuse `LIMIT` in the query of `IN`.
+- **Dynamic properties:**
+  - a property no longer has to be added to the resultset before it is used in ORDER BY, GROUP BY or HAVING;
+  - an absent property is NULL, so `NOT (prop = x)` no longer selects owners that lack the property;
+  - multi-delete and multi-update of owners run as a sequence of statements.
+- **Classes that derive from the builders or the language specifics.** The protected members that wrote SQL
+  (`BuildFrom`, `BuildResultset`, `HandleColumnDDL`, `TableDdlBuilder`, `PrepareQuery` of the DDL builders, ...)
+  are gone, so such a class must be rewritten. A class that only overrides `TypeName`, `TypeToDb`, `MinDate`,
+  `MaxDate`, `MinTimestamp` or `MaxTimestamp` keeps working.
+- **Code that reads the SQL text** (`builder.Query`, `query.CommandText`): the text is equivalent to the text of
+  1.10, not identical to it. Tables are named `entity0`, `entity1`, ... in the order the builder adds them, and
+  values `qmp0`, `qmp1`, ... No `{__ef_...}` placeholders appear any more.
+
+## 4. Other fixes that can change results
+
+- INSERT ... SELECT of entities now takes the condition and the values of the select. Before, it copied every
+  row or failed.
+- `ReadOneDynamic` reads each column as its own type.
+- A condition used as a value, and a boolean column used as a condition, work on SQL Server and Oracle (LINQ,
+  OData, the SQL parser).
+- Oracle paging uses `OFFSET ... FETCH`.
+
+## 5. After the change
+
+
+Build the project and run its tests against every database it supports. The compiler finds every removed
+member. It does not find the cases of section 3, nor the 1.2.x parameter-name trap of 1.1.

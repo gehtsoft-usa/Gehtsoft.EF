@@ -72,7 +72,7 @@ third argument is `nameof(...)` of a property needs the same check.
 
 | Was | Becomes |
 |---|---|
-| `q.AddWhereGroup()` / `q.AddWhereGroup(lop)` | `q.Where.AddGroup(LogOp.And)` / `q.Where.AddGroup(lop)` |
+| `using (q.AddWhereGroup(lop)) { ... }` | `using (q.Where.AddGroup(lop)) { ... }` (an `OpBracket`), or `q.Where.AddGroup(lop, g => { ... })` |
 | `q.AddWhereExpression(lop, "sql")` | `q.Where.Add(lop, SqlExpr...)`, or the typed chain (see 1.4) |
 | `q.Where.Add(lop, "sql")` | the same |
 | `q.Where.Add(lop, "Prop", op, "text")` | `q.Where.Add(lop).Property("Prop").Is(op).Value(...)`, see below |
@@ -125,6 +125,9 @@ The SQL text in the old call becomes a tree of `SqlExpr` calls. A column of the 
 | `NULL` | `SqlExpr.Null` |
 | geometry functions and predicates | `SqlExpr.Geometry(...)`, `SqlExpr.GeometryPredicate(...)` |
 
+In the `SqlExpr` methods `sub` is a builder (`AQueryBuilder`): for an entity query pass its `SelectBuilder`
+(`SqlExpr.Exists(entitySub.SelectBuilder)`). The condition chain (`.Query(sub)`, `Where.Exists(sub)`) takes either.
+
 ## 2. Low-level builders (`SelectQueryBuilder`, `UpdateQueryBuilder`, `DeleteQueryBuilder`, ...)
 
 ### 2.1 `AddWhereFilter` and `AddHaving` (obsolete, removed)
@@ -145,7 +148,7 @@ Here the string argument was always a parameter **name**, never a value. `c` is 
 | `b.AddWhereGroup(lop)` / `b.AddHavingGroup(lop)` | `b.Where.AddGroup(lop)` / `b.Having.AddGroup(lop)` |
 | `b.AddWhereExpression(lop, "sql")` | `b.Where.Add(lop, SqlExpr...)` |
 | `b.AddHaving(c, e, op, "name")` | `b.Having.Property(c, e).Is(op).Parameter("name")` |
-| `b.AddHaving(aggFn, c, e, op, "name")` | `b.Having.Property(aggFn, c, e).Is(op).Parameter("name")` |
+| `b.AddHaving(aggFn, c, e, op, "name")` | `b.Having.Property(aggFn, e, c).Is(op).Parameter("name")` (the entity first: `ConditionBuilder.Property(AggFn, QueryBuilderEntity, ColumnInfo)`) |
 | `b.AddHaving(rsItem, op, "name")` | `b.Having.Expression(<the expression of the item>).Is(op).Parameter("name")` |
 
 ### 2.2 Text and names
