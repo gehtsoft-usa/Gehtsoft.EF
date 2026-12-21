@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
@@ -37,15 +38,31 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             if (start >= name.Length)
                 return false;
             char first = name[start];
-            if (!char.IsLetter(first) && first != '_')
+            if (!IsLetter(first) && first != '_')
                 return false;
             for (int i = start + 1; i < name.Length; i++)
             {
                 char c = name[i];
-                if (!char.IsLetterOrDigit(c) && c != '_' && c != '$')
+                if (!IsLetter(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.DecimalDigitNumber && c != '_' && c != '$')
                     return false;
             }
             return true;
+        }
+
+        // A letter of a word; not a modifier letter (U+02BC looks like an apostrophe and may become one when a server
+        // converts the text to a narrow code page).
+        private static bool IsLetter(char c)
+        {
+            switch (CharUnicodeInfo.GetUnicodeCategory(c))
+            {
+                case UnicodeCategory.UppercaseLetter:
+                case UnicodeCategory.LowercaseLetter:
+                case UnicodeCategory.TitlecaseLetter:
+                case UnicodeCategory.OtherLetter:
+                    return true;
+                default:
+                    return false;
+            }
         }
     }
 }
