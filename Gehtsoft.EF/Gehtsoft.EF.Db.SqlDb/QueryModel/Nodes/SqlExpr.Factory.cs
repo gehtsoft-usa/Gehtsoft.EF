@@ -9,7 +9,9 @@ using Gehtsoft.EF.Entities;
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
     // The factory of the expressions: a static method per kind of expression.
+#pragma warning disable S4035 // the base of the nodes cannot be sealed; equality compares the exact type of the node
     public abstract partial class SqlExpr
+#pragma warning restore S4035
     {
         private static readonly Regex gIdentifier = new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 

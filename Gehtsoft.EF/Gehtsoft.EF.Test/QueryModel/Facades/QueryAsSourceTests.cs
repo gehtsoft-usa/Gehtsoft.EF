@@ -32,6 +32,19 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         [GeneratedRegex(@"\)(?: AS)? (\S+) ON", RegexOptions.CultureInvariant, 1000)]
         private static partial Regex DerivedTableAlias();
 
+        [GeneratedRegex(@"\bFROM\b", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex FromKeyword();
+
+        // the alias of a derived table that is the main source, before WHERE
+        [GeneratedRegex(@"\) (?:AS )?(\S+) WHERE", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex MainSourceAlias();
+
+        [GeneratedRegex(@"\(SELECT ", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex NestedSelect();
+
+        [GeneratedRegex("ORDER BY", RegexOptions.CultureInvariant, 1000)]
+        private static partial Regex OrderByKeyword();
+
         public static TheoryData<string> Dialects() => new TheoryData<string> { "mssql", "mysql8", "mariadb", "oracle", "postgres", "sqlite" };
 
         private static SqlDbLanguageSpecifics Specifics(string dialect)
@@ -184,7 +197,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             select.PrepareQuery();
             select.Query.Should().MatchRegex(@"^SELECT COUNT\(\*\)( AS \S+)? FROM \(SELECT .+\)( AS)? \S+$")
                 .And.NotContain(" JOIN ").And.NotContain(Categories.Name);
-            Regex.Matches(select.Query, @"\bFROM\b").Should().HaveCount(2, "the select reads the query and the query reads the table");
+            FromKeyword().Matches(select.Query).Should().HaveCount(2, "the select reads the query and the query reads the table");
         }
 
         [Fact]
@@ -200,7 +213,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             select.AddOrderBy(entity.Table["total"], SortDir.Desc);
             select.PrepareQuery();
 
-            string alias = Regex.Match(select.Query, @"\) (?:AS )?(\S+) WHERE").Groups[1].Value;
+            string alias = MainSourceAlias().Match(select.Query).Groups[1].Value;
             alias.Should().NotBeEmpty();
             select.Query.Should().StartWith($"SELECT {alias}.category, {alias}.total AS sum FROM (SELECT ")
                 .And.EndWith($" WHERE {alias}.total > 10 ORDER BY {alias}.total DESC");
@@ -233,7 +246,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             select.AddToResultset(second.Table["total"], second);
             select.PrepareQuery();
 
-            Regex.Matches(select.Query, @"\(SELECT ").Should().HaveCount(2);
+            NestedSelect().Matches(select.Query).Should().HaveCount(2);
             select.Query.Should().MatchRegex(@"\) (AS )?\S+ LEFT JOIN \(SELECT ");
         }
 
@@ -274,7 +287,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         // SQL Server takes no ORDER BY in an embedded query that is not paged, Oracle none in the query of IN, EXISTS or
         // a scalar subquery: there, and only there, it is dropped
 
-        private static int Orders(string text) => Regex.Matches(text, "ORDER BY").Count;
+        private static int Orders(string text) => OrderByKeyword().Count(text);
 
         private static SelectQueryBuilder OrderedTotals(SqlDbLanguageSpecifics specifics, bool paged)
         {

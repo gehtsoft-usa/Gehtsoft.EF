@@ -182,7 +182,7 @@ namespace Gehtsoft.EF.Test.QueryModel
                             block = true;
                             break;
                         }
-                        rest = rest.Substring(0, i) + rest.Substring(end + 2);
+                        rest = string.Concat(rest.AsSpan(0, i), rest.AsSpan(end + 2));
                         i--;
                     }
                 }
