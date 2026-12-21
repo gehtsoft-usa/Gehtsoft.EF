@@ -273,6 +273,19 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public bool View { get; set; }
 
+        // The descriptor of the result of a query (QueryTableDescriptor): a list of the result columns, not a table a
+        // query can name (a query is a source through AddTable(AQueryBuilder, ...)). Each one has a name of its own, so
+        // that two of them are not equal.
+        internal bool IsQueryResult { get; private set; }
+
+        private static int gQueryResults;
+
+        internal static TableDescriptor QueryResult() => new TableDescriptor(
+            "(query result " + System.Threading.Interlocked.Increment(ref gQueryResults).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")")
+        {
+            IsQueryResult = true,
+        };
+
         /// <summary>
         /// The optional metadata object.
         ///

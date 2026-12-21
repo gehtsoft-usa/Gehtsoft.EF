@@ -277,7 +277,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private bool mDistinct;
         private SqlExpr mWhere, mHaving;
         private int mSkip, mLimit;
-        private string mTransitionalPrefix;
 
         public SqlSelect()
         {
@@ -308,12 +307,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>Rows to return; 0 for no limit.</summary>
         public int Limit { get => mLimit; set => mLimit = Mutate(value < 0 ? throw new ArgumentOutOfRangeException(nameof(value)) : value); }
-
-        /// <summary>
-        /// Text the command starts with when this select is compiled: the CTE prefix of a subquery taken as text
-        /// (Phase 2 plan, rule 4; MSSQL). Removed with the transitional node (Phase 9).
-        /// </summary>
-        public string TransitionalPrefix { get => mTransitionalPrefix; set => mTransitionalPrefix = Mutate(value); }
 
         public override IReadOnlyList<SqlResultColumn> ResultColumns => Columns;
 

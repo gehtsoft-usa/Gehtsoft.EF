@@ -161,8 +161,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string Text { get; }
 
         /// <summary>
-        /// Text in front of the statement (a CTE the dialect moves to the top of the command), or null. An outer
-        /// statement that takes this command as a text subquery takes the prefix as its own (Phase 2 plan, rule 4).
+        /// Text in front of the statement (a CTE the dialect moves to the top of the command), or null.
         /// </summary>
         public string Prefix { get; }
 

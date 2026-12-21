@@ -50,23 +50,11 @@ namespace Gehtsoft.EF.Test.QueryModel
 
         // "kind|file" -> the uses this step allows. Phase 9 step 0: the census, with the step that removes each row;
         // step 1: the auto-join and the field references are column nodes, Oracle's sequence value a node of its own,
-        // the columns of an entity read are named after their source (which reads the source's name until step 3)
+        // the columns of an entity read are named after their source (which reads the source's name until step 3);
+        // step 2: the string API, the text-only builders, the transitional node and the text prefix are gone
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             // the transitional node: the library's own text (step 1), the string API and the node itself (step 2)
-            ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityDiscovery/DynamicPropertiesPlanner.cs"] = 1,
-            ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 1,
-            ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityQueryConditionBuilder.cs"] = 3,
-            ["node|Gehtsoft.EF.Db.SqlDb/EntityQueries/Linq/ExpressionCompiler.cs"] = 3,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 6,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryBuilder/InsertQueryBuilder.cs"] = 1,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 6,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 2,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlGenerator.cs"] = 4,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlRewrites.cs"] = 1,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlCalls.cs"] = 4,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlExpr.cs"] = 1,
-            ["node|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlOperators.cs"] = 2,
             // the name placeholders (step 3; the entity read path in step 1)
             ["names|Gehtsoft.EF.Db.OracleDb/OracleQuery.cs"] = 1,
             ["names|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 1,
@@ -81,49 +69,25 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the transitional names and options: the text prefix and the MySQL text subquery (step 2), the naming
             // mode and the names of the sources (step 3), the layout of decision 6 renamed
             ["transitional|Gehtsoft.EF.Db.MssqlDb/MssqlSqlGenerator.cs"] = 2,
-            ["transitional|Gehtsoft.EF.Db.MysqlDb/MysqlSqlGenerator.cs"] = 1,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityDiscovery/DynamicPropertiesPlanner.cs"] = 1,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/DynamicPropertyLowering.cs"] = 2,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 2,
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryWithWhereBuilder.cs"] = 1,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 4,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 1,
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/CompiledCommand.cs"] = 2,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlGenerator.cs"] = 5,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlRewrites.cs"] = 2,
+            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlGenerator.cs"] = 2,
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 5,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Model/SqlCloner.cs"] = 2,
             ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlSources.cs"] = 8,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlStatements.cs"] = 2,
+            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlStatements.cs"] = 1,
             // the string API (step 2; the parameter copy and the scalar checks of the builders in step 5)
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 6,
+            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 5,
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityOperationPlan.cs"] = 1,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityQueryConditionBuilder.cs"] = 10,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/MultiUpdateEntityQuery.cs"] = 2,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/SelectEntitiesQueryBase.cs"] = 2,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/EntityQueryWithWhereBuilder.cs"] = 4,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/ModifyEntityQuery.cs"] = 2,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/SelectEntityQueryBuilderBase.cs"] = 2,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 22,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/InsertQueryBuilder.cs"] = 1,
+            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityQueryConditionBuilder.cs"] = 1,
+            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 3,
             ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryBuilder.cs"] = 1,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryWithWhereBuilder.cs"] = 8,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/RawSqlQueryBuilder.cs"] = 5,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 37,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 5,
-            ["string API|Gehtsoft.EF.Db.SqlDb/SqlLanguageSpecifics.cs"] = 3,
+            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 19,
+            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 2,
             ["string API|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 3,
             // operations on SQL text: the MySQL text subquery, the text node, the prefix of a text subquery, the
             // update and insert expressions, the parameter group (step 2); the placeholders, the statement kind by
             // "INSERT ", the generator's own short names (step 3); the operator renderer (step 4)
-            ["text|Gehtsoft.EF.Db.MysqlDb/MysqlSqlGenerator.cs"] = 2,
-            ["text|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 1,
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 2,
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/InsertQueryBuilder.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryNames.cs"] = 3,
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 1,
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 1,
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlGenerator.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/SqlLanguageSpecifics.cs"] = 4,
             ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 1,

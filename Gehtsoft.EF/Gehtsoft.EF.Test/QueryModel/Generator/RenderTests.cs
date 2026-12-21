@@ -192,16 +192,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
                 .Should().Be("(t0.unitPrice + 1) * 2 > 0");
         }
 
-        [Fact]
-        public void TransitionalText_IsParenthesisedUnlessItIsAName()
-        {
-            var p = P();
-            string Where(SqlExpr e) => TextOwn(new SqlSelect(p) { Where = e }).Substring("SELECT * FROM nw_prod AS t0 WHERE ".Length);
-            Where(SqlFactory.Eq(new SqlTransitionalText("{__ef_entity5}.x"), SqlFactory.Number(1))).Should().Be("{__ef_entity5}.x = 1");
-            Where(SqlFactory.Eq(new SqlTransitionalText("a + b"), SqlFactory.Number(1))).Should().Be("(a + b) = 1");
-            Where(new SqlTransitionalText("a = 1 OR b = 2", isCondition: true)).Should().Be("a = 1 OR b = 2");
-        }
-
         // ---- exact text: what the test grammar cannot parse ----------------------------------------------
 
         [Fact]

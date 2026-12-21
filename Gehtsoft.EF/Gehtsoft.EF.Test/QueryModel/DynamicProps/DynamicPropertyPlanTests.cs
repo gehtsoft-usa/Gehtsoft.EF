@@ -89,14 +89,6 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
                 owners.Where.DynamicPropertyOf<QmdpOwner>("color").Eq("red");
                 w.Property(nameof(QmdpOwner.Id)).In().Query(owners);
             }).Should().BeTrue();
-
-        [Fact]
-        public void ATextLeaf_IsTakenAsReadingTheSideTable_WhateverItsText()
-            => ReadsSideTable(w =>
-            {
-                w.Property(nameof(QmdpOwner.Name)).Eq("a");
-                w.Add(LogOp.And, "1 = 1");
-            }).Should().BeTrue();
     }
 
     /// <summary>
@@ -276,24 +268,6 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             Names(s.Connection).Should().Equal("a", "d");
             PropertyRows(s.Connection).Should().Be(2, "the rows of A stay");
             PropertyRows(s.Connection, s.A).Should().Be(2);
-        }
-
-        [Theory]
-        [MemberData(nameof(Connections))]
-        public void ADeleteByATextLeaf_ReadsTheKeysFirst_AndCountsTheOwners(string connectionName)
-        {
-            using var s = new Seeded(mFixture.GetInstance(connectionName));
-
-            using (var query = s.Connection.GetMultiDeleteEntityQuery<QmplOwner>())
-            {
-                query.Where.Property(nameof(QmplOwner.Name)).Eq("b");
-                query.Where.Add(LogOp.And, "1 = 1");
-                query.Execute().Should().Be(2, "the plan counts the owners it deleted");
-                query.Query.CommandText.Should().BeEmpty("the plan runs commands of its own");
-            }
-
-            Names(s.Connection).Should().Equal("a", "d");
-            PropertyRows(s.Connection).Should().Be(2);
         }
 
         [Theory]

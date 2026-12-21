@@ -105,8 +105,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override string ToString() => mText.ToString();
 
         /// <summary>
-        /// Text the command starts with, in front of the statement: the CTE prefix of a subquery taken as text
-        /// (Phase 2 plan, rule 4). One prefix per command; a later one replaces an earlier one, as the MSSQL builder
+        /// Text the command starts with, in front of the statement: the CTE a dialect moves to the top of the command
+        /// (the MSSQL tree select). One prefix per command; a later one replaces an earlier one, as the MSSQL builder
         /// did with its WITH.
         /// </summary>
         public string Prefix { get; private set; }

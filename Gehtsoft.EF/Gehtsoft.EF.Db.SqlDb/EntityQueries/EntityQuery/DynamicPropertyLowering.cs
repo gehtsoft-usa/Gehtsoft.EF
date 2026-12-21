@@ -108,7 +108,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 Distinct = select.Distinct,
                 Skip = select.Skip,
                 Limit = select.Limit,
-                TransitionalPrefix = select.TransitionalPrefix,
             };
             result.With.AddRange(select.With);
             result.From.AddRange(select.From);

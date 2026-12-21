@@ -827,15 +827,6 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         public virtual double MaxNumericValue => Double.MaxValue;
 
-        /// <summary>
-        /// Returns builder for group of parameters.
-        /// </summary>
-        /// <returns></returns>
-        public virtual ParameterGroupQueryBuilder GetParameterGroupBuilder()
-        {
-            return new ParameterGroupQueryBuilder(this);
-        }
-
         [DocgenIgnore]
         public virtual bool SelectRequiresLimitWhenOffsetIsSet => false;
 

@@ -25,21 +25,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         }
 
         [Fact]
-        public void Update_TextAndSubquery_AreSplicedAsIs()
-        {
-            using var connection = new DummySqlConnection();
-            UpdateQueryBuilder builder = connection.GetUpdateQueryBuilder(Products);
-            builder.AddUpdateColumnExpression(Price, "unitPrice * 2");
-            SelectQueryBuilder max = connection.GetSelectQueryBuilder(Categories);
-            max.AddToResultset(Entities.AggFn.Max, CategoryId);
-            builder.AddUpdateColumnSubquery(ProductCategory, max);
-
-            builder.PrepareQuery();
-            max.PrepareQuery();
-            builder.Query.Should().Be($"UPDATE nw_prod SET unitPrice=unitPrice * 2, categoryID=({max.Query})");
-        }
-
-        [Fact]
         public void Delete_WithAndWithoutACondition()
         {
             using var connection = new DummySqlConnection();

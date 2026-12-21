@@ -51,7 +51,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
             yield return s => new SqlJsonValue(SqlFactory.Column(s, Name), "$.a.b[2]", DbType.String);
             yield return s => new SqlGeoFunction(SqlGeoFunctionId.Area, SqlFactory.Column(s, Name));
             yield return s => new SqlGeoPredicate(SqlGeoPredicateId.Intersects, SqlFactory.Column(s, Name), SqlFactory.Param("g"));
-            yield return s => new SqlTransitionalText("{__ef_entity1}.x = 1", DbType.Boolean, true);
         }
 
         [Fact]

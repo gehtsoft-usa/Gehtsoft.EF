@@ -73,10 +73,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             {
                 if (Query == null)
                     PrepareQuery();
-                mQueryTableDescriptor = new TableDescriptor($"({Query})")
-                {
-                    new TableDescriptor.ColumnInfo() { Name = "id", DbType = mPrimaryKey.DbType }
-                };
+                mQueryTableDescriptor = TableDescriptor.QueryResult();
+                mQueryTableDescriptor.Add(new TableDescriptor.ColumnInfo() { Name = "id", DbType = mPrimaryKey.DbType });
                 if (!IdOnlyMode)
                 {
                     mQueryTableDescriptor.Add(new TableDescriptor.ColumnInfo() { Name = "parent", DbType = mReferenceColumn.DbType });

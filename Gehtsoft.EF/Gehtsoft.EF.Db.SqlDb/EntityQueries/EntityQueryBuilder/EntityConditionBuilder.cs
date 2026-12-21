@@ -7,13 +7,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 {
     internal interface IEntityInfoProvider
     {
-        string Alias(string path, out DbType columnType);
-        string Alias(Type type, int occurrence, string propertyName, out DbType columnType);
-
         /// <summary>
         /// Resolves a property to its column and the query entity it belongs to. The conditions of an entity query
-        /// build their column references from it; the alias text of <see cref="Alias(string, out DbType)"/> is kept
-        /// for the public string helpers. Returns <c>false</c> when the path is unknown.
+        /// build their column references from it. Returns <c>false</c> when the path is unknown.
         /// </summary>
         bool TryResolveColumn(string path, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
 

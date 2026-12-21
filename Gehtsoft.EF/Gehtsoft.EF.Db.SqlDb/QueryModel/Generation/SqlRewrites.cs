@@ -78,7 +78,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 Distinct = select.Distinct,
                 Skip = select.Skip,
                 Limit = select.Limit,
-                TransitionalPrefix = select.TransitionalPrefix,
                 NeedsLowering = select.NeedsLowering,
                 NormalizesBooleans = select.NormalizesBooleans,
             };
@@ -140,27 +139,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <paramref name="textOf"/> is given, by text as well: while transitional text exists, a column reference
         /// and the same column written as text are one item (Phase 2 plan, rule 3).
         /// </summary>
-        public static SqlStatement CompleteGroupBy(SqlStatement statement, SqlDbLanguageSpecifics specifics, Func<SqlExpr, string> textOf = null)
+        public static SqlStatement CompleteGroupBy(SqlStatement statement, SqlDbLanguageSpecifics specifics)
         {
             if (!(statement is SqlSelect select) || !specifics.AllNonAggregatesInGroupBy || select.GroupBy.Count == 0)
                 return statement;
             if (!select.Columns.Any(c => c.Expression != null && c.Expression.HasAggregate))
                 return statement;
             var missing = new List<SqlExpr>();
-            HashSet<string> texts = null;
             foreach (SqlResultColumn column in select.Columns)
             {
                 SqlExpr e = column.Expression;
                 if (e == null || e.HasAggregate || select.GroupBy.Contains(e) || missing.Contains(e))
                     continue;
-                if (textOf != null)
-                {
-                    if (texts == null)
-                        texts = new HashSet<string>(select.GroupBy.Select(textOf), StringComparer.Ordinal);
-                    string text = textOf(e);
-                    if (!texts.Add(text))
-                        continue;
-                }
                 missing.Add(e);
             }
             if (missing.Count == 0)
@@ -187,7 +177,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
             if (condition)
             {
-                if (!e.IsCondition && e.DbType == DbType.Boolean && !(e is SqlTransitionalText))
+                if (!e.IsCondition && e.DbType == DbType.Boolean)
                     return SqlFactory.Eq(e, new SqlValue(true, DbType.Boolean));
                 return e;
             }

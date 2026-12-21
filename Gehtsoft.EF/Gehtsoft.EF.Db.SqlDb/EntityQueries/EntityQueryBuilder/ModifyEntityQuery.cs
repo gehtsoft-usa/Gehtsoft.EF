@@ -112,13 +112,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             builder.AddUpdateColumn(columnInfo, expression);
         }
 
-        public void AddUpdateColumnByExpression(string propertyName, string rawExpression)
-        {
-            TableDescriptor.ColumnInfo columnInfo = mEntityDescriptor.TableDescriptor[propertyName];
-            UpdateQueryBuilder builder = (mQueryBuilder as UpdateQueryBuilder);
-            builder.AddUpdateColumnExpression(columnInfo, rawExpression);
-        }
-
         public void PrepareBinder()
         {
             mBinder = new UpdateQueryToTypeBinder(mEntityDescriptor.EntityType);

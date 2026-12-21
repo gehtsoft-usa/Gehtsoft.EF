@@ -88,16 +88,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             on.Right.Should().BeOfType<SqlColumnRef>();
         }
 
-        [Fact]
-        public void TheRawText_OfTheCaller_StaysText()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery<QmsMain>();
-            query.Where.Add(LogOp.And, "1 = 1");
-
-            WhereOf(query).Should().BeOfType<SqlTransitionalText>();
-        }
-
         // The low-level update and delete builders give a reference to their target (Phase 4, step 4), so a property
         // side of a multi-row update or delete is a reference to the target's source, which a select can share.
         [Fact]

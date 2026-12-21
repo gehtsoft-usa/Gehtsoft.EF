@@ -235,7 +235,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                     if (node == null)
                         throw new SqlParserException(new SqlError(null, 0, 0, "Unknown expression"));
                     // the type of the column is the type of the expression, as before
-                    mMainBuilder.AddNodeToResultset(node, null, GetDbType(item.Expression.SystemType), node.HasAggregate, item.Alias);
+                    mMainBuilder.AddNodeToResultset(node, GetDbType(item.Expression.SystemType), node.HasAggregate, item.Alias);
                     MapAlias(item.Alias, node);
                 }
             }

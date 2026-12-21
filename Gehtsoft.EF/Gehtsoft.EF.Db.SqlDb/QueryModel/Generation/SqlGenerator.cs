@@ -34,9 +34,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>The keyword the dialect writes between a table and its alias; empty or null when it writes none.</summary>
         public string TableAliasKeyword => Specifics.TableAliasInSelect;
 
-        // the text the GROUP BY completion compares, made once per generator
-        private Func<SqlExpr, string> mGroupByText;
-
         // ---- compile -----------------------------------------------------------------------------------
 
         public CompiledCommand Compile(SqlStatement statement, SqlCompileOptions options = null)
@@ -133,9 +130,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             // first the logical nodes of the entity layer (Phase 5): a statement that holds one is marked when it is built
             if (statement.NeedsLowering)
                 statement = EntityQueries.DynamicPropertyLowering.Lower(statement);
-            // by text too: a column and the same column written as transitional text are one GROUP BY item; always
-            // in transitional names, which differ per source (a standalone text in own names starts at t0 every time)
-            statement = SqlRewrites.CompleteGroupBy(statement, Specifics, mGroupByText ?? (mGroupByText = e => ExpressionText(e, SqlCompileOptions.Default)));
+            statement = SqlRewrites.CompleteGroupBy(statement, Specifics);
             if (normalizeBooleans)
                 statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
             statement = SqlRewrites.WrapGeometryValues(statement);
@@ -214,8 +209,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             w.PushScope();
             try
             {
-                if (select.TransitionalPrefix != null)
-                    w.SetPrefix(select.TransitionalPrefix);
                 if (select.With.Count > 0)
                     RenderWith(select, w);
                 foreach (SqlFromItem item in select.From)
@@ -471,13 +464,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         protected internal virtual bool ReturnsGeneratedKeys => false;
 
-        /// <summary>
-        /// TRANSITIONAL (Phase 2, step 5): the text of a subquery assigned by UPDATE ... SET, which is text in this phase
-        /// (Phase 2 plan, rule 4). A dialect that must change it (MySQL 8) does so here; it becomes a rewrite of the
-        /// statement when subqueries are live (Phase 4).
-        /// </summary>
-        protected internal virtual string TransitionalSetSubquery(TableDescriptor target, string subquery) => subquery;
-
         /// <summary>The autoincrement column of a table, or null.</summary>
         protected static TableDescriptor.ColumnInfo AutoIncrementColumn(TableDescriptor table)
         {
@@ -690,12 +676,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected const int PrecedenceMultiplicative = 60;
         protected const int PrecedenceAtom = 100;
 
-        // Transitional text that is a plain name, number or parameter needs no parentheses around it.
-        private static readonly Regex gAtomText = new Regex(@"\A[A-Za-z0-9_{}@:.$]+\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
-        /// <summary>Whether transitional text is a plain name, number or parameter, which needs no parentheses.</summary>
-        internal static bool IsAtomText(string text) => gAtomText.IsMatch(text);
-
         protected virtual int Precedence(SqlExpr e)
         {
             switch (e)
@@ -717,8 +697,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     return PrecedenceComparison;
                 case SqlCall c when c.Function == SqlFunctionId.Like || c.Function == SqlFunctionId.Concat:
                     return PrecedenceComparison;
-                case SqlTransitionalText t:
-                    return t.Verbatim || gAtomText.IsMatch(t.Text) ? PrecedenceAtom : 0;
                 default:
                     return PrecedenceAtom;
             }
@@ -879,16 +857,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual void RenderIn(SqlIn node, SqlWriter w)
         {
             RenderOperand(node.Operand, PrecedenceComparison, w);
-            if (node.Right is SqlTransitionalText text)
-            {
-                // as SqlDbLanguageSpecifics.GetOp did: text that starts with a parenthesis has its own
-                w.Append(node.Negated ? " NOT IN " : " IN ");
-                if (text.Text.StartsWith("(", StringComparison.Ordinal))
-                    w.Append(text.Text);
-                else
-                    w.Append('(').Append(text.Text).Append(')');
-                return;
-            }
             w.Append(node.Negated ? " NOT IN (" : " IN (");
             if (node.Right is SqlSubquery subquery)
                 RenderStatement(subquery.Query, w);
@@ -978,8 +946,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual void RenderGeoPredicate(SqlGeoPredicate node, SqlWriter w) =>
             w.Append(Specifics.GeometryPredicate(new GeoPredicateRequest(node.Predicate, Text(node.A, w), Text(node.B, w), node.Distance, node.Tolerance)));
 
-        protected internal virtual void RenderTransitionalText(SqlTransitionalText node, SqlWriter w) => w.Append(node.Text);
-
         /// <summary>The next value of a sequence: only a dialect that fills a column from a sequence has one.</summary>
         protected internal virtual void RenderSequenceValue(SqlSequenceValue node, SqlWriter w) =>
             throw new NotSupportedException($"The dialect has no sequence to give the next value of {node.Table.Name}.{node.Column.Name}");
@@ -1016,7 +982,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             public void Visit(SqlJsonValue node) => mGenerator.RenderJsonValue(node, mWriter);
             public void Visit(SqlGeoFunction node) => mGenerator.RenderGeoFunction(node, mWriter);
             public void Visit(SqlGeoPredicate node) => mGenerator.RenderGeoPredicate(node, mWriter);
-            public void Visit(SqlTransitionalText node) => mGenerator.RenderTransitionalText(node, mWriter);
             public void Visit(SqlSequenceValue node) => mGenerator.RenderSequenceValue(node, mWriter);
 
             // a logical node: the entity layer lowers it before the statement is rendered (DESIGN.md §7)

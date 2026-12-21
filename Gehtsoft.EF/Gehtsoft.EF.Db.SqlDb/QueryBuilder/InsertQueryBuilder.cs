@@ -84,34 +84,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         protected string ParameterNameFor(string column)
             => mParameterNames != null && mParameterNames.TryGetValue(column, out string parameter) ? parameter : column;
 
-        protected Dictionary<string, string> mColumnValueExpressions;
-
-        /// <summary>
-        /// The token replaced with a column's resolved parameter reference (prefix + name) inside a
-        /// value expression set through <see cref="SetColumnValueExpressions"/>.
-        /// </summary>
-        public const string ParameterToken = "{param}";
-
-        /// <summary>
-        /// Overrides the value expression emitted for specific columns instead of the plain bound
-        /// parameter. Each expression is emitted verbatim on the VALUES side, with the
-        /// <see cref="ParameterToken"/> token replaced by the column's resolved parameter reference. This
-        /// is how a value is wrapped in a SQL constructor function - for example a geometry column whose
-        /// WKB parameter must be wrapped as <c>ST_GeomFromWKB({param}, 4326)</c>. The parameter itself is
-        /// still bound by the caller under the column's parameter name.
-        /// </summary>
-        /// <param name="expressions">The `(column, expression)` pairs.</param>
-        public void SetColumnValueExpressions(params (string Column, string Expression)[] expressions)
-        {
-            BeforeChange();
-            if (expressions == null || expressions.Length == 0)
-                return;
-            if (mColumnValueExpressions == null)
-                mColumnValueExpressions = new Dictionary<string, string>();
-            foreach ((string column, string expression) in expressions)
-                mColumnValueExpressions[column] = expression;
-        }
-
         private Dictionary<string, SqlExpr> mColumnValues;
 
         /// <summary>
@@ -172,13 +144,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mColumnValues != null && mColumnValues.TryGetValue(info.Name, out SqlExpr value))
                 return value;
             string parameterReference = mSpecifics.ParameterInQueryPrefix + ParameterNameFor(info.Name);
-            if (mColumnValueExpressions != null && mColumnValueExpressions.TryGetValue(info.Name, out string valueExpression))
-                return ConditionBuilder.Text(valueExpression.Replace(ParameterToken, parameterReference));
             if (info.Geometry != null)
             {
                 // A geometry column stores WKB but the engine's column type is the native spatial type, so the bound WKB
                 // parameter is wrapped in the dialect's constructor (asked first, so that a dialect without geometry
-                // throws here, as before). An explicit SetColumnValueExpressions entry still overrides it.
+                // throws here, as before). An expression set by SetColumnValue still overrides it.
                 mSpecifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: parameterReference, srid: info.Geometry.Srid));
                 return new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterReference), srid: info.Geometry.Srid);
             }

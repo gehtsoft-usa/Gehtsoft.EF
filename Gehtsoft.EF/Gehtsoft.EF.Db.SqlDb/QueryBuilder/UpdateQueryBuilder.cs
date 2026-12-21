@@ -51,7 +51,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             {
                 // A geometry column stores WKB but the engine's column type is the native spatial type, so
                 // the bound WKB parameter is wrapped in the dialect's constructor - the SET-side twin of the
-                // INSERT auto-wrap. A caller wanting a different expression uses AddUpdateColumnExpression.
+                // INSERT auto-wrap. A caller wanting a different expression gives it to AddUpdateColumn as a node.
                 // The dialect is asked first, so that one without geometry throws here, as before.
                 mSpecifics.GeometryFunction(new GeoFunctionRequest(
                     SqlGeoFunctionId.FromWkb, parameter: mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
@@ -76,40 +76,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Adds a column to be updated by the query. The value is set via raw SQL expression.
-        /// </summary>
-        /// <param name="column"></param>
-        /// <param name="rawExpression"></param>
-        /// <param name="parameterDelimiter"></param>
-        public void AddUpdateColumnExpression(TableDescriptor.ColumnInfo column, string rawExpression, string parameterDelimiter = "@")
-        {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                if (rawExpression.ContainsScalar())
-                    throw new ArgumentException("The query must not contain string scalars", nameof(rawExpression));
-            if (parameterDelimiter != null && parameterDelimiter != mSpecifics.ParameterInQueryPrefix)
-                rawExpression = rawExpression.Replace(parameterDelimiter, mSpecifics.ParameterInQueryPrefix);
-            AddAssignment(new SqlAssignment(column, ConditionBuilder.Text(rawExpression)));
-        }
-
-        /// <summary>
         /// Adds a column to be updated by the query. The value is set via SQL `SELECT`.
         /// </summary>
         /// <param name="column"></param>
         /// <param name="builder"></param>
         public void AddUpdateColumnSubquery(TableDescriptor.ColumnInfo column, AQueryBuilder builder)
         {
-            SqlQueryStatement statement = builder.StatementToEmbed();
-            if (statement != null)
-            {
-                builder.PrepareEmbedded(statement, true);
-                AddAssignment(new SqlAssignment(column, new SqlSubquery(statement)));
-            }
-            else
-            {
-                builder.PrepareQuery();
-                // a builder that produces text only is embedded as its text (Phase 2 plan, rule 4)
-                AddAssignment(new SqlAssignment(column, ConditionBuilder.Text("(" + mSpecifics.Generator.TransitionalSetSubquery(mDescriptor, builder.Query) + ")")));
-            }
+            SqlQueryStatement statement = ConditionBuilder.Embeddable(builder, nameof(builder));
+            builder.PrepareEmbedded(statement, true);
+            AddAssignment(new SqlAssignment(column, new SqlSubquery(statement)));
         }
 
 

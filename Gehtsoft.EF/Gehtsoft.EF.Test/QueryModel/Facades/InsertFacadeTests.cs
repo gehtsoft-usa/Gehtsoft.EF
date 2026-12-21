@@ -116,18 +116,5 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 .And.EndWith(";\r\nSELECT qm_ins_id.currval INTO :id FROM dual;\r\nEND; \r\n");
             select.Resultset.Count.Should().Be(1, "the caller's select is not changed (Phase 2 plan, §2.1, item 2)");
         }
-
-        [Fact]
-        public void ParameterNames_AndValueExpressions()
-        {
-            var table = new TableDescriptor { Name = "qm_geo" };
-            table.Add(new TableDescriptor.ColumnInfo { Name = "name", DbType = DbType.String });
-            table.Add(new TableDescriptor.ColumnInfo { Name = "code", DbType = DbType.String });
-            var builder = new InsertQueryBuilder(new SqliteDbLanguageSpecifics(), table);
-            builder.SetParameterNames(("name", "n"));
-            builder.SetColumnValueExpressions(("code", "UPPER(" + InsertQueryBuilder.ParameterToken + ")"));
-            builder.PrepareQuery();
-            builder.Query.Should().Be("INSERT INTO qm_geo ( name, code) VALUES (@n, UPPER(@code) ) ");
-        }
     }
 }

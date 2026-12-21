@@ -145,9 +145,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             var select = connection.GetSelectQueryBuilder(Owner);
             select.AddToResultset(SqlExpressions.Count(), "cnt");
             select.AddGroupBy(select.Column(Owner[nameof(QmxaRow.Name)]));
-#pragma warning disable CS0618 // the obsolete helper is the one that read the text of the column
-            select.AddHaving(LogOp.And, select.Resultset[0], CmpOp.Gt, "n");
-#pragma warning restore CS0618
+            select.Having.Expression(select.ResultColumn(0).Node).Gt().Parameter("n");
             select.PrepareQuery();
             select.Query.Should().Contain("HAVING COUNT(*) > @n");
         }
@@ -159,9 +157,7 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             var select = connection.GetSelectQueryBuilder(Owner);
             select.AddToResultset(SqlExpressions.Function(SqlFunctionId.Upper, select.Column(Owner[nameof(QmxaRow.Name)])), "up");
             select.AddGroupBy(select.Column(Owner[nameof(QmxaRow.Name)]));
-#pragma warning disable CS0618 // the obsolete helper is the one that read the text of the column
-            select.AddHaving(select.Resultset[0], CmpOp.IsNull);
-#pragma warning restore CS0618
+            select.Having.Expression(select.ResultColumn(0).Node).IsNull();
             select.PrepareQuery();
             select.Query.Should().Contain("HAVING UPPER(").And.Contain(") IS NULL");
         }

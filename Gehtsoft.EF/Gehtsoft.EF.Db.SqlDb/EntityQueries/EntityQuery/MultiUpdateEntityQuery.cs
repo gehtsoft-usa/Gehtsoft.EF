@@ -55,17 +55,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
-        /// Add the value to set to all the records for the specified property.
-        /// </summary>
-        /// <param name="propertyName"></param>
-        /// <param name="rawExpression"></param>
-        public void AddUpdateColumnByExpression(string propertyName, string rawExpression)
-        {
-            mUpdateBuilder.AddUpdateColumnByExpression(propertyName, rawExpression);
-            mHasOwnerColumnUpdates = true;
-        }
-
-        /// <summary>
         /// Sets a dynamic property to <paramref name="value"/> for every matched entity (replacing any
         /// existing value). The value type must be one of the supported dynamic-property types.
         /// </summary>

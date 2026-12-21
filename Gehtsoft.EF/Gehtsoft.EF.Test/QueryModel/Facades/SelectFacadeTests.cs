@@ -52,19 +52,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         }
 
         [Fact]
-        public void AColumnOfAnotherQuery_StaysText()
-        {
-            var outer = NewSelect(Categories);
-            var inner = NewSelect(Products);
-            inner.AddToResultset(ProductName);
-            inner.Where.Property(ProductCategory).Eq().Property(CategoryId, outer.Entities[0]);
-
-            var binary = (SqlBinary)inner.BuildStatement(false).Where;
-            binary.Left.Should().BeOfType<SqlColumnRef>();
-            binary.Right.Should().BeOfType<SqlTransitionalText>().Which.Text.Should().Be($"{outer.Entities[0].Alias}.{CategoryId.Name}");
-        }
-
-        [Fact]
         public void Aggregates_AndTheirGeneratedAliases()
         {
             var builder = NewSelect(Products);
@@ -112,16 +99,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             string alias = builder.SourceName(0);
             builder.PrepareSelectQueryCore().ToString().Should().EndWith($"GROUP BY {alias}.{ProductCategory.Name}, {alias}.{ProductName.Name}");
             builder.PrepareSelectQueryCore().ToString().Should().EndWith($"GROUP BY {alias}.{ProductCategory.Name}, {alias}.{ProductName.Name}");
-        }
-
-        [Fact]
-        public void TextExpressions_KeepTheirAggregateFlag()
-        {
-            var builder = new SelectQueryBuilder(new MssqlDbLanguageSpecifics(), Products) { SuppressScalarProtection = true };
-            builder.AddToResultset(ProductCategory);
-            builder.AddExpressionToResultset("COUNT(*)", DbType.Int32, true, "c");
-            builder.AddGroupBy(ProductCategory);
-            builder.PrepareSelectQueryCore().ToString().Should().EndWith($"GROUP BY {builder.Entities[0].Alias}.{ProductCategory.Name}");
         }
     }
 }

@@ -86,20 +86,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
             return result;
         }
 
-        /// <summary>
-        /// The same for a SET subquery that is still text (a builder that produces text only): its
-        /// <c>FROM &lt;target&gt; AS &lt;alias&gt;</c> becomes <c>FROM (SELECT * FROM &lt;target&gt;) AS &lt;alias&gt;</c>.
-        /// </summary>
-        protected internal override string TransitionalSetSubquery(TableDescriptor target, string subquery)
-        {
-            if (!(Specifics is MySql8LanguageSpecifics))
-                return subquery;
-            string from = $"FROM {target.Name} AS ";
-            if (subquery.IndexOf(from, System.StringComparison.Ordinal) < 0)
-                return subquery;
-            return subquery.Replace(from, $"FROM (SELECT * FROM {target.Name}) AS ");
-        }
-
         /// <summary>The walk of a hierarchy is not supported on MySQL / MariaDB, as before.</summary>
         protected override void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w) =>
             throw new EfSqlException(EfExceptionCode.FeatureNotSupported);

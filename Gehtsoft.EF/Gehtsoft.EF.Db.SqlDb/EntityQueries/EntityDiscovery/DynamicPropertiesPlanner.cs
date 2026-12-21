@@ -45,7 +45,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 {
                     case SqlDynamicPropertyRef property when property.SideTable == table:
                     case SqlColumnRef reference when reference.Source.Table == table:
-                    case SqlTransitionalText _:
                         return true;
                     case SqlSubquery subquery when StatementReadsTable(subquery.Query, table):
                         return true;
@@ -83,7 +82,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SelectQueryBuilder idsSelect = connection.GetSelectQueryBuilder(descriptor.TableDescriptor);
             QueryBuilderEntity from = idsSelect.Entities[0];
             from.Source = owner.Target;
-            from.Alias = owner.Target.TransitionalName;
             idsSelect.AddToResultset(descriptor.PrimaryKey);
             idsSelect.Where.AddExpression(LogOp.And, ownerWhere.Expression);
             // the condition holds the dynamic properties of the owner statement: lowered as the select's (Phase 5)

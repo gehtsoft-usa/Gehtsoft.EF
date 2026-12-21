@@ -735,21 +735,6 @@ namespace Gehtsoft.EF.Test.SqlDb
         }
 
         [Theory]
-        [TestOrder(22)]
-        [MemberData(nameof(ConnectionNames), "+sqlite")]
-        public void T2_2_SqlInjectionProtectionInUpdate(string connectionName)
-        {
-            if (!mFixture.Started(connectionName))
-                T2_1_Insert_IgnoringAutoincrement(connectionName);
-
-            var connection = mFixture.GetInstance(connectionName);
-            var update = connection.GetUpdateQueryBuilder(mFixture.Table);
-
-            ((Action)(() => update.AddUpdateColumn(mFixture.Table[0], "'param"))).Should().Throw<ArgumentException>();
-            ((Action)(() => update.AddUpdateColumnExpression(mFixture.Table[0], "'expr"))).Should().Throw<ArgumentException>();
-        }
-
-        [Theory]
         [TestOrder(23)]
         [MemberData(nameof(ConnectionNames), "")]
         public void T2_3_UpdateMultipleRecords(string connectionName)

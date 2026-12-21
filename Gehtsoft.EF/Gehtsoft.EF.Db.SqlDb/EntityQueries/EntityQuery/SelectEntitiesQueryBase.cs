@@ -284,7 +284,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddDynamicPropertyToResultset(Type entityType, string name, DynamicPropertyValueType type, string alias = null, int occurrence = 0)
         {
             SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
-            SelectBuilder.AddNodeToResultset(reference, null, reference.ValueColumn.DbType, false, alias);
+            SelectBuilder.AddNodeToResultset(reference, reference.ValueColumn.DbType, false, alias);
             ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
         }
 
@@ -325,12 +325,12 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             // the count of the distinct values, as the dialect's COUNT of an argument always was
             if (aggregation == AggFn.Count)
             {
-                SelectBuilder.AddNodeToResultset(new SqlAggregate(AggFn.Count, reference, true), null, DbType.Int32, true, alias);
+                SelectBuilder.AddNodeToResultset(new SqlAggregate(AggFn.Count, reference, true), DbType.Int32, true, alias);
                 ReadLastAs(typeof(int));
             }
             else
             {
-                SelectBuilder.AddNodeToResultset(new SqlAggregate(aggregation, reference), null, reference.ValueColumn.DbType, true, alias);
+                SelectBuilder.AddNodeToResultset(new SqlAggregate(aggregation, reference), reference.ValueColumn.DbType, true, alias);
                 ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
             }
         }
@@ -883,13 +883,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
         }
 
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public void AddOrderByExpr(string expression, SortDir direction = SortDir.Asc)
-        {
-            mSelectBuilder.AddOrderByExpr(expression, direction);
-        }
-
         protected virtual bool BindOneDynamic(ExpandoObject dynObj)
         {
             List<Tuple<string, bool>> dynamicNames = DynamicNames;
@@ -1076,8 +1069,5 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             Where.SetCurrentSingleEntityQueryConditionBuilder(null);
             Having.SetCurrentSingleEntityQueryConditionBuilder(null);
         }
-
-        [DocgenIgnore]
-        public void AddExpressionToResultset(string expression, DbType type, string alias) => mSelectBuilder.AddExpressionToResultset(expression, false, type, alias);
     }
 }

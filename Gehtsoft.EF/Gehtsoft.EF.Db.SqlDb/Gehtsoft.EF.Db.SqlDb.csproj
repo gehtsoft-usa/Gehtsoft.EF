@@ -95,7 +95,6 @@
     <Compile Include="EntityQueries\CreateEntity\CreateEntityController.cs" />
     <Compile Include="EntityQueries\CreateEntity\CreateEntityControllerInternal.cs" />
     <Compile Include="EntityQueries\CreateEntity\EntityUpdateMode.cs" />
-    <Compile Include="EntityQueries\EntityQuery\ConditionEntityQueryBaseBackwardCompatibility.cs" />
     <Compile Include="EntityQueries\EntityQuery\DeleteEntityQuery.cs" />
     <Compile Include="EntityQueries\EntityQuery\DynamicPropertyConditionBuilder.cs" />
     <Compile Include="EntityQueries\EntityQuery\DynamicPropertyLowering.cs" />
@@ -161,7 +160,6 @@
     <Compile Include="QueryBuilder\QueryBuilder.cs" />
     <Compile Include="QueryBuilder\QueryNames.cs" />
     <Compile Include="QueryBuilder\QueryWithWhereBuilder.cs" />
-    <Compile Include="QueryBuilder\RawSqlQueryBuilder.cs" />
     <Compile Include="QueryBuilder\SelectQueryBuilder.cs" />
     <Compile Include="QueryBuilder\TableDescriptor.cs" />
     <Compile Include="QueryBuilder\UpdateQueryBuilder.cs" />

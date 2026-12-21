@@ -40,12 +40,12 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
         {
             Mock<IConditionBuilderInfoProvider> mockProvider = new Mock<IConditionBuilderInfoProvider>();
             mockProvider.Setup(m => m.Specifics).Returns(new Sql92LanguageSpecifics());
-            mockProvider.Setup(m => m.GetAlias(It.IsAny<TableDescriptor.ColumnInfo>(), It.IsAny<QueryBuilderEntity>()))
+            // the provider gives a column as a node (Phase 9, decision 4): a column of the table, named by its entity
+            // when there is one, else by the table, as the alias text of GetAlias was
+            mockProvider.As<ISqlColumnSource>()
+                .Setup(m => m.ColumnReference(It.IsAny<TableDescriptor.ColumnInfo>(), It.IsAny<QueryBuilderEntity>()))
                 .Returns<TableDescriptor.ColumnInfo, QueryBuilderEntity>((c, e) =>
-                {
-                    var alias = (e?.Alias) ?? c.Table.Name;
-                    return $"{alias}.{c.Name}";
-                });
+                    new SqlColumnRef(new SqlTableSource(c.Table, e?.Source?.TransitionalName ?? c.Table.Name), c));
 
             mProvider = mockProvider.Object;
 

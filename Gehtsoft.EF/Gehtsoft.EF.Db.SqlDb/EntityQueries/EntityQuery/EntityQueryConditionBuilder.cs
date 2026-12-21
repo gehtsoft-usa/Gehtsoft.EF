@@ -53,28 +53,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             Left = Right = null;
         }
 
-        /// <summary>
-        /// Always null: a value set by <c>Value</c> has no name until the query is compiled. Kept until Phase 9.
-        /// </summary>
-        [DocgenIgnore]
-        public string ParameterName { get; private set; }
-
-        /// <summary>
-        /// Always null: values set by <c>Values</c> have no names until the query is compiled. Kept until Phase 9.
-        /// </summary>
-        [DocgenIgnore]
-        public string[] ParameterNames { get; private set; }
-
-        [DocgenIgnore]
-        public SingleEntityQueryConditionBuilder Raw(string raw, DbType? columnType = null)
-        {
-            if (SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                if (raw.ContainsScalar())
-                    throw new ArgumentException("Query should not consists of string scalars", nameof(raw));
-
-            return SetSide(ConditionBuilder.Text(raw), columnType);
-        }
-
         // Sets the current side; the type of a left side is the type a following value binds with.
         private SingleEntityQueryConditionBuilder SetSide(SqlExpr side, DbType? leftType = null)
         {
@@ -233,13 +211,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, AQueryBuilder nativeSubquery, Type entityType = null, int occurrence = 0, double distance = 0)
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int _);
-            SqlQueryStatement statement = nativeSubquery.StatementToEmbed();
-            if (statement == null)
-                nativeSubquery.PrepareQuery();
+            SqlQueryStatement statement = ConditionBuilder.Embeddable(nativeSubquery, nameof(nativeSubquery));
             // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
-            string b = statement == null ? Conditions.Query(nativeSubquery) : "(" + nativeSubquery.PrepareEmbedded(statement, true) + ")";
+            string b = "(" + nativeSubquery.PrepareEmbedded(statement, true) + ")";
             specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
-            return SetGeoSide(new SqlGeoPredicate(op, column, statement == null ? ConditionBuilder.Text(b) : new SqlSubquery(statement), distance));
+            return SetGeoSide(new SqlGeoPredicate(op, column, new SqlSubquery(statement), distance));
         }
 
         /// <summary>
@@ -323,11 +299,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 return SetSide(null);   // no side, as the text of a null name was
             if (name.Length == 0)
                 throw new ArgumentException("A parameter needs a name", nameof(name));
-            CheckScalar(Builder.Parameter(name), nameof(name));
+            CheckScalar(Conditions.ParameterText(name), nameof(name));
             return SetSide(new SqlParam(name));
         }
 
-        // The guard of Raw, for text the builder puts into the SQL itself.
+        // The scalar guard of a parameter name, which the SQL takes as it is.
         private static void CheckScalar(string text, string parameterName)
         {
             if (SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries && text.ContainsScalar())
@@ -345,7 +321,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 throw new ArgumentNullException(nameof(name));
             if (name.Length == 0 || name.Any(string.IsNullOrEmpty))
                 throw new ArgumentException("A list of parameters needs at least one name, and every parameter a name", nameof(name));
-            CheckScalar(Builder.Parameters(name), nameof(name));
+            CheckScalar(string.Join(", ", name.Select(Conditions.ParameterText)), nameof(name));
             return SetSide(new SqlValueList(name.Select(n => new SqlParam(n))));
         }
 
@@ -360,15 +336,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Query(AQueryBuilder builder, DbType? columnType = null)
         {
-            SqlQueryStatement statement = builder.StatementToEmbed();
-            if (statement == null)
-            {
-                // a builder of text (raw SQL, the FTS select): it has no statement, its text is the subquery
-                builder.PrepareQuery();
-                string text = Builder.Query(builder);
-                CheckScalar(text, nameof(builder));
-                return SetSide(ConditionBuilder.Text(text), columnType);
-            }
+            SqlQueryStatement statement = ConditionBuilder.Embeddable(builder, nameof(builder));
             CheckScalar(builder.PrepareEmbedded(statement, true), nameof(builder));
             return SetSide(new SqlSubquery(statement), columnType);
         }
@@ -404,9 +372,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             if (mParameterType == null)
                 throw new InvalidOperationException("If parameter value is used, the parameter type must be either specified implicitly or be discoverable from the left side of the expression");
-
-            // the value has no name until the query is compiled (Phase 4 plan, decision 1)
-            ParameterName = null;
 
             return SetSide(new SqlValue(value, (DbType)mParameterType, mJsonEncodeType));
         }
@@ -448,9 +413,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 foreach (var o in coll)
                     values[i++] = o;
             }
-
-            // the values have no names until the query is compiled (Phase 4 plan, decision 1)
-            ParameterNames = null;
 
             DbType type = (DbType)mParameterType;
             return SetSide(new SqlValueList(values.Select(v => new SqlValue(v, type, mJsonEncodeType))));
@@ -508,17 +470,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public SingleEntityQueryConditionBuilder Add(LogOp logOp = LogOp.And) => new SingleEntityQueryConditionBuilder(logOp, this);
 
         /// <summary>
-        /// Adds a raw SQL expression.
-        /// </summary>
-        /// <param name="logOp"></param>
-        /// <param name="rawExpression"></param>
-        public virtual void Add(LogOp logOp, string rawExpression)
-        {
-            SetCurrentSingleEntityQueryConditionBuilder(null);
-            BaseWhere.ConditionBuilder.Add(logOp, rawExpression);
-        }
-
-        /// <summary>
         /// Adds a condition and connects it to the previous one with the specified logical operator.
         ///
         /// Build the condition with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink].
@@ -532,62 +483,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             SetCurrentSingleEntityQueryConditionBuilder(null);
             BaseWhere.ConditionBuilder.AddCondition(logOp, condition);
-        }
-
-        [DocgenIgnore]
-        public virtual void Add(LogOp logOp, string left, CmpOp op, string right)
-        {
-            SetCurrentSingleEntityQueryConditionBuilder(null);
-            BaseWhere.ConditionBuilder.Add(logOp, left, op, right);
-        }
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string PropertyName(string propertyPath) => propertyPath == null ? null : BaseWhere.EntityInfoProvider.Alias(propertyPath, out DbType _);
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string PropertyOfName(string name, Type type = null, int occurrence = 0) => BaseWhere.EntityInfoProvider.Alias(type, occurrence, name, out DbType _);
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string PropertyOfName<T>(string name, int occurrence = 0) => BaseWhere.EntityInfoProvider.Alias(typeof(T), occurrence, name, out DbType _);
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string ReferenceName(ConditionEntityQueryBase.InQueryName reference) => $"{reference.Item.QueryEntity.Alias}.{reference.Item.Column.Name}";
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string Value(object parameterValue, DbType dbType)
-        {
-            string name = BaseQuery.NextParam;
-            if (parameterValue == null)
-                BaseQuery.BindNull(name, dbType);
-            else
-                BaseQuery.Query.BindParam(name, dbType, parameterValue);
-            return Parameter(name);
-        }
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string Parameter(string parameterName) => BaseWhere.ConditionBuilder.ParameterName(parameterName);
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string Parameters(string[] parameterNames) => BaseWhere.ConditionBuilder.ParameterList(parameterNames);
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string Query(AQueryBuilder queryBuilder) => BaseWhere.ConditionBuilder.Query(queryBuilder);
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public virtual string Query(SelectEntitiesQueryBase query)
-        {
-            query.PrepareQuery();   // its values are bound when it is compiled
-            BaseQuery.CopyParametersFrom(query);
-            return Query(query.EntityQueryBuilder.QueryBuilder);
         }
 
         /// <summary>
@@ -680,19 +575,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             var rc = new SingleEntityQueryConditionBuilder(LogOp.And, builder);
             rc.Property(propertyPath);
-            return rc;
-        }
-
-        /// <summary>
-        /// Starts raw condition connects it to the other conditions using logical and.
-        /// </summary>
-        /// <param name="builder"></param>
-        /// <param name="raw"></param>
-        /// <returns></returns>
-        public static SingleEntityQueryConditionBuilder Raw(this EntityQueryConditionBuilder builder, string raw)
-        {
-            var rc = new SingleEntityQueryConditionBuilder(LogOp.And, builder);
-            rc.Raw(raw);
             return rc;
         }
 

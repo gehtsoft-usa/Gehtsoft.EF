@@ -104,45 +104,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         // ---- rule 3: GROUP BY completion by text ---------------------------------------------------------
 
         [Fact]
-        public void GroupBy_AColumnWrittenAsText_IsNotAddedAgain()
-        {
-            var p = new SqlTableSource(Products);
-            var select = new SqlSelect(p);
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Column(p, ProductCategory)));
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Sum, SqlFactory.Column(p, Price)), "s"));
-            select.GroupBy.Add(new SqlTransitionalText(p.TransitionalName + "." + ProductCategory.Name));
-
-            string text = new MssqlDbLanguageSpecifics().Generator.Compile(select, Transitional).Text;
-            text.Should().EndWith($"GROUP BY {p.TransitionalName}.{ProductCategory.Name}");
-        }
-
-        [Fact]
-        public void GroupBy_TextOfAResultColumn_IsFoundInTheGroupBy()
-        {
-            var p = new SqlTableSource(Products);
-            var select = new SqlSelect(p);
-            string name = p.TransitionalName + "." + ProductName.Name;
-            select.Columns.Add(new SqlResultColumn(new SqlTransitionalText(name)));
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count), "c"));
-            select.GroupBy.Add(SqlFactory.Column(p, ProductName));
-
-            new MssqlDbLanguageSpecifics().Generator.Compile(select, Transitional).Text.Should().EndWith($"GROUP BY {name}");
-        }
-
-        [Fact]
-        public void GroupBy_DifferentText_IsStillCompleted()
-        {
-            var p = new SqlTableSource(Products);
-            var select = new SqlSelect(p);
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Column(p, ProductName)));
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count), "c"));
-            select.GroupBy.Add(new SqlTransitionalText(p.TransitionalName + "." + ProductCategory.Name));
-
-            new MssqlDbLanguageSpecifics().Generator.Compile(select, Transitional).Text
-                .Should().EndWith($"GROUP BY {p.TransitionalName}.{ProductCategory.Name}, {p.TransitionalName}.{ProductName.Name}");
-        }
-
-        [Fact]
         public void GroupBy_TwoSourcesWithTheSameColumn_AreNotConfused_InOwnNames()
         {
             var p = new SqlTableSource(Products);
@@ -191,48 +152,5 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         }
 
         // ---- rule 4: the CTE prefix --------------------------------------------------------------------------
-
-        [Fact]
-        public void Prefix_IsInFrontOfTheStatement_AndReportedApart()
-        {
-            var p = new SqlTableSource(Products);
-            var select = new SqlSelect(p) { TransitionalPrefix = "WITH h (id) AS (SELECT 1) " };
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Column(p, ProductName)));
-
-            CompiledCommand command = CompileOwn(select);
-            command.Prefix.Should().Be("WITH h (id) AS (SELECT 1) ");
-            command.Body.Should().Be("SELECT t0.productName FROM nw_prod AS t0");
-            command.Text.Should().Be(command.Prefix + command.Body);
-
-            CompiledCommand plain = CompileOwn(new SqlSelect(p));
-            plain.Prefix.Should().BeNull();
-            plain.Body.Should().Be(plain.Text);
-        }
-
-        [Fact]
-        public void Prefix_SurvivesRewritesAndCloning()
-        {
-            var p = new SqlTableSource(Products);
-            var select = new SqlSelect(p) { TransitionalPrefix = "WITH h (id) AS (SELECT 1) " };
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Column(p, ProductName)));
-            select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count), "c"));
-            select.GroupBy.Add(SqlFactory.Column(p, ProductCategory));
-
-            new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Prefix.Should().Be(select.TransitionalPrefix, "the GROUP BY completion copies the select");
-            SqlCloner.Clone(select).TransitionalPrefix.Should().Be(select.TransitionalPrefix);
-        }
-
-        [Fact]
-        public void Prefix_TheLastOneWins_AsTheMssqlBuilderDid()
-        {
-            var p = new SqlTableSource(Products);
-            var inner = new SqlSelect(p) { TransitionalPrefix = "WITH a AS (SELECT 1) " };
-            var q = new SqlTableSource(Categories);
-            var outer = new SqlSelect(q) { TransitionalPrefix = "WITH b AS (SELECT 2) " };
-            outer.Where = SqlFactory.In(SqlFactory.Column(q, CategoryId), inner);
-
-            CompileOwn(outer).Prefix.Should().Be("WITH a AS (SELECT 1) ");
-            CompileOwn(outer).Body.Count(ch => ch == '(').Should().Be(1, "the inner select is rendered without its prefix");
-        }
     }
 }

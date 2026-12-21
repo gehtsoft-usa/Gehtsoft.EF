@@ -11,7 +11,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 {
     /// <summary>
     /// Phase 2, step 1: the condition builder builds an expression of the model, and its text means what the flat text
-    /// built before meant (Phase 2 plan, rules 2 and 3 of the transition; text written by a caller is spliced as is).
+    /// built before meant (Phase 2 plan, rules 2 and 3 of the transition).
     /// </summary>
     public class ConditionFacadeTests
     {
@@ -22,8 +22,10 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         {
             var provider = new Mock<IConditionBuilderInfoProvider>();
             provider.Setup(m => m.Specifics).Returns(new Sql92LanguageSpecifics());
-            provider.Setup(m => m.GetAlias(It.IsAny<TableDescriptor.ColumnInfo>(), It.IsAny<QueryBuilderEntity>()))
-                .Returns<TableDescriptor.ColumnInfo, QueryBuilderEntity>((c, e) => $"{e?.Alias ?? c.Table.Name}.{c.Name}");
+            provider.As<ISqlColumnSource>()
+                .Setup(m => m.ColumnReference(It.IsAny<TableDescriptor.ColumnInfo>(), It.IsAny<QueryBuilderEntity>()))
+                .Returns<TableDescriptor.ColumnInfo, QueryBuilderEntity>((c, e) =>
+                    new SqlColumnRef(new SqlTableSource(c.Table, e?.Source?.TransitionalName ?? c.Table.Name), c));
             mProvider = provider.Object;
 
             mTable = new TableDescriptor { Name = "t" };
@@ -43,7 +45,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
 
             var binary = c.Expression.Should().BeOfType<SqlBinary>().Subject;
             binary.Op.Should().Be(SqlBinaryOp.Eq);
-            binary.Left.Should().BeOfType<SqlTransitionalText>().Which.Text.Should().Be("t.a", "a query that does not know its sources gives the alias text");
+            binary.Left.Should().BeOfType<SqlColumnRef>().Which.Column.Should().BeSameAs(mTable[0], "the provider gives the column as a node");
             binary.Right.Should().Be(new SqlParam("p"));
             c.ToString().Should().Be("t.a = @p");
         }
@@ -63,19 +65,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         }
 
         [Fact]
-        public void In_OverText_KeepsItsParentheses()
-        {
-            var c = New();
-            c.Property(mTable[0]).In().Raw("(SELECT 1)");
-            c.Expression.Should().BeOfType<SqlIn>().Which.Right.Should().BeOfType<SqlTransitionalText>();
-            c.ToString().Should().Be("t.a IN (SELECT 1)");
-
-            var bare = New();
-            bare.Property(mTable[0]).In().Raw("@a, @b");
-            bare.ToString().Should().Be("t.a IN (@a, @b)");
-        }
-
-        [Fact]
         public void IsNull_AndExists()
         {
             var c = New();
@@ -84,9 +73,11 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             c.ToString().Should().Be("t.a IS NULL OR t.b IS NOT NULL");
 
             var exists = New();
-            exists.Exists().Raw("(SELECT 1)");
-            exists.Expression.Should().BeOfType<SqlTransitionalText>("EXISTS over text is the dialect's text");
-            exists.ToString().Should().Be("EXISTS (SELECT 1)");
+            var inner = new SelectQueryBuilder(new Sql92LanguageSpecifics(), mTable);
+            inner.AddToResultset(mTable[0]);
+            exists.Exists().Query(inner);
+            exists.Expression.Should().BeOfType<SqlExists>();
+            exists.ToString().Should().StartWith("EXISTS (SELECT ").And.EndWith(")");
         }
 
         [Fact]
@@ -145,24 +136,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         }
 
         [Fact]
-        public void Text_IsSplicedAsIs_InAChain()
-        {
-            var c = New();
-            c.Add(LogOp.And, "t.a = 1");
-            c.Add(LogOp.And, "t.b = 2 OR t.b = 3");
-            c.ToString().Should().Be("t.a = 1 AND t.b = 2 OR t.b = 3", "text was spliced flat before, so it means the same");
-        }
-
-        [Fact]
-        public void AGroup_OfOneText_KeepsItsParentheses()
-        {
-            var c = New();
-            c.Add(LogOp.And, "t.a = 1");
-            c.And(g => g.Add(LogOp.And, "t.b = 2 OR t.b = 3"));
-            c.ToString().Should().Be("t.a = 1 AND (t.b = 2 OR t.b = 3)");
-        }
-
-        [Fact]
         public void Groups_ArePutInParentheses()
         {
             var c = New();
@@ -201,8 +174,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         public void AnUnknownLogicalOperation_Throws_AsBefore()
         {
             var c = New();
-            c.Add(LogOp.And, "t.a = 1");
-            Action add = () => c.Add(LogOp.None, "t.b = 1");
+            c.Property(mTable[0]).Eq().Parameter("p1");
+            // the condition joins the builder when it is complete, that is when the builder is read next
+            Action add = () =>
+            {
+                c.Add(LogOp.None).Property(mTable[1]).Eq().Parameter("p2");
+                _ = c.ToString();
+            };
             add.Should().Throw<EfSqlException>().Which.ErrorCode.Should().Be(EfExceptionCode.UnknownOperator);
         }
 
@@ -216,19 +194,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             using (c.AddGroup(LogOp.And))
             {
                 c.IsEmpty.Should().BeFalse("a group is open");
-                c.Add(LogOp.And, "t.a = 1");
+                c.Property(mTable[0]).Eq().Parameter("p1");
             }
             c.IsEmpty.Should().BeFalse();
-        }
-
-        [Fact]
-        public void TheScalarGuard_StillAppliesToText()
-        {
-            if (!SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                Assert.Skip("The scalar guard is off in this configuration");
-            var c = New();
-            Action raw = () => c.Property(mTable[0]).Eq().Value("x");
-            raw.Should().Throw<ArgumentException>();
         }
     }
 }

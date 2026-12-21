@@ -91,19 +91,6 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
         }
 
         [Fact]
-        public void ACorrelatedSubquery_AsTheTextOfTheStringHelper_DoesNotThrow()
-        {
-            using var connection = new DummySqlConnection();
-            var outer = connection.GetSelectQueryBuilder(Row);
-            var inner = connection.GetSelectQueryBuilder(Other);
-            inner.AddToResultset(Other[nameof(QmxaOther.Id)]);
-            inner.Where.Add(LogOp.And, SqlExpressions.Eq(inner.Column(Other[nameof(QmxaOther.Id)]), outer.Column(Row[nameof(QmxaRow.Id)])));
-
-            string text = outer.Where.Query(inner);
-            text.Should().StartWith("(SELECT ").And.EndWith(")");
-        }
-
-        [Fact]
         public void AnEntitySubquery_CorrelatedToItsOuterQuery_ThrowsWhenRunAlone()
         {
             using var connection = new DummySqlConnection();

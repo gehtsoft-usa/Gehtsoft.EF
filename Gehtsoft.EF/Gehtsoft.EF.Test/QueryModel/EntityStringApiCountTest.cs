@@ -18,26 +18,22 @@ namespace Gehtsoft.EF.Test.QueryModel
     /// </summary>
     public partial class EntityStringApiCountTest
     {
-        private static readonly string[] gExcluded =
-        {
-            "ConditionEntityQueryBaseBackwardCompatibility.cs",
-        };
+        private static readonly string[] gExcluded = Array.Empty<string>();
 
         // file (relative to EntityQueries) -> the number of calls allowed at this step
         // What is left at the Phase 4 gate, file by file, with the reason; for NG to accept (the plan's §6 asks for 0).
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            // the declarations of WhereParamPrefix and NextParam (3, the counter sees a declaration); GetReference
-            // renders the alias by GetAlias (Phase 9, NG 2026-12-18); the copy of the parameters bound by name in
-            // Embed and its helper (2, until Phase 5)
-            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 6,
+            // the declarations of WhereParamPrefix and NextParam (3, the counter sees a declaration); the copy of the
+            // parameters bound by name in Embed and its helper (2); both until Phase 9 step 5
+            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 5,
             // the copy of the parameters the caller bound by name to the statements of a plan that hold the caller's
             // condition or values (Phase 5, decision 2)
             [Path.Combine("EntityQuery", "EntityOperationPlan.cs")] = 1,
             // the builder-level condition builder: its string API went in Phase 7 step 2 (FTS builds nodes)
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 0,
-            // GetAlias, under GetReference (Phase 9)
-            [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 1,
+            // GetReference returns the reference (Phase 9 step 2)
+            [Path.Combine("EntityQueryBuilder", "EntityQueryWithWhereBuilder.cs")] = 0,
         };
 
         [GeneratedRegex(@"\bGetAlias\s*\(|(?<![\w.])Raw\s*\(|\.Raw\s*\(|\.Add\s*\(\s*(LogOp\.\w+|logOp)\s*,|\bAddExpressionToResultset\s*\(|" +

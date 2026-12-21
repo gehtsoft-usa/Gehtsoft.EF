@@ -102,11 +102,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             public string Path => Item.Path;
 
             /// <summary>
-            /// Alias of the field in the query.
-            /// </summary>
-            public string Alias { get; }
-
-            /// <summary>
             /// The expression of the property, for an expression of this query or of a subquery of it.
             ///
             /// Use it with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions]SqlExpressions[/clink]. It names the
@@ -114,12 +109,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             /// </summary>
             public SqlExpr Expression => Item.QueryEntity.Reference(Item.Column);
 
-            internal InQueryName(EntityQueryWithWhereBuilder.EntityQueryItem item, string alias)
+            internal InQueryName(EntityQueryWithWhereBuilder.EntityQueryItem item)
             {
-                if (alias == null)
-                    Alias = $"{Item.QueryEntity.Alias}.{Item.Column.Name}";
-
-                Alias = alias;
                 Item = item;
             }
         }
@@ -152,8 +143,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         internal InQueryName GetReference(EntityQueryWithWhereBuilder.EntityQueryItem queryItem)
         {
-            string alias = mConditionQueryBuilder.GetAlias(queryItem);
-            return new InQueryName(queryItem, alias);
+            if (queryItem == null)
+                throw new ArgumentException("The property is not in the query", nameof(queryItem));
+            return new InQueryName(queryItem);
         }
 
         internal void CopyParametersFrom(SelectEntitiesQueryBase query) => mQuery.CopyParametersFrom(query.mQuery);
@@ -196,17 +188,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return false;
         }
 
-        /// <summary>
-        /// A query builder used as a subquery: its statement, embedded; a builder of text (raw SQL, the FTS select) has
-        /// none, and its text is the subquery, as for a fluent condition (until Phase 7).
-        /// </summary>
-        internal SqlExpr SubqueryOf(AQueryBuilder builder)
-        {
-            SqlQueryStatement statement = builder.StatementToEmbed();
-            if (statement != null)
-                return new SqlSubquery(statement);
-            string text = Where.BaseWhere.ConditionBuilder.Query(builder);
-            return ConditionBuilder.Text(text.StartsWith("(", StringComparison.Ordinal) ? text : "(" + text + ")");
-        }
+
     }
 }

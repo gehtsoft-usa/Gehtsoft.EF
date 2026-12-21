@@ -46,60 +46,6 @@ namespace Gehtsoft.EF.Test.Entity.Query
         }
 
         [Fact]
-        public void Argument_Raw_CompleteExpression()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
-
-            query.Where.Add().Raw($"{alias1}.a = {alias1}.b");
-
-            var expr = ("DEBUG " + query.Where.ToString()).ParseSql().Statement(0).DebugExpr();
-
-            expr.Should().BeOpExpression("EQ_OP");
-
-            expr.ExprOpArg(0).Should().BeFieldExpression()
-                .And.HaveFieldAlias(alias1)
-                .And.HaveFieldName("a");
-
-            expr.ExprOpArg(1).Should().BeFieldExpression()
-                .And.HaveFieldAlias(alias1)
-                .And.HaveFieldName("b");
-        }
-
-        [Fact]
-        public void Argument_Raw_Arguments()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
-
-            query.Where.Add().Raw($"{alias1}.a").Eq().Raw($"{alias1}.b");
-
-            var expr = ("DEBUG " + query.Where.ToString()).ParseSql().Statement(0).DebugExpr();
-
-            expr.Should().BeOpExpression("EQ_OP");
-
-            expr.ExprOpArg(0).Should().BeFieldExpression()
-                .And.HaveFieldAlias(alias1)
-                .And.HaveFieldName("a");
-
-            expr.ExprOpArg(1).Should().BeFieldExpression()
-                .And.HaveFieldAlias(alias1)
-                .And.HaveFieldName("b");
-        }
-
-        [Fact]
-        public void Argument_Error_InjectionProtection()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery<Entity1>();
-            var alias1 = (query.Builder as QueryWithWhereBuilder).Entities[0].Alias;
-
-            ((Action)(() => query.Where.Add().Raw($"{alias1}.a = 'quoted'"))).Should().Throw<ArgumentException>();
-        }
-
-        [Fact]
         public void Argument_Error_TryToSetTwoLeftArgs()
         {
             using var connection = new DummySqlConnection();

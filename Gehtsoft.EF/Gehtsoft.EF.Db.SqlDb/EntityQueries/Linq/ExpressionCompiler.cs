@@ -784,35 +784,22 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         }
 
         // a subquery of an argument: an entity query or a query builder, embedded
-        private SqlExpr Subquery(Expression argument)
+        private SqlSubquery Subquery(Expression argument)
         {
             switch (QueryArgument(argument))
             {
                 case SelectEntitiesQueryBase query:
                     return new SqlSubquery(mQuery.Embed(query, out _));
                 case AQueryBuilder builder:
-                    return mQuery.SubqueryOf(builder);
+                    return new SqlSubquery(ConditionBuilder.Embeddable(builder, nameof(argument)));
                 default:
                     throw QueryArgumentExpected();
             }
         }
 
-        private SqlExpr In(SqlExpr operand, Expression argument, bool negated)
-        {
-            SqlExpr subquery = Subquery(argument);
-            if (subquery is SqlSubquery statement)
-                return new SqlIn(operand, statement, negated);
-            return new SqlIn(operand, (SqlTransitionalText)subquery, negated);
-        }
+        private SqlExpr In(SqlExpr operand, Expression argument, bool negated) => new SqlIn(operand, Subquery(argument), negated);
 
-        private SqlExpr Exists(Expression argument, bool negated)
-        {
-            SqlExpr subquery = Subquery(argument);
-            if (subquery is SqlSubquery statement)
-                return new SqlExists(statement, negated);
-            // a builder of text: its text after the keyword, as it was
-            return ConditionBuilder.Text((negated ? "NOT EXISTS " : "EXISTS ") + ((SqlTransitionalText)subquery).Text, true);
-        }
+        private SqlExpr Exists(Expression argument, bool negated) => new SqlExists(Subquery(argument), negated);
     }
 
     internal static class ExpressionCompilerResultExtension

@@ -31,18 +31,5 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             OnNewQuery(q => q.Where.Property(nameof(QmxaRow.Id)).In().Parameters(Array.Empty<string>())).Should().Throw<ArgumentException>();
             OnNewQuery(q => q.Where.Property(nameof(QmxaRow.Id)).In().Parameters(new[] { "a", "" })).Should().Throw<ArgumentException>();
         }
-
-        [Fact]
-        public void ABuilderOfText_IsEmbeddedAsItsText()
-        {
-            using var connection = new DummySqlConnection();
-            using var query = connection.GetSelectEntitiesQuery<QmxaRow>();
-            RawSqlQueryBuilder raw = connection.GetRawSqlQueryBuilder("SELECT id FROM qmxa_other");
-
-            query.Where.Property(nameof(QmxaRow.Id)).In().Query(raw);
-            query.PrepareQuery();
-
-            query.Query.CommandText.Should().Contain(".id IN (SELECT id FROM qmxa_other)");
-        }
     }
 }

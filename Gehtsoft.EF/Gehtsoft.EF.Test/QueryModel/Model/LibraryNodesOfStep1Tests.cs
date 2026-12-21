@@ -28,8 +28,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
             return insert;
         }
 
-        private static bool HasText(SqlStatement statement) => SqlWalk.AllExpressions(statement).OfType<SqlTransitionalText>().Any();
-
         private static bool References(SqlStatement statement, SqlSource source) =>
             SqlWalk.AllExpressions(statement).OfType<SqlColumnRef>().Any(reference => ReferenceEquals(reference.Source, source));
 
@@ -46,7 +44,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
             on.Should().NotBeNull();
             SqlWalk.Expressions(on).OfType<SqlColumnRef>().Select(reference => reference.Source)
                 .Should().BeEquivalentTo(new SqlSource[] { category.Source, select.Entities[0].Source });
-            HasText(statement).Should().BeFalse();
         }
 
         [Fact]
@@ -62,7 +59,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
 
             SqlSelect statement = outer.BuildStatement(false);
             References(statement, outer.Entities[0].Source).Should().BeTrue();
-            HasText(statement).Should().BeFalse();
         }
 
         [Fact]
@@ -77,7 +73,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
             SqlSelect statement = inner.BuildStatement(false);
             var builder = (Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder)query.Builder;
             References(statement, builder.Entities[0].Source).Should().BeTrue();
-            HasText(statement).Should().BeFalse();
         }
 
         [Fact]
