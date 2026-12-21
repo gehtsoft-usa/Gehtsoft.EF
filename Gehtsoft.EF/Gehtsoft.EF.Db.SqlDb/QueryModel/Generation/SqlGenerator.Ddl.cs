@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Gehtsoft.EF.Db.SqlDb.Metadata;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
@@ -96,7 +97,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return text.ToString();
         }
 
-        /// <summary>One step of a one-command script.</summary>
+        /// <summary>
+        /// The select of a view. A view is stored without values, so no database takes a parameter in it: a select that
+        /// has one is rejected here rather than by the server, which knows nothing of the parameter.
+        /// </summary>
+        private string ViewBody(SqlCreateView view)
+        {
+            CompiledCommand select = Compile(view.Query, SqlCompileOptions.Facade);
+            if (select.Parameters.Count > 0)
+                throw new InvalidOperationException(
+                    $"The select of the view {view.Name} cannot have parameters, and it has {string.Join(", ", select.Parameters.Select(p => p.Name))}: " +
+                    "use numbers written into the query (SqlExpr.Number), and apply the other values to the query that reads the view");
+            return select.Text;
+        }
+
         /// <summary>
         /// What ends a direct step in a one-command script, and a statement of a batch (<see cref="RenderBatch"/>):
         /// the statement terminator and a line break.
@@ -155,7 +169,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     RenderDropIndex(drop.Table, drop.Index, drop.IfExists, steps);
                     break;
                 case SqlCreateView view:
-                    steps.Add(new SqlDdlStep($"CREATE VIEW {view.Name} AS {view.Body ?? Compile(view.Query, SqlCompileOptions.Facade).Text}"));
+                    steps.Add(new SqlDdlStep($"CREATE VIEW {view.Name} AS {view.Body ?? ViewBody(view)}"));
                     break;
                 case SqlDropView view:
                     RenderDropView(view.Name, steps);

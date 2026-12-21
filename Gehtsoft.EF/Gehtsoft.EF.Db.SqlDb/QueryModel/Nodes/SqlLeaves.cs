@@ -170,6 +170,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                   value is int || value is uint || value is long || value is ulong ||
                   value is float || value is double || value is decimal))
                 throw new ArgumentException($"A literal can be null, a boolean or a number, not {value.GetType().Name}; bind other values", nameof(value));
+            if ((value is double d && (double.IsNaN(d) || double.IsInfinity(d))) || (value is float f && (float.IsNaN(f) || float.IsInfinity(f))))
+                throw new ArgumentException("SQL has no literal for a number that is not finite", nameof(value));
             Value = value;
         }
 

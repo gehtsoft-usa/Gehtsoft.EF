@@ -79,7 +79,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// Marks the builder as one whose change would be lost (its entity query is compiled, or it is embedded in
         /// another query); a change after it throws. The first reason stays.
         /// </summary>
-        internal void Freeze(string reason)
+        internal virtual void Freeze(string reason)
         {
             if (mFrozenBy == null)
                 mFrozenBy = reason;

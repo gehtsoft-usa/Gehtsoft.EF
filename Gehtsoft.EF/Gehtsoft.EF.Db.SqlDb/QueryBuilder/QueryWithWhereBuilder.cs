@@ -54,7 +54,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// How to table is connected.
         /// </summary>
-        public TableJoinType JoinType { get; set; }
+        public TableJoinType JoinType
+        {
+            get => mJoinType;
+            set
+            {
+                // the entity is a part of its builder: a change of a frozen builder throws
+                On.BeforeChange();
+                mJoinType = value;
+            }
+        }
+
+        private TableJoinType mJoinType;
 
         /// <summary>
         /// The table to which this table is connected.

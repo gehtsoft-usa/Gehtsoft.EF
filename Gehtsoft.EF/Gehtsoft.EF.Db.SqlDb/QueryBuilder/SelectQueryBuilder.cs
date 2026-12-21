@@ -937,6 +937,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         internal override SqlQueryStatement EmbeddedStatement() => BuildStatement();
 
+        // the statement of the union holds the statements of its parts: a change of a part would be lost too
+        internal override void Freeze(string reason)
+        {
+            base.Freeze(reason);
+            foreach (Tuple<bool, SelectQueryBuilder> part in mBuilders)
+                part.Item2.Freeze(reason);
+        }
+
         private SqlUnion BuildStatement()
         {
             if (mBuilders.Count < 2)
@@ -945,7 +953,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             // Phase 2, step 5: a union of the parts' statements, ordered by the columns of the first part
             var union = new SqlUnion();
             foreach (Tuple<bool, SelectQueryBuilder> part in mBuilders)
+            {
+                // a part of an entity query ends its conditions first, as when it is embedded; a union used alone does not
+                // freeze its parts, so this is not StatementToEmbed
+                part.Item2.BeforeEmbed?.Invoke();
                 union.Parts.Add(new SqlUnionPart(part.Item2.BuildStatement(true), !part.Item1));
+            }
             SqlSelect first = union.Parts[0].Query;
             foreach ((string Name, SortDir Direction) item in mSortOrder)
             {

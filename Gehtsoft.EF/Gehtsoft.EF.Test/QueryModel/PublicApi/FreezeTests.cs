@@ -166,6 +166,95 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
         }
 
         [Fact]
+        public void TheJoinTypeOfAnEntity_OfAnEmbeddedBuilder_RejectsAChange()
+        {
+            using var connection = new DummySqlConnection();
+            var inner = connection.GetSelectQueryBuilder(Other);
+            inner.AddToResultset(Other[nameof(QmxaOther.Id)]);
+            QueryBuilderEntity joined = inner.AddTable(Row, false);
+            joined.JoinType = TableJoinType.Inner;      // before it is embedded: taken
+            joined.On.Property(Row[nameof(QmxaRow.Id)], joined).Eq().Property(Other[nameof(QmxaOther.Id)]);
+            var outer = connection.GetSelectQueryBuilder(inner);
+            outer.AddToResultset(AggFn.Count);
+
+            ShouldBeLost(() => joined.JoinType = TableJoinType.Left);
+            joined.JoinType.Should().Be(TableJoinType.Inner);
+            outer.PrepareQuery();
+            outer.Query.Should().Contain("INNER JOIN");
+        }
+
+        [Fact]
+        public void TheModeOfAnEmbeddedHierarchy_RejectsAChange()
+        {
+            using var connection = new DummySqlConnection();
+            var hierarchy = connection.GetHierarchicalSelectQueryBuilder(Row, Row[nameof(QmxaRow.Id)]);
+            hierarchy.IdOnlyMode = true;                // before it is embedded: taken
+            connection.GetSelectQueryBuilder(hierarchy);
+
+            ShouldBeLost(() => hierarchy.IdOnlyMode = false);
+            hierarchy.IdOnlyMode.Should().BeTrue();
+        }
+
+        [Fact]
+        public void ThePartsOfAnEmbeddedUnion_RejectAChange()
+        {
+            using var connection = new DummySqlConnection();
+            var first = connection.GetSelectQueryBuilder(Row);
+            first.AddToResultset(Row[nameof(QmxaRow.Id)], "id");
+            var second = connection.GetSelectQueryBuilder(Other);
+            second.AddToResultset(Other[nameof(QmxaOther.Id)], "id");
+            var union = connection.GetUnionQueryBuilder(first);
+            union.AddQuery(second, true);
+            connection.GetSelectQueryBuilder(union);
+
+            ShouldBeLost(() => first.Where.Property(Row[nameof(QmxaRow.Id)]).Gt().Parameter("p"));
+            ShouldBeLost(() => second.Limit = 1);
+            ShouldBeLost(() => union.AddQuery(second, true));
+        }
+
+        [Fact]
+        public void ThePartsOfAUnionUsedAlone_MayStillChange()
+        {
+            using var connection = new DummySqlConnection();
+            var first = connection.GetSelectQueryBuilder(Row);
+            first.AddToResultset(Row[nameof(QmxaRow.Id)], "id");
+            var second = connection.GetSelectQueryBuilder(Other);
+            second.AddToResultset(Other[nameof(QmxaOther.Id)], "id");
+            var union = connection.GetUnionQueryBuilder(first);
+            union.AddQuery(second, true);
+            union.PrepareQuery();
+
+            first.Where.Property(Row[nameof(QmxaRow.Id)]).Gt().Parameter("p");
+            union.PrepareQuery();
+            union.Query.Should().Contain("@p");
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AUnionOfEntityQueries_HasTheLastConditionOfEachPart(bool embedded)
+        {
+            using var connection = new DummySqlConnection();
+            using var first = connection.GetSelectEntitiesQueryBase<QmxaRow>();
+            first.AddToResultset(nameof(QmxaRow.Id), "id");
+            first.Where.Property(nameof(QmxaRow.Id)).Eq().Parameter("p1");
+            using var second = connection.GetSelectEntitiesQueryBase<QmxaRow>();
+            second.AddToResultset(nameof(QmxaRow.Id), "id");
+            second.Where.Property(nameof(QmxaRow.Id)).Eq().Parameter("p2");
+            var union = connection.GetUnionQueryBuilder(first.SelectBuilder);
+            union.AddQuery(second.SelectBuilder, true);
+
+            AQueryBuilder query = embedded ? connection.GetSelectQueryBuilder(union) : union;
+            if (query is SelectQueryBuilder outer)
+                outer.AddToResultset(AggFn.Count);
+            query.PrepareQuery();
+            query.Query.Should().Contain("@p1").And.Contain("@p2");
+            string text = query.Query;
+            query.PrepareQuery();
+            query.Query.Should().Be(text);
+        }
+
+        [Fact]
         public void AnEmbeddedBuilder_CanBeEmbeddedAgain()
         {
             using var connection = new DummySqlConnection();

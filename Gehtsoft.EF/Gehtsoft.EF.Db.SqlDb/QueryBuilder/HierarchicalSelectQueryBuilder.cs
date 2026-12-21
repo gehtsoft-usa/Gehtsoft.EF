@@ -59,7 +59,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         internal override SqlQueryStatement EmbeddedStatement() => new SqlHierarchyQuery(Hierarchy());
 
-        public bool IdOnlyMode { get; set; } = false;
+        public bool IdOnlyMode
+        {
+            get => mIdOnlyMode;
+            set
+            {
+                BeforeChange();
+                mIdOnlyMode = value;
+            }
+        }
+
+        private bool mIdOnlyMode;
 
         protected TableDescriptor GetTableDescriptor()
         {

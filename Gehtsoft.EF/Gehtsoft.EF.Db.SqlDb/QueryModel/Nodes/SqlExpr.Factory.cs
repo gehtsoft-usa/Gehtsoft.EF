@@ -58,7 +58,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>
         /// A floating-point number written into the query.
         /// </summary>
-        /// <param name="value">The number.</param>
+        /// <param name="value">The number. It must be finite: SQL has no literal for NaN or infinity.</param>
         public static SqlExpr Number(double value) => new SqlLiteral(value);
 
         /// <summary>

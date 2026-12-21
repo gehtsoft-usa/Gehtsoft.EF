@@ -68,6 +68,37 @@ namespace Gehtsoft.EF.Test.QueryModel.PublicApi
             Column((_, _) => SqlExpr.Number(2.25m)).Should().Contain("2.25 AS x");
         }
 
+        [Theory]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(double.NegativeInfinity)]
+        public void ANumberSqlCannotWrite_IsRejected(double value)
+        {
+            ((Action)(() => SqlExpr.Number(value))).Should().Throw<ArgumentException>().WithParameterName("value");
+        }
+
+        [Fact]
+        public void AViewOverASelectWithAParameter_IsRejected()
+        {
+            using var connection = new DummySqlConnection();
+
+            var withValue = Inner(connection);
+            withValue.Where.Add(LogOp.And, SqlExpr.Eq(withValue.Column(Other[nameof(QmxaOther.Id)]), SqlExpr.Value(1, DbType.Int32)));
+            ((Action)(() => connection.GetCreateViewBuilder("v", withValue).PrepareQuery()))
+                .Should().Throw<InvalidOperationException>().WithMessage("*view v*parameter*");
+
+            var withName = Inner(connection);
+            withName.Where.Property(Other[nameof(QmxaOther.Id)]).Eq().Parameter("mine");
+            ((Action)(() => connection.GetCreateViewBuilder("v", withName).PrepareQuery()))
+                .Should().Throw<InvalidOperationException>().WithMessage("*view v*mine*");
+
+            var withNumber = Inner(connection);
+            withNumber.Where.Add(LogOp.And, SqlExpr.Eq(withNumber.Column(Other[nameof(QmxaOther.Id)]), SqlExpr.Number(1)));
+            var view = connection.GetCreateViewBuilder("v", withNumber);
+            view.PrepareQuery();
+            view.Query.Should().StartWith("CREATE VIEW v AS SELECT ").And.EndWith(".id = 1");
+        }
+
         [Fact]
         public void TheArithmetic_AndTheFunctions_WriteTheirOperator()
         {
