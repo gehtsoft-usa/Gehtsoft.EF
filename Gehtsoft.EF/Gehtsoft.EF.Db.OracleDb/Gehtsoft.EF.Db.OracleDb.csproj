@@ -24,6 +24,7 @@
    </ItemGroup>
 
    <ItemGroup>
+    <Compile Include="OracleSqlGenerator.Leaves.cs" />
     <Compile Include="OracleSqlGenerator.cs" />
     <Compile Include="OracleSqlGenerator.Ddl.cs" />
     <Compile Include="OracleConnection.cs" />

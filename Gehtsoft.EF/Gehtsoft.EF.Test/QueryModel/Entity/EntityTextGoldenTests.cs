@@ -40,9 +40,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             public DialectConnection(SqlDbLanguageSpecifics specifics) => mSpecifics = specifics;
 
             public override SqlDbLanguageSpecifics GetLanguageSpecifics() => mSpecifics ?? base.GetLanguageSpecifics();
-
-            public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-                => new HierarchicalSelectQueryBuilder(GetLanguageSpecifics(), descriptor, parentReferenceColumn, rootParameter);
         }
 
         private static readonly (string Name, Func<SqlDbLanguageSpecifics> Create)[] gDialects =

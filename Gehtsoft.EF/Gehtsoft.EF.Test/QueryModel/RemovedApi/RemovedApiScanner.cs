@@ -30,6 +30,8 @@ namespace Gehtsoft.EF.Test.QueryModel.RemovedApi
 
         private const string NotAFactory = @"(?<!\bSqlExpressions\s*)";
 
+        private const string NotTheGenerator = @"(?<!\b(Generator|base)\s*)";
+
         private static readonly string[] gUniqueNames =
         {
             "AddExpressionToResultset", "AddOrderByExpr", "AddGroupByExpr", "AddUpdateColumnExpression", "AddUpdateColumnByExpression",
@@ -67,8 +69,10 @@ namespace Gehtsoft.EF.Test.QueryModel.RemovedApi
                 // source by its descriptor goes (AddTable(AQueryBuilder, …))
                 ("AddTable(QueryTableDescriptor)", @"\bAddTable\s*\(\s*[\w.]+\s*\.\s*QueryTableDescriptor\b"),
                 ("QueryNames", @"\bQueryNames\s*\."),
-                ("Renderer", NotAFactory + @"\.\s*(" + RendererNames + @")\b"),
-                ("Renderer override", @"\boverride\s+[^;{=()]*?\b(" + RendererNames + @")\s*\("),
+                // a renderer of the language specifics; the same member of the generator (§9.5, Phase 9 step 4), reached
+                // as Generator.X or overridden internally in a generator, is not one
+                ("Renderer", NotAFactory + NotTheGenerator + @"\.\s*(" + RendererNames + @")\b"),
+                ("Renderer override", @"\bpublic\s+override\s+[^;{=()]*?\b(" + RendererNames + @")\s*\("),
             };
             foreach (string name in gUniqueNames)
                 patterns.Add((name, @"\b" + name + @"\b"));

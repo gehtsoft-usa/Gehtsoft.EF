@@ -1,12 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Data;
-using System.Text;
 using System.Text.RegularExpressions;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
-using Gehtsoft.EF.Entities;
-using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using Gehtsoft.EF.Utils;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -59,114 +54,11 @@ namespace Gehtsoft.EF.Db.SqlDb
         public virtual bool SupportsGeometry => false;
 
         /// <summary>
-        /// Renders the inline column-declaration tail (everything after the column name) for a geometry
-        /// column: the native spatial type plus any SRID / NOT NULL the dialect folds into the column.
-        /// The default throws <see cref="EfExceptionCode.FeatureNotSupported"/>; only the spatial-capable
-        /// dialects override it. (SpatiaLite adds its geometry column after CREATE TABLE and does not use
-        /// this.)
-        /// </summary>
-        /// <param name="column">The geometry column; its geometry metadata carries subtype/SRID/dimensionality.</param>
-        public virtual string GeometryColumnDDL(QueryBuilder.TableDescriptor.ColumnInfo column)
-            => throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-
-        /// <summary>
         /// Flag indicating whether the dialect can render the geometry query surface (spatial predicates,
         /// measurements, accessors and the WKB construction/output wrappers). Defaults to
         /// <see cref="SupportsGeometry"/>: a dialect that can create a geometry column can also query it.
         /// </summary>
         public virtual bool SupportsGeometryQuery => SupportsGeometry;
-
-        /// <summary>
-        /// Renders the complete SQL fragment for a geometry value or scalar operation (WKB construction
-        /// and output, measurement, accessors) in the dialect's own grammar. The default throws
-        /// <see cref="EfExceptionCode.FeatureNotSupported"/>; only the spatial-capable dialects override it.
-        /// </summary>
-        /// <param name="request">The operation together with its operand expressions, SRID and tolerance.</param>
-        public virtual string GeometryFunction(in GeoFunctionRequest request)
-            => throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-
-        /// <summary>
-        /// Renders the complete boolean SQL fragment for a geometry predicate (a DE-9IM topological
-        /// relationship or a within-distance test), already normalized to a boolean in the dialect's
-        /// grammar (SQL Server compares the resulting bit to 1; Oracle compares the RELATE mask against
-        /// the string FALSE). The default throws <see cref="EfExceptionCode.FeatureNotSupported"/>; a
-        /// dialect that cannot express a particular predicate (Oracle <c>Crosses</c>) throws the same
-        /// code for that operation.
-        /// </summary>
-        /// <param name="request">The predicate together with its two operand expressions, distance and tolerance.</param>
-        public virtual string GeometryPredicate(in GeoPredicateRequest request)
-            => throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-
-        /// <summary>
-        /// Shared renderer for the OGC <c>ST_*</c> free-function grammar used by PostGIS, MySQL and
-        /// SpatiaLite. The spatial-capable OGC dialects delegate <see cref="GeometryFunction"/> here.
-        /// </summary>
-        /// <param name="request">The operation and its operands.</param>
-        protected static string RenderOgcGeometryFunction(in GeoFunctionRequest request)
-        {
-            switch (request.Op)
-            {
-                case SqlGeoFunctionId.FromWkb: return $"ST_GeomFromWKB({request.Parameter}, {request.Srid})";
-                case SqlGeoFunctionId.AsBinary: return $"ST_AsBinary({request.A})";
-                case SqlGeoFunctionId.Distance: return $"ST_Distance({request.A}, {request.B})";
-                case SqlGeoFunctionId.Area: return $"ST_Area({request.A})";
-                case SqlGeoFunctionId.Length: return $"ST_Length({request.A})";
-                case SqlGeoFunctionId.Srid: return $"ST_SRID({request.A})";
-                case SqlGeoFunctionId.GeometryType: return $"ST_GeometryType({request.A})";
-                case SqlGeoFunctionId.IsEmpty: return $"ST_IsEmpty({request.A})";
-                case SqlGeoFunctionId.X: return $"ST_X({request.A})";
-                case SqlGeoFunctionId.Y: return $"ST_Y({request.A})";
-                case SqlGeoFunctionId.Envelope: return $"ST_Envelope({request.A})";
-                default: throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-            }
-        }
-
-        /// <summary>
-        /// Shared renderer for the OGC <c>ST_*</c> predicate grammar (PostGIS, MySQL, SpatiaLite). OGC
-        /// predicates already return a boolean. <paramref name="nativeDWithin"/> selects
-        /// <c>ST_DWithin</c> (PostGIS) versus a portable <c>ST_Distance(...) &lt;= d</c> (MySQL,
-        /// SpatiaLite) for the within-distance test.
-        /// </summary>
-        /// <param name="request">The predicate and its operands.</param>
-        /// <param name="nativeDWithin">Whether the dialect has a native within-distance function.</param>
-        protected static string RenderOgcGeometryPredicate(in GeoPredicateRequest request, bool nativeDWithin)
-        {
-            switch (request.Op)
-            {
-                case SqlGeoPredicateId.Intersects: return $"ST_Intersects({request.A}, {request.B})";
-                case SqlGeoPredicateId.Disjoint: return $"ST_Disjoint({request.A}, {request.B})";
-                case SqlGeoPredicateId.Equals: return $"ST_Equals({request.A}, {request.B})";
-                case SqlGeoPredicateId.Touches: return $"ST_Touches({request.A}, {request.B})";
-                case SqlGeoPredicateId.Within: return $"ST_Within({request.A}, {request.B})";
-                case SqlGeoPredicateId.Contains: return $"ST_Contains({request.A}, {request.B})";
-                case SqlGeoPredicateId.Overlaps: return $"ST_Overlaps({request.A}, {request.B})";
-                case SqlGeoPredicateId.Crosses: return $"ST_Crosses({request.A}, {request.B})";
-                case SqlGeoPredicateId.DWithin:
-                    return nativeDWithin
-                        ? $"ST_DWithin({request.A}, {request.B}, {Metadata.GeometryDdlHelper.Number(request.Distance)})"
-                        : $"(ST_Distance({request.A}, {request.B}) <= {Metadata.GeometryDdlHelper.Number(request.Distance)})";
-                default: throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-            }
-        }
-
-        /// <summary>
-        /// Renders an expression that extracts a single primitive value at the given JSON path from
-        /// a JSON column, cast to the specified type. Used both to build a JSON value index and to
-        /// query a JSON value, so the two always agree.
-        ///
-        /// <paramref name="forDdl"/> is `true` when the expression is emitted inside DDL that the
-        /// dialect wraps in a quoted block (Oracle `EXECUTE IMMEDIATE '...'`), in which case the
-        /// path's single quotes must be doubled.
-        ///
-        /// The default throws <see cref="EfExceptionCode.FeatureNotSupported"/>; only the dialects
-        /// with <see cref="SupportsJson"/> override it.
-        /// </summary>
-        /// <param name="column">The JSON column reference (already qualified/aliased as needed).</param>
-        /// <param name="path">The JSON path, for example <c>"$.age"</c>.</param>
-        /// <param name="type">The primitive type of the value at the path.</param>
-        /// <param name="forDdl">Whether the expression is emitted inside a quoted DDL block.</param>
-        public virtual string JsonExtract(string column, string path, DbType type, bool forDdl)
-            => throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
 
         private static readonly Regex gJsonPathRegex = new Regex(@"\A\$(\.[A-Za-z_]\w*|\[\d+\])*\z",
             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -187,7 +79,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         }
 
         /// <summary>
-        /// Encodes a CLR value into the form that <see cref="JsonExtract"/> yields for the same
+        /// Encodes a CLR value into the form that the dialect's JSON extraction yields for the same
         /// <paramref name="type"/> on this dialect, so a `WHERE extract = @value` comparison matches.
         ///
         /// The default is identity (numbers and strings compare directly). Dialects override it for the
@@ -210,7 +102,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         }
 
         /// <summary>
-        /// Decodes a value read back from a <see cref="JsonExtract"/> expression into the CLR value of
+        /// Decodes a value read back from a JSON extraction expression into the CLR value of
         /// the declared <paramref name="type"/> - the inverse of <see cref="JsonEncodeValue"/>. Used
         /// when a projected JSON value is materialized. The default is identity.
         /// </summary>
@@ -223,14 +115,6 @@ namespace Gehtsoft.EF.Db.SqlDb
             if ((type == DbType.DateTime || type == DbType.DateTime2 || type == DbType.Date) && value is string s)
                 return System.Text.Json.JsonSerializer.Deserialize<DateTime>("\"" + s + "\"");
             return value;
-        }
-
-        /// <summary>
-        /// Flag indicating whether the queries must be terminated with semicolon.
-        /// </summary>
-        public virtual bool TerminateWithSemicolon
-        {
-            get { return true; }
         }
 
         /// <summary>
@@ -293,45 +177,9 @@ namespace Gehtsoft.EF.Db.SqlDb
         public virtual PagingSupport SupportsPaging => PagingSupport.Native;
 
         /// <summary>
-        /// The block of the code to use before the block of the SQL statements.
-        /// </summary>
-        public virtual string PreBlock => "";
-
-        /// <summary>
-        /// The block of the code to use after the block of the SQL statements.
-        /// </summary>
-        public virtual string PostBlock => "";
-
-        /// <summary>
-        /// The block of code to use before each SQL statement.
-        /// </summary>
-        public virtual string PreQueryInBlock => "";
-
-        /// <summary>
-        /// The block of code to use after each SQL statement.
-        /// </summary>
-        public virtual string PostQueryInBlock => "";
-
-        /// <summary>
-        /// The terminator that separates SQL statements combined into a single command
-        /// (see <see cref="QueryBuilder.MultiSqlQueryBuilder"/>).
-        /// </summary>
-        public virtual string StatementTerminator => ";";
-
-        /// <summary>
-        /// The prefix of the parameter name inside the query.
-        /// </summary>
-        public virtual string ParameterInQueryPrefix => "@";
-
-        /// <summary>
         /// The prefix of the parameter when pass to ADO.NET query object.
         /// </summary>
         public virtual string ParameterPrefix => "@";
-
-        /// <summary>
-        /// The keyword used to set table alias in `SELECT` queries.
-        /// </summary>
-        public virtual string TableAliasInSelect => "AS";
 
         /// <summary>
         /// The flag indicating whether dialect requires to list all column that aren't aggregated in `GROUP BY` clause.
@@ -401,141 +249,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// The flag indicating how autoincrement is returned.
         /// </summary>
         public virtual AutoincrementReturnStyle AutoincrementReturnedAs => AutoincrementReturnStyle.FirstResultset;
-
-        /// <summary>
-        /// Converts the logical operation to SQL code.
-        /// </summary>
-        /// <param name="op"></param>
-        /// <returns></returns>
-        public virtual string GetLogOp(LogOp op)
-        {
-            if (op == LogOp.And)
-                return " AND ";
-            if (op == LogOp.Or)
-                return " OR ";
-            if (op == LogOp.Not)
-                return " NOT (";
-            if (op == (LogOp.Not | LogOp.Or))
-                return " OR NOT (";
-            if (op == (LogOp.Not | LogOp.And))
-                return " AND NOT (";
-            throw new EfSqlException(EfExceptionCode.UnknownOperator);
-        }
-
-        /// <summary>
-        /// Closes the logical opertion in SQL code.
-        /// </summary>
-        /// <param name="op"></param>
-        /// <returns></returns>
-        public virtual string CloseLogOp(LogOp op)
-        {
-            if ((op & LogOp.Not) == LogOp.Not)
-                return ")";
-            return "";
-        }
-
-        /// <summary>
-        /// Gets comparison operation in SQL code.
-        /// </summary>
-        /// <param name="op"></param>
-        /// <param name="leftSide"></param>
-        /// <param name="rightSide"></param>
-        /// <returns></returns>
-        public virtual string GetOp(CmpOp op, string leftSide, string rightSide)
-        {
-            switch (op)
-            {
-                case CmpOp.Eq:
-                    return $"{leftSide} = {rightSide}";
-
-                case CmpOp.Neq:
-                    return $"{leftSide} <> {rightSide}";
-
-                case CmpOp.Gt:
-                    return $"{leftSide} > {rightSide}";
-
-                case CmpOp.Ge:
-                    return $"{leftSide} >= {rightSide}";
-
-                case CmpOp.Le:
-                    return $"{leftSide} <= {rightSide}";
-
-                case CmpOp.Ls:
-                    return $"{leftSide} < {rightSide}";
-
-                case CmpOp.Exists:
-                    if (rightSide.StartsWith("("))
-                        return $"EXISTS {rightSide}";
-                    else
-                        return $"EXISTS ({rightSide})";
-
-                case CmpOp.NotExists:
-                    if (rightSide.StartsWith("("))
-                        return $"NOT EXISTS {rightSide}";
-                    else
-                        return $"NOT EXISTS ({rightSide})";
-
-                case CmpOp.Like:
-                    return $"{leftSide} LIKE {rightSide}";
-
-                case CmpOp.In:
-                    if (rightSide.StartsWith("("))
-                        return $"{leftSide} IN {rightSide}";
-                    else
-                        return $"{leftSide} IN ({rightSide})";
-
-                case CmpOp.NotIn:
-                    if (rightSide.StartsWith("("))
-                        return $"{leftSide} NOT IN {rightSide}";
-                    else
-                        return $"{leftSide} NOT IN ({rightSide})";
-
-                case CmpOp.IsNull:
-                    return $"{leftSide} IS NULL";
-
-                case CmpOp.NotNull:
-                    return $"{leftSide} IS NOT NULL";
-
-                default:
-                    throw new EfSqlException(EfExceptionCode.UnknownOperator);
-            }
-        }
-
-        /// <summary>
-        /// Gets aggregate function in SQL code.
-        /// </summary>
-        /// <param name="aggregate"></param>
-        /// <param name="argument"></param>
-        /// <returns></returns>
-        public virtual string GetAggFn(AggFn aggregate, string argument)
-        {
-            switch (aggregate)
-            {
-                case AggFn.Avg:
-                    return $"AVG({argument})";
-
-                case AggFn.Sum:
-                    return $"SUM({argument})";
-
-                case AggFn.Max:
-                    return $"MAX({argument})";
-
-                case AggFn.Min:
-                    return $"MIN({argument})";
-
-                case AggFn.Count:
-                    if (string.IsNullOrEmpty(argument))
-                        return "COUNT(*)";
-                    else
-                        return $"COUNT(DISTINCT {argument})";
-
-                case AggFn.None:
-                    return argument;
-
-                default:
-                    throw new EfSqlException(EfExceptionCode.UnknownOperator);
-            }
-        }
 
         private static readonly Dictionary<Type, DbType> gBaseTypeMap = new Dictionary<Type, DbType>
         {
@@ -665,146 +378,6 @@ namespace Gehtsoft.EF.Db.SqlDb
             => TypeConverter.Convert(value, type, CultureInfo.InvariantCulture);
 
         /// <summary>
-        /// Gets SQL function in SQL code.
-        /// </summary>
-        /// <param name="function"></param>
-        /// <param name="args"></param>
-        /// <returns></returns>
-        public virtual string GetSqlFunction(SqlFunctionId function, string[] args)
-        {
-            switch (function)
-            {
-                case SqlFunctionId.Avg:
-                    return $"AVG({args[0]})";
-
-                case SqlFunctionId.Sum:
-                    return $"SUM({args[0]})";
-
-                case SqlFunctionId.Min:
-                    return $"MIN({args[0]})";
-
-                case SqlFunctionId.Max:
-                    return $"MAX({args[0]})";
-
-                case SqlFunctionId.Count:
-                    if (args == null || args.Length < 1 || args[0] == null)
-                        return "COUNT(*)";
-                    else
-                        return $"COUNT({args[0]})";
-
-                case SqlFunctionId.Like:
-                    return $"{args[0]} LIKE {args[1]}";
-
-                case SqlFunctionId.ToString:
-                    return $"TOSTRING({args[0]})";
-
-                case SqlFunctionId.ToInteger:
-                    return $"TOINT({args[0]})";
-
-                case SqlFunctionId.ToDouble:
-                    return $"TOREAL({args[0]})";
-
-                case SqlFunctionId.ToDate:
-                    return $"TODATE({args[0]})";
-
-                case SqlFunctionId.ToTimestamp:
-                    return $"TODATETIME({args[0]})";
-
-                case SqlFunctionId.Abs:
-                    return $"ABS({args[0]})";
-
-                case SqlFunctionId.Round:
-                    if (args.Length == 1)
-                        return $"ROUND({args[0]}, 0)";
-                    else
-                        return $"ROUND({args[0]}, {args[1]})";
-
-                case SqlFunctionId.Year:
-                    return $"YEAR({args[0]})";
-
-                case SqlFunctionId.Month:
-                    return $"MONTH({args[0]})";
-
-                case SqlFunctionId.Day:
-                    return $"DAY({args[0]})";
-
-                case SqlFunctionId.Hour:
-                    return $"HOUR({args[0]})";
-
-                case SqlFunctionId.Minute:
-                    return $"MINUTE({args[0]})";
-
-                case SqlFunctionId.Second:
-                    return $"SECOND({args[0]})";
-
-                case SqlFunctionId.Trim:
-                    return $"TRIM({args[0]})";
-
-                case SqlFunctionId.TrimLeft:
-                    return $"LTRIM({args[0]})";
-
-                case SqlFunctionId.TrimRight:
-                    return $"RTRIM({args[0]})";
-
-                case SqlFunctionId.Upper:
-                    return $"UPPER({args[0]})";
-
-                case SqlFunctionId.Lower:
-                    return $"LOWER({args[0]})";
-
-                case SqlFunctionId.Length:
-                    return $"LENGTH({args[0]})";
-
-                case SqlFunctionId.Left:
-                    return $"LEFT({args[0]}, {args[1]})";
-
-                case SqlFunctionId.Concat:
-                    {
-                        StringBuilder builder = new StringBuilder();
-                        foreach (string arg in args)
-                        {
-                            if (builder.Length > 0)
-                                builder.Append(" || ");
-                            builder.Append(arg);
-                        }
-
-                        return builder.ToString();
-                    }
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// Formats constant in SQL
-        /// </summary>
-        /// <param name="value"></param>
-        /// <returns></returns>
-        public virtual string FormatValue(object value)
-        {
-            if (value is null)
-                return "NULL";
-            if (value is short sw)
-                return (sw).ToString(CultureInfo.InvariantCulture);
-            if (value is int iv)
-                return (iv).ToString(CultureInfo.InvariantCulture);
-            if (value is long lv)
-                return (lv).ToString(CultureInfo.InvariantCulture);
-            if (value is float flt)
-                return (flt).ToString(CultureInfo.InvariantCulture);
-            if (value is double dblV)
-                return (dblV).ToString(CultureInfo.InvariantCulture);
-            if (value is decimal dcV)
-                return (dcV).ToString(CultureInfo.InvariantCulture);
-            if (value is string s)
-            {
-                if (s.Contains("\r") || s.Contains("\n") || s.Contains("'"))
-                    throw new ArgumentException("Illegal string content", nameof(value));
-                return $"'{s}'";
-            }
-            throw new ArgumentException("Unsupported type", nameof(value));
-        }
-
-        /// <summary>
         /// Minimum date supported in date datatype.
         /// </summary>
         public virtual DateTime? MinDate { get; } = null;
@@ -826,9 +399,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         public virtual bool CaseSensitiveStringComparison => true;
 
         public virtual double MaxNumericValue => Double.MaxValue;
-
-        [DocgenIgnore]
-        public virtual bool SelectRequiresLimitWhenOffsetIsSet => false;
 
         /// <summary>
         /// The flag indicating whether hierarchal queries are supported.
@@ -982,17 +552,16 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <summary>
         /// The database server's current date/time (UTC), rendered in the dialect's own `DateTime`
         /// representation so it round-trips through a `DateTime` column. Takes no arguments. Each
-        /// dialect renders its own expression; there is no portable default, so
-        /// <see cref="SqlDbLanguageSpecifics.GetSqlFunction"/> returns `null` for it on a dialect
-        /// that does not implement it.
+        /// dialect renders its own expression; there is no portable default, so a dialect that does not
+        /// implement it has no rendering for it.
         /// </summary>
         Now,
         /// <summary>
         /// The database server's current time as integer Unix (Linux) epoch seconds - seconds since
         /// 1970-01-01 UTC. Takes no arguments. Useful as a monotonic, arithmetic-friendly clock when
         /// a real timestamp type is unavailable or inconvenient (for example the instance-lock lease).
-        /// Each dialect renders its own expression; <see cref="SqlDbLanguageSpecifics.GetSqlFunction"/>
-        /// returns `null` for it on a dialect that does not implement it.
+        /// Each dialect renders its own expression; a dialect that does not implement it has no rendering
+        /// for it.
         /// </summary>
         LinuxSeconds,
     }
@@ -1087,7 +656,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
     /// <summary>
     /// A geometry value/scalar operation together with the operands the dialect renderer needs.
-    /// Consumed by <see cref="SqlDbLanguageSpecifics.GeometryFunction"/>.
+    /// Consumed by the dialect's SQL generator.
     /// </summary>
     public readonly struct GeoFunctionRequest
     {
@@ -1126,7 +695,7 @@ namespace Gehtsoft.EF.Db.SqlDb
     /// A geometry predicate together with the two operands, distance and tolerance the dialect renderer needs.
     /// </summary>
     /// <remarks>
-    /// Consumed by <see cref="SqlDbLanguageSpecifics.GeometryPredicate"/>.
+    /// Consumed by the dialect's SQL generator.
     /// </remarks>
     public readonly struct GeoPredicateRequest
     {

@@ -4,25 +4,6 @@
 # kept (not a removed member: a member that stays shares the form).
 kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Value | Value(string) | 1
 kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Function_WrapTwice | Value(string) | 1
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Mssql_Functions | Renderer | 11
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Mssql_Predicates_NormalizedToBit | Renderer | 9
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | MysqlFamily_Functions_And_PortableDWithin | Renderer | 5
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_Crosses_IsUnsupported | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_Functions_WithDefaultAndExplicitTolerance | Renderer | 11
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_IsEmpty_IsUnsupported | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Oracle_Predicates_RelateMasks | Renderer | 8
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Postgres_Functions | Renderer | 11
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Postgres_Predicates | Renderer | 9
-R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | SupportsGeometryQuery_FalseOnUnsupportedDialect_AndRenderersThrow | Renderer | 2
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | MariaDb_Column_OmitsSrid | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mssql_Column_IsGeometry | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mssql_SpatialIndex_UsesGeometryGridAndBoundingBox | MssqlTableDdlBuilder | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mssql_SpatialIndex_WithoutBoundingBox_Throws | MssqlTableDdlBuilder | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mysql_Column_NotNullSrid_WhenIndexed | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Mysql_Column_RejectsZorM | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Oracle_Column_IsSdoGeometry | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Postgres_Column_AnySubtype_Nullable | Renderer | 1
-R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Postgres_Column_RendersTypmodWithDimensionAndSrid | Renderer | 1
 kept | Gehtsoft.EF.Test/JsonProperties/DataSelecting/JsonRealLifeTest.cs | RealLife_Customer_Queries | Value(string) | 4
 kept | Gehtsoft.EF.Test/Legacy/EntityTests.cs | TestEntitiesImpl | Value(string) | 3
 kept | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Cases | Value(string) | 2
@@ -32,11 +13,4 @@ kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_H
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_NamesTheTargetByItsTable | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_TakesTheTargetOfTheOwnerStatement | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Facades/StringApiRemovalTests.cs | TheDescriptorOfAQuery_IsNotATable | AddTable(QueryTableDescriptor) | 1
-R9 | Gehtsoft.EF.Test/SqlDb/LanguageSpecificsTypeTests.cs | Sqlite_JsonExtract_UnsafePath_Throws | Renderer | 1
-R9 | Gehtsoft.EF.Test/SqlDb/LanguageSpecificsTypeTests.cs | Sqlite_JsonExtract_ValidPath | Renderer | 1
 D | Gehtsoft.EF.Test/SqlDb/Query/Parameters.cs | CopyParams | CopyParametersFrom | 1
-R9 | Gehtsoft.EF.Test/SqlDb/SqlDbConnectionTest.cs | LanguageSpecific_FormatValue | Renderer | 1
-R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer | 1
-R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer override | 1
-R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryPredicate | Renderer | 1
-R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryPredicate | Renderer override | 1

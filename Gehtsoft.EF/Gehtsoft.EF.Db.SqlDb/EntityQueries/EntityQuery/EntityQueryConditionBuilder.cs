@@ -172,7 +172,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             // the dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before
             SqlExpr columnExpression = Conditions.ColumnExpression(AggFn.None, entity, column);
-            Conditions.InfoProvider.Specifics.JsonExtract(Conditions.TextOf(columnExpression), jsonPath, type, false);
+            Conditions.InfoProvider.Specifics.Generator.JsonExtract(Conditions.TextOf(columnExpression), jsonPath, type);
             var side = new SqlJsonValue(columnExpression, jsonPath, type);
             if (mCmpOp == null && Left == null)
                 mJsonEncodeType = type;
@@ -196,8 +196,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
             var operand = new SqlValue(operandWkb, DbType.Binary);
-            string b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
-            specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
+            string b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
+            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             return SetGeoSide(new SqlGeoPredicate(op, column, wkb, distance));
         }
@@ -214,7 +214,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SqlQueryStatement statement = ConditionBuilder.Embeddable(nativeSubquery, nameof(nativeSubquery));
             // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
             string b = "(" + nativeSubquery.PrepareEmbedded(statement, true) + ")";
-            specifics.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
+            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             return SetGeoSide(new SqlGeoPredicate(op, column, new SqlSubquery(statement), distance));
         }
 
@@ -234,10 +234,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (operandWkb != null)
             {
                 var operand = new SqlValue(operandWkb, DbType.Binary);
-                b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
+                b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
                 wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             }
-            specifics.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
+            specifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
             return SetGeoSide(new SqlGeoFunction(op, a: column, b: wkb, tolerance: tolerance), resultType);
         }
 
@@ -918,7 +918,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 arguments = new SqlExpr[] { arg };
             // a dynamic property is asked as the text of its value read alone (Phase 5)
             string[] texts = arguments.Select(a => conditions.TextOf(DynamicPropertyLowering.LowerCondition(a))).ToArray();
-            return conditions.InfoProvider.Specifics.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
+            return conditions.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
         }
 
         internal static SingleEntityQueryConditionBuilder Wrap(this SingleEntityQueryConditionBuilder builder, SqlFunctionId function, int? arg2 = null)

@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="SqliteSqlGenerator.Leaves.cs" />
     <Compile Include="SqliteSqlGenerator.cs" />
     <Compile Include="SqliteSqlGenerator.Ddl.cs" />
     <Compile Include="DateTimeTool.cs" />

@@ -396,7 +396,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         protected virtual string FinalizeCommand()
         {
-            if (mSpecifics.TerminateWithSemicolon)
+            if (mSpecifics.Generator.TerminateWithSemicolon)
             {
                 if (!EndsWithSemicolon(CommandTextBuilder))
                     CommandTextBuilder.Append(';');

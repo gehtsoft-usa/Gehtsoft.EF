@@ -12,7 +12,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
     public sealed class MySql8LanguageSpecifics : MysqlDbLanguageSpecifics
     {
         /// <summary>MySQL 8 binds a geometry column to a spatial reference system via the <c>SRID</c> attribute.</summary>
-        protected override void AppendColumnSrid(StringBuilder builder, GeometryColumnMetadata geo)
+        protected internal override void AppendColumnSrid(StringBuilder builder, GeometryColumnMetadata geo)
             => builder.Append(" SRID ").Append(geo.Srid);
     }
 }

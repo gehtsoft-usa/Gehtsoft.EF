@@ -12,6 +12,7 @@
   </ItemGroup>
 
    <ItemGroup>
+    <Compile Include="PostgresSqlGenerator.Leaves.cs" />
     <Compile Include="PostgresSqlGenerator.cs" />
     <Compile Include="PostgresSqlGenerator.Ddl.cs" />
     <Compile Include="PostgresQuery.cs" />

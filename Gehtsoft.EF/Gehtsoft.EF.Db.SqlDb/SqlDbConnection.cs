@@ -252,7 +252,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="descriptor"></param>
         /// <returns></returns>
-        public virtual CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
+        public CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
         {
             return new CreateTableBuilder(GetLanguageSpecifics(), descriptor);
         }
@@ -263,7 +263,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="descriptor"></param>
         /// <param name="index"></param>
         /// <returns></returns>
-        public virtual CreateIndexBuilder GetCreateIndexBuilder(TableDescriptor descriptor, CompositeIndex index)
+        public CreateIndexBuilder GetCreateIndexBuilder(TableDescriptor descriptor, CompositeIndex index)
         {
             return new CreateIndexBuilder(GetLanguageSpecifics(), descriptor, index);
         }
@@ -273,7 +273,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="descriptor"></param>
         /// <returns></returns>
-        public virtual DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
+        public DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
         {
             return new DropTableBuilder(GetLanguageSpecifics(), descriptor);
         }
@@ -284,7 +284,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="descriptor"></param>
         /// <param name="ignoreAutoIncrement"></param>
         /// <returns></returns>
-        public virtual InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
+        public InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
         {
             return new InsertQueryBuilder(GetLanguageSpecifics(), descriptor, ignoreAutoIncrement);
         }
@@ -296,7 +296,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="selectQuery"></param>
         /// <param name="ignoreAutoIncrement"></param>
         /// <returns></returns>
-        public virtual InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
+        public InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
         {
             return new InsertSelectQueryBuilder(GetLanguageSpecifics(), descriptor, selectQuery, ignoreAutoIncrement);
         }
@@ -306,7 +306,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="descriptor"></param>
         /// <returns></returns>
-        public virtual UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)
+        public UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)
         {
             return new UpdateQueryBuilder(GetLanguageSpecifics(), descriptor);
         }
@@ -316,7 +316,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="descriptor"></param>
         /// <returns></returns>
-        public virtual DeleteQueryBuilder GetDeleteQueryBuilder(TableDescriptor descriptor)
+        public DeleteQueryBuilder GetDeleteQueryBuilder(TableDescriptor descriptor)
         {
             return new DeleteQueryBuilder(GetLanguageSpecifics(), descriptor);
         }
@@ -328,7 +328,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="parentReferenceColumn"></param>
         /// <param name="rootParameter"></param>
         /// <returns></returns>
-        public virtual HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
+        public HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
             => new HierarchicalSelectQueryBuilder(GetLanguageSpecifics(), descriptor, parentReferenceColumn, rootParameter);
 
         /// <summary>
@@ -336,7 +336,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="descriptor"></param>
         /// <returns></returns>
-        public virtual SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
+        public SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
         {
             return new SelectQueryBuilder(GetLanguageSpecifics(), descriptor);
         }
@@ -487,7 +487,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// Gets query builder to modify the table.
         /// </summary>
         /// <returns></returns>
-        public virtual AlterTableQueryBuilder GetAlterTableQueryBuilder()
+        public AlterTableQueryBuilder GetAlterTableQueryBuilder()
         {
             return new AlterTableQueryBuilder(GetLanguageSpecifics());
         }
@@ -498,7 +498,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="name"></param>
         /// <param name="selectBuilder"></param>
         /// <returns></returns>
-        public virtual CreateViewBuilder GetCreateViewBuilder(string name, SelectQueryBuilder selectBuilder)
+        public CreateViewBuilder GetCreateViewBuilder(string name, SelectQueryBuilder selectBuilder)
         {
             return new CreateViewBuilder(GetLanguageSpecifics(), name, selectBuilder);
         }
@@ -508,7 +508,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="name"></param>
         /// <returns></returns>
-        public virtual DropViewBuilder GetDropViewBuilder(string name)
+        public DropViewBuilder GetDropViewBuilder(string name)
         {
             return new DropViewBuilder(GetLanguageSpecifics(), name);
         }
@@ -519,7 +519,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="descriptor"></param>
         /// <param name="name"></param>
         /// <returns></returns>
-        public virtual DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
+        public DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
         {
             return new DropIndexBuilder(GetLanguageSpecifics(), descriptor.Name, name);
         }
@@ -587,7 +587,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         /// <param name="firstQuery">The first query in union</param>
         /// <returns></returns>
-        public virtual UnionQueryBuilder GetUnionQueryBuilder(SelectQueryBuilder firstQuery)
+        public UnionQueryBuilder GetUnionQueryBuilder(SelectQueryBuilder firstQuery)
         {
             var u = new UnionQueryBuilder(GetLanguageSpecifics());
             u.AddQuery(firstQuery, false);

@@ -35,6 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="QueryModel\Generation\SqlGenerator.Leaves.cs" />
     <Compile Include="QueryModel\**\*.cs" />
     <Compile Include="EfSqlException.cs" />
     <Compile Include="Catalog\CatalogTableDto.cs" />

@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="MysqlSqlGenerator.Leaves.cs" />
     <Compile Include="MysqlSqlGenerator.cs" />
     <Compile Include="MysqlSqlGenerator.Ddl.cs" />
     <Compile Include="MysqlConnection.cs" />

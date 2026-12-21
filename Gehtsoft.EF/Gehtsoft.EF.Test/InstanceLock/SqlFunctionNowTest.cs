@@ -11,7 +11,7 @@ using Xunit;
 namespace Gehtsoft.EF.Test.InstanceLock
 {
     /// <summary>
-    /// Cross-driver test of the two clock functions added to <see cref="SqlDbLanguageSpecifics.GetSqlFunction"/>:
+    /// Cross-driver test of the two clock functions added to <see cref="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlGenerator.GetSqlFunction"/>:
     /// <see cref="SqlFunctionId.Now"/> (current UTC timestamp in the dialect's DateTime representation)
     /// and <see cref="SqlFunctionId.LinuxSeconds"/> (integer unix epoch seconds). Each expression is
     /// selected on every configured database and checked against the client's own current UTC time.

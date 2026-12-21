@@ -53,7 +53,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SqlHierarchySource Hierarchy()
         {
             // the prefix is always added to the root parameter, as before (a parameter node drops one when rendered)
-            SqlExpr root = mRootParameterName == null ? null : new SqlParam(mSpecifics.ParameterInQueryPrefix + mRootParameterName);
+            SqlExpr root = mRootParameterName == null ? null : new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + mRootParameterName);
             return new SqlHierarchySource(mDescriptor, mReferenceColumn, root, IdOnlyMode);
         }
 

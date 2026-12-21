@@ -46,15 +46,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     if (parameterName.ContainsScalar())
                         throw new ArgumentException("The query must not contain string scalars", nameof(parameterName));
             // the prefix is always added, as before (a parameter node drops one prefix when it is rendered)
-            var parameter = new SqlParam(mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name));
+            var parameter = new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name));
             if (column.Geometry != null)
             {
                 // A geometry column stores WKB but the engine's column type is the native spatial type, so
                 // the bound WKB parameter is wrapped in the dialect's constructor - the SET-side twin of the
                 // INSERT auto-wrap. A caller wanting a different expression gives it to AddUpdateColumn as a node.
                 // The dialect is asked first, so that one without geometry throws here, as before.
-                mSpecifics.GeometryFunction(new GeoFunctionRequest(
-                    SqlGeoFunctionId.FromWkb, parameter: mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
+                mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
+                    SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
                 AddAssignment(new SqlAssignment(column, new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: parameter, srid: column.Geometry.Srid)));
             }
             else

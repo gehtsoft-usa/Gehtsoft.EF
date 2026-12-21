@@ -135,9 +135,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// Where the dialect needs every non-aggregate result column in GROUP BY, adds the missing ones; as today,
-        /// only for a query that has a GROUP BY and an aggregate. Compares by structure and, when
-        /// <paramref name="textOf"/> is given, by text as well: while transitional text exists, a column reference
-        /// and the same column written as text are one item (Phase 2 plan, rule 3).
+        /// only for a query that has a GROUP BY and an aggregate. Compares by structure.
         /// </summary>
         public static SqlStatement CompleteGroupBy(SqlStatement statement, SqlDbLanguageSpecifics specifics)
         {

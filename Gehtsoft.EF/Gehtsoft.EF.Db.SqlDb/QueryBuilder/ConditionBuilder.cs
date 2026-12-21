@@ -136,7 +136,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SingleConditionBuilder JsonValueCore(QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
         {
             SqlExpr column = Builder.ColumnExpression(AggFn.None, entity, columnInfo);
-            Builder.InfoProvider.Specifics.JsonExtract(Builder.TextOf(column), jsonPath, type, false);
+            Builder.InfoProvider.Specifics.Generator.JsonExtract(Builder.TextOf(column), jsonPath, type);
             return SetSide(new SqlJsonValue(column, jsonPath, type));
         }
 
@@ -167,9 +167,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             SqlExpr a = Builder.ColumnExpression(AggFn.None, entity, column);
-            string b = specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
+            string b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
                 parameter: Builder.ParameterText(parameterName), srid: column.Geometry.Srid));
-            specifics.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
+            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
             var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
             return SetSide(new SqlGeoPredicate(op, a, wkb, distance));
         }
@@ -203,7 +203,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             // the subquery is a native geometry operand: embedded as it is (no ST_GeomFromWKB constructor wrap)
             SqlQueryStatement statement = ConditionBuilder.Embeddable(subquery, nameof(subquery));
             string b = "(" + subquery.PrepareEmbedded(statement, false) + ")";
-            specifics.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
+            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
             return SetSide(new SqlGeoPredicate(op, a, new SqlSubquery(statement), distance));
         }
 
@@ -235,9 +235,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             SqlExpr a = Builder.ColumnExpression(AggFn.None, entity, column);
-            string b = parameterName == null ? null : specifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
+            string b = parameterName == null ? null : specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
                 parameter: Builder.ParameterText(parameterName), srid: column.Geometry.Srid));
-            specifics.GeometryFunction(new GeoFunctionRequest(op, a: Builder.TextOf(a), b: b, tolerance: tolerance));
+            specifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: Builder.TextOf(a), b: b, tolerance: tolerance));
             SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
             return SetSide(new SqlGeoFunction(op, a: a, b: wkb, tolerance: tolerance));
         }
@@ -534,7 +534,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
             // a function the dialect does not know leaves the side empty, as before
             string[] texts = arguments.Select(a => builder.Builder.TextOf(a)).ToArray();
-            SqlExpr wrapped = builder.Builder.InfoProvider.Specifics.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
+            SqlExpr wrapped = builder.Builder.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
             if (builder.HasOp)
                 builder.Right = wrapped;
             else
@@ -846,7 +846,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (parameterName == null)
                 return null;
-            string prefix = InfoProvider.Specifics.ParameterInQueryPrefix;
+            string prefix = InfoProvider.Specifics.Generator.ParameterInQueryPrefix;
             if (!string.IsNullOrEmpty(prefix) && !parameterName.StartsWith(prefix))
                 parameterName = prefix + parameterName;
             return parameterName;
@@ -916,7 +916,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                         return new SqlExists(subquery, op == CmpOp.NotExists);
                     break;
             }
-            InfoProvider.Specifics.GetOp(op, TextOf(left), TextOf(right));     // an operation the dialect does not know throws, as before
+            // an operation no dialect knows throws, as the operator renderer of the dialect did before
+            if (!Enum.IsDefined(typeof(CmpOp), op))
+                throw new EfSqlException(EfExceptionCode.UnknownOperator);
             throw new InvalidOperationException($"The condition {op} misses a side");
         }
 
@@ -944,7 +946,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 return;
             BeforeChange();
             if (Current.Items.Count > 0)
-                InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
+                InfoProvider.Specifics.Generator.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
             Current.Items.Add(new KeyValuePair<LogOp, SqlExpr>(logOp, condition));
         }
 
@@ -1016,7 +1018,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             SetCurrentSignleConditionBuilder(null);
             BeforeChange();
             if (Current.Items.Count > 0)
-                InfoProvider.Specifics.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
+                InfoProvider.Specifics.Generator.GetLogOp(logOp);     // an operation the dialect does not know throws, as before
             Frames.Add(new Frame(logOp));
             return new OpBracket(this, logOp);
         }

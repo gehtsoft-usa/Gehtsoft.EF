@@ -89,10 +89,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual string PackageOneCommand(IReadOnlyList<SqlDdlStep> steps)
         {
             var text = new StringBuilder();
-            text.Append(Specifics.PreBlock);
+            text.Append(PreBlock);
             foreach (SqlDdlStep step in steps)
                 PackageStep(text, step);
-            text.Append(Specifics.PostBlock);
+            text.Append(PostBlock);
             return text.ToString();
         }
 
@@ -101,7 +101,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// What ends a direct step in a one-command script, and a statement of a batch (<see cref="RenderBatch"/>):
         /// the statement terminator and a line break.
         /// </summary>
-        protected string DirectStepEnd => Specifics.StatementTerminator + "\r\n";
+        protected string DirectStepEnd => StatementTerminator + "\r\n";
 
         protected virtual void PackageStep(StringBuilder text, SqlDdlStep step)
         {
@@ -111,10 +111,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 return;
             }
             NewLine(text);
-            text.Append(Specifics.PreQueryInBlock).Append(QuoteInBlock(step.Text));
-            if (Specifics.TerminateWithSemicolon)
+            text.Append(PreQueryInBlock).Append(QuoteInBlock(step.Text));
+            if (TerminateWithSemicolon)
                 text.Append(';');
-            text.Append(Specifics.PostQueryInBlock);
+            text.Append(PostQueryInBlock);
         }
 
         /// <summary>Starts a new line unless the text is empty or already at the start of a line.</summary>
@@ -317,7 +317,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             if (column.Geometry != null)
             {
                 // the dialect writes the whole geometry column tail (type, SRID, NOT NULL)
-                text.Append(column.Name).Append(' ').Append(Specifics.GeometryColumnDDL(column));
+                text.Append(column.Name).Append(' ').Append(GeometryColumnDDL(column));
                 return;
             }
 
@@ -343,9 +343,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// A default value as a literal. The one place DDL writes a string literal (DESIGN.md §12): the dialect's
-        /// <see cref="SqlDbLanguageSpecifics.FormatValue"/>, with its restrictions.
+        /// <see cref="FormatValue"/>, with its restrictions.
         /// </summary>
-        protected virtual string DefaultLiteral(object value) => Specifics.FormatValue(value);
+        protected virtual string DefaultLiteral(object value) => FormatValue(value);
 
         /// <summary>Anything a dialect writes after the column (SQLite: the inline reference of a column added by ALTER).</summary>
         protected virtual void ColumnDefinitionTail(StringBuilder text, TableDescriptor.ColumnInfo column, bool alter)

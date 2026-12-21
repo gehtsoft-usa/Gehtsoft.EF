@@ -70,7 +70,6 @@ namespace Gehtsoft.EF.Test.QueryModel
             // operations on SQL text: the MySQL text subquery, the text node, the prefix of a text subquery, the
             // update and insert expressions, the parameter group (step 2); the placeholders, the statement kind by
             // "INSERT ", the generator's own short names (step 3); the operator renderer (step 4)
-            ["text|Gehtsoft.EF.Db.SqlDb/SqlLanguageSpecifics.cs"] = 4,
             ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 1,
         };
 
@@ -90,7 +89,7 @@ namespace Gehtsoft.EF.Test.QueryModel
             // a statement quoted as the string literal of a PL/SQL block
             ["text|Gehtsoft.EF.Db.OracleDb/OracleSqlGenerator.Ddl.cs"] = 1,
             // a JSON path, validated, turned into the PostgreSQL path array
-            ["text|Gehtsoft.EF.Db.PostgresDb/PostgresLanguageSpecifics.cs"] = 5,
+            ["text|Gehtsoft.EF.Db.PostgresDb/PostgresSqlGenerator.Leaves.cs"] = 5,
             // URLs, XML escaping and names of OData
             ["text|Gehtsoft.EF.Db.SqlDb.OData/DocumentBuilder.cs"] = 2,
             ["text|Gehtsoft.EF.Db.SqlDb.OData/Extensions.cs"] = 5,

@@ -191,7 +191,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
-        /// Remembers the names this command gave its sources, for <see cref="WrittenName"/>: a source of a query embedded
+        /// Remembers the names this command gave its sources, for <see cref="SqlSource.WrittenName"/>: a source of a query embedded
         /// in another is named by the command of the outer one, which its own builder does not see.
         /// </summary>
         public void RememberNames()
@@ -313,7 +313,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string NamedParameter(SqlParam param)
         {
             string name = param.Name;
-            string prefix = Specifics.ParameterInQueryPrefix;
+            string prefix = Specifics.Generator.ParameterInQueryPrefix;
             if (!string.IsNullOrEmpty(prefix) && name.StartsWith(prefix, StringComparison.Ordinal))
                 name = name.Substring(prefix.Length);
             if (!Options.TextOnly && (mParameterNames == null || !mParameterNames.Contains(name)))
@@ -321,7 +321,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return Reference(name);
         }
 
-        private string Reference(string name) => Specifics.ParameterInQueryPrefix + name;
+        private string Reference(string name) => Specifics.Generator.ParameterInQueryPrefix + name;
 
         internal sealed class NodeIdentity : IEqualityComparer<SqlValue>
         {

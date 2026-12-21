@@ -41,7 +41,7 @@ namespace Gehtsoft.EF.Db.OracleDb
                     throw new ArgumentException("Illegal string content", nameof(value));
                 return "'" + s + "'";
             }
-            return Specifics.FormatValue(value);
+            return FormatValue(value);
         }
 
         private static string SequenceName(TableDescriptor.ColumnInfo column) => column.Table.Name + "_" + column.Name;
@@ -153,10 +153,10 @@ namespace Gehtsoft.EF.Db.OracleDb
 
         private void IgnoringBlock(StringBuilder text, SqlDdlStep step)
         {
-            text.Append(Specifics.PreBlock)
-                .Append(Specifics.PreQueryInBlock).Append(QuoteInBlock(step.Text)).Append(Specifics.PostQueryInBlock)
+            text.Append(PreBlock)
+                .Append(PreQueryInBlock).Append(QuoteInBlock(step.Text)).Append(PostQueryInBlock)
                 .Append(ExceptionHandler)
-                .Append(Specifics.PostBlock);
+                .Append(PostBlock);
         }
     }
 }

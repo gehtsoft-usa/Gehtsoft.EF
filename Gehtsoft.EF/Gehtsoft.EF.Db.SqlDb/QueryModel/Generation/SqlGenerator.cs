@@ -29,10 +29,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlDbLanguageSpecifics Specifics { get; }
 
         /// <summary>The text the dialect writes before the name of a parameter (Phase 8: read by the tests that expect it).</summary>
-        public string ParameterPrefix => Specifics.ParameterInQueryPrefix;
+        public string ParameterPrefix => ParameterInQueryPrefix;
 
         /// <summary>The keyword the dialect writes between a table and its alias; empty or null when it writes none.</summary>
-        public string TableAliasKeyword => Specifics.TableAliasInSelect;
+        public string TableAliasKeyword => TableAliasInSelect;
 
         // ---- compile -----------------------------------------------------------------------------------
 
@@ -380,7 +380,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         protected void AppendAlias(string alias, SqlWriter w)
         {
-            string keyword = Specifics.TableAliasInSelect;
+            string keyword = TableAliasInSelect;
             w.Append(' ');
             if (!string.IsNullOrEmpty(keyword))
                 w.Append(keyword).Append(' ');
@@ -398,7 +398,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             string table = hierarchy.Table.Name;
             string id = hierarchy.Table.PrimaryKey.Name;
             string parent = hierarchy.ParentColumn.Name;
-            string keyword = string.IsNullOrEmpty(Specifics.TableAliasInSelect) ? " " : " " + Specifics.TableAliasInSelect + " ";
+            string keyword = string.IsNullOrEmpty(TableAliasInSelect) ? " " : " " + TableAliasInSelect + " ";
 
             w.Append("WITH RECURSIVE ").Append(tree).Append(hierarchy.IdOnly ? " (id) AS (" : " (id, parent, level) AS (");
             w.Append("SELECT ").Append(id).Append(hierarchy.IdOnly ? "" : ", " + parent + ", 1");
@@ -430,7 +430,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 w.Append(" LIMIT ").Append(select.Limit);
             else if (select.Skip > 0)
             {
-                if (Specifics.SelectRequiresLimitWhenOffsetIsSet)
+                if (SelectRequiresLimitWhenOffsetIsSet)
                     w.Append(" LIMIT 1000000 OFFSET ").Append(select.Skip);
                 else
                     w.Append(" OFFSET ").Append(select.Skip);
@@ -597,13 +597,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>Several statements in one command, the way MultiSqlQueryBuilder joins them today.</summary>
         protected virtual void RenderBatch(SqlBatch batch, SqlWriter w)
         {
-            w.Append(Specifics.PreBlock);
+            w.Append(PreBlock);
             foreach (SqlStatement statement in batch.Statements)
             {
                 RenderStatement(statement, w);
                 w.Append(DirectStepEnd);
             }
-            w.Append(Specifics.PostBlock);
+            w.Append(PostBlock);
         }
 
         // ---- result column names -----------------------------------------------------------------------
@@ -794,7 +794,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (node.Op == SqlBinaryOp.Concat)
             {
-                string text = Specifics.GetSqlFunction(SqlFunctionId.Concat, RenderArguments(new[] { node.Left, node.Right }, w, true));
+                string text = GetSqlFunction(SqlFunctionId.Concat, RenderArguments(new[] { node.Left, node.Right }, w, true));
                 w.Append(text ?? throw new EfSqlException(EfExceptionCode.FeatureNotSupported));
                 return;
             }
@@ -921,7 +921,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         protected internal virtual void RenderCall(SqlCall node, SqlWriter w)
         {
-            string text = Specifics.GetSqlFunction(node.Function, RenderArguments(node.Arguments, w, node.Function == SqlFunctionId.Like));
+            string text = GetSqlFunction(node.Function, RenderArguments(node.Arguments, w, node.Function == SqlFunctionId.Like));
             w.Append(text ?? throw new EfSqlException(EfExceptionCode.FeatureNotSupported));
         }
 
@@ -951,13 +951,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         protected internal virtual void RenderJsonValue(SqlJsonValue node, SqlWriter w) =>
-            w.Append(Specifics.JsonExtract(Text(node.Column, w), node.Path, node.ValueType, false));
+            w.Append(JsonExtract(Text(node.Column, w), node.Path, node.ValueType));
 
         protected internal virtual void RenderGeoFunction(SqlGeoFunction node, SqlWriter w) =>
-            w.Append(Specifics.GeometryFunction(new GeoFunctionRequest(node.Function, Text(node.A, w), Text(node.B, w), Text(node.Parameter, w), node.Srid, node.Tolerance)));
+            w.Append(GeometryFunction(new GeoFunctionRequest(node.Function, Text(node.A, w), Text(node.B, w), Text(node.Parameter, w), node.Srid, node.Tolerance)));
 
         protected internal virtual void RenderGeoPredicate(SqlGeoPredicate node, SqlWriter w) =>
-            w.Append(Specifics.GeometryPredicate(new GeoPredicateRequest(node.Predicate, Text(node.A, w), Text(node.B, w), node.Distance, node.Tolerance)));
+            w.Append(GeometryPredicate(new GeoPredicateRequest(node.Predicate, Text(node.A, w), Text(node.B, w), node.Distance, node.Tolerance)));
 
         /// <summary>The next value of a sequence: only a dialect that fills a column from a sequence has one.</summary>
         protected internal virtual void RenderSequenceValue(SqlSequenceValue node, SqlWriter w) =>

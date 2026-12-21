@@ -9,6 +9,7 @@ using Gehtsoft.EF.Db.PostgresDb;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.Metadata;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities.Geometry;
 using Gehtsoft.EF.Test.Utils.DummyDb;
 using Xunit;
@@ -48,42 +49,42 @@ namespace Gehtsoft.EF.Test.Geo.TableManagement
         public void Postgres_Column_RendersTypmodWithDimensionAndSrid()
         {
             var col = GeoColumn("shape", 4326, GeometrySubtype.Point, hasZ: true, hasM: true, nullable: false);
-            new PostgresDbLanguageSpecifics().GeometryColumnDDL(col).Should().Be("geometry(PointZM,4326) NOT NULL");
+            new PostgresDbLanguageSpecifics().Generator.GeometryColumnDDL(col).Should().Be("geometry(PointZM,4326) NOT NULL");
         }
 
         [Fact]
         public void Postgres_Column_AnySubtype_Nullable()
         {
             var col = GeoColumn("shape", 3857, GeometrySubtype.Geometry, false, false, nullable: true);
-            new PostgresDbLanguageSpecifics().GeometryColumnDDL(col).Should().Be("geometry(Geometry,3857)");
+            new PostgresDbLanguageSpecifics().Generator.GeometryColumnDDL(col).Should().Be("geometry(Geometry,3857)");
         }
 
         [Fact]
         public void Mssql_Column_IsGeometry()
         {
             var col = GeoColumn("shape", 4326, GeometrySubtype.Point, false, false, nullable: false);
-            new MssqlDbLanguageSpecifics().GeometryColumnDDL(col).Should().Be("geometry NOT NULL");
+            new MssqlDbLanguageSpecifics().Generator.GeometryColumnDDL(col).Should().Be("geometry NOT NULL");
         }
 
         [Fact]
         public void Oracle_Column_IsSdoGeometry()
         {
             var col = GeoColumn("shape", 4326, GeometrySubtype.Point, false, false, nullable: true);
-            new OracleDbLanguageSpecifics().GeometryColumnDDL(col).Should().Be("SDO_GEOMETRY");
+            new OracleDbLanguageSpecifics().Generator.GeometryColumnDDL(col).Should().Be("SDO_GEOMETRY");
         }
 
         [Fact]
         public void Mysql_Column_NotNullSrid_WhenIndexed()
         {
             var col = GeoColumn("shape", 4326, GeometrySubtype.Polygon, false, false, nullable: true, NoBox("shape_sidx"));
-            new MySql8LanguageSpecifics().GeometryColumnDDL(col).Should().Be("POLYGON NOT NULL SRID 4326");
+            new MySql8LanguageSpecifics().Generator.GeometryColumnDDL(col).Should().Be("POLYGON NOT NULL SRID 4326");
         }
 
         [Fact]
         public void Mysql_Column_RejectsZorM()
         {
             var col = GeoColumn("shape", 4326, GeometrySubtype.Point, hasZ: true, hasM: false, nullable: false);
-            ((Action)(() => new MySql8LanguageSpecifics().GeometryColumnDDL(col)))
+            ((Action)(() => new MySql8LanguageSpecifics().Generator.GeometryColumnDDL(col)))
                 .Should().Throw<EfSqlException>()
                 .Which.ErrorCode.Should().Be(EfExceptionCode.FeatureNotSupported);
         }
@@ -93,18 +94,27 @@ namespace Gehtsoft.EF.Test.Geo.TableManagement
         {
             // MariaDB has no SRID column attribute; the dialect must not emit it.
             var col = GeoColumn("shape", 4326, GeometrySubtype.Polygon, false, false, nullable: true, NoBox("shape_sidx"));
-            new MariaDbLanguageSpecifics().GeometryColumnDDL(col).Should().Be("POLYGON NOT NULL");
+            new MariaDbLanguageSpecifics().Generator.GeometryColumnDDL(col).Should().Be("POLYGON NOT NULL");
+        }
+
+        // The spatial indexes of the column as the SQL Server generator writes them (what MssqlTableDdlBuilder.
+        // HandleGeometryAfterQuery appended before Phase 9 removed the builder).
+        private static string MssqlSpatialIndexes(TableDescriptor.ColumnInfo column)
+        {
+            var generator = new MssqlDbLanguageSpecifics().Generator;
+            var text = new StringBuilder();
+            foreach (var index in column.Geometry.Indexes)
+                foreach (SqlDdlStep step in generator.DdlSteps(new SqlCreateIndex(column.Table, SqlIndex.ForSpatial(column, index))))
+                    text.Append("\r\n").Append(step.Text);
+            return text.ToString();
         }
 
         [Fact]
         public void Mssql_SpatialIndex_UsesGeometryGridAndBoundingBox()
         {
             var col = InTable("geo_t", GeoColumn("shape", 4326, GeometrySubtype.Point, false, false, false, Box("shape_sidx")));
-            var builder = new MssqlTableDdlBuilder(new MssqlDbLanguageSpecifics());
-            var sb = new StringBuilder();
 
-            builder.HandleGeometryAfterQuery(sb, col);
-            string sql = sb.ToString();
+            string sql = MssqlSpatialIndexes(col);
 
             sql.Should().Contain("CREATE SPATIAL INDEX");
             sql.Should().Contain("USING GEOMETRY_GRID");
@@ -115,9 +125,8 @@ namespace Gehtsoft.EF.Test.Geo.TableManagement
         public void Mssql_SpatialIndex_WithoutBoundingBox_Throws()
         {
             var col = InTable("geo_t", GeoColumn("shape", 4326, GeometrySubtype.Point, false, false, false, NoBox("shape_sidx")));
-            var builder = new MssqlTableDdlBuilder(new MssqlDbLanguageSpecifics());
 
-            ((Action)(() => builder.HandleGeometryAfterQuery(new StringBuilder(), col)))
+            ((Action)(() => MssqlSpatialIndexes(col)))
                 .Should().Throw<EfSqlException>()
                 .Which.ErrorCode.Should().Be(EfExceptionCode.FeatureNotSupported);
         }

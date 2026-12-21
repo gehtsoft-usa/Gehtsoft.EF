@@ -572,7 +572,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SqlExpr JsonExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
             SqlExpr node = ColumnNode(column, entity);
-            mSpecifics.JsonExtract(TextOf(node), jsonPath, type, false);
+            mSpecifics.Generator.JsonExtract(TextOf(node), jsonPath, type);
             return new SqlJsonValue(node, jsonPath, type);
         }
 
@@ -595,7 +595,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             SqlExpr node = ColumnNode(column, entity);
             if (form == GeometryValueForm.Native)
                 return node;
-            mSpecifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.AsBinary, TextOf(node)));
+            mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.AsBinary, TextOf(node)));
             return new SqlGeoFunction(SqlGeoFunctionId.AsBinary, a: node);
         }
 
@@ -695,12 +695,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SqlExpr GeometryScalarExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SqlGeoFunctionId op, string parameterName, double tolerance)
         {
             SqlExpr node = ColumnNode(column, entity);
-            string b = parameterName == null ? null : mSpecifics.GeometryFunction(new GeoFunctionRequest(
-                SqlGeoFunctionId.FromWkb, parameter: mSpecifics.ParameterInQueryPrefix + parameterName, srid: column.Geometry.Srid));
-            mSpecifics.GeometryFunction(new GeoFunctionRequest(op, a: TextOf(node), b: b, tolerance: tolerance));
+            string b = parameterName == null ? null : mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
+                SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + parameterName, srid: column.Geometry.Srid));
+            mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: TextOf(node), b: b, tolerance: tolerance));
             // the parameter is named with the prefix always added, as the text above does
             SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb,
-                parameter: new SqlParam(mSpecifics.ParameterInQueryPrefix + parameterName), srid: column.Geometry.Srid);
+                parameter: new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + parameterName), srid: column.Geometry.Srid);
             return new SqlGeoFunction(op, a: node, b: wkb, tolerance: tolerance);
         }
 

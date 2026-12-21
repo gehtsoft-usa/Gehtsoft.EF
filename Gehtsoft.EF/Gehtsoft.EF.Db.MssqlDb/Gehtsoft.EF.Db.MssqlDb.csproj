@@ -14,12 +14,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="MssqlSqlGenerator.Leaves.cs" />
     <Compile Include="MssqlSqlGenerator.cs" />
     <Compile Include="MssqlSqlGenerator.Ddl.cs" />
     <Compile Include="MssqlConnection.cs" />
     <Compile Include="MssqlDbLanguageSpecifics.cs" />
     <Compile Include="MssqlQuery.cs" />
-    <Compile Include="MssqlTableDdlBuilder.cs" />
     <Compile Include="MssqlTransaction.cs" />
   </ItemGroup>
 
