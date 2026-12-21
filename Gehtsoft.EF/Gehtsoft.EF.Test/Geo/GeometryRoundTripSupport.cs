@@ -27,7 +27,7 @@ namespace Gehtsoft.EF.Test.Geo
 
         // INSERT/UPDATE rely on the geometry auto-wrap: the builders detect the column's Geometry metadata
         // and wrap the bound WKB parameter in the dialect's FromWkb constructor with no explicit expression.
-        // (The explicit SetColumnValueExpressions/AddUpdateColumnExpression override path keeps its own live
+        // (The explicit SetColumnValue/AddUpdateColumn expression override path keeps its own live
         // coverage through the playground; here we exercise the metadata-driven auto-wrap end to end.)
         public static void InsertShape(SqlDbConnection connection, TableDescriptor table, TableDescriptor.ColumnInfo shape, Geometry value)
         {

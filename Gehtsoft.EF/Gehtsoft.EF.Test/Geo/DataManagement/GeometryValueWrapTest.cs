@@ -16,8 +16,8 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
     /// column's <see cref="TableDescriptor.ColumnInfo.Geometry"/> metadata and wrap the bound WKB parameter
     /// in the dialect's constructor function automatically - the metadata-driven auto-wrap (mirrors the
     /// autoincrement metadata emission in the same INSERT loop). An explicit value expression
-    /// (<see cref="InsertQueryBuilder.SetColumnValueExpressions"/> /
-    /// <see cref="UpdateQueryBuilder.AddUpdateColumnExpression"/>) still overrides it, and non-geometry
+    /// (<see cref="InsertQueryBuilder.SetColumnValue(string, Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr)"/> /
+    /// <see cref="UpdateQueryBuilder.AddUpdateColumn(TableDescriptor.ColumnInfo, Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr)"/>) still overrides it, and non-geometry
     /// columns stay plain parameters. The dummy dialect renders the portable OGC grammar (per-driver
     /// renderings are covered by GeometryRenderTest); this asserts the driver-agnostic builder wiring emits
     /// the wrapped expression exactly. (The test SQL grammar has no generic function-call / function-valued
