@@ -97,8 +97,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     {
         public SqlParam(string name, DbType? dbType = null)
         {
-            if (string.IsNullOrEmpty(name))
-                throw new ArgumentException("A parameter needs a name", nameof(name));
+            SqlNames.CheckParameterName(name, nameof(name));
             Name = name;
             ParamType = dbType;
         }

@@ -178,12 +178,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         // The query of a step: the statement compiled, its values bound by the compile, and, where the step holds the
-        // caller's condition or values, the parameters the caller bound by name (decision 2 of the Phase 5 plan).
+        // caller's condition or values, the parameters the caller bound by name (decision 2 of the Phase 5 plan) that
+        // the statement uses (Phase 9 step 5).
         private SqlDbQuery Query(AQueryBuilder statement, bool callerParameters)
         {
             SqlDbQuery query = mConnection.GetQuery(statement);
             if (callerParameters && mCallerParameters != null)
-                query.CopyParametersFrom(mCallerParameters, callerBoundOnly: true);
+                query.BindParametersItUses(mCallerParameters);
             return query;
         }
     }

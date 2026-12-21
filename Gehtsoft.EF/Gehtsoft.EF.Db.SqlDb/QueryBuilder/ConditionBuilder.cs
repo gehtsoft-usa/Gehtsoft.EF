@@ -17,12 +17,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public interface IConditionBuilderInfoProvider
     {
         SqlDbLanguageSpecifics Specifics { get; }
-
-        /// <summary>
-        /// Whether the owning builder suppresses the string-scalar guard on raw condition operands.
-        /// See <see cref="AQueryBuilder.SuppressScalarProtection"/>.
-        /// </summary>
-        bool SuppressScalarProtection { get; }
     }
 
     /// <summary>
@@ -130,8 +124,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public SingleConditionBuilder JsonValue(TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
             => JsonValueCore(null, columnInfo, jsonPath, type);
 
-        // The JSON extraction is a framework-generated expression containing a quoted path literal,
-        // so it bypasses the raw-scalar guard (as the function Wrap does), setting the side directly.
+        // The JSON extraction is a node (the path is validated), set as the side.
         // The dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before.
         private SingleConditionBuilder JsonValueCore(QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
         {
@@ -229,8 +222,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public SingleConditionBuilder GeoScalar(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, string parameterName = null, double tolerance = 0)
             => GeoScalarCore(op, null, column, parameterName, tolerance);
 
-        // Geometry expressions are framework-generated (some carry a quoted literal - the Oracle RELATE
-        // mask), so they bypass the raw-scalar guard, setting the side directly (like the JSON value).
+        // A geometry expression is a node, set as the side (like the JSON value).
         private SingleConditionBuilder GeoScalarCore(SqlGeoFunctionId op, QueryBuilderEntity entity, TableDescriptor.ColumnInfo column, string parameterName, double tolerance)
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
@@ -253,17 +245,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 return SetSide(null);   // no side, as the text of a null name was
             if (name.Length == 0)
                 throw new ArgumentException("A parameter needs a name", nameof(name));
-            // the name goes into the text: guarded as when it went through the text API (until Phase 9 step 5)
-            CheckScalar(Builder.ParameterText(name), nameof(name));
+            // the name must be an identifier (the node checks it, design §12)
             return SetSide(new SqlParam(name));
-        }
-
-        // The scalar guard, for text the builder puts into the SQL itself.
-        private void CheckScalar(string text, string parameterName)
-        {
-            if (!Builder.InfoProvider.SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries &&
-                text.ContainsScalar())
-                throw new ArgumentException("Query should not consists of string scalars", parameterName);
         }
 
         /// <summary>
@@ -277,7 +260,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 throw new ArgumentNullException(nameof(names));
             if (names.Length == 0 || names.Any(string.IsNullOrEmpty))
                 throw new ArgumentException("A list of parameters needs at least one name, and every parameter a name", nameof(names));
-            CheckScalar(string.Join(", ", names.Select(Builder.ParameterText)), nameof(names));
             return SetSide(new SqlValueList(names.Select(name => new SqlParam(name))));
         }
 
@@ -289,8 +271,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public SingleConditionBuilder Query(AQueryBuilder builder)
         {
             SqlQueryStatement statement = ConditionBuilder.Embeddable(builder, nameof(builder));
-            // the statement is embedded (Phase 4, step 4); its text is still checked as the text was
-            CheckScalar(builder.PrepareEmbedded(statement, false), nameof(builder));
+            // the statement is embedded (Phase 4, step 4); the builder is prepared, as before
+            builder.PrepareEmbedded(statement, false);
             return SetSide(new SqlSubquery(statement));
         }
 
@@ -841,7 +823,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal string TextOf(SqlExpr expression) => expression == null ? null : InfoProvider.Specifics.Generator.ExpressionText(expression);
 
-        /// <summary>The text of a parameter name in a condition, for the scalar guard and the renderers.</summary>
+        /// <summary>The text of a parameter name in a condition, for the renderers asked first.</summary>
         internal string ParameterText(string parameterName)
         {
             if (parameterName == null)

@@ -165,8 +165,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return SetJsonSide(column, entity, jsonPath, type);
         }
 
-        // Renders the JSON extraction (a framework-generated expression with a quoted path literal)
-        // and sets it as the current side directly, bypassing the raw-scalar guard; remembers the
+        // Sets the JSON extraction (a node; the path is validated) as the current side; remembers the
         // value type so a following Value() can bind the parameter.
         private SingleEntityQueryConditionBuilder SetJsonSide(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
@@ -254,8 +253,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return columnExpression;
         }
 
-        // A geometry expression is framework-generated (some carry a quoted literal - the Oracle RELATE
-        // mask), so it bypasses the raw-scalar guard, setting the side directly (like SetJsonSide). For a
+        // Sets a geometry expression (a node) as the current side, like SetJsonSide. For a
         // scalar, resultType lets a following comparison value bind without an explicit type.
         private SingleEntityQueryConditionBuilder SetGeoSide(SqlExpr expression, DbType? resultType = null) => SetSide(expression, resultType);
 
@@ -299,15 +297,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 return SetSide(null);   // no side, as the text of a null name was
             if (name.Length == 0)
                 throw new ArgumentException("A parameter needs a name", nameof(name));
-            CheckScalar(Conditions.ParameterText(name), nameof(name));
+            // the name must be an identifier (the node checks it, design §12)
             return SetSide(new SqlParam(name));
-        }
-
-        // The scalar guard of a parameter name, which the SQL takes as it is.
-        private static void CheckScalar(string text, string parameterName)
-        {
-            if (SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries && text.ContainsScalar())
-                throw new ArgumentException("Query should not consists of string scalars", parameterName);
         }
 
         /// <summary>
@@ -321,7 +312,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 throw new ArgumentNullException(nameof(name));
             if (name.Length == 0 || name.Any(string.IsNullOrEmpty))
                 throw new ArgumentException("A list of parameters needs at least one name, and every parameter a name", nameof(name));
-            CheckScalar(string.Join(", ", name.Select(Conditions.ParameterText)), nameof(name));
             return SetSide(new SqlValueList(name.Select(n => new SqlParam(n))));
         }
 
@@ -337,7 +327,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public SingleEntityQueryConditionBuilder Query(AQueryBuilder builder, DbType? columnType = null)
         {
             SqlQueryStatement statement = ConditionBuilder.Embeddable(builder, nameof(builder));
-            CheckScalar(builder.PrepareEmbedded(statement, true), nameof(builder));
+            builder.PrepareEmbedded(statement, true);   // the builder is prepared, as before
             return SetSide(new SqlSubquery(statement), columnType);
         }
 
@@ -350,8 +340,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public SingleEntityQueryConditionBuilder Query(SelectEntitiesQueryBase query)
         {
-            SqlQueryStatement statement = Builder.BaseQuery.Embed(query, out string text);
-            CheckScalar(text, nameof(query));
+            SqlQueryStatement statement = Builder.BaseQuery.Embed(query);
             SelectQueryBuilderResultsetItem firstColumn = query.ResultColumn(0);
             return SetSide(new SqlSubquery(statement), firstColumn.DbType);
         }

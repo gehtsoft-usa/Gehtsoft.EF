@@ -24,12 +24,10 @@ namespace Gehtsoft.EF.Test.QueryModel
         // What is left at the Phase 4 gate, file by file, with the reason; for NG to accept (the plan's §6 asks for 0).
         private static readonly Dictionary<string, int> gAllowed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            // the declarations of WhereParamPrefix and NextParam (3, the counter sees a declaration); the copy of the
-            // parameters bound by name in Embed and its helper (2); both until Phase 9 step 5
-            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 5,
-            // the copy of the parameters the caller bound by name to the statements of a plan that hold the caller's
-            // condition or values (Phase 5, decision 2)
-            [Path.Combine("EntityQuery", "EntityOperationPlan.cs")] = 1,
+            // WhereParamPrefix and NextParam are gone, and Embed binds the parameters its statement uses (Phase 9 step 5)
+            [Path.Combine("EntityQuery", "ConditionEntityQueryBase.cs")] = 0,
+            // a statement of a plan binds the caller's parameters it uses, no copy (Phase 9 step 5)
+            [Path.Combine("EntityQuery", "EntityOperationPlan.cs")] = 0,
             // the builder-level condition builder: its string API went in Phase 7 step 2 (FTS builds nodes)
             [Path.Combine("EntityQueryBuilder", "EntityConditionBuilder.cs")] = 0,
             // GetReference returns the reference (Phase 9 step 2)

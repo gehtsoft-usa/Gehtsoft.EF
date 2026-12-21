@@ -28,8 +28,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         [Fact]
         public void ParameterNames_AreGuarded_AsWhenTheyWentThroughRaw()
         {
-            if (!SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                Assert.Skip("The scalar guard is off in this configuration");
+            // the node checks the name whatever the policy (Phase 9 step 5)
             Action one = () => NewCondition().Property(Price).Eq().Parameter("p'1");
             one.Should().Throw<ArgumentException>();
             Action list = () => NewCondition().Property(Price).In().Parameters("a", "b'");

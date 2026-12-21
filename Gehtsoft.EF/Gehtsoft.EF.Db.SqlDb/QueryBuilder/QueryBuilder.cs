@@ -15,16 +15,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// When `true`, the builder skips the string-scalar (SQL-injection) guard on the raw
-        /// expressions added to it - column expressions, resultset expressions, and raw condition
-        /// operands. Set it only when every raw expression fed to this builder is
-        /// framework-generated and trusted (for example a dialect's <see cref="SqlFunctionId.Now"/>
-        /// rendering, which legitimately contains a quoted literal), never for a builder that carries
-        /// caller-supplied text. The default is `false`.
-        /// </summary>
-        public bool SuppressScalarProtection { get; set; }
-
-        /// <summary>
         /// Prepares the query.
         /// </summary>
         public abstract void PrepareQuery();
@@ -113,7 +103,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// The text of the statement of the builder as it is embedded in another query, for the scalar guard: a
+        /// The text of the statement of the builder as it is embedded in another query, for the renderers asked first: a
         /// correlated reference to the enclosing query is named, not an error (Phase 4, step 7). Null for a
         /// text-only builder.
         /// </summary>

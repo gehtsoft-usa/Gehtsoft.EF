@@ -172,7 +172,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class SelectQueryBuilder : QueryWithWhereBuilder, ISqlColumnSource
     {
-        private const string ScalarInjectionMessage = "Query should not consists of string scalars";
         [DocgenIgnore]
         internal protected SelectQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor mainTable) : base(specifics, mainTable)
         {
@@ -316,11 +315,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
             mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity), alias, false, column.DbType));
         }
 
@@ -331,12 +325,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(TableDescriptor.ColumnInfo column, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null), alias, false, column.DbType));
         }
 
@@ -351,12 +339,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
             SqlExpr node = ColumnNode(column, entity);
@@ -371,12 +353,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
             SqlExpr node = ColumnNode(column, null);
@@ -392,12 +368,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(AggFn aggregate, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
 
@@ -416,12 +386,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="aliasPrefix"></param>
         public virtual void AddToResultset(TableDescriptor table, QueryBuilderEntity entity, string aliasPrefix = "")
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (aliasPrefix.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(aliasPrefix));
-            }
-
             foreach (TableDescriptor.ColumnInfo column in table)
             {
                 mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity), aliasPrefix + column.Name, false, column.DbType));
@@ -435,12 +399,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="aliasPrefix"></param>
         public virtual void AddToResultset(TableDescriptor table, string aliasPrefix = "")
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (aliasPrefix.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(aliasPrefix));
-            }
-
             foreach (TableDescriptor.ColumnInfo column in table)
             {
                 mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null), aliasPrefix + column.Name, false, column.DbType));
@@ -455,9 +413,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(SelectQueryBuilder query, DbType type, string alias = null)
         {
-            // the query's statement is embedded (Phase 4, step 4), not its text
+            // the query's statement is embedded (Phase 4, step 4), not its text; the query is prepared, as before
             SqlQueryStatement statement = query.StatementToEmbed();
-            AddSubqueryToResultset(statement, query.PrepareEmbedded(statement, string.IsNullOrEmpty(query.Query)), type, alias, nameof(query));
+            query.PrepareEmbedded(statement, string.IsNullOrEmpty(query.Query));
+            AddSubqueryToResultset(statement, type, alias);
         }
 
         /// <summary>
@@ -472,9 +431,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (expression == null)
                 throw new ArgumentNullException(nameof(expression));
-            if (!string.IsNullOrEmpty(alias) && !SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries &&
-                alias.ContainsScalar())
-                throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
             AddNodeToResultset(expression, expression.DbType ?? DbType.Object, expression.HasAggregate, alias);
         }
 
@@ -493,19 +449,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public void AddGroupBy(SqlExpr expression)
             => mGroupBy.Add(new SelectQueryBuilderByItem(expression ?? throw new ArgumentNullException(nameof(expression)), SortDir.Asc));
 
-        /// <summary>A subquery added to the resultset; its text is checked as the text of the subquery was.</summary>
-        internal void AddSubqueryToResultset(SqlQueryStatement statement, string text, DbType type, string alias, string parameterName = "query")
-        {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (text.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, parameterName);
-
-                if (!string.IsNullOrEmpty(alias) && alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-            AddNodeToResultset(new SqlSubquery(statement), type, false, alias);
-        }
+        /// <summary>A subquery added to the resultset.</summary>
+        internal void AddSubqueryToResultset(SqlQueryStatement statement, DbType type, string alias)
+            => AddNodeToResultset(new SqlSubquery(statement), type, false, alias);
 
         /// <summary>An expression of the model added to the resultset; an alias is made up when none is given.</summary>
         internal void AddNodeToResultset(SqlExpr node, DbType type, bool isAggregate, string alias)
@@ -564,11 +510,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null), SortDir.Asc));
         }
 
-        // The JSON extraction is a framework-generated expression containing a quoted path literal,
-        // so these bypass the raw-scalar guard. All of them render the value through the same
-        // SqlDbLanguageSpecifics.JsonExtract, so the resultset / order-by / group-by expressions are
-        // byte-identical for the same (column, path, type) — which is what GROUP BY matching needs.
-        // The dialect is asked for the text first, so that it throws here as before (until Phase 9 step 4).
+        // The JSON extraction is a node (the path is validated). The resultset, order-by and group-by
+        // build it here, so the expressions are equal for the same (column, path, type) — which is what
+        // GROUP BY matching needs. The dialect is asked for the text first, so that it throws here as before.
         private SqlExpr JsonExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
             SqlExpr node = ColumnNode(column, entity);
@@ -586,8 +530,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mResultset.Add(new SelectQueryBuilderResultsetItem(JsonExpr(column, entity, jsonPath, type), alias, false, type));
         }
 
-        // A geometry value/scalar expression is framework-generated (some dialects carry a quoted
-        // literal), so it bypasses the raw-scalar guard, mirroring the JSON entry points above.
+        // A geometry value expression is a node, like the JSON entry points above.
         // GeometryValueForm.Native selects the raw column (a server-side operand); Wkb wraps it in the
         // dialect's WKB output function so a portable byte[] comes back.
         private SqlExpr GeometryValueExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, GeometryValueForm form)
@@ -687,9 +630,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void AddJsonValueToGroupBy(TableDescriptor.ColumnInfo column, string jsonPath, DbType type)
             => AddJsonValueToGroupBy(column, null, jsonPath, type);
 
-        // A geometry scalar (measurement or accessor) is a framework-generated expression, so it bypasses
-        // the raw-scalar guard. All of resultset / order-by / group-by render through this one method, so
-        // the same (column, op, parameter, tolerance) produces a byte-identical expression - which GROUP BY
+        // A geometry scalar (measurement or accessor) is a node. All of resultset / order-by / group-by
+        // build it through this one method, so the same (column, op, parameter, tolerance) gives an equal expression - which GROUP BY
         // matching needs. When parameterName is given (a binary op like Distance), the other geometry is a
         // WKB parameter wrapped in the dialect constructor; bind it as a byte[].
         private SqlExpr GeometryScalarExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SqlGeoFunctionId op, string parameterName, double tolerance)

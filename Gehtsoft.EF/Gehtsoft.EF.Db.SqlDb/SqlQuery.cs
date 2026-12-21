@@ -204,23 +204,32 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="value"></param>
         public void BindParam<T>(string name, T value) => BindParam(name, typeof(T), value);
 
-        internal void CopyParametersFrom(SqlDbQuery query) => CopyParametersFrom(query, false);
-
-        // Copies the parameters bound on another query; with callerBoundOnly, only those the caller bound by name: the
-        // values the compiled command of that query bound (its value nodes) belong to that command, not to this one.
-        internal void CopyParametersFrom(SqlDbQuery query, bool callerBoundOnly)
+        // Binds the parameters bound on another query that the compiled command of this one names (the parameters a
+        // caller binds, not the values the command carries): a statement of a plan gets only the caller's parameters
+        // it uses (Phase 9 step 5).
+        internal void BindParametersItUses(SqlDbQuery query)
         {
-            HashSet<string> compiled = null;
-            if (callerBoundOnly && query.Compiled != null)
-            {
-                compiled = new HashSet<string>(StringComparer.Ordinal);
-                foreach (QueryModel.CompiledParameter parameter in query.Compiled.Parameters)
-                    if (parameter.HasValue)
-                        compiled.Add(parameter.Name);
-            }
+            if (Compiled == null)
+                throw new InvalidOperationException("The query is not made from a compiled command");
+            BindParametersFrom(query, Compiled.Parameters.Where(parameter => !parameter.HasValue).Select(parameter => parameter.Name));
+        }
+
+        // Binds the parameters bound on another query whose names are given; a name may carry the prefix of the
+        // dialect, and names compare as the servers compare them, case aside.
+        internal void BindParametersFrom(SqlDbQuery query, IEnumerable<string> names)
+        {
+            var wanted = new HashSet<string>(names.Select(BareParameterName), StringComparer.OrdinalIgnoreCase);
             foreach (Param param in query.Parameters)
-                if (compiled == null || !compiled.Contains(param.Name))
+                if (wanted.Contains(BareParameterName(param.Name)))
                     BindParam(param.Name, param.DbType, param.Direction, param.Value);
+        }
+
+        private string BareParameterName(string name)
+        {
+            foreach (string prefix in new[] { mSpecifics.ParameterPrefix, mSpecifics.Generator.ParameterInQueryPrefix })
+                if (!string.IsNullOrEmpty(prefix) && name.StartsWith(prefix, StringComparison.Ordinal))
+                    return name.Substring(prefix.Length);
+            return name;
         }
 
         /// <summary>

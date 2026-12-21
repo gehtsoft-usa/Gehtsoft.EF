@@ -59,14 +59,6 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the transitional names and options: the text prefix and the MySQL text subquery (step 2), the naming
             // mode and the names of the sources (step 3), the layout of decision 6 renamed
             // the string API (step 2; the parameter copy and the scalar checks of the builders in step 5)
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 5,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityOperationPlan.cs"] = 1,
-            ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityQueryConditionBuilder.cs"] = 1,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 3,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryBuilder.cs"] = 1,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/SelectQueryBuilder.cs"] = 19,
-            ["string API|Gehtsoft.EF.Db.SqlDb/QueryBuilder/UpdateQueryBuilder.cs"] = 2,
-            ["string API|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 3,
             // operations on SQL text: the MySQL text subquery, the text node, the prefix of a text subquery, the
             // update and insert expressions, the parameter group (step 2); the placeholders, the statement kind by
             // "INSERT ", the generator's own short names (step 3); the operator renderer (step 4)
@@ -106,7 +98,8 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the prefix of a parameter name
             ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 2,
-            ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 1,
+            // and the bare name of a parameter, to bind the parameters a statement uses (step 5)
+            ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 3,
             // a string literal quoted
             ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlLeaves.cs"] = 1,
             // column names and values of the binders

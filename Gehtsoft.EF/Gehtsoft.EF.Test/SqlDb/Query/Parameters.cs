@@ -210,41 +210,5 @@ namespace Gehtsoft.EF.Test.SqlDb.Query
 
             query.ParametersCount.Should().Be(3);
         }
-
-        [Fact]
-        public void CopyParams()
-        {
-            using var dbconnection = new DummyDbConnection() { ConnectionString = "dummyConnectionString" };
-            using var efconnection = new DummySqlConnection(dbconnection);
-            using var query1 = efconnection.GetQuery("command");
-            using var query2 = efconnection.GetQuery("command");
-
-            query1.BindParam<int>("p1", 123);
-            query1.BindParam<string>("p2", "abcdef");
-            query1.BindOutputParam<bool>("p3");
-
-            query2.CopyParametersFrom(query1);
-
-            var dbquery = query2.Command as DummyDbCommand;
-            query2.ExecuteNoData();
-
-            dbquery.Parameters.Count.Should().Be(3);
-
-            var pp = efconnection.GetLanguageSpecifics().ParameterPrefix;
-
-            dbquery.Parameters[0].ParameterName.Should().Be(pp + "p1");
-            dbquery.Parameters[0].DbType.Should().Be(DbType.Int32);
-            dbquery.Parameters[0].Value.Should().Be(123);
-            dbquery.Parameters[0].Direction.Should().Be(ParameterDirection.Input);
-
-            dbquery.Parameters[1].ParameterName.Should().Be(pp + "p2");
-            dbquery.Parameters[1].DbType.Should().Be(DbType.String);
-            dbquery.Parameters[1].Value.Should().Be("abcdef");
-            dbquery.Parameters[1].Direction.Should().Be(ParameterDirection.Input);
-
-            dbquery.Parameters[2].ParameterName.Should().Be(pp + "p3");
-            dbquery.Parameters[2].DbType.Should().Be(DbType.String);
-            dbquery.Parameters[2].Direction.Should().Be(ParameterDirection.Output);
-        }
     }
 }

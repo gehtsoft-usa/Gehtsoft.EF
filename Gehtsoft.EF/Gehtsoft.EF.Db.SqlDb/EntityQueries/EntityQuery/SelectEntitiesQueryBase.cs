@@ -732,8 +732,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="alias"></param>
         public void AddToResultset(SelectEntitiesQueryBase query, Type type, string alias = null)
         {
-            SqlQueryStatement statement = Embed(query, out string text);
-            mSelectBuilder.SelectQueryBuilder.AddSubqueryToResultset(statement, text, DbType.Object, alias);
+            SqlQueryStatement statement = Embed(query);
+            mSelectBuilder.SelectQueryBuilder.AddSubqueryToResultset(statement, DbType.Object, alias);
             ReadLastAs(type);
         }
 

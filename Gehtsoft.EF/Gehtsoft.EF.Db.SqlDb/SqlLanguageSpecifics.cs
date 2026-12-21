@@ -656,9 +656,9 @@ namespace Gehtsoft.EF.Db.SqlDb
 
     /// <summary>
     /// A geometry value/scalar operation together with the operands the dialect renderer needs.
-    /// Consumed by the dialect's SQL generator.
+    /// Consumed by the dialect's SQL generator (internal since Phase 9 step 5).
     /// </summary>
-    public readonly struct GeoFunctionRequest
+    internal readonly struct GeoFunctionRequest
     {
         /// <summary>Initializes the request.</summary>
         /// <param name="op">The operation to render.</param>
@@ -695,9 +695,9 @@ namespace Gehtsoft.EF.Db.SqlDb
     /// A geometry predicate together with the two operands, distance and tolerance the dialect renderer needs.
     /// </summary>
     /// <remarks>
-    /// Consumed by the dialect's SQL generator.
+    /// Consumed by the dialect's SQL generator (internal since Phase 9 step 5).
     /// </remarks>
-    public readonly struct GeoPredicateRequest
+    internal readonly struct GeoPredicateRequest
     {
         /// <summary>Initializes the request.</summary>
         /// <param name="op">The predicate to render.</param>

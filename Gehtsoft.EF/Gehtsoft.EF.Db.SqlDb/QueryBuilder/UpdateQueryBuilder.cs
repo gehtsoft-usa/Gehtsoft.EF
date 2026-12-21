@@ -41,11 +41,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="parameterName">The parameter name. If the value is not set, the parameter name will be the same as the name of the column</param>
         public void AddUpdateColumn(TableDescriptor.ColumnInfo column, string parameterName = null)
         {
-            if (parameterName != null)
-                if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                    if (parameterName.ContainsScalar())
-                        throw new ArgumentException("The query must not contain string scalars", nameof(parameterName));
-            // the prefix is always added, as before (a parameter node drops one prefix when it is rendered)
+            // the prefix is always added, as before (a parameter node drops one prefix when it is rendered); the
+            // name must be an identifier (the node checks it, design §12)
             var parameter = new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name));
             if (column.Geometry != null)
             {

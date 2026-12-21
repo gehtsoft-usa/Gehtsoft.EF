@@ -28,6 +28,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlResultColumn(SqlExpr expression, string name = null, DbType? dbType = null, ISqlResultDecoder decoder = null)
         {
+            SqlNames.CheckColumnName(name, nameof(name));
             Expression = expression;
             mName = name;
             DbType = dbType ?? expression?.DbType ?? System.Data.DbType.Object;

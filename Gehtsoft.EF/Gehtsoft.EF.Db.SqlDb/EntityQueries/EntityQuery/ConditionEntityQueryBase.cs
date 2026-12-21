@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Data;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
@@ -20,15 +21,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     /// </summary>
     public class ConditionEntityQueryBase : EntityQuery
     {
-        private int mAutoParam = 1;
-
-        /// <summary>
-        /// The prefix for the parameters.
-        /// </summary>
-        public string WhereParamPrefix { get; set; } = "auto0_";
-
-        protected internal string NextParam => $"{WhereParamPrefix}{mAutoParam++}";
-
         internal readonly EntityQueryWithWhereBuilder mConditionQueryBuilder;
 
         internal EntityQueryWithWhereBuilder ConditionQueryBuilder => mConditionQueryBuilder;
@@ -148,21 +140,18 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return new InQueryName(queryItem);
         }
 
-        internal void CopyParametersFrom(SelectEntitiesQueryBase query) => mQuery.CopyParametersFrom(query.mQuery);
-
         /// <summary>
         /// Embeds an entity select into this query (Phase 4, step 4): its statement as it is now, with the conditions
-        /// being written pushed; its values travel in the statement. Until Phase 5 the parameters bound on it by name
-        /// (the eager binding of its dynamic-property conditions, or the caller's own) are copied here, and only those.
-        /// <paramref name="text"/> is its text, which the callers still check as they checked the text they embedded.
+        /// being written pushed; its values travel in the statement. The parameters bound on it by name (the caller's
+        /// own, or the root of a tree select) are bound here too, those its statement uses (Phase 9 step 5).
         /// </summary>
-        internal SqlQueryStatement Embed(SelectEntitiesQueryBase query, out string text)
+        internal SqlQueryStatement Embed(SelectEntitiesQueryBase query)
         {
             query.PushPendingConditions();
-            CopyParametersFrom(query);
             AQueryBuilder inner = query.EntityQueryBuilder.QueryBuilder;
             SqlQueryStatement statement = inner.StatementToEmbed();
-            text = inner.PrepareEmbedded(statement, true);
+            inner.PrepareEmbedded(statement, true);
+            mQuery.BindParametersFrom(query.mQuery, SqlWalk.AllExpressions(statement).OfType<SqlParam>().Select(parameter => parameter.Name));
             return statement;
         }
 

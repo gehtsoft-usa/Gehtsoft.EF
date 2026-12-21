@@ -777,7 +777,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 case ConditionEntityQueryBase.InQueryName reference:
                     return ConditionEntityQueryBase.ColumnOf(reference.Item);
                 case SelectEntitiesQueryBase query:
-                    return new SqlSubquery(mQuery.Embed(query, out _));
+                    return new SqlSubquery(mQuery.Embed(query));
                 default:
                     throw ReferenceArgumentExpected();
             }
@@ -789,7 +789,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             switch (QueryArgument(argument))
             {
                 case SelectEntitiesQueryBase query:
-                    return new SqlSubquery(mQuery.Embed(query, out _));
+                    return new SqlSubquery(mQuery.Embed(query));
                 case AQueryBuilder builder:
                     return new SqlSubquery(ConditionBuilder.Embeddable(builder, nameof(argument)));
                 default:
