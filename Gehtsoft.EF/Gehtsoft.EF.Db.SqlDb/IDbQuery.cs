@@ -9,11 +9,6 @@ namespace Gehtsoft.EF.Db.SqlDb
     public interface IDbQuery : IDisposable
     {
         /// <summary>
-        /// The flag indicating whether the query is an insert query.
-        /// </summary>
-        bool IsInsert { get; }
-
-        /// <summary>
         /// The flag indicating whether the query has a resultset to read.
         /// </summary>
         bool CanRead { get; }

@@ -60,17 +60,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         public SqlDbLanguageSpecifics LanguageSpecifics => mSpecifics;
 
-        /// <summary>
-        /// Returns the flag indicating whether the command is insert.
-        /// <para>
-        /// The kind of a command a builder made is the kind it was compiled as; a text the caller wrote is an insert
-        /// when it starts with INSERT.
-        /// </para>
-        /// </summary>
-        public bool IsInsert => Compiled != null
-            ? Compiled.Kind == QueryModel.SqlCommandKind.Insert
-            : CommandText.StartsWith("INSERT ", StringComparison.OrdinalIgnoreCase);
-
         private readonly IResiliencyPolicy mResiliency;
 
         internal protected SqlDbQuery(SqlDbConnection connection, DbCommand command, SqlDbLanguageSpecifics specifics)

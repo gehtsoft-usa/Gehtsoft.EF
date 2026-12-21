@@ -2805,6 +2805,7 @@ Search the `.cs` files of the project (skip `bin` and `obj`):
 | Expressions as text | `AddExpressionToResultset\|AddOrderByExpr\|AddGroupByExpr\|AddUpdateColumnByExpression\|AddUpdateColumnExpression\|SetColumnValueExpressions\|SetJoin\s*\(` |
 | Language specifics as text | `\.(GetSqlFunction\|GetAggFn\|GetOp\|GetLogOp\|FormatValue\|JsonExtract\|GeometryFunction\|GeometryPredicate\|ParameterInQueryPrefix\|GetParameterGroupBuilder)\b` |
 | Placeholders, protection | `QueryNames\.\|ResolveNames\|SuppressScalarProtection\|WhereParamPrefix\|GetRawSqlQueryBuilder\|RawSqlQueryBuilder` |
+| Kind of a query | `BindAndExecute(Async)?\s*\(` with two arguments, `\.IsInsert\b` on an `SqlDbQuery` or `IDbQuery` |
 | A query as a table | `QueryTableDescriptor` |
 
 A hit inside a comment or a string is not a use. A MongoDB query (`Gehtsoft.EF.MongoDb`) has its own
@@ -2987,6 +2988,8 @@ The SQL dialect is now the generator's job; the methods that returned pieces of 
 | `QueryNames.Resolve(text)`, `query.ResolveNames(text)`, `QueryNames.HasPlaceholders` (1.10.1) | delete: `builder.Query` and `CommandText` are the text sent |
 | `builder.SuppressScalarProtection = true` | delete: text the generator writes is never mistaken for an injection |
 | FTS: `ftsBuilder.BindTo(query)`, `ftsBuilder.Params` | delete: `connection.GetQuery(ftsBuilder)` binds the values |
+| `binder.BindAndExecute(query, value)` (the binder guessed an insert from the text) | `binder.BindAndExecute(query, value, true)` for an insert that hands back the generated key, `false` otherwise (the same for `BindAndExecuteAsync`) |
+| `sqlQuery.IsInsert`, `IDbQuery.IsInsert` | delete: the caller knows the kind of its command (`EntityQuery.IsInsert` stays) |
 
 `connection.GetQuery(text, suppressScalarProtection)` stays: the injection check applies only to a whole SQL
 statement given as text.

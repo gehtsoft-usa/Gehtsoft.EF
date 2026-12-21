@@ -96,16 +96,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             using SqlDbQuery query = connection.GetQuery(builder);
             query.TextOfBuilder.Should().BeTrue();
             query.Compiled.Should().NotBeNull();
-            query.IsInsert.Should().BeFalse();
 
             query.CommandText = "INSERT INTO t (a) VALUES (1)";
             query.TextOfBuilder.Should().BeFalse();
             query.Compiled.Should().BeNull("the command compiled is not the text any more");
-            query.IsInsert.Should().BeTrue("a text the caller wrote is an insert when it starts with INSERT");
 
             using SqlDbQuery raw = connection.GetQuery("SELECT a FROM t");
             raw.TextOfBuilder.Should().BeFalse();
-            raw.IsInsert.Should().BeFalse();
         }
 
         public static TheoryData<string> Dialects() => new TheoryData<string> { "mssql", "mysql8", "mariadb", "oracle", "postgres", "sqlite" };
@@ -152,29 +149,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             command = specifics.Generator.Compile(fromQuery);
             command.Kind.Should().Be(SqlCommandKind.Insert, "whatever the text starts with (Oracle: a block)");
             command.GeneratedKey.Should().Be(style);
-        }
-
-        [Fact]
-        public void TheBinder_ReadsAKey_WhenTheCommandSaysSo_OrWhenTheCallersTextIsAnInsert()
-        {
-            using var connection = new DummySqlConnection();
-            var generated = new SqlInsert(new SqlTableSource(Products)) { ReturnGeneratedKey = true };
-            generated.Values.Add(new SqlAssignment(ProductName, SqlFactory.Param("n")));
-            using (SqlDbQuery query = connection.GetQuery(new SqliteDbLanguageSpecifics().Generator.Compile(generated)))
-                UpdateQueryToTypeBinder.ReadsGeneratedKey(query).Should().BeTrue();
-
-            var explicitKey = new SqlInsert(new SqlTableSource(Products)) { IdentityMode = SqlIdentityMode.Explicit };
-            explicitKey.Values.Add(new SqlAssignment(Products.PrimaryKey, SqlFactory.Param("id")));
-            using (SqlDbQuery query = connection.GetQuery(new MssqlDbLanguageSpecifics().Generator.Compile(explicitKey)))
-            {
-                query.IsInsert.Should().BeTrue();
-                UpdateQueryToTypeBinder.ReadsGeneratedKey(query).Should().BeFalse("the key is the caller's; nothing comes back");
-            }
-
-            using (SqlDbQuery query = connection.GetQuery("INSERT INTO t (a) VALUES (@a)"))
-                UpdateQueryToTypeBinder.ReadsGeneratedKey(query).Should().BeTrue();
-            using (SqlDbQuery query = connection.GetQuery("UPDATE t SET a = @a"))
-                UpdateQueryToTypeBinder.ReadsGeneratedKey(query).Should().BeFalse();
         }
     }
 }

@@ -545,7 +545,7 @@ the DDL generator with its current restrictions.
 | Instance lock | `{now} + @lease`, `"NULL"`, `"0"` become `SqlCall(LinuxSeconds) + SqlParam`, `SqlExpr.Null`, a literal. |
 | Dynamic properties | `RealignQualifier`, `ConditionReferencesProps`, `BuildMatchedIdsSelect` are replaced by clone / rebind and a tree walk. `DynamicPropertyConditionBuilder` and `DynamicPropertyProjection.EnsureJoin` are replaced by the logical node and its lowering. |
 | `MultiDeleteEntityQuery`, `MultiUpdateEntityQuery` | Become plans (§8). |
-| Binders | `SelectQueryResultBinder` binds to result-column objects. `UpdateQueryToTypeBinder` keeps binding parameters by column name and reads the statement kind and the generated-key style from the compiled command. |
+| Binders | `SelectQueryResultBinder` binds to result-column objects. `UpdateQueryToTypeBinder` keeps binding parameters by column name and reads the generated-key style from the compiled command; whether a command is an insert is the caller's argument (Phase 9 gate: `insert` required, `SqlDbQuery.IsInsert` removed). |
 | Schema controllers | `CreateEntityController`, `CatalogEntityController`, `EfPatchProcessor`, the instance lock table: build DDL operations and run scripts. |
 | MongoDB | None. It shares only the enums and the context interfaces. |
 

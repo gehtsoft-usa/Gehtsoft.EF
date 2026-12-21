@@ -62,7 +62,7 @@ namespace Gehtsoft.EF.Test.QueryModel
             // operations on SQL text: the MySQL text subquery, the text node, the prefix of a text subquery, the
             // update and insert expressions, the parameter group (step 2); the placeholders, the statement kind by
             // "INSERT ", the generator's own short names (step 3); the operator renderer (step 4); the gate: the
-            // kind of a text the caller wrote is kept (the second table)
+            // kind of a text the caller wrote goes with SqlDbQuery.IsInsert (the binder is told the kind)
         };
 
         // "kind|file" -> what is counted but stays, with the reason: text operations on text that is not SQL, and
@@ -98,10 +98,8 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the prefix of a parameter name
             ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 2,
-            // and the bare name of a parameter, to bind the parameters a statement uses (step 5), and the kind of a
-            // text the caller wrote (GetQuery(string)), an insert when it starts with INSERT: a builder's command has
-            // its kind from the compile
-            ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 4,
+            // and the bare name of a parameter, to bind the parameters a statement uses (step 5)
+            ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 3,
             // a string literal quoted
             ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlLeaves.cs"] = 1,
             // column names and values of the binders

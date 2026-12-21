@@ -181,3 +181,10 @@ Made by a script at the Phase 9 gate: each removed line is put in a class by its
 
 total 354
 ```
+
+## After the check, on NG's decision (2026-12-21): the kind of a query is the caller's
+
+- removed: `Gehtsoft.EF.Db.SqlDb.SqlDbQuery :: property Boolean IsInsert {public get; }` and `Gehtsoft.EF.Db.SqlDb.IDbQuery :: property Boolean IsInsert`
+  (the kind of a caller's text was guessed by `StartsWith("INSERT ")`; read only by the binder when it was not told). `EntityQuery.IsInsert` stays.
+- changed: `UpdateQueryToTypeBinder.BindAndExecute(SqlDbQuery, Object, Boolean insert)` and `BindAndExecuteAsync(SqlDbQuery, Object, Boolean insert,
+  Nullable<CancellationToken> token = null)`: `insert` required (was `bool? insert = null`).

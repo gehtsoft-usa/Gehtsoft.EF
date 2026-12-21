@@ -188,7 +188,7 @@ namespace Gehtsoft.EF.Test.Legacy
                     vint = 123,
                 };
 
-                ubinder.BindAndExecute(query, e1);
+                ubinder.BindAndExecute(query, e1, true);
 
                 e1.vint_pk.Should().Be(2);
 
@@ -203,7 +203,7 @@ namespace Gehtsoft.EF.Test.Legacy
                     vint = null,
                 };
 
-                ubinder.BindAndExecute(query, e1);
+                ubinder.BindAndExecute(query, e1, true);
 
                 e1.vint_pk.Should().Be(3);
             }
