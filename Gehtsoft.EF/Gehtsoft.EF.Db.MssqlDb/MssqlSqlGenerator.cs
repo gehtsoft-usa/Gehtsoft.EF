@@ -49,6 +49,13 @@ namespace Gehtsoft.EF.Db.MssqlDb
             return copy;
         }
 
+        /// <summary>
+        /// SQL Server takes no ORDER BY in a derived table, a CTE or a subquery unless the query is paged (OFFSET): the
+        /// order of an embedded query that is not paged is dropped, as it means nothing to the query that embeds it.
+        /// </summary>
+        protected internal override SqlQueryStatement Embedded(SqlQueryStatement query, bool inExpression) =>
+            SqlRewrites.WithoutOrderUnlessPaged(query);
+
         protected internal override bool ReturnsGeneratedKeys => true;
 
         /// <summary>

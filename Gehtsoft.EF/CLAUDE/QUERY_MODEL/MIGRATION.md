@@ -196,9 +196,18 @@ The SQL dialect is now the generator's business; the methods that gave pieces of
   letter or `_` first, then letters, digits, `_`, `$`; a parameter name may start with `@` or `:`. Anything else
   throws `ArgumentException` when the builder is built. Search the string literals passed as an alias to
   `AddToResultset` and as a name to `BindParam`, `Parameter`, `GetParamValue`.
-* **A query as the main source.** `new SelectQueryBuilder(specifics, query.SelectBuilder.SelectQueryBuilder.QueryTableDescriptor)`
-  (a select over the result of another select, for example `COUNT(*)` of a grouped query) has no replacement
-  yet; `AddTable(query, joinType)` joins a query to a select that already has a main table. Open question for NG.
+* **A query as a source.** `QueryTableDescriptor` is only the list of the result columns now, not a table named by
+  the text of the query. As the main source, `connection.GetSelectQueryBuilder(query.QueryTableDescriptor)` (or
+  `new SelectQueryBuilder(specifics, ...QueryTableDescriptor)`) becomes `connection.GetSelectQueryBuilder(query)`;
+  its columns are `select.Entities[0].Table["name"]`. Joined, `select.AddTable(query.QueryTableDescriptor, ...)`
+  becomes `select.AddTable(query, joinType)`; its columns are `entity.Table["name"]` of the entity returned, not of
+  `QueryTableDescriptor`. A named parameter of the inner query is bound on the outer query, as before.
+* **The last condition of an entity query used through its `SelectBuilder`.** In 1.10 the condition being written
+  last was lost when `entityQuery.SelectBuilder` was used as a source or a subquery before the entity query was
+  prepared; now it is there. A query that worked by that loss returns fewer rows.
+* **ORDER BY of an inner query without a page** is not sent on SQL Server (any inner query) and Oracle (the query
+  of `IN`, `EXISTS`, a scalar subquery), where it was an error. MySQL and MariaDB still refuse `LIMIT` in the query
+  of `IN`.
 * **Classes that derive from the builders or the language specifics.** The protected members that wrote SQL
   (`BuildFrom`, `BuildResultset`, `HandleColumnDDL`, `TableDdlBuilder`, `PrepareQuery` of the DDL builders, ...)
   are gone; such a class must be rewritten. A class that only overrides `TypeName`, `TypeToDb`, `MinDate`,
@@ -213,7 +222,7 @@ The SQL dialect is now the generator's business; the methods that gave pieces of
 | homeapps.media | 1.9.4.1 | nothing |
 | Gehtsoft.EF.Toolbox | 1.10.0 | nothing |
 | Questionnaire | 1.5 to 1.8 | 3 lines: `.Raw(x.Alias)` to `.Expression(x.Expression)` or `.Reference(x)` |
-| FFL (archive) | 1.2.10 | about 110 `AddWhereFilter`/`AddWhereGroup` (1.1, 1.2), 22 of them with the 1.2.x parameter-name trap; 23 text conditions with glued values (1.2); one `GetSqlFunction` (2.3); `CountInventoryRows` (a query as the main source, section 3); `new SelectEntityQueryBuilderBase(...)` in 12 places, a class that is not public in 1.10 |
+| FFL (archive) | 1.2.10 | about 110 `AddWhereFilter`/`AddWhereGroup` (1.1, 1.2), 22 of them with the 1.2.x parameter-name trap; 23 text conditions with glued values (1.2); one `GetSqlFunction` (2.3); `CountInventoryRows`: `connection.GetSelectQueryBuilder(query.SelectBuilder)` (section 3); `new SelectEntityQueryBuilderBase(...)` in 12 places, a class that is not public in 1.10 |
 
 The survey was a text search, not a build; a project on a version older than 1.10 has the changes between its
 version and 1.10 on top of these.

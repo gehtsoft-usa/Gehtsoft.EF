@@ -64,6 +64,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal virtual QueryModel.SqlQueryStatement EmbeddedStatement() => null;
 
+        /// <summary>
+        /// What the owner of the builder does before the builder is embedded: an entity query ends the conditions being
+        /// written, so that its select builder embedded by itself has them.
+        /// </summary>
+        internal Action BeforeEmbed { get; set; }
+
         // ---- the freeze (Phase 4, step 8) -----------------------------------------------------------------
 
         // why a change would be lost now: null while the builder may change
@@ -97,6 +103,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal QueryModel.SqlQueryStatement StatementToEmbed()
         {
+            BeforeEmbed?.Invoke();
             QueryModel.SqlQueryStatement statement = EmbeddedStatement();
             Freeze("it is embedded in another query");
             return statement;

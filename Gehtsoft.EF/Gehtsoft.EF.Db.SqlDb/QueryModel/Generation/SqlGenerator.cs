@@ -177,6 +177,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>Rewrites and renders a statement (a nested one, or a whole statement into a writer).</summary>
         public void RenderStatement(SqlStatement statement, SqlWriter w) => RenderRewritten(Rewrite(statement, w.Options), w);
 
+        /// <summary>
+        /// A query embedded in another one as the dialect takes it there, before it is rewritten and rendered: a source
+        /// (a derived table, a CTE) or, with [c]inExpression[/c], the query of IN, EXISTS or a scalar subquery. As it
+        /// is, by default.
+        /// </summary>
+        protected internal virtual SqlQueryStatement Embedded(SqlQueryStatement query, bool inExpression) => query;
+
+        private void RenderEmbedded(SqlQueryStatement query, bool inExpression, SqlWriter w) => RenderStatement(Embedded(query, inExpression), w);
+
         private void RenderRewritten(SqlStatement statement, SqlWriter w)
         {
             switch (statement)
@@ -281,7 +290,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     w.Append(", ");
                 SqlCte cte = select.With[i];
                 w.Append(w.Declare(cte)).Append(" AS (");
-                RenderStatement(cte.Query, w);
+                RenderEmbedded(cte.Query, false, w);
                 w.Append(')');
             }
             w.Append(' ');
@@ -361,7 +370,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     break;
                 case SqlQuerySource query:
                     w.Append('(');
-                    RenderStatement(query.Query, w);
+                    RenderEmbedded(query.Query, false, w);
                     w.Append(')');
                     break;
                 case SqlCteSource cte:
@@ -872,7 +881,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             RenderOperand(node.Operand, PrecedenceComparison, w);
             w.Append(node.Negated ? " NOT IN (" : " IN (");
             if (node.Right is SqlSubquery subquery)
-                RenderStatement(subquery.Query, w);
+                RenderEmbedded(subquery.Query, true, w);
             else
                 RenderValueList((SqlValueList)node.Right, w);
             w.Append(')');
@@ -881,14 +890,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual void RenderExists(SqlExists node, SqlWriter w)
         {
             w.Append(node.Negated ? "NOT EXISTS (" : "EXISTS (");
-            RenderStatement(node.Subquery.Query, w);
+            RenderEmbedded(node.Subquery.Query, true, w);
             w.Append(')');
         }
 
         protected internal virtual void RenderSubquery(SqlSubquery node, SqlWriter w)
         {
             w.Append('(');
-            RenderStatement(node.Query, w);
+            RenderEmbedded(node.Query, true, w);
             w.Append(')');
         }
 

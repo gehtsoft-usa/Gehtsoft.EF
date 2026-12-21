@@ -180,6 +180,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mGroupBy.Owner = this;
         }
 
+        // A select from the rows of another query: the query is the first source, as AddTable(query, None) adds it.
+        internal SelectQueryBuilder(SqlDbLanguageSpecifics specifics, AQueryBuilder source) : base(specifics)
+        {
+            if (source == null)
+                throw new ArgumentNullException(nameof(source));
+            mResultset.Owner = this;
+            mOrderBy.Owner = this;
+            mGroupBy.Owner = this;
+            AddTable(source, TableJoinType.None);
+        }
+
         [DocgenIgnore]
         public new QueryBuilderEntity AddTable(TableDescriptor table, TableDescriptor.ColumnInfo connectingColumn, TableJoinType joinType, QueryBuilderEntity connectToTable, TableDescriptor.ColumnInfo connectToColumn) => base.AddTable(table, connectingColumn, joinType, connectToTable, connectToColumn);
 

@@ -10,6 +10,7 @@ using Gehtsoft.EF.Db.PostgresDb;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Db.SqliteDb;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.QueryModel.Tools;
@@ -161,6 +162,211 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             Action none = () => select.AddTable((AQueryBuilder)null, TableJoinType.None);
             none.Should().Throw<ArgumentNullException>();
             select.Entities.Should().HaveCount(1);
+        }
+
+        // A query as the main source: SqlDbConnection.GetSelectQueryBuilder(AQueryBuilder), a select from a derived table.
+
+        [Theory]
+        [MemberData(nameof(Dialects))]
+        public void AQuery_AsTheMainSource_IsTheOnlySourceOfTheSelect(string dialect)
+        {
+            var specifics = Specifics(dialect);
+            var source = Totals(specifics);
+            var select = new SelectQueryBuilder(specifics, (AQueryBuilder)source);
+            select.AddToResultset(AggFn.Count);
+
+            select.Entities.Should().HaveCount(1);
+            var entity = select.Entities[0];
+            entity.JoinType.Should().Be(TableJoinType.None);
+            entity.Table.Select(c => c.Name).Should().Equal("category", "total");
+            entity.Table.Select(c => c.DbType).Should().Equal(ProductCategory.DbType, Price.DbType);
+
+            select.PrepareQuery();
+            select.Query.Should().MatchRegex(@"^SELECT COUNT\(\*\)( AS \S+)? FROM \(SELECT .+\)( AS)? \S+$")
+                .And.NotContain(" JOIN ").And.NotContain(Categories.Name);
+            Regex.Matches(select.Query, @"\bFROM\b").Should().HaveCount(2, "the select reads the query and the query reads the table");
+        }
+
+        [Fact]
+        public void TheColumnsOfTheMainSource_AreFoundWithoutTheEntity()
+        {
+            var specifics = new SqliteDbLanguageSpecifics();
+            var select = new SelectQueryBuilder(specifics, (AQueryBuilder)Totals(specifics));
+            var entity = select.Entities[0];
+
+            select.AddToResultset(entity.Table["category"]);
+            select.AddToResultset(entity.Table["total"], "sum");
+            select.Where.Property(entity.Table["total"]).Gt().Value(10.0);
+            select.AddOrderBy(entity.Table["total"], SortDir.Desc);
+            select.PrepareQuery();
+
+            string alias = Regex.Match(select.Query, @"\) (?:AS )?(\S+) WHERE").Groups[1].Value;
+            alias.Should().NotBeEmpty();
+            select.Query.Should().StartWith($"SELECT {alias}.category, {alias}.total AS sum FROM (SELECT ")
+                .And.EndWith($" WHERE {alias}.total > 10 ORDER BY {alias}.total DESC");
+        }
+
+        [Fact]
+        public void ATableJoinedToTheMainSource_IsJoinedByItsOn()
+        {
+            var specifics = new SqliteDbLanguageSpecifics();
+            var select = new SelectQueryBuilder(specifics, (AQueryBuilder)Totals(specifics));
+            var totals = select.Entities[0];
+            var categories = select.AddTable(Categories, false);
+            categories.JoinType = TableJoinType.Inner;
+            categories.On.Property(CategoryId, categories).Eq().Property(totals.Table["category"], totals);
+            select.AddToResultset(CategoryName, categories);
+            select.AddToResultset(totals.Table["total"], totals);
+            select.PrepareQuery();
+
+            select.Query.Should().MatchRegex(@"FROM \(SELECT .+\) (AS )?(\S+) INNER JOIN nw_cat (AS )?(\S+) ON \4\.categoryID = \2\.category$");
+        }
+
+        [Fact]
+        public void AQueryJoinedToTheMainSource_IsASecondDerivedTable()
+        {
+            var specifics = new SqliteDbLanguageSpecifics();
+            var select = new SelectQueryBuilder(specifics, (AQueryBuilder)Totals(specifics));
+            var first = select.Entities[0];
+            var second = select.AddTable(Totals(specifics), TableJoinType.Left);
+            second.On.Property(second.Table["category"], second).Eq().Property(first.Table["category"], first);
+            select.AddToResultset(second.Table["total"], second);
+            select.PrepareQuery();
+
+            Regex.Matches(select.Query, @"\(SELECT ").Should().HaveCount(2);
+            select.Query.Should().MatchRegex(@"\) (AS )?\S+ LEFT JOIN \(SELECT ");
+        }
+
+        [Fact]
+        public void TheMainSource_IsTakenAsItIs_AndCannotChangeAfterwards()
+        {
+            var specifics = new SqliteDbLanguageSpecifics();
+            var source = Totals(specifics);
+            _ = new SelectQueryBuilder(specifics, (AQueryBuilder)source);
+
+            Action change = () => source.AddToResultset(ProductName);
+            change.Should().Throw<InvalidOperationException>();
+        }
+
+        [Fact]
+        public void AStatementThatIsNotAQuery_AndNull_AreRefused_AsTheMainSource()
+        {
+            using var connection = new Utils.DummyDb.DummySqlConnection();
+
+            Action delete = () => connection.GetSelectQueryBuilder(connection.GetDeleteQueryBuilder(Products));
+            delete.Should().Throw<ArgumentException>();
+            Action none = () => connection.GetSelectQueryBuilder((AQueryBuilder)null);
+            none.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("source");
+        }
+
+        [Fact]
+        public void TheResultTableOfAQuery_AsTheMainTable_IsRefused_AndTheMessageNamesTheWay()
+        {
+            using var connection = new Utils.DummyDb.DummySqlConnection();
+            var source = connection.GetSelectQueryBuilder(Products);
+            source.AddToResultset(ProductName, "name");
+
+            Action act = () => connection.GetSelectQueryBuilder(source.QueryTableDescriptor);
+            var e = act.Should().Throw<ArgumentException>().Which;
+            e.Message.Should().Contain("GetSelectQueryBuilder(AQueryBuilder)", e.ToString());
+        }
+
+        // SQL Server takes no ORDER BY in an embedded query that is not paged, Oracle none in the query of IN, EXISTS or
+        // a scalar subquery: there, and only there, it is dropped
+
+        private static int Orders(string text) => Regex.Matches(text, "ORDER BY").Count;
+
+        private static SelectQueryBuilder OrderedTotals(SqlDbLanguageSpecifics specifics, bool paged)
+        {
+            var totals = Totals(specifics);
+            totals.AddOrderBy(ProductCategory);
+            if (paged)
+                totals.Limit = 2;
+            return totals;
+        }
+
+        [Theory]
+        [MemberData(nameof(Dialects))]
+        public void TheOrderOfAnEmbeddedQueryWithoutAPage_IsDropped_OnMssqlAndInAnExpressionOnOracle(string dialect)
+        {
+            var specifics = Specifics(dialect);
+            int kept = dialect == "mssql" ? 0 : 1;
+            int keptInExpression = dialect == "mssql" || dialect == "oracle" ? 0 : 1;
+
+            var main = new SelectQueryBuilder(specifics, (AQueryBuilder)OrderedTotals(specifics, false));
+            main.AddToResultset(AggFn.Count);
+            main.PrepareQuery();
+            Orders(main.Query).Should().Be(kept, main.Query);
+
+            var joined = new SelectQueryBuilder(specifics, Categories);
+            var entity = joined.AddTable(OrderedTotals(specifics, false), TableJoinType.Inner);
+            entity.On.Property(entity.Table["category"], entity).Eq().Property(CategoryId);
+            joined.AddToResultset(CategoryName);
+            joined.PrepareQuery();
+            Orders(joined.Query).Should().Be(kept, joined.Query);
+
+            var ids = new SelectQueryBuilder(specifics, Products);
+            ids.AddToResultset(ProductCategory);
+            ids.AddOrderBy(ProductCategory);
+            var inQuery = new SelectQueryBuilder(specifics, Categories);
+            inQuery.AddToResultset(CategoryName);
+            inQuery.Where.Property(CategoryId).In().Query(ids);
+            inQuery.PrepareQuery();
+            Orders(inQuery.Query).Should().Be(keptInExpression, inQuery.Query);
+
+            var exists = new SelectQueryBuilder(specifics, Categories);
+            exists.AddToResultset(CategoryName);
+            exists.Where.Exists().Query(OrderedTotals(specifics, false));
+            exists.PrepareQuery();
+            Orders(exists.Query).Should().Be(keptInExpression, exists.Query);
+
+            var scalar = new SelectQueryBuilder(specifics, Categories);
+            scalar.AddToResultset(SqlExpr.Subquery(OrderedTotals(specifics, false)), "first");
+            scalar.PrepareQuery();
+            Orders(scalar.Query).Should().Be(keptInExpression, scalar.Query);
+        }
+
+        [Theory]
+        [MemberData(nameof(Dialects))]
+        public void TheOrderOfAPagedEmbeddedQuery_AndOfTheQueryItself_AreKept(string dialect)
+        {
+            var specifics = Specifics(dialect);
+            var main = new SelectQueryBuilder(specifics, (AQueryBuilder)OrderedTotals(specifics, true));
+            main.AddToResultset(main.Entities[0].Table["total"]);
+            main.AddOrderBy(main.Entities[0].Table["total"]);
+            main.PrepareQuery();
+
+            Orders(main.Query).Should().Be(2, main.Query);
+        }
+
+        [Theory]
+        [MemberData(nameof(Dialects))]
+        public void AUnionAndAHierarchy_AsTheMainSource_AreDerivedTables(string dialect)
+        {
+            var specifics = Specifics(dialect);
+            var first = new SelectQueryBuilder(specifics, Products);
+            first.AddToResultset(ProductName, "name");
+            var second = new SelectQueryBuilder(specifics, Categories);
+            second.AddToResultset(CategoryName, "name");
+            var union = new UnionQueryBuilder(specifics);
+            union.AddQuery(first, false);
+            union.AddQuery(second, false);
+
+            var fromUnion = new SelectQueryBuilder(specifics, (AQueryBuilder)union);
+            fromUnion.Entities[0].Table.Select(c => c.Name).Should().Equal("name");
+            fromUnion.AddToResultset(fromUnion.Entities[0].Table["name"]);
+            fromUnion.PrepareQuery();
+            fromUnion.Query.Should().Contain(" UNION ").And.StartWith("SELECT ");
+
+            if (dialect == "mysql8" || dialect == "mariadb")
+                return; // no hierarchical select on MySQL and MariaDB, as before
+            var hierarchy = new HierarchicalSelectQueryBuilder(specifics, Employees, Employees[nameof(Employee.ReportsTo)], "root");
+            var fromHierarchy = new SelectQueryBuilder(specifics, (AQueryBuilder)hierarchy);
+            fromHierarchy.Entities[0].Table.Select(c => c.Name).Should().Equal("id", "parent", "level");
+            fromHierarchy.AddToResultset(AggFn.Count);
+            fromHierarchy.PrepareQuery();
+            // MSSQL and Postgres write the walk as a WITH before the select
+            fromHierarchy.Query.Should().MatchRegex(@"^(WITH .+ )?SELECT COUNT\(\*\)");
         }
     }
 }

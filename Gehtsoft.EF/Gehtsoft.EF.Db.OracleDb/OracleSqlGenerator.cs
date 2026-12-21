@@ -16,6 +16,13 @@ namespace Gehtsoft.EF.Db.OracleDb
 
         protected internal override bool ReturnsGeneratedKeys => true;
 
+        /// <summary>
+        /// Oracle takes no ORDER BY in the query of IN, EXISTS or a scalar subquery unless the query is paged (it takes
+        /// one in a derived table): there the order of a query that is not paged is dropped, as it means nothing.
+        /// </summary>
+        protected internal override SqlQueryStatement Embedded(SqlQueryStatement query, bool inExpression) =>
+            inExpression ? SqlRewrites.WithoutOrderUnlessPaged(query) : query;
+
         protected internal override SqlStatement Rewrite(SqlStatement statement, SqlCompileOptions options)
         {
             statement = base.Rewrite(statement, options);

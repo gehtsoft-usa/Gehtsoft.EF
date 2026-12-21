@@ -2311,6 +2311,34 @@
        !    }
        !}
     @end
+
+    The query can also be the main source of a plain select, [c]SELECT ... FROM (query)[/c]: pass it to
+    [clink=Gehtsoft.EF.Db.SqlDb.SqlDbConnection.GetSelectQueryBuilder.FR7]GetSelectQueryBuilder[/clink]. The query is the first entity of the select,
+    [c]Entities[0][/c]; its [c]Table[/c] lists the result columns, and other tables are joined to it as usual. A named
+    parameter of the query is bound on the select that uses it. The order of the query counts only when the query is
+    paged; without a page it is not sent where the database takes none.
+
+    @example
+        @title=Example
+        @show=yes
+        @highlight=cs
+       ! //How many dictionary records have at least one entity
+       !using (SelectEntitiesQueryBase subquery = connection.GetGenericSelectEntityQuery<MyEntity>())
+       !{
+       !    subquery.AddEntity<MyDictionary>();
+       !    subquery.AddToResultset(typeof(MyDictionary), nameof(MyDictionary.ID), "dictid");
+       !    subquery.AddGroupBy(typeof(MyDictionary), nameof(MyDictionary.ID));
+       !
+       !    SelectQueryBuilder builder = connection.GetSelectQueryBuilder(subquery.SelectBuilder);
+       !    builder.AddToResultset(AggFn.Count);
+       !    using (SqlDbQuery query = connection.GetQuery(builder))
+       !    {
+       !            query.ExecuteReader();
+       !            query.ReadNext();
+       !            return query.GetValue<int>(0);
+       !    }
+       !}
+    @end
 @end
 
 @article

@@ -49,6 +49,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mSelectBuilder = builder;
             Having = new EntityQueryConditionBuilder(this, mSelectBuilder.Having);
+            // the select builder of this query embedded by itself (a source, a subquery of a low-level builder) gets
+            // the conditions being written too, as the query embedded through Query(SelectEntitiesQueryBase) does
+            SelectBuilder.BeforeEmbed = PushPendingConditions;
         }
 
         protected SelectEntitiesQueryBase(Type type, SqlDbConnection connection) : this(connection.GetQuery(), new SelectEntityQueryBuilderBase(type, connection))

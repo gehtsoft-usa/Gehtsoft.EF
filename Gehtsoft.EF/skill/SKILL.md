@@ -2300,6 +2300,18 @@ builder.AddToResultset(AggFn.Avg, derived.Table["count"], derived, "average");
 The values bound in the inner query go with it; it does not need to be executed. A `QueryTableDescriptor` is only
 the list of the result columns: it cannot be used as a table.
 
+A query can also be the main source of a select (`SELECT … FROM (query)`): `connection.GetSelectQueryBuilder(query)`.
+The query is the first entity of the select, `select.Entities[0]`; other tables and queries are joined to it as usual.
+```csharp
+var groups = connection.GetSelectQueryBuilder(counts.SelectBuilder);   // counts as above
+groups.AddToResultset(AggFn.Count);                                    // the number of categories with products
+groups.Where.Property(groups.Entities[0].Table["count"]).Gt().Value(5);
+```
+A named parameter of the inner query (`.Parameter("name")`) is bound on the outer query. The inner query is taken
+as it is when it is added: change it before, not after. Its ORDER BY counts only with a page (`Skip`, `Limit`);
+without one it means nothing to the outer query, and SQL Server (and Oracle in `IN`, `EXISTS`, a scalar subquery)
+gets the query without it. MySQL and MariaDB take no `LIMIT` in the query of `IN`.
+
 ### Hierarchical (CTE) queries
 ```csharp
 var builder = connection.GetHierarchicalSelectQueryBuilder(

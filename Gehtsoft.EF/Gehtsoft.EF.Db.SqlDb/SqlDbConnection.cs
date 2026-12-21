@@ -342,6 +342,25 @@ namespace Gehtsoft.EF.Db.SqlDb
         }
 
         /// <summary>
+        /// Returns a query builder for a select from the rows of another query (a derived table as the main source).
+        ///
+        /// The query is the first entity of the select, [c]select.Entities[0][/c]. Its
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.Table.GdG]Table[/clink] lists the result columns of
+        /// the query, by the names the query gives them and their types; use them as the columns of the entity, for example
+        /// [c]select.AddToResultset(select.Entities[0].Table["total"])[/c]. Other tables and queries are joined as to a
+        /// select from a table.
+        ///
+        /// The query is taken as it is now: a change of it afterwards throws, as for a subquery. A named parameter of the
+        /// query is bound on the query that uses it.
+        /// </summary>
+        /// <param name="source">The query: a select, a union or a hierarchical select.</param>
+        /// <returns>The select builder.</returns>
+        public SelectQueryBuilder GetSelectQueryBuilder(AQueryBuilder source)
+        {
+            return new SelectQueryBuilder(GetLanguageSpecifics(), source);
+        }
+
+        /// <summary>
         /// Returns the schema (list of tables).
         /// </summary>
         /// <returns></returns>

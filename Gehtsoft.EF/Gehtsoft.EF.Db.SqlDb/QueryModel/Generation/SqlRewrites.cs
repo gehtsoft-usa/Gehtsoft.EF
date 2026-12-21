@@ -85,6 +85,19 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return result;
         }
 
+        /// <summary>
+        /// The query without its ORDER BY when it is a select that is not paged, for a dialect that takes no order in an
+        /// embedded query (the order of the rows of an embedded query means nothing to the query that embeds it).
+        /// </summary>
+        internal static SqlQueryStatement WithoutOrderUnlessPaged(SqlQueryStatement query)
+        {
+            if (!(query is SqlSelect select) || select.OrderBy.Count == 0 || select.Limit > 0 || select.Skip > 0)
+                return query;
+            SqlSelect copy = CopySelect(select);
+            copy.OrderBy.Clear();
+            return copy;
+        }
+
         /// <summary>A new select with everything of the original (the same items, sources and expressions).</summary>
         internal static SqlSelect CopySelect(SqlSelect select)
         {

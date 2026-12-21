@@ -145,6 +145,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             AddTable(mainTable, false);
         }
 
+        // A builder whose first source is not a table (a query as the main source): the derived class adds it.
+        private protected QueryWithWhereBuilder(SqlDbLanguageSpecifics specifics) : base(specifics)
+        {
+        }
+
         protected QueryBuilderEntityCollection mEntities = new QueryBuilderEntityCollection();
 
         /// <summary>
@@ -155,7 +160,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         protected QueryBuilderEntity AddTable(TableDescriptor table, TableJoinType joinType, QueryBuilderEntity connectedToTable, TableDescriptor.ColumnInfo connectedToColumn)
         {
             if (table != null && table.IsQueryResult)
-                throw new ArgumentException("The result of a query is a source through AddTable(AQueryBuilder, ...), not through its QueryTableDescriptor", nameof(table));
+                throw new ArgumentException("The result of a query is a source through AddTable(AQueryBuilder, ...) or SqlDbConnection.GetSelectQueryBuilder(AQueryBuilder), not through its QueryTableDescriptor", nameof(table));
             string alias = NextAlias;
             QueryBuilderEntity rentity = new QueryBuilderEntity(this)
             {
