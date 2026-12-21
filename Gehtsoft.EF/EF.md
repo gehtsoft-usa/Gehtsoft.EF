@@ -565,10 +565,11 @@ expression in the resultset, the order or the grouping is an `SqlExpr`, built wi
 
 - the column of a property: `query.GetReference(nameof(...)).Expression` (a low-level builder: `builder.Column(column)`);
 - a value: `SqlExpressions.Value(value, DbType)` — always bound as a parameter;
-- a number: `SqlExpressions.Number(n)`; a caller-bound parameter: `SqlExpressions.Parameter("name")`;
+- a number: `SqlExpressions.Number(n)`; a text: `SqlExpressions.Text("abc")` — written like a number, bound as a
+  string parameter; a caller-bound parameter: `SqlExpressions.Parameter("name")`;
 - arithmetic, comparisons, `And`/`Or`/`Not`, functions, aggregates, `Case`, `Exists`/`In` with a subquery.
 
-There is no string literal factory: a text value is bound, never written into the SQL.
+A text value is bound, never written into the SQL, so quotes in it are safe.
 
 ### Filter and Order by an Expression
 

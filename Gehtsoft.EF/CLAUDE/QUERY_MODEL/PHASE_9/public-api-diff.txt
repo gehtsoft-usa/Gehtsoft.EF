@@ -373,7 +373,7 @@ Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: property Type Type {publ
 Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: public Void .ctor()
 Gehtsoft.EF.FTS.FtsSelectQueryBuilder+QueryParameter :: type
 
-## added (67)
+## added (68)
 Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase+InQueryName :: property SqlExpr Expression {public get; }
 Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder :: public SingleEntityQueryConditionBuilder IsNull()
 Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder :: public SingleEntityQueryConditionBuilder NotNull()
@@ -439,5 +439,6 @@ Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Or(SqlEx
 Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Parameter(String name, Nullable`1<DbType> type)
 Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Subquery(AQueryBuilder subquery)
 Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Subtract(SqlExpr left, SqlExpr right)
+Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Text(String value)
 Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: public static SqlExpr Value(Object value, DbType type)
 Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpressions :: type static

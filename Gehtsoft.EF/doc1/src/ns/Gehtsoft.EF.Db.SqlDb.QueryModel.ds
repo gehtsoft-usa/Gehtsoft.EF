@@ -17,7 +17,8 @@
     of the outer query.
 
     A value is always bound as a parameter, a number is written as a number, and a parameter name must be an
-    identifier. There is no factory of a string literal: a text value is bound, never written into the SQL.
+    identifier. A text ([c]SqlExpressions.Text("abc")[/c]) is written in the code as a number is, but it is bound as a
+    string parameter, never written into the SQL, so quotes in it are safe.
 
     @example
         @title=Example

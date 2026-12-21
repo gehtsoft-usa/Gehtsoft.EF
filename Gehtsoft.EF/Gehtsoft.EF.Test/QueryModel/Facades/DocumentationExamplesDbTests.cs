@@ -340,6 +340,42 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             }
         }
 
+        // SqlExpressions.Text: a text written like a number, bound as a parameter, quotes included
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void TheText_IsBound_AndFindsATextWithAQuote(string connectionName)
+        {
+            using var s = new Seeded(mFixture.GetInstance(connectionName));
+            var connection = s.Connection;
+            using (var insert = connection.GetInsertEntityQuery<QmDocDictionary>())
+                insert.Execute(new QmDocDictionary { Name = "O'Brien" });
+            TableDescriptor table = AllEntities.Inst[typeof(QmDocDictionary)].TableDescriptor;
+
+            var select = connection.GetSelectQueryBuilder(table);
+            select.AddToResultset(table["name"]);
+            select.Where.Expression(SqlExpressions.Or(
+                SqlExpressions.Eq(select.Column(table["name"]), SqlExpressions.Text("O'Brien")),
+                SqlExpressions.Eq(select.Column(table["name"]), SqlExpressions.Text("a"))));
+            select.AddOrderBy(table["name"]);
+
+            var rows = new System.Collections.Generic.List<string>();
+            using (var query = connection.GetQuery(select))
+            {
+                query.ExecuteReader();
+                while (query.ReadNext())
+                    rows.Add(query.GetValue<string>(0));
+            }
+            rows.Should().BeEquivalentTo(new[] { "O'Brien", "a" });
+            select.Query.Should().Contain("WHERE").And.NotContain("Brien").And.NotContain("'a'");
+        }
+
+        [Fact]
+        public void TheText_IsTheSameAsAStringValue()
+        {
+            SqlExpressions.Text("x").Should().Be(SqlExpressions.Value("x", System.Data.DbType.String));
+            SqlExpressions.Text(null).Should().Be(SqlExpressions.Value(null, System.Data.DbType.String));
+        }
+
         // skill/SKILL.md "Expressions": an expression in the resultset of a generic entity query
         [Theory]
         [MemberData(nameof(Connections))]

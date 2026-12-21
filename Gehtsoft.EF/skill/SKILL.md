@@ -2226,13 +2226,14 @@ A builder takes no SQL text. Anything beyond a plain column, value or parameter 
 
 - A column of the query: `builder.Column(column, entity)`; in an entity query: `query.GetReference(path).Expression`.
 - `SqlExpressions.Value(v, DbType)` — a value, always bound as a parameter.
-- `SqlExpressions.Number(n)` — a number written into the SQL; `SqlExpressions.Null`.
+- `SqlExpressions.Number(n)` — a number written into the SQL; `SqlExpressions.Text("abc")` — a text, written the same
+  way but bound as a string parameter (quotes in it are safe); `SqlExpressions.Null`.
 - `SqlExpressions.Parameter("name")` — a parameter the caller binds with `BindParam`.
 - Arithmetic (`Add`, `Subtract`, `Multiply`, `Divide`, `Concat`), comparisons (`Eq`, `Gt`, `Like`, `IsNull`, `In`, …),
   `And`/`Or`/`Not`, `Function(SqlFunctionId, …)`, `Aggregate(AggFn, expr)`, `Count()`, `Case(...)`,
   `Exists`/`NotExists`/`In(expr, subquery)`/`Subquery(builder)`, `Geometry(...)`/`GeometryPredicate(...)`.
 
-There is deliberately no string literal factory: text values travel as bound values.
+There is deliberately no string literal in the SQL: `Text` and `Value` travel as bound values.
 
 ```csharp
 using Gehtsoft.EF.Db.SqlDb.QueryModel;

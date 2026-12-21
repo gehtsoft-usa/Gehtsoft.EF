@@ -78,6 +78,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public static SqlExpr Number(decimal value) => new SqlLiteral(value);
 
         /// <summary>
+        /// A text value, written in the code as a number is with [c]Number[/c] and bound as a string parameter of the query.
+        ///
+        /// The text is never written into the SQL, so any text is safe, quotes included. The same as
+        /// [c]Value(value, DbType.String)[/c]; a null text is a null string value.
+        /// </summary>
+        /// <param name="value">The text.</param>
+        public static SqlExpr Text(string value) => new SqlValue(value, DbType.String);
+
+        /// <summary>
         /// A comparison of two expressions.
         /// </summary>
         /// <param name="left">The left side.</param>
