@@ -68,7 +68,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
 
             string alias = string.IsNullOrEmpty(specifics.Generator.TableAliasKeyword) ? "" : specifics.Generator.TableAliasKeyword + " ";
             specifics.Generator.Compile(select, Own).Text.Should().Be(
-                $"SELECT t0.productName FROM nw_prod {alias}t0 WHERE t0.unitPrice > {specifics.Generator.ParameterPrefix}qmp0");
+                $"SELECT entity0.productName FROM nw_prod {alias}entity0 WHERE entity0.unitPrice > {specifics.Generator.ParameterPrefix}qmp0");
         }
 
         [Fact]
@@ -76,7 +76,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         {
             var p = new SqlTableSource(Products);
             var select = new SqlSelect(p) { Where = SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Param("min")) };
-            new OracleDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Be("SELECT * FROM nw_prod t0 WHERE t0.unitPrice > :min");
+            new OracleDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Be("SELECT * FROM nw_prod entity0 WHERE entity0.unitPrice > :min");
         }
 
         [Fact]
@@ -85,7 +85,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var p = new SqlTableSource(Products);
             var select = new SqlSelect(p);
             select.Columns.Add(new SqlResultColumn(SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Number(1)), "big"));
-            new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Be("SELECT t0.unitPrice > 1 AS big FROM nw_prod AS t0");
+            new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Be("SELECT entity0.unitPrice > 1 AS big FROM nw_prod AS entity0");
             new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().StartWith("SELECT CASE WHEN ");
         }
     }

@@ -262,7 +262,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
 
         internal static string Normalize(string text, string parameterPrefix)
         {
-            text = QueryNames.Resolve(text);
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             var parameter = new Regex($@"(?<![\w{Regex.Escape(parameterPrefix)}]){Regex.Escape(parameterPrefix)}(\w+)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
             text = parameter.Replace(text, m =>
@@ -347,8 +346,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
         [Fact]
         public void Normalize_RenamesAliasesAndParametersInOrder()
         {
-            string e = QueryNames.Placeholder("entity");
-            string a = QueryNames.Placeholder("auto");
+            const string e = "entity0", a = "auto0";
             Normalize($"SELECT {e}.x FROM t AS {e} WHERE {e}.y = @{a}_1 AND {e}.z  IN (@{a}_2, @{a}_1)", "@")
                 .Should().Be("SELECT entity0.x FROM t AS entity0 WHERE entity0.y = @p1 AND entity0.z IN (@p2, @p1)");
         }

@@ -407,13 +407,19 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <returns></returns>
         public virtual Task BindAndExecuteAsync(SqlDbQuery query, object value, bool? insert = null, CancellationToken? token = null) => BindAndExecuteCore(false, query, value, insert, token);
 
+        // Whether the command hands back a key the database generates, when the caller does not say: a command a builder
+        // made says it (an insert with an explicit identity does not, nor does a dialect that cannot); for a text the
+        // caller wrote, whether it is an insert.
+        internal static bool ReadsGeneratedKey(SqlDbQuery query) =>
+            query.Compiled != null ? query.Compiled.GeneratedKey != QueryModel.SqlGeneratedKeyStyle.None : query.IsInsert;
+
         protected virtual async Task BindAndExecuteCore(bool sync, SqlDbQuery query, object value, bool? insert, CancellationToken? token)
         {
             bool isInsert;
             var truncateController = UpdateQueryTruncationRules.Instance[query.Connection.Connection.ConnectionString];
 
             if (insert == null)
-                isInsert = query.IsInsert;
+                isInsert = ReadsGeneratedKey(query);
             else
                 isInsert = (bool)insert;
 
@@ -449,10 +455,14 @@ namespace Gehtsoft.EF.Db.SqlDb
             }
 
             bool executeNoData = true;
+            // how the key comes back: as the command says, for one a builder made; as the dialect does, for a text
+            bool keyAsParameter = query.Compiled != null && query.Compiled.GeneratedKey != QueryModel.SqlGeneratedKeyStyle.None
+                ? query.Compiled.GeneratedKey == QueryModel.SqlGeneratedKeyStyle.OutputParameter
+                : query.LanguageSpecifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter;
 
             if (isInsert && mAutoPkRule != null)
             {
-                if (query.LanguageSpecifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter)
+                if (keyAsParameter)
                     query.BindOutputParam(mAutoPkRule.ParameterName, mAutoPkRule.DbType);
                 else
                     executeNoData = false;
@@ -486,7 +496,7 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (isInsert && mAutoPkRule != null)
             {
                 object v;
-                if (query.LanguageSpecifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter)
+                if (keyAsParameter)
                 {
                     v = query.GetParamValue(mAutoPkRule.ParameterName, mAutoPkRule.PropertyInfo.PropertyType);
                 }

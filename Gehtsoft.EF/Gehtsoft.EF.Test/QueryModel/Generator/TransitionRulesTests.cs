@@ -31,10 +31,10 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             SqlExpr c = SqlFactory.IsNull(SqlFactory.Column(p, ProductName));
 
             var flat = new SqlSelect(p) { Where = new SqlLogical(SqlLogicalOp.And, a, new SqlLogical(SqlLogicalOp.And, b, c)) };
-            WhereOf(TextOwn(flat)).Should().Be("t0.unitPrice > @a AND t0.unitPrice < @b AND t0.productName IS NULL");
+            WhereOf(TextOwn(flat)).Should().Be("entity0.unitPrice > @a AND entity0.unitPrice < @b AND entity0.productName IS NULL");
 
             var grouped = new SqlSelect(p) { Where = new SqlLogical(SqlLogicalOp.And, new[] { a, new SqlLogical(SqlLogicalOp.And, new[] { b, c }, true) }) };
-            WhereOf(TextOwn(grouped)).Should().Be("t0.unitPrice > @a AND (t0.unitPrice < @b AND t0.productName IS NULL)");
+            WhereOf(TextOwn(grouped)).Should().Be("entity0.unitPrice > @a AND (entity0.unitPrice < @b AND entity0.productName IS NULL)");
         }
 
         [Fact]
@@ -46,10 +46,10 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             SqlExpr c = SqlFactory.IsNull(SqlFactory.Column(p, ProductName));
 
             var select = new SqlSelect(p) { Where = new SqlLogical(SqlLogicalOp.And, new[] { a, new SqlLogical(SqlLogicalOp.Or, new[] { b, c }, true) }) };
-            WhereOf(TextOwn(select)).Should().Be("t0.unitPrice > @a AND (t0.unitPrice < @b OR t0.productName IS NULL)");
+            WhereOf(TextOwn(select)).Should().Be("entity0.unitPrice > @a AND (entity0.unitPrice < @b OR entity0.productName IS NULL)");
 
             var whole = new SqlSelect(p) { Where = new SqlLogical(SqlLogicalOp.Or, new[] { a, b }, true) };
-            WhereOf(TextOwn(whole)).Should().Be("(t0.unitPrice > @a OR t0.unitPrice < @b)");
+            WhereOf(TextOwn(whole)).Should().Be("(entity0.unitPrice > @a OR entity0.unitPrice < @b)");
         }
 
         [Fact]
@@ -61,7 +61,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             SqlExpr c = SqlFactory.IsNull(SqlFactory.Column(p, ProductName));
 
             var select = new SqlSelect(p) { Where = SqlFactory.Or(SqlFactory.And(a, b), c) };
-            WhereOf(TextOwn(select)).Should().Be("t0.unitPrice > @a AND t0.unitPrice < @b OR t0.productName IS NULL");
+            WhereOf(TextOwn(select)).Should().Be("entity0.unitPrice > @a AND entity0.unitPrice < @b OR entity0.productName IS NULL");
         }
 
         [Fact]
@@ -114,18 +114,19 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count), "c"));
             select.GroupBy.Add(SqlFactory.Column(p, ProductName));
 
-            new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().EndWith("GROUP BY t0.productName, t1.productName");
+            new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().EndWith("GROUP BY entity0.productName, entity1.productName");
         }
 
         // ---- step 0: the text of an expression on its own -------------------------------------------------
 
         [Fact]
-        public void ExpressionText_NamesSourcesByTheirTransitionalNames()
+        public void ExpressionText_NamesSourcesByTheirPreferredNames()
         {
             var p = new SqlTableSource(Products);
             SqlExpr e = SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Param("min"));
-            Standard.ExpressionText(e).Should().Be($"{p.TransitionalName}.unitPrice > @min");
-            Standard.ExpressionText(e, Own).Should().Be("t0.unitPrice > @min");
+            Standard.ExpressionText(e).Should().Be("entity0.unitPrice > @min", "a source without a name of its own is named by its kind");
+            var named = new SqlTableSource(Products, "entity4");
+            Standard.ExpressionText(SqlFactory.Gt(SqlFactory.Column(named, Price), SqlFactory.Param("min"))).Should().Be("entity4.unitPrice > @min");
         }
 
         [Fact]
@@ -135,7 +136,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             SqlExpr a = SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Param("a"));
             SqlExpr b = SqlFactory.IsNull(SqlFactory.Column(p, ProductName));
             Standard.ExpressionText(new SqlLogical(SqlLogicalOp.And, new[] { a, b }, true), Own)
-                .Should().Be("(t0.unitPrice > @a AND t0.productName IS NULL)");
+                .Should().Be("(entity0.unitPrice > @a AND entity0.productName IS NULL)");
         }
 
         [Fact]

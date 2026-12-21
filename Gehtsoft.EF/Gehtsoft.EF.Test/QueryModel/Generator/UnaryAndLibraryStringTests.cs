@@ -15,7 +15,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         private static SqlTableSource P() => new SqlTableSource(Products);
 
         private static string Where(SqlTableSource p, SqlExpr e) =>
-            TextOwn(new SqlSelect(p) { Where = e }).Substring("SELECT * FROM nw_prod AS t0 WHERE ".Length);
+            TextOwn(new SqlSelect(p) { Where = e }).Substring("SELECT * FROM nw_prod AS entity0 WHERE ".Length);
 
         [Fact]
         public void ASign_IsWrittenBeforeAnAtom_AndBeforeAnythingElseInParentheses()
@@ -23,13 +23,13 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var p = P();
             SqlExpr price = SqlFactory.Column(p, Price);
 
-            Where(p, SqlFactory.Gt(new SqlUnary(SqlUnaryOp.Negate, price), SqlFactory.Number(0))).Should().Be("-t0.unitPrice > 0");
-            Where(p, SqlFactory.Gt(new SqlUnary(SqlUnaryOp.Plus, price), SqlFactory.Number(0))).Should().Be("+t0.unitPrice > 0");
+            Where(p, SqlFactory.Gt(new SqlUnary(SqlUnaryOp.Negate, price), SqlFactory.Number(0))).Should().Be("-entity0.unitPrice > 0");
+            Where(p, SqlFactory.Gt(new SqlUnary(SqlUnaryOp.Plus, price), SqlFactory.Number(0))).Should().Be("+entity0.unitPrice > 0");
             Where(p, SqlFactory.Gt(new SqlUnary(SqlUnaryOp.Negate, SqlFactory.Add(price, SqlFactory.Number(1))), SqlFactory.Number(0)))
-                .Should().Be("-(t0.unitPrice + 1) > 0");
+                .Should().Be("-(entity0.unitPrice + 1) > 0");
             // a sign is an atom for the operators around it
             Where(p, SqlFactory.Gt(new SqlBinary(SqlBinaryOp.Multiply, new SqlUnary(SqlUnaryOp.Negate, price), SqlFactory.Number(2)), SqlFactory.Number(0)))
-                .Should().Be("-t0.unitPrice * 2 > 0");
+                .Should().Be("-entity0.unitPrice * 2 > 0");
         }
 
         [Fact]
@@ -39,7 +39,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             SqlExpr price = SqlFactory.Column(p, Price);
             // -- would start a comment
             Where(p, SqlFactory.Gt(new SqlUnary(SqlUnaryOp.Negate, new SqlUnary(SqlUnaryOp.Negate, price)), SqlFactory.Number(0)))
-                .Should().Be("-(-t0.unitPrice) > 0");
+                .Should().Be("-(-entity0.unitPrice) > 0");
         }
 
         [Fact]
@@ -67,8 +67,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var p = P();
             SqlExpr name = SqlFactory.Column(p, ProductName);
 
-            Where(p, SqlFactory.Eq(name, SqlLiteral.LibraryString("%"))).Should().Be("t0.productName = '%'");
-            Where(p, SqlFactory.Eq(name, SqlLiteral.LibraryString("it's"))).Should().Be("t0.productName = 'it''s'");
+            Where(p, SqlFactory.Eq(name, SqlLiteral.LibraryString("%"))).Should().Be("entity0.productName = '%'");
+            Where(p, SqlFactory.Eq(name, SqlLiteral.LibraryString("it's"))).Should().Be("entity0.productName = 'it''s'");
             SqlLiteral.LibraryString("%").DbType.Should().Be(System.Data.DbType.String);
 
             Action none = () => SqlLiteral.LibraryString(null);

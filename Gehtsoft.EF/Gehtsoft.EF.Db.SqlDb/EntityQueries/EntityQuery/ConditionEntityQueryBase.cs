@@ -25,7 +25,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// The prefix for the parameters.
         /// </summary>
-        public string WhereParamPrefix { get; set; } = QueryNames.Placeholder("auto") + "_";
+        public string WhereParamPrefix { get; set; } = "auto0_";
 
         protected internal string NextParam => $"{WhereParamPrefix}{mAutoParam++}";
 

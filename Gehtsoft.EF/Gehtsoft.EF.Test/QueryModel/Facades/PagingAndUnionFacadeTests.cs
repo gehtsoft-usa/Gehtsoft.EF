@@ -80,7 +80,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             union.PrepareQuery();
             a.PrepareQuery();
             b.PrepareQuery();
-            union.Query.Should().Be($"{a.Query} UNION ALL {b.Query} ORDER BY n DESC");
+            union.Query.Should().Be($"{a.Query} UNION ALL {b.Query.Replace("entity0", "entity1")} ORDER BY n DESC",
+                "the parts are one command: the table of the second part takes the next name (Phase 9 step 3)");
         }
 
         [Fact]

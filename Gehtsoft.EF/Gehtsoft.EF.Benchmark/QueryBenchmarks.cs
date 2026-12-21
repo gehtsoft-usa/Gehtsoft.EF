@@ -36,11 +36,11 @@ namespace Gehtsoft.EF.Benchmark
         [GlobalCleanup]
         public void Cleanup() => mConnection?.Dispose();
 
-        // The text the query sends: the builder text with the name placeholders resolved, as SqlDbQuery does.
+        // The text the query sends.
         private static string Text(EntityQuery query)
         {
             query.PrepareQuery();
-            return new QueryNameResolver().Resolve(query.Query.CommandText);
+            return query.Query.CommandText;
         }
 
         private SelectEntitiesQuery SelectById() => mConnection.GetSelectOneEntityQuery<Order>(OrderId);

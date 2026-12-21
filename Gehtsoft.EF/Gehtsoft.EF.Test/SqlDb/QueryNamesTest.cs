@@ -184,42 +184,5 @@ namespace Gehtsoft.EF.Test.SqlDb
                 Drop(connection);
             }
         }
-
-        [Fact]
-        public void Resolve_NumbersEachKindByFirstAppearance()
-        {
-            string e1 = QueryNames.Placeholder("entity");
-            string e2 = QueryNames.Placeholder("entity");
-            string p1 = QueryNames.Placeholder("leq");
-
-            QueryNames.Resolve($"SELECT {e2}.a, {e1}.b FROM t AS {e2}, u AS {e1} WHERE {e2}.c = @{p1}")
-                .Should().Be("SELECT entity0.a, entity1.b FROM t AS entity0, u AS entity1 WHERE entity0.c = @leq0");
-        }
-
-        [Fact]
-        public void Resolver_GivesTheSameNameToTheSamePlaceholder()
-        {
-            string e1 = QueryNames.Placeholder("entity");
-            string a1 = QueryNames.Placeholder("auto");
-            var resolver = new QueryNameResolver();
-
-            resolver.Resolve($"SELECT {e1}.id AS {e1}_id FROM t AS {e1} WHERE {e1}.x = @{a1}_1").Should()
-                .Be("SELECT entity0.id AS entity0_id FROM t AS entity0 WHERE entity0.x = @auto0_1");
-            resolver.Resolve($"{e1}_id").Should().Be("entity0_id");
-            resolver.Resolve($"{a1}_2").Should().Be("auto0_2");
-            resolver.Resolve("plain").Should().Be("plain");
-        }
-
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("Entity")]
-        [InlineData("entity1")]
-        [InlineData("my_alias")]
-        public void Placeholder_KindNotLowercaseLetters_Throws(string kind)
-        {
-            Action act = () => QueryNames.Placeholder(kind);
-            act.Should().Throw<ArgumentException>();
-        }
     }
 }

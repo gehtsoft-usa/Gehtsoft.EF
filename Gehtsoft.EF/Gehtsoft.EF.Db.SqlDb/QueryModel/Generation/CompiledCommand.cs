@@ -4,26 +4,12 @@ using System.Data;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
-    /// <summary>How the generator names sources and generated parameters (Phase 1 plan, step 3).</summary>
-    internal enum SqlNamingMode
-    {
-        /// <summary>
-        /// Phases 2–8: a source is named by its transitional name and a bound value by a new name placeholder, both
-        /// resolved by <see cref="SqlDbQuery"/> like every other placeholder.
-        /// </summary>
-        Transitional,
-
-        /// <summary>From Phase 9: t0, t1, … for sources and qmp0, qmp1, … for bound values, per command.</summary>
-        Own,
-    }
-
     internal sealed class SqlCompileOptions
     {
         public static readonly SqlCompileOptions Default = new SqlCompileOptions();
 
         /// <summary>
-        /// How the facades of Phase 2 compile: transitional names, booleans not normalised (nothing would bind the
-        /// values), no freezing. Shared: never change it.
+        /// How the facades of Phase 2 compile: booleans not normalised (nothing would bind the values), no freezing. Shared: never change it.
         /// </summary>
         public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true, TextOnly = true };
 
@@ -32,8 +18,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// the result columns described. Shared: never change it.
         /// </summary>
         public static readonly SqlCompileOptions Entity = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true };
-
-        public SqlNamingMode Naming { get; set; } = SqlNamingMode.Transitional;
 
         /// <summary>
         /// Freeze the statement when it is compiled, so that a later change throws. Off until Phase 4
@@ -67,7 +51,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>These options, with the value names shared with other compiles.</summary>
         public SqlCompileOptions SharingValueNames(Dictionary<SqlValue, string> names) => new SqlCompileOptions
         {
-            Naming = Naming,
             Freeze = Freeze,
             NormalizeBooleans = NormalizeBooleans,
             BuilderLayout = BuilderLayout,

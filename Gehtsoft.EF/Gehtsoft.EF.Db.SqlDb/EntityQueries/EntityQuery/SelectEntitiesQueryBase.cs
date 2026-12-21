@@ -845,7 +845,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     {
                         FieldInfo fieldInfo = mQuery.Field(i);
                         // the name the caller gave the column, as before; the column is the one at the ordinal
-                        string name = mQuery.ResolveNames(ColumnAt(i)?.Name)?.Trim();
+                        string name = ColumnAt(i)?.Name?.Trim();
                         if (string.IsNullOrEmpty(name))
                             name = fieldInfo.Name?.Trim();
                         if (string.IsNullOrEmpty(name))

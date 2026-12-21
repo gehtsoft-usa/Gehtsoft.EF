@@ -30,7 +30,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         {
             var (select, _, _) = Joined();
             TextOwn(select).Should().Be(
-                "SELECT t0.productName, t1.categoryName AS cat FROM nw_prod AS t0 INNER JOIN nw_cat AS t1 ON t0.categoryID = t1.categoryID");
+                "SELECT entity0.productName, entity1.categoryName AS cat FROM nw_prod AS entity0 INNER JOIN nw_cat AS entity1 ON entity0.categoryID = entity1.categoryID");
         }
 
         [Fact]
@@ -44,17 +44,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
 
             CompiledCommand command = CompileOwn(outer);
             command.Text.Should().Be(
-                "SELECT t0.categoryName FROM nw_cat AS t0 WHERE EXISTS (SELECT * FROM nw_prod AS t1 WHERE t1.categoryID = t0.categoryID)");
+                "SELECT entity0.categoryName FROM nw_cat AS entity0 WHERE EXISTS (SELECT * FROM nw_prod AS entity1 WHERE entity1.categoryID = entity0.categoryID)");
             command.Diagnostics.Should().BeEmpty();
-        }
-
-        [Fact]
-        public void Transitional_UsesTheTransitionalNames()
-        {
-            var (select, products, categories) = Joined();
-            string text = Standard.Compile(select).Text;
-            text.Should().Contain($"nw_prod AS {products.TransitionalName}");
-            text.Should().Contain($"{categories.TransitionalName}.categoryName AS cat");
         }
 
         [Fact]
@@ -63,8 +54,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var (select, products, _) = Joined();
             select.Where = SqlFactory.Gt(SqlFactory.Column(products, Price), SqlFactory.Value(10.0, DbType.Double));
             TextOwn(select).Should().Be(TextOwn(select));
-            QueryNames.Resolve(Standard.Compile(select).Text).Should().Be(QueryNames.Resolve(Standard.Compile(select).Text),
-                "in transitional mode the placeholders differ, the resolved text does not");
+            Standard.Compile(select).Text.Should().Be(Standard.Compile(select).Text, "the generator names the same nodes the same way");
         }
 
         [Fact]
@@ -80,19 +70,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             };
 
             CompiledCommand command = CompileOwn(select);
-            command.Text.Should().EndWith("WHERE t0.unitPrice > @qmp1 AND t0.productName = @qmp0 AND t0.unitPrice < @qmp2");
+            command.Text.Should().EndWith("WHERE entity0.unitPrice > @qmp1 AND entity0.productName = @qmp0 AND entity0.unitPrice < @qmp2");
             command.Parameters.Select(p => (p.Name, p.HasValue, p.Value)).Should().Equal(
                 ("qmp1", true, (object)10.0), ("qmp0", false, null), ("qmp2", true, (object)20.0));
-        }
-
-        [Fact]
-        public void Transitional_Values_AreNamePlaceholders()
-        {
-            var products = new SqlTableSource(Products);
-            var select = new SqlSelect(products) { Where = SqlFactory.Gt(SqlFactory.Column(products, Price), SqlFactory.Value(10.0, DbType.Double)) };
-            CompiledCommand command = Standard.Compile(select);
-            command.Parameters.Should().ContainSingle().Which.Name.Should().StartWith("{__ef_qmp");
-            command.Text.Should().Contain("@" + command.Parameters[0].Name);
         }
 
         [Fact]
@@ -101,16 +81,14 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var products = new SqlTableSource(Products);
             var select = new SqlSelect(products) { Where = SqlFactory.Eq(SqlFactory.Column(products, ProductName), SqlFactory.Param("@name")) };
             CompiledCommand command = CompileOwn(select);
-            command.Text.Should().EndWith("t0.productName = @name");
+            command.Text.Should().EndWith("entity0.productName = @name");
             command.Parameters.Should().ContainSingle().Which.Name.Should().Be("name");
         }
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void UpdateAndDelete_QualifyTheTargetByTheTableName(bool own)
+        [Fact]
+        public void UpdateAndDelete_QualifyTheTargetByTheTableName()
         {
-            var options = new SqlCompileOptions { Naming = own ? SqlNamingMode.Own : SqlNamingMode.Transitional };
+            var options = new SqlCompileOptions();
             var target = new SqlTableSource(Products);
             var update = new SqlUpdate(target) { Where = SqlFactory.Gt(SqlFactory.Column(target, Price), SqlFactory.Param("min")) };
             update.Set.Add(new SqlAssignment(Price, SqlFactory.Add(SqlFactory.Column(target, Price), SqlFactory.Number(1))));
@@ -136,7 +114,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.Columns.Add(count);
 
             CompiledCommand command = CompileOwn(select);
-            command.Text.Should().StartWith("SELECT t0.productName, t0.unitPrice AS p, t0.unitPrice + t0.unitPrice AS column1, COUNT(*) AS column2 FROM");
+            command.Text.Should().StartWith("SELECT entity0.productName, entity0.unitPrice AS p, entity0.unitPrice + entity0.unitPrice AS column1, COUNT(*) AS column2 FROM");
             command.Kind.Should().Be(SqlCommandKind.Select);
             command.ResultColumns.Select(c => (c.Ordinal, c.Name)).Should().Equal((0, "productName"), (1, "p"), (2, "column1"), (3, "column2"));
             command.ResultColumns.Select(c => c.Root).Should().Equal(name, price, doubled, count);
@@ -171,7 +149,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         public void FreezePolicyOn_FreezesTheStatement()
         {
             var (select, _, _) = Joined();
-            Standard.Compile(select, new SqlCompileOptions { Naming = SqlNamingMode.Own, Freeze = true });
+            Standard.Compile(select, new SqlCompileOptions { Freeze = true });
             select.IsFrozen.Should().BeTrue();
             Action change = () => select.Distinct = true;
             change.Should().Throw<InvalidOperationException>();

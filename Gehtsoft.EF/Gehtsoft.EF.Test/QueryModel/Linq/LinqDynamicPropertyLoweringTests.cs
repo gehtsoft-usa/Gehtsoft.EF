@@ -30,7 +30,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Linq
         private static string Text(SelectEntitiesQueryBase query)
         {
             query.PrepareQuery();
-            return QueryNames.Resolve(query.Query.CommandText);
+            return query.Query.CommandText;
         }
 
         [Fact]

@@ -87,7 +87,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             var (_, ids) = Build(connection, query);
             ids.PrepareQuery();
 
-            ids.Query.Should().MatchRegex(@"^SELECT qmmv_owner\.id FROM qmmv_owner (AS )?qmmv_owner WHERE qmmv_owner\.name = @\{__ef_qmp\d+\}$");
+            ids.Query.Should().MatchRegex(@"^SELECT qmmv_owner\.id FROM qmmv_owner (AS )?qmmv_owner WHERE qmmv_owner\.name = @qmp\d+$");
         }
 
         [Fact]

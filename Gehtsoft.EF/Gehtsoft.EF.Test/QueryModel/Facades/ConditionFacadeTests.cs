@@ -25,7 +25,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             provider.As<ISqlColumnSource>()
                 .Setup(m => m.ColumnReference(It.IsAny<TableDescriptor.ColumnInfo>(), It.IsAny<QueryBuilderEntity>()))
                 .Returns<TableDescriptor.ColumnInfo, QueryBuilderEntity>((c, e) =>
-                    new SqlColumnRef(new SqlTableSource(c.Table, e?.Source?.TransitionalName ?? c.Table.Name), c));
+                    new SqlColumnRef(new SqlTableSource(c.Table, e?.Source?.PreferredName ?? c.Table.Name), c));
             mProvider = provider.Object;
 
             mTable = new TableDescriptor { Name = "t" };

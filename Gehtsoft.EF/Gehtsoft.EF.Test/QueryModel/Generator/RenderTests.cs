@@ -37,11 +37,11 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.OrderBy.Add(new SqlOrderItem(SqlFactory.Column(p, ProductCategory), SortDir.Desc));
 
             string text = TextOwn(select);
-            text.Should().Be("SELECT DISTINCT t0.categoryID, SUM(t0.unitPrice) AS total FROM nw_prod AS t0 WHERE t0.unitPrice > @qmp0 " +
-                             "GROUP BY t0.categoryID HAVING SUM(t0.unitPrice) > 100 ORDER BY t0.categoryID DESC LIMIT 10 OFFSET 20");
+            text.Should().Be("SELECT DISTINCT entity0.categoryID, SUM(entity0.unitPrice) AS total FROM nw_prod AS entity0 WHERE entity0.unitPrice > @qmp0 " +
+                             "GROUP BY entity0.categoryID HAVING SUM(entity0.unitPrice) > 100 ORDER BY entity0.categoryID DESC LIMIT 10 OFFSET 20");
 
             var ast = text.ParseSql().SelectStatement();
-            ast.Table(0).TableAlias().Value.Should().Be("t0");
+            ast.Table(0).TableAlias().Value.Should().Be("entity0");
             ast.SelectWhere().Should().NotBeNull();
             ast.SelectGroupBy().Should().NotBeNull();
             ast.SelectHaving().Should().NotBeNull();
@@ -52,7 +52,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
 
         [Fact]
         public void Select_WithoutColumns_IsStar() =>
-            TextOwn(new SqlSelect(P())).Should().Be("SELECT * FROM nw_prod AS t0");
+            TextOwn(new SqlSelect(P())).Should().Be("SELECT * FROM nw_prod AS entity0");
 
         [Theory]
         [InlineData(0, 5, " LIMIT 5")]
@@ -78,7 +78,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.From.Add(new SqlFromItem(c, TableJoinType.Left, SqlFactory.Eq(SqlFactory.Column(p, ProductCategory), SqlFactory.Column(c, CategoryId))));
             select.From.Add(new SqlFromItem(c2));
             string text = TextOwn(select);
-            text.Should().Be("SELECT * FROM nw_prod AS t0 LEFT JOIN nw_cat AS t1 ON t0.categoryID = t1.categoryID, nw_cat AS t2");
+            text.Should().Be("SELECT * FROM nw_prod AS entity0 LEFT JOIN nw_cat AS entity1 ON entity0.categoryID = entity1.categoryID, nw_cat AS entity2");
             text.ParseSql().SelectStatement().Should().NotBeNull();
         }
 
@@ -89,7 +89,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var c = new SqlTableSource(Categories);
             var select = new SqlSelect(p);
             select.From.Add(new SqlFromItem(c, TableJoinType.Outer, SqlFactory.Eq(SqlFactory.Column(p, ProductCategory), SqlFactory.Column(c, CategoryId))));
-            new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Contain(" FULL OUTER JOIN nw_cat AS t1 ON ");
+            new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Contain(" FULL OUTER JOIN nw_cat AS entity1 ON ");
             Action mysql = () => new MySql8LanguageSpecifics().Generator.Compile(select, Own);
             mysql.Should().Throw<EfSqlException>();
         }
@@ -106,7 +106,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             union.OrderBy.Add(new SqlUnionOrder(name, SortDir.Desc));
 
             string text = TextOwn(union);
-            text.Should().Be("SELECT t0.productName AS n FROM nw_prod AS t0 UNION ALL SELECT t1.categoryName AS n FROM nw_cat AS t1 ORDER BY n DESC");
+            text.Should().Be("SELECT entity0.productName AS n FROM nw_prod AS entity0 UNION ALL SELECT entity1.categoryName AS n FROM nw_cat AS entity1 ORDER BY n DESC");
             text.ParseSql().Should().NotBeNull();
         }
 
@@ -124,7 +124,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             source.Columns.Add(new SqlResultColumn(SqlFactory.Column((SqlTableSource)source.From[0].Source, ProductName)));
             var fromSelect = new SqlInsert(new SqlTableSource(Categories)) { Source = source };
             fromSelect.SourceColumns.Add(CategoryName);
-            TextOwn(fromSelect).Should().Be("INSERT INTO nw_cat (categoryName) SELECT t0.productName FROM nw_prod AS t0");
+            TextOwn(fromSelect).Should().Be("INSERT INTO nw_cat (categoryName) SELECT entity0.productName FROM nw_prod AS entity0");
 
             TextOwn(new SqlInsert(new SqlTableSource(Categories))).Should().Be("INSERT INTO nw_cat DEFAULT VALUES");
             CompileOwn(insert).Kind.Should().Be(SqlCommandKind.Insert);
@@ -140,7 +140,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var update = new SqlUpdate(target);
             update.Set.Add(new SqlAssignment(ProductCategory, SqlFactory.Subquery(max)));
             string text = TextOwn(update);
-            text.Should().Be("UPDATE nw_prod SET categoryID = (SELECT MAX(t0.categoryID) AS column1 FROM nw_cat AS t0)");
+            text.Should().Be("UPDATE nw_prod SET categoryID = (SELECT MAX(entity0.categoryID) AS column1 FROM nw_cat AS entity0)");
             text.ParseSql().Should().NotBeNull();
         }
 
@@ -163,8 +163,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
                     new SqlExists(SqlFactory.Subquery(new SqlSelect(new SqlTableSource(Categories))), true))
             };
             string text = TextOwn(select);
-            text.Should().Be("SELECT * FROM nw_prod AS t0 WHERE t0.categoryID IN (1, 2) AND t0.categoryID NOT IN (SELECT t1.categoryID FROM nw_cat AS t1) " +
-                             "AND t0.productName LIKE @qmp0 AND t0.productName IS NOT NULL AND NOT (t0.unitPrice > 5) AND NOT EXISTS (SELECT * FROM nw_cat AS t2)");
+            text.Should().Be("SELECT * FROM nw_prod AS entity0 WHERE entity0.categoryID IN (1, 2) AND entity0.categoryID NOT IN (SELECT entity1.categoryID FROM nw_cat AS entity1) " +
+                             "AND entity0.productName LIKE @qmp0 AND entity0.productName IS NOT NULL AND NOT (entity0.unitPrice > 5) AND NOT EXISTS (SELECT * FROM nw_cat AS entity2)");
             text.ParseSql().Should().NotBeNull();
         }
 
@@ -178,18 +178,18 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             SqlExpr b = SqlFactory.IsNull(SqlFactory.Column(p, ProductName));
             SqlExpr c = SqlFactory.Ls(SqlFactory.Column(p, Price), SqlFactory.Number(9));
 
-            string Where(SqlExpr e) => TextOwn(new SqlSelect(p) { Where = e }).Substring("SELECT * FROM nw_prod AS t0 WHERE ".Length);
+            string Where(SqlExpr e) => TextOwn(new SqlSelect(p) { Where = e }).Substring("SELECT * FROM nw_prod AS entity0 WHERE ".Length);
 
-            Where(SqlFactory.And(SqlFactory.Or(a, b), c)).Should().Be("(t0.unitPrice > 1 OR t0.productName IS NULL) AND t0.unitPrice < 9");
-            Where(SqlFactory.Or(SqlFactory.And(a, b), c)).Should().Be("t0.unitPrice > 1 AND t0.productName IS NULL OR t0.unitPrice < 9");
+            Where(SqlFactory.And(SqlFactory.Or(a, b), c)).Should().Be("(entity0.unitPrice > 1 OR entity0.productName IS NULL) AND entity0.unitPrice < 9");
+            Where(SqlFactory.Or(SqlFactory.And(a, b), c)).Should().Be("entity0.unitPrice > 1 AND entity0.productName IS NULL OR entity0.unitPrice < 9");
             // a comparison as an operand of a comparison is a value: boolean normalisation makes it a CASE (step 5)
-            Where(SqlFactory.Eq(SqlFactory.Column(p, Discontinued), a)).Should().Be("t0.discontinued = CASE WHEN t0.unitPrice > 1 THEN @qmp0 ELSE @qmp1 END");
+            Where(SqlFactory.Eq(SqlFactory.Column(p, Discontinued), a)).Should().Be("entity0.discontinued = CASE WHEN entity0.unitPrice > 1 THEN @qmp0 ELSE @qmp1 END");
 
             SqlExpr price = SqlFactory.Column(p, Price);
             Where(SqlFactory.Gt(new SqlBinary(SqlBinaryOp.Subtract, price, new SqlBinary(SqlBinaryOp.Subtract, price, SqlFactory.Number(1))), SqlFactory.Number(0)))
-                .Should().Be("t0.unitPrice - (t0.unitPrice - 1) > 0");
+                .Should().Be("entity0.unitPrice - (entity0.unitPrice - 1) > 0");
             Where(SqlFactory.Gt(new SqlBinary(SqlBinaryOp.Multiply, SqlFactory.Add(price, SqlFactory.Number(1)), SqlFactory.Number(2)), SqlFactory.Number(0)))
-                .Should().Be("(t0.unitPrice + 1) * 2 > 0");
+                .Should().Be("(entity0.unitPrice + 1) * 2 > 0");
         }
 
         // ---- exact text: what the test grammar cannot parse ----------------------------------------------
@@ -201,7 +201,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var select = new SqlSelect(p) { Where = SqlFactory.False };
             select.Columns.Add(new SqlResultColumn(SqlFactory.Case(SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Number(10)), SqlFactory.Number(1), SqlFactory.Number(0)), "big"));
             select.Columns.Add(new SqlResultColumn(new SqlCase(new[] { (SqlFactory.True, (SqlExpr)SqlFactory.Number(1)) }, null), "x"));
-            TextOwn(select).Should().Be("SELECT CASE WHEN t0.unitPrice > 10 THEN 1 ELSE 0 END AS big, CASE WHEN (1 = 1) THEN 1 END AS x FROM nw_prod AS t0 WHERE (1 = 0)");
+            TextOwn(select).Should().Be("SELECT CASE WHEN entity0.unitPrice > 10 THEN 1 ELSE 0 END AS big, CASE WHEN (1 = 1) THEN 1 END AS x FROM nw_prod AS entity0 WHERE (1 = 0)");
         }
 
         [Fact]
@@ -214,8 +214,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count, SqlFactory.Column(p, ProductName)), "n"));
             select.Columns.Add(new SqlResultColumn(new SqlNamedCall("soundex", new SqlExpr[] { SqlFactory.Column(p, ProductName) }), "s"));
             select.Columns.Add(new SqlResultColumn(new SqlBinary(SqlBinaryOp.Concat, SqlFactory.Column(p, ProductName), SqlFactory.Add(SqlFactory.Number(1), SqlFactory.Number(2))), "c"));
-            TextOwn(select).Should().Be("SELECT UPPER(t0.productName) AS u, COUNT(DISTINCT t0.productName) AS d, COUNT(t0.productName) AS n, " +
-                                        "soundex(t0.productName) AS s, t0.productName || (1 + 2) AS c FROM nw_prod AS t0");
+            TextOwn(select).Should().Be("SELECT UPPER(entity0.productName) AS u, COUNT(DISTINCT entity0.productName) AS d, COUNT(entity0.productName) AS n, " +
+                                        "soundex(entity0.productName) AS s, entity0.productName || (1 + 2) AS c FROM nw_prod AS entity0");
         }
 
         [Fact]
@@ -230,7 +230,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             outer.With.Add(cte);
             outer.Columns.Add(new SqlResultColumn(SqlFactory.Output(source, name)));
             // the CTE is written first, so its source is numbered first
-            TextOwn(outer).Should().Be("WITH c0 AS (SELECT t0.productName AS n FROM nw_prod AS t0) SELECT t1.n FROM c0 AS t1");
+            TextOwn(outer).Should().Be("WITH cte0 AS (SELECT entity0.productName AS n FROM nw_prod AS entity0) SELECT entity1.n FROM cte0 AS entity1");
         }
 
         [Fact]
@@ -243,7 +243,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var outer = new SqlSelect(derived);
             outer.Columns.Add(new SqlResultColumn(SqlFactory.Output(derived, price)));
             string text = TextOwn(outer);
-            text.Should().Be("SELECT t0.unitPrice FROM (SELECT t1.unitPrice FROM nw_prod AS t1) AS t0");
+            text.Should().Be("SELECT entity0.unitPrice FROM (SELECT entity1.unitPrice FROM nw_prod AS entity1) AS entity0");
         }
 
         [Fact]
@@ -254,14 +254,14 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.Columns.Add(new SqlResultColumn(SqlFactory.Output(tree, tree.Id)));
             select.Columns.Add(new SqlResultColumn(SqlFactory.Output(tree, tree.Level)));
             TextOwn(select).Should().Be(
-                "SELECT t0.id, t0.level FROM (WITH RECURSIVE h0 (id, parent, level) AS (SELECT categoryID, categoryID, 1 FROM nw_cat WHERE categoryID = @root " +
-                "UNION ALL SELECT h1.categoryID, h1.categoryID, h0.level + 1 FROM nw_cat AS h1 INNER JOIN h0 ON h1.categoryID = h0.id) " +
-                "SELECT id, parent, level FROM h0) AS t0");
+                "SELECT hier0.id, hier0.level FROM (WITH RECURSIVE hier1 (id, parent, level) AS (SELECT categoryID, categoryID, 1 FROM nw_cat WHERE categoryID = @root " +
+                "UNION ALL SELECT hier2.categoryID, hier2.categoryID, hier1.level + 1 FROM nw_cat AS hier2 INNER JOIN hier1 ON hier2.categoryID = hier1.id) " +
+                "SELECT id, parent, level FROM hier1) AS hier0");
 
             var idOnly = new SqlHierarchySource(Categories, CategoryId, null, idOnly: true);
             TextOwn(new SqlSelect(idOnly)).Should().Be(
-                "SELECT * FROM (WITH RECURSIVE h0 (id) AS (SELECT categoryID FROM nw_cat WHERE categoryID IS NULL " +
-                "UNION ALL SELECT h1.categoryID FROM nw_cat AS h1 INNER JOIN h0 ON h1.categoryID = h0.id) SELECT DISTINCT id FROM h0) AS t0");
+                "SELECT * FROM (WITH RECURSIVE hier1 (id) AS (SELECT categoryID FROM nw_cat WHERE categoryID IS NULL " +
+                "UNION ALL SELECT hier2.categoryID FROM nw_cat AS hier2 INNER JOIN hier1 ON hier2.categoryID = hier1.id) SELECT DISTINCT id FROM hier1) AS hier0");
         }
 
         [Fact]
@@ -269,7 +269,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         {
             var p = P();
             var select = new SqlSelect(p) { Where = SqlFactory.Eq(new SqlJsonValue(SqlFactory.Column(p, ProductName), "$.a", DbType.Int32), SqlFactory.Number(1)) };
-            new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Be("SELECT * FROM nw_prod AS t0 WHERE json_extract(t0.productName, '$.a') = 1");
+            new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().Be("SELECT * FROM nw_prod AS entity0 WHERE json_extract(entity0.productName, '$.a') = 1");
         }
 
         [Fact]
@@ -283,7 +283,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             };
             select.Columns.Add(new SqlResultColumn(new SqlGeoFunction(SqlGeoFunctionId.Area, SqlFactory.Column(p, ProductName)), "a"));
             string text = new SqliteDbLanguageSpecifics().Generator.Compile(select, Own).Text;
-            text.Should().Be("SELECT ST_Area(t0.productName) AS a FROM nw_prod AS t0 WHERE ST_Intersects(t0.productName, ST_GeomFromWKB(@g, 4326))");
+            text.Should().Be("SELECT ST_Area(entity0.productName) AS a FROM nw_prod AS entity0 WHERE ST_Intersects(entity0.productName, ST_GeomFromWKB(@g, 4326))");
         }
 
         [Fact]

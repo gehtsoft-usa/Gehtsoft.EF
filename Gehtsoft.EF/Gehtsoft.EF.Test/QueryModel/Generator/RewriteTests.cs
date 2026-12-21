@@ -28,7 +28,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var p = new SqlTableSource(Products);
             var select = new SqlSelect(p) { Where = SqlFactory.And(SqlFactory.Column(p, Discontinued), SqlFactory.Not(SqlFactory.Column(p, Discontinued))) };
             CompiledCommand command = CompileOwn(select);
-            Where(select, command.Text).Should().Be("t0.discontinued = @qmp0 AND NOT (t0.discontinued = @qmp1)");
+            Where(select, command.Text).Should().Be("entity0.discontinued = @qmp0 AND NOT (entity0.discontinued = @qmp1)");
             command.Parameters.Select(x => (x.DbType, x.Value)).Should().Equal((DbType.Boolean, (object)true), (DbType.Boolean, (object)true));
         }
 
@@ -39,7 +39,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var select = new SqlSelect(p);
             select.Columns.Add(new SqlResultColumn(SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Number(10)), "big"));
 
-            TextOwn(select).Should().Be("SELECT CASE WHEN t0.unitPrice > 10 THEN @qmp0 ELSE @qmp1 END AS big FROM nw_prod AS t0");
+            TextOwn(select).Should().Be("SELECT CASE WHEN entity0.unitPrice > 10 THEN @qmp0 ELSE @qmp1 END AS big FROM nw_prod AS entity0");
 
             var shortForm = (SqlSelect)SqlRewrites.NormalizeBooleans(select, true);
             shortForm.Should().BeSameAs(select, "a condition may stand as a value: nothing to change");
@@ -52,7 +52,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var select = new SqlSelect(p);
             select.Columns.Add(new SqlResultColumn(SqlFactory.Case(SqlFactory.Column(p, Discontinued), SqlFactory.Number(1), SqlFactory.Number(0)), "c"));
             select.Columns.Add(new SqlResultColumn(SqlFactory.True, "t"));
-            TextOwn(select).Should().Be("SELECT CASE WHEN t0.discontinued = @qmp0 THEN 1 ELSE 0 END AS c, @qmp1 AS t FROM nw_prod AS t0");
+            TextOwn(select).Should().Be("SELECT CASE WHEN entity0.discontinued = @qmp0 THEN 1 ELSE 0 END AS c, @qmp1 AS t FROM nw_prod AS entity0");
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             var inner = new SqlSelect(p) { Where = SqlFactory.Column(p, Discontinued) };
             var c = new SqlTableSource(Categories);
             var outer = new SqlSelect(c) { Where = SqlFactory.Exists(inner) };
-            TextOwn(outer).Should().EndWith("WHERE EXISTS (SELECT * FROM nw_prod AS t1 WHERE t1.discontinued = @qmp0)");
+            TextOwn(outer).Should().EndWith("WHERE EXISTS (SELECT * FROM nw_prod AS entity1 WHERE entity1.discontinued = @qmp0)");
         }
 
         [Fact]
@@ -113,9 +113,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         public void GroupBy_IsCompleted_WhereTheDialectNeedsIt()
         {
             SqlSelect select = Grouped(out _);
-            new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().EndWith("GROUP BY t0.categoryID, t0.productName");
+            new MssqlDbLanguageSpecifics().Generator.Compile(select, Own).Text.Should().EndWith("GROUP BY entity0.categoryID, entity0.productName");
             select.GroupBy.Should().HaveCount(1, "the input is not changed");
-            TextOwn(select).Should().EndWith("GROUP BY t0.categoryID", "the standard dialect does not need it");
+            TextOwn(select).Should().EndWith("GROUP BY entity0.categoryID", "the standard dialect does not need it");
         }
 
         [Fact]

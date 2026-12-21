@@ -14,7 +14,7 @@ SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_or
 ### join-plain / mssql
 SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID ORDER BY entity0.detailID OFFSET 0 ROW FETCH NEXT 3 ROWS ONLY;
 ### join-auto / mssql
-SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
+SELECT entity0.quantity AS Quantity, entity2.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity1.orderID = entity0.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID;
 ### join-correlated / mssql
 SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
@@ -204,7 +204,7 @@ SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_or
 ### join-plain / oracle
 SELECT entity0.quantity AS Quantity FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity0.orderID = entity1.orderID FETCH NEXT 3 ROWS ONLY
 ### join-auto / oracle
-SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det entity0 INNER JOIN nw_ord entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust entity1 ON entity1.customerID = entity2.customerID
+SELECT entity0.quantity AS Quantity, entity2.companyName AS CompanyName FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity1.orderID = entity0.orderID INNER JOIN nw_cust entity2 ON entity2.customerID = entity1.customerID
 ### join-correlated / oracle
 SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det entity0 INNER JOIN nw_ord entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > :p1
   p1 Int32 = 10 (Int32)
@@ -397,7 +397,7 @@ SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_or
 ### join-plain / pgsql
 SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / pgsql
-SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
+SELECT entity0.quantity AS Quantity, entity2.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity1.orderID = entity0.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID;
 ### join-correlated / pgsql
 SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
@@ -587,7 +587,7 @@ SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_or
 ### join-plain / sqlite
 SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / sqlite
-SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
+SELECT entity0.quantity AS Quantity, entity2.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity1.orderID = entity0.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID;
 ### join-correlated / sqlite
 SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
@@ -769,7 +769,7 @@ SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_or
 ### join-plain / mysql8
 SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / mysql8
-SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
+SELECT entity0.quantity AS Quantity, entity2.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity1.orderID = entity0.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID;
 ### join-correlated / mysql8
 SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)
@@ -959,7 +959,7 @@ SELECT entity0.orderID AS OrderID, entity1.companyName AS CompanyName FROM nw_or
 ### join-plain / mariadb
 SELECT entity0.quantity AS Quantity FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID LIMIT 3;
 ### join-auto / mariadb
-SELECT entity0.quantity AS Quantity, entity1.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity2 ON entity2.orderID = entity0.orderID INNER JOIN nw_cust AS entity1 ON entity1.customerID = entity2.customerID;
+SELECT entity0.quantity AS Quantity, entity2.companyName AS CompanyName FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity1.orderID = entity0.orderID INNER JOIN nw_cust AS entity2 ON entity2.customerID = entity1.customerID;
 ### join-correlated / mariadb
 SELECT entity0.quantity AS Quantity, entity1.orderDate AS OrderDate FROM nw_ord_det AS entity0 INNER JOIN nw_ord AS entity1 ON entity0.orderID = entity1.orderID WHERE entity1.freight > @p1;
   p1 Int32 = 10 (Int32)

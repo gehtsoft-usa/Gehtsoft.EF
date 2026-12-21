@@ -69,7 +69,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROU
 ### join-expression / standard
 SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
 ### join-occurrences / standard
-SELECT entity0.amount AS a1 FROM qml_category AS entity1 INNER JOIN qml_item AS entity2 ON entity2.category = entity1.id AND entity2.amount = @p1 INNER JOIN qml_item AS entity0 ON entity0.category = entity1.id AND entity0.amount = @p2
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
 ### update-column / standard
 UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
 ### multi-delete / standard
@@ -111,7 +111,7 @@ SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1
 ### dynamic-projection / standard
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
 ### dynamic-aggregate-order-group / standard
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner AS entity3 LEFT JOIN qml_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / standard
 SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
 ### dynamic-multi-delete / standard
@@ -133,7 +133,7 @@ SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 E
 ### provider-group / standard
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / standard
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / standard
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / standard
@@ -209,7 +209,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROU
 ### join-expression / mssql
 SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
 ### join-occurrences / mssql
-SELECT entity0.amount AS a1 FROM qml_category AS entity1 INNER JOIN qml_item AS entity2 ON entity2.category = entity1.id AND entity2.amount = @p1 INNER JOIN qml_item AS entity0 ON entity0.category = entity1.id AND entity0.amount = @p2
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
 ### update-column / mssql
 UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
 ### multi-delete / mssql
@@ -251,7 +251,7 @@ SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1
 ### dynamic-projection / mssql
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
 ### dynamic-aggregate-order-group / mssql
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner AS entity3 LEFT JOIN qml_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / mssql
 SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
 ### dynamic-multi-delete / mssql
@@ -273,7 +273,7 @@ SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 E
 ### provider-group / mssql
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / mssql
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / mssql
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / mssql
@@ -349,7 +349,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item entity0 GROUP B
 ### join-expression / oracle
 SELECT entity0.name FROM qml_category entity0 LEFT JOIN qml_item entity1 ON entity1.category = entity0.id AND entity1.amount > :p1
 ### join-occurrences / oracle
-SELECT entity0.amount AS a1 FROM qml_category entity1 INNER JOIN qml_item entity2 ON entity2.category = entity1.id AND entity2.amount = :p1 INNER JOIN qml_item entity0 ON entity0.category = entity1.id AND entity0.amount = :p2
+SELECT entity2.amount AS a1 FROM qml_category entity0 INNER JOIN qml_item entity1 ON entity1.category = entity0.id AND entity1.amount = :p1 INNER JOIN qml_item entity2 ON entity2.category = entity0.id AND entity2.amount = :p2
 ### update-column / oracle
 UPDATE qml_item SET amount=qml_item.amount + :p1, name=UPPER(qml_item.name) WHERE qml_item.id > :p2 AND qml_item.active = :p3
 ### multi-delete / oracle
@@ -391,7 +391,7 @@ SELECT entity0.id FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON en
 ### dynamic-projection / oracle
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 LEFT JOIN qml_owner_props entity3 ON entity3.owner = entity0.id AND entity3.name = :p3 WHERE entity1.v_str = :p4
 ### dynamic-aggregate-order-group / oracle
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner entity3 LEFT JOIN qml_owner_props entity0 ON entity0.owner = entity3.id AND entity0.name = :p1 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity3.id AND entity1.name = :p2 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity3.id AND entity2.name = :p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 LEFT JOIN qml_owner_props entity3 ON entity3.owner = entity0.id AND entity3.name = :p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / oracle
 SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props entity2 WHERE entity2.name = :p3 AND entity2.v_str <> :p4)
 ### dynamic-multi-delete / oracle
@@ -413,7 +413,7 @@ SELECT entity0.id AS column1, CASE WHEN entity0.amount > :p1 THEN :p2 ELSE :p3 E
 ### provider-group / oracle
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = :p1 THEN :p2 ELSE :p3 END) AS column7 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / oracle
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item entity1 LEFT JOIN qml_category entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / oracle
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_int > :p2
 ### provider-dynamic-where / oracle
@@ -489,7 +489,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROU
 ### join-expression / pgsql
 SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
 ### join-occurrences / pgsql
-SELECT entity0.amount AS a1 FROM qml_category AS entity1 INNER JOIN qml_item AS entity2 ON entity2.category = entity1.id AND entity2.amount = @p1 INNER JOIN qml_item AS entity0 ON entity0.category = entity1.id AND entity0.amount = @p2
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
 ### update-column / pgsql
 UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
 ### multi-delete / pgsql
@@ -531,7 +531,7 @@ SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1
 ### dynamic-projection / pgsql
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
 ### dynamic-aggregate-order-group / pgsql
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner AS entity3 LEFT JOIN qml_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / pgsql
 SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
 ### dynamic-multi-delete / pgsql
@@ -553,7 +553,7 @@ SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 E
 ### provider-group / pgsql
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / pgsql
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / pgsql
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / pgsql
@@ -629,7 +629,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROU
 ### join-expression / sqlite
 SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
 ### join-occurrences / sqlite
-SELECT entity0.amount AS a1 FROM qml_category AS entity1 INNER JOIN qml_item AS entity2 ON entity2.category = entity1.id AND entity2.amount = @p1 INNER JOIN qml_item AS entity0 ON entity0.category = entity1.id AND entity0.amount = @p2
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
 ### update-column / sqlite
 UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
 ### multi-delete / sqlite
@@ -671,7 +671,7 @@ SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1
 ### dynamic-projection / sqlite
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
 ### dynamic-aggregate-order-group / sqlite
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner AS entity3 LEFT JOIN qml_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / sqlite
 SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
 ### dynamic-multi-delete / sqlite
@@ -693,7 +693,7 @@ SELECT entity0.id AS column1, entity0.amount > @p1 AS column2 FROM qml_item AS e
 ### provider-group / sqlite
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / sqlite
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / sqlite
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / sqlite
@@ -769,7 +769,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROU
 ### join-expression / mysql8
 SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
 ### join-occurrences / mysql8
-SELECT entity0.amount AS a1 FROM qml_category AS entity1 INNER JOIN qml_item AS entity2 ON entity2.category = entity1.id AND entity2.amount = @p1 INNER JOIN qml_item AS entity0 ON entity0.category = entity1.id AND entity0.amount = @p2
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
 ### update-column / mysql8
 UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
 ### multi-delete / mysql8
@@ -811,7 +811,7 @@ SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1
 ### dynamic-projection / mysql8
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
 ### dynamic-aggregate-order-group / mysql8
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner AS entity3 LEFT JOIN qml_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / mysql8
 SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
 ### dynamic-multi-delete / mysql8
@@ -833,7 +833,7 @@ SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 E
 ### provider-group / mysql8
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / mysql8
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / mysql8
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / mysql8
@@ -909,7 +909,7 @@ SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROU
 ### join-expression / mariadb
 SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
 ### join-occurrences / mariadb
-SELECT entity0.amount AS a1 FROM qml_category AS entity1 INNER JOIN qml_item AS entity2 ON entity2.category = entity1.id AND entity2.amount = @p1 INNER JOIN qml_item AS entity0 ON entity0.category = entity1.id AND entity0.amount = @p2
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
 ### update-column / mariadb
 UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
 ### multi-delete / mariadb
@@ -951,7 +951,7 @@ SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1
 ### dynamic-projection / mariadb
 SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
 ### dynamic-aggregate-order-group / mariadb
-SELECT entity0.v_str AS color, MAX(entity1.v_int) AS last, SUM(entity2.v_int) AS total FROM qml_owner AS entity3 LEFT JOIN qml_owner_props AS entity0 ON entity0.owner = entity3.id AND entity0.name = @p1 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity3.id AND entity1.name = @p2 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity3.id AND entity2.name = @p3 GROUP BY entity0.v_str ORDER BY entity0.v_str
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
 ### dynamic-with-fluent / mariadb
 SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
 ### dynamic-multi-delete / mariadb
@@ -973,7 +973,7 @@ SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 E
 ### provider-group / mariadb
 SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
 ### provider-group-composite / mariadb
-SELECT entity0.id AS column1, entity1.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity1 LEFT JOIN qml_category AS entity0 ON entity0.id = entity1.category GROUP BY entity0.id, entity1.kind
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
 ### provider-dynamic / mariadb
 SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
 ### provider-dynamic-where / mariadb

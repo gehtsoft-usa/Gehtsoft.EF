@@ -49,14 +49,14 @@ namespace Gehtsoft.EF.Test.Entity.Tools
                                 r.Append('@');
                                 break;
                             case 'a':
-                                r.Append(@"\{__ef_entity(\d+)\}");
+                                r.Append(@"entity(\d+)");
                                 break;
                             case 'p':
-                                // a value of the LINQ compiler: a parameter of the text (leq) or a value of the model (qmp, Phase 6)
-                                r.Append(@"@\{__ef_(?:leq|qmp)(\d+)\}");
+                                // a value of the LINQ compiler: a value of the model (Phase 6), named by the generator (Phase 9 step 3)
+                                r.Append(@"@qmp(\d+)");
                                 break;
                             case 'w':
-                                r.Append(@"((?:\w|\{__ef_[a-z]+\d+\})+)");
+                                r.Append(@"(\w+)");
                                 break;
                             case '%':
                                 r.Append(".+");

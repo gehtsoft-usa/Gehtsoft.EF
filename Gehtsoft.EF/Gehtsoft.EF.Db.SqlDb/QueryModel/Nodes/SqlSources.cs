@@ -9,20 +9,25 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// What stands in FROM (DESIGN.md §5.2). A source is an object with identity: two sources are the same only
     /// when they are the same object. It has no alias; the generator gives it one.
     /// </summary>
-    /// <remarks>
-    /// Until the transition ends (PLAN.md §1.4) every source also has a transitional name, a name placeholder
-    /// equal to what the builders hand out as its alias today, so that text written by a caller that has not
-    /// moved to the model yet still names it correctly.
-    /// </remarks>
     internal abstract class SqlSource
     {
-        protected SqlSource(string transitionalName)
+        protected SqlSource(string preferredName)
         {
-            TransitionalName = transitionalName ?? QueryNames.Placeholder("entity");
+            PreferredName = preferredName;
         }
 
-        /// <summary>The alias used in transitional mode: a name placeholder.</summary>
-        public string TransitionalName { get; }
+        /// <summary>
+        /// The alias the generator gives the source unless another node of the command has it (Phase 9 step 3): the
+        /// name its builder chose (entity0, entity1 … in the order the builder added its sources). Null: the
+        /// generator names it.
+        /// </summary>
+        public string PreferredName { get; }
+
+        /// <summary>
+        /// The name the last command compiled gave the source, or null if none has: not part of the model (a clone or
+        /// a comparison ignores it), only what the tests read through QueryWithWhereBuilder.SourceName.
+        /// </summary>
+        internal string WrittenName { get; set; }
 
         /// <summary>
         /// The columns a <see cref="SqlOutputRef"/> can name: the result columns of a derived table or a CTE,
@@ -38,14 +43,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <summary>A table or a view.</summary>
     internal sealed class SqlTableSource : SqlSource
     {
-        public SqlTableSource(TableDescriptor table, string transitionalName = null) : base(transitionalName)
+        public SqlTableSource(TableDescriptor table, string preferredName = null) : base(preferredName)
         {
             Table = table ?? throw new ArgumentNullException(nameof(table));
         }
 
         public TableDescriptor Table { get; }
 
-        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlTableSource(Table);
+        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlTableSource(Table, PreferredName);
 
         public override string ToString() => Table.Name;
     }
@@ -53,7 +58,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <summary>A derived table: a query in FROM. Its columns are the result columns of the query.</summary>
     internal sealed class SqlQuerySource : SqlSource
     {
-        public SqlQuerySource(SqlQueryStatement query, string transitionalName = null) : base(transitionalName)
+        public SqlQuerySource(SqlQueryStatement query, string preferredName = null) : base(preferredName)
         {
             Query = query ?? throw new ArgumentNullException(nameof(query));
         }
@@ -62,28 +67,26 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override IReadOnlyList<SqlResultColumn> OutputColumns => Query.ResultColumns;
 
-        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlQuerySource((SqlQueryStatement)cloner.CloneStatement(Query));
+        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlQuerySource((SqlQueryStatement)cloner.CloneStatement(Query), PreferredName);
     }
 
     /// <summary>A common table expression of an enclosing statement.</summary>
     internal sealed class SqlCte
     {
-        public SqlCte(SqlQueryStatement query, bool recursive = false, string transitionalName = null)
+        public SqlCte(SqlQueryStatement query, bool recursive = false)
         {
             Query = query ?? throw new ArgumentNullException(nameof(query));
             Recursive = recursive;
-            TransitionalName = transitionalName ?? QueryNames.Placeholder("cte");
         }
 
         public SqlQueryStatement Query { get; }
         public bool Recursive { get; }
-        public string TransitionalName { get; }
     }
 
     /// <summary>A reference to a CTE in FROM.</summary>
     internal sealed class SqlCteSource : SqlSource
     {
-        public SqlCteSource(SqlCte cte, string transitionalName = null) : base(transitionalName)
+        public SqlCteSource(SqlCte cte, string preferredName = null) : base(preferredName)
         {
             Cte = cte ?? throw new ArgumentNullException(nameof(cte));
         }
@@ -93,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override IReadOnlyList<SqlResultColumn> OutputColumns => Cte.Query.ResultColumns;
 
         // The CTE itself belongs to the statement that declares it; the cloner maps it.
-        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlCteSource(cloner.Map(Cte));
+        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlCteSource(cloner.Map(Cte), PreferredName);
     }
 
     /// <summary>
@@ -102,12 +105,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlHierarchySource : SqlSource
     {
-        public SqlHierarchySource(TableDescriptor table, TableDescriptor.ColumnInfo parentColumn, SqlExpr root, bool idOnly, string transitionalName = null,
-                                  string transitionalTree = null, string transitionalStep = null)
-            : base(transitionalName ?? QueryNames.Placeholder("hier"))
+        public SqlHierarchySource(TableDescriptor table, TableDescriptor.ColumnInfo parentColumn, SqlExpr root, bool idOnly, string preferredName = null)
+            : base(preferredName)
         {
-            TransitionalTree = transitionalTree ?? QueryNames.Placeholder("hier");
-            TransitionalStep = transitionalStep ?? QueryNames.Placeholder("hier");
             Table = table ?? throw new ArgumentNullException(nameof(table));
             ParentColumn = parentColumn ?? throw new ArgumentNullException(nameof(parentColumn));
             if (table.PrimaryKey == null)
@@ -127,13 +127,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public bool IdOnly { get; }
 
-        /// <summary>
-        /// The names, in transitional mode, of the CTE of the walk and of its step: given once, so that the walk is the
-        /// same text wherever it is written (on its own, or nested in a query whose command carries its CTE in front).
-        /// </summary>
-        public string TransitionalTree { get; }
-
-        public string TransitionalStep { get; }
+        /// <summary>The slots of the names the generator gives the CTE of the walk and its step (<see cref="SqlWriter.InternalName"/>).</summary>
+        internal const int TreeSlot = 0, StepSlot = 1;
 
         public SqlResultColumn Id { get; }
         public SqlResultColumn Parent { get; }
@@ -141,6 +136,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public override IReadOnlyList<SqlResultColumn> OutputColumns => IdOnly ? new[] { Id } : new[] { Id, Parent, Level };
 
-        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlHierarchySource(Table, ParentColumn, cloner.CloneExpr(Root), IdOnly);
+        internal override SqlSource CloneSource(SqlCloner cloner) => new SqlHierarchySource(Table, ParentColumn, cloner.CloneExpr(Root), IdOnly, PreferredName);
     }
 }

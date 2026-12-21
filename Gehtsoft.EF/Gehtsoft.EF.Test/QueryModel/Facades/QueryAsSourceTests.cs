@@ -86,7 +86,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             select.AddToResultset(entity.Table[ProductName.Name], entity, "name");
             select.PrepareQuery();
             source.PrepareQuery();
-            select.Query.Should().Contain($"({source.Query})");
+            // the query is part of the command: its table takes the next name free (Phase 9 step 3)
+            select.Query.Should().Contain($"({source.Query.Replace("entity0", "entity2")}) AS entity1");
         }
 
         [Fact]

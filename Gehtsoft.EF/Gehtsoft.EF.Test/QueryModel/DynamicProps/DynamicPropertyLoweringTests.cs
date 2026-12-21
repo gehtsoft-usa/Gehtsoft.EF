@@ -110,9 +110,9 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             SqlResultColumn[] columns = statement.Columns.ToArray();
             int references = Count<SqlDynamicPropertyRef>(statement);
 
-            // every lowering makes sources of its own; their placeholders resolve to the same names
-            string first = QueryNames.Resolve(Generator(connection).Compile(statement).Text);
-            string second = QueryNames.Resolve(Generator(connection).Compile(statement).Text);
+            // every lowering makes sources of its own; the generator gives them the same names
+            string first = Generator(connection).Compile(statement).Text;
+            string second = Generator(connection).Compile(statement).Text;
 
             second.Should().Be(first);
             statement.From.Count.Should().Be(from);
@@ -308,8 +308,8 @@ namespace Gehtsoft.EF.Test.QueryModel.DynamicProps
             SqlSelect statement = Built(query);
             SqlSelect clone = SqlCloner.Clone(statement);
             clone.NeedsLowering.Should().BeTrue();
-            QueryNames.Resolve(Generator(connection).Compile(clone).Text)
-                .Should().Be(QueryNames.Resolve(Generator(connection).Compile(statement).Text));
+            Generator(connection).Compile(clone).Text
+                .Should().Be(Generator(connection).Compile(statement).Text);
         }
 
         [Fact]

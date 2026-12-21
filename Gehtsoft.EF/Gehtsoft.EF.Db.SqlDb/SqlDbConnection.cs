@@ -211,9 +211,11 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (builder.Query == null)
                 builder.PrepareQuery();
             SqlDbQuery query = ConstructQuery(builder.Query);
-            // the values the compiled command carries go with its text (the bound values of the query model)
+            // the values the compiled command carries go with its text (the bound values of the query model), and its
+            // kind with the query
             if (builder.Compiled != null)
-                query.BindValues(builder.Compiled.Parameters);
+                query.UseCompiled(builder.Compiled);
+            query.TextOfBuilder = true;
             return query;
         }
 

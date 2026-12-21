@@ -45,10 +45,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 statement.Freeze();
 
             SqlStatement rewritten = Rewrite(statement, options);
-            // the names callers bind matter only to the names the generator makes up (own mode)
-            var writer = new SqlWriter(Specifics, options,
-                                       options.Naming == SqlNamingMode.Own ? CallerParameterNames(rewritten) : Array.Empty<string>());
+            // the names callers bind, which the names the generator makes up for values never take
+            var writer = new SqlWriter(Specifics, options, CallerParameterNames(rewritten));
+            writer.Reserve(rewritten);
             RenderRewritten(rewritten, writer);
+            writer.RememberNames();
 
             IReadOnlyList<CompiledResultColumn> columns = Array.Empty<CompiledResultColumn>();
             if (!options.TextOnly && rewritten is SqlQueryStatement query)
@@ -63,7 +64,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
 
             return new CompiledCommand(writer.ToString(), KindOf(rewritten), writer.Parameters, columns,
-                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics, writer.Prefix);
+                                       GeneratedKeyOf(rewritten), null, writer.Diagnostics, writer.Prefix);
+        }
+
+        // How the command hands back the key the database generates: only an insert that asks for it, the way the
+        // dialect does it (Phase 4 decision 4).
+        private SqlGeneratedKeyStyle GeneratedKeyOf(SqlStatement statement)
+        {
+            if (!(statement is SqlInsert insert) || !insert.ReturnGeneratedKey)
+                return SqlGeneratedKeyStyle.None;
+            return Specifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter
+                ? SqlGeneratedKeyStyle.OutputParameter
+                : SqlGeneratedKeyStyle.FirstResultset;
         }
 
         /// <summary>
@@ -79,6 +91,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             options = options ?? SqlCompileOptions.Default;
             SqlStatement rewritten = Rewrite(statement, options);
             var writer = new SqlWriter(Specifics, options, Array.Empty<string>(), true);
+            writer.Reserve(rewritten);
             RenderRewritten(rewritten, writer);
             return writer.Prefix == null ? writer.ToString() : writer.Prefix + writer.ToString();
         }
@@ -104,8 +117,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The text of one expression on its own, outside any statement, for the parts of the string API that
-        /// return text (Phase 2 plan, step 0). A source is named by its transitional name (or by its own-mode name
-        /// in the order met); a source in no scope is not a diagnostic here.
+        /// return text (Phase 2 plan, step 0). A source is named by its preferred name, or by the generator in the
+        /// order met; a source in no scope is not a diagnostic here.
         /// </summary>
         public string ExpressionText(SqlExpr expression, SqlCompileOptions options = null)
         {
@@ -380,8 +393,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         protected virtual void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w)
         {
-            string tree = w.InternalName("hier", hierarchy.TransitionalTree);
-            string step = w.InternalName("hier", hierarchy.TransitionalStep);
+            string tree = w.InternalName("hier", hierarchy, SqlHierarchySource.TreeSlot);
+            string step = w.InternalName("hier", hierarchy, SqlHierarchySource.StepSlot);
             string table = hierarchy.Table.Name;
             string id = hierarchy.Table.PrimaryKey.Name;
             string parent = hierarchy.ParentColumn.Name;

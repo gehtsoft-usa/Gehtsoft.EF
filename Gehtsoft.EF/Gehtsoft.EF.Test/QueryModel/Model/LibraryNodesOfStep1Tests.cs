@@ -112,10 +112,10 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
         [Fact]
         public void AColumnNamedAfterItsSource_IsNamedBySourceAndSuffix()
         {
-            var source = new SqlTableSource(Categories);
+            var source = new SqlTableSource(Categories, "entity3");
             var column = SqlResultColumn.NamedAfter(new SqlColumnRef(source, CategoryName), source, CategoryName.Name);
 
-            column.Name.Should().Be(source.TransitionalName + "_" + CategoryName.Name);
+            column.Name.Should().Be("entity3_" + CategoryName.Name, "the name is after the source's preferred name");
             column.NameSource.Should().BeSameAs(source);
             column.NameSuffix.Should().Be(CategoryName.Name);
         }

@@ -2,11 +2,8 @@
 # status | file | member of the test | member of DESIGN.md §11.3 | occurrences
 # status: move (Phase 8, plan §5), D (deleted with the member in Phase 9), D9 / R9 (moves in Phase 9 step 1 / 3),
 # kept (not a removed member: a member that stays shares the form).
-D9 | Gehtsoft.EF.Benchmark/CompileBenchmarks.cs | Compile | QueryNameResolver | 1
-D9 | Gehtsoft.EF.Benchmark/QueryBenchmarks.cs | Text | QueryNameResolver | 1
 kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Value | Value(string) | 1
 kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Function_WrapTwice | Value(string) | 1
-D9 | Gehtsoft.EF.Test/Entity/Query/SelectQueries.cs | Execute_ReadManually | QueryNameResolver | 1
 R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Mssql_Functions | Renderer | 11
 R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | Mssql_Predicates_NormalizedToBit | Renderer | 9
 R9 | Gehtsoft.EF.Test/Geo/DataSelecting/GeometryRenderTest.cs | MysqlFamily_Functions_And_PortableDWithin | Renderer | 5
@@ -28,26 +25,16 @@ R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Postgre
 R9 | Gehtsoft.EF.Test/Geo/TableManagement/GeometryDdlGenerationTest.cs | Postgres_Column_RendersTypmodWithDimensionAndSrid | Renderer | 1
 kept | Gehtsoft.EF.Test/JsonProperties/DataSelecting/JsonRealLifeTest.cs | RealLife_Customer_Queries | Value(string) | 4
 kept | Gehtsoft.EF.Test/Legacy/EntityTests.cs | TestEntitiesImpl | Value(string) | 3
-D9 | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyLoweringTests.cs | AClonedStatement_IsLowered_AsTheOriginal | QueryNames | 2
-D9 | Gehtsoft.EF.Test/QueryModel/DynamicProps/DynamicPropertyLoweringTests.cs | TheLowering_DoesNotChangeTheStatement_AndCompilesTheSameTextTwice | QueryNames | 2
 kept | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Cases | Value(string) | 2
-D9 | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Normalize | QueryNames | 1
-D9 | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Normalize_RenamesAliasesAndParametersInOrder | QueryNames | 2
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | AValueNode_WrittenTwice_IsOneParameter | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | EachCommand_BindsTheValue_UnderTheNameItsOwnTextUses | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_HoldsTheSameValueNode_NotACopy | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_NamesTheTargetByItsTable | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_TakesTheTargetOfTheOwnerStatement | Value(string) | 1
 kept | Gehtsoft.EF.Test/QueryModel/Facades/StringApiRemovalTests.cs | TheDescriptorOfAQuery_IsNotATable | AddTable(QueryTableDescriptor) | 1
-D9 | Gehtsoft.EF.Test/QueryModel/Generator/WriterTests.cs | TheSameModel_GivesTheSameText | QueryNames | 2
-D9 | Gehtsoft.EF.Test/QueryModel/Linq/LinqDynamicPropertyLoweringTests.cs | Text | QueryNames | 1
 R9 | Gehtsoft.EF.Test/SqlDb/LanguageSpecificsTypeTests.cs | Sqlite_JsonExtract_UnsafePath_Throws | Renderer | 1
 R9 | Gehtsoft.EF.Test/SqlDb/LanguageSpecificsTypeTests.cs | Sqlite_JsonExtract_ValidPath | Renderer | 1
 D | Gehtsoft.EF.Test/SqlDb/Query/Parameters.cs | CopyParams | CopyParametersFrom | 1
-D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Placeholder_KindNotLowercaseLetters_Throws | QueryNames | 1
-D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolve_NumbersEachKindByFirstAppearance | QueryNames | 4
-D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolver_GivesTheSameNameToTheSamePlaceholder | QueryNameResolver | 1
-D | Gehtsoft.EF.Test/SqlDb/QueryNamesTest.cs | Resolver_GivesTheSameNameToTheSamePlaceholder | QueryNames | 2
 R9 | Gehtsoft.EF.Test/SqlDb/SqlDbConnectionTest.cs | LanguageSpecific_FormatValue | Renderer | 1
 R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer | 1
 R9 | Gehtsoft.EF.Test/Utils/DummyDb/DummyDbSpecifics.cs | GeometryFunction | Renderer override | 1

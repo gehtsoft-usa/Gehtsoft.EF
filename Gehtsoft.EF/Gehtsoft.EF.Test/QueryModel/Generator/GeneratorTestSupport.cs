@@ -19,7 +19,8 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         public static TableDescriptor.ColumnInfo CategoryId => Categories.PrimaryKey;
         public static TableDescriptor.ColumnInfo CategoryName => Categories[nameof(Category.CategoryName)];
 
-        public static readonly SqlCompileOptions Own = new SqlCompileOptions { Naming = SqlNamingMode.Own };
+        /// <summary>The default options: the generator's own names (the only naming since Phase 9 step 3).</summary>
+        public static readonly SqlCompileOptions Own = new SqlCompileOptions();
 
         /// <summary>The standard generator: the dialect of DummySqlConnection is Sql92LanguageSpecifics.</summary>
         public static SqlGenerator Standard

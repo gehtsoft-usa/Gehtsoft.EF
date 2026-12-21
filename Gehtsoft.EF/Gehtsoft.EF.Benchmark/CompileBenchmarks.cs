@@ -127,7 +127,7 @@ namespace Gehtsoft.EF.Benchmark
             return select;
         }
 
-        private string Compile(SqlStatement statement) => new QueryNameResolver().Resolve(mGenerator.Compile(statement).Text);
+        private string Compile(SqlStatement statement) => mGenerator.Compile(statement).Text;
 
         [Benchmark, BenchmarkCategory("Compile")]
         public string Compile_SelectById() => Compile(mById);

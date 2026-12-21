@@ -27,7 +27,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private Dictionary<SqlValue, string> mValueNames;
         private readonly HashSet<string> mCallerParameterNames;
         private readonly bool mStandalone;
-        private int mNextAlias, mNextCte, mNextParameter, mNextInternal;
+        private int mNextParameter;
+        // The name each source, CTE or internal name of the command got (by the node: a node written twice, a
+        // select joined twice, has one name), and every name given, so that two nodes never get the same one.
+        private readonly Dictionary<object, string> mGiven = new Dictionary<object, string>();
+        private readonly HashSet<string> mUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // The text on its own (standalone): the preferred names written for sources in no scope, which any other such
+        // source of the same name shares (a text with no FROM, as the caller reads it; no command runs it).
+        private HashSet<string> mLooseNames;
 
         /// <param name="specifics">The dialect.</param>
         /// <param name="options">The options of the compile.</param>
@@ -139,12 +146,83 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             mNames.Add(new KeyValuePair<object, string>(key, name));
         }
 
+        // ---- the names the generator gives (Phase 9 step 3, decision 2) ----------------------------------
+        //
+        // A source is named by its preferred name, the one its builder gave it (entity0, entity1 … in the order the
+        // builder added them), unless another node of the command has it already; otherwise, and for a source
+        // without one, by its kind and the smallest number not taken: entityN, hierN, cteN. The names of the sources
+        // of the statement compiled (its FROM) are reserved before anything is written, so they are the preferred
+        // ones whatever is written first (a CTE, a subquery): the names a caller reads before the compile.
+
+        /// <summary>
+        /// Gives the sources of the statement's own FROM their preferred names before anything is written: the
+        /// names of the outer statement do not depend on what its subqueries and CTEs are named.
+        /// </summary>
+        public void Reserve(SqlStatement statement)
+        {
+            SqlSelect select = statement as SqlSelect ?? (statement as SqlUnion)?.Parts[0].Query as SqlSelect;
+            if (select == null)
+                return;
+            foreach (SqlFromItem item in select.From)
+            {
+                string preferred = item.Source.PreferredName;
+                if (preferred != null && !mGiven.ContainsKey(item.Source) && mUsed.Add(preferred))
+                    mGiven.Add(item.Source, preferred);
+            }
+        }
+
+        // The name of a node: the one it got already, else its preferred one if free, else the kind numbered.
+        private string NameFor(object node, string preferred, string kind)
+        {
+            if (mGiven.TryGetValue(node, out string name))
+                return name;
+            if (preferred == null || !mUsed.Add(preferred))
+            {
+                int number = 0;
+                do
+                {
+                    name = kind + (number++).ToString(CultureInfo.InvariantCulture);
+                }
+                while (!mUsed.Add(name));
+                preferred = name;
+            }
+            mGiven.Add(node, preferred);
+            return preferred;
+        }
+
+        /// <summary>
+        /// Remembers the names this command gave its sources, for <see cref="WrittenName"/>: a source of a query embedded
+        /// in another is named by the command of the outer one, which its own builder does not see.
+        /// </summary>
+        public void RememberNames()
+        {
+            foreach (KeyValuePair<object, string> given in mGiven)
+                if (given.Key is SqlSource source)
+                    source.WrittenName = given.Value;
+        }
+
+        // The name of a source in no scope in a text on its own: its preferred name, shared with any other source in no
+        // scope of that name, unless a source of the text has it; else a name of its kind.
+        private string LooseName(SqlSource source)
+        {
+            if (mGiven.TryGetValue(source, out string name))
+                return name;
+            string preferred = source.PreferredName;
+            if (preferred != null && (mLooseNames?.Contains(preferred) == true || mUsed.Add(preferred)))
+            {
+                (mLooseNames ?? (mLooseNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase))).Add(preferred);
+                return preferred;
+            }
+            return NameFor(source, null, KindOf(source));
+        }
+
+        // The kind of name a source gets when it has no name of its own: a hierarchy is "hier", every other "entity".
+        private static string KindOf(SqlSource source) => source is SqlHierarchySource ? "hier" : "entity";
+
         /// <summary>Declares a source in the current scope and returns its alias (or <paramref name="fixedName"/>).</summary>
         public string Declare(SqlSource source, string fixedName = null)
         {
-            string name = fixedName ?? (Options.Naming == SqlNamingMode.Own
-                ? "t" + (mNextAlias++).ToString(CultureInfo.InvariantCulture)
-                : source.TransitionalName);
+            string name = fixedName ?? NameFor(source, source.PreferredName, KindOf(source));
             DeclareName(source, name);
             return name;
         }
@@ -152,21 +230,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>Declares a CTE in the current scope and returns its name.</summary>
         public string Declare(SqlCte cte)
         {
-            string name = Options.Naming == SqlNamingMode.Own
-                ? "c" + (mNextCte++).ToString(CultureInfo.InvariantCulture)
-                : cte.TransitionalName;
+            string name = NameFor(cte, null, "cte");
             DeclareName(cte, name);
             return name;
         }
 
         /// <summary>
-        /// A name for something the generator itself introduces (the CTE of a hierarchy, its step alias): in
-        /// transitional mode the name the model gives it.
+        /// A name for something the generator itself introduces for a node (the CTE of a hierarchy, its step alias):
+        /// the kind numbered, the same for the same node and slot each time the node is written.
         /// </summary>
-        public string InternalName(string kind, string transitional) =>
-            Options.Naming == SqlNamingMode.Own
-                ? kind.Substring(0, 1) + (mNextInternal++).ToString(CultureInfo.InvariantCulture)
-                : transitional;
+        public string InternalName(string kind, object owner, int slot) => NameFor(Tuple.Create(owner, slot), null, kind);
 
         /// <summary>
         /// The alias of a source, looked up from the innermost scope out. A source that is in no enclosing scope is
@@ -178,16 +251,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             if (TryFind(source, out string name))
                 return name;
             if (mStandalone)
-                return Options.Naming == SqlNamingMode.Own ? Declare(source) : source.TransitionalName;
+                return LooseName(source);
             throw new SqlScopeException(
-                $"The query refers to the table {source} ({source.TransitionalName}), which is not a table of the query or of a query that encloses it");
+                $"The query refers to the table {source} ({source.PreferredName ?? "unnamed"}), which is not a table of the query or of a query that encloses it");
         }
 
         public string NameOf(SqlCte cte)
         {
             if (TryFind(cte, out string name))
                 return name;
-            throw new SqlScopeException($"The CTE {cte.TransitionalName} is not declared by an enclosing statement");
+            throw new SqlScopeException("A CTE is not declared by an enclosing statement");
         }
 
         private bool TryFind(object key, out string name)
@@ -217,7 +290,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             string name;
             if (Options.SharedValueNames != null && Options.SharedValueNames.TryGetValue(value, out string shared))
                 name = shared;      // named by an earlier statement of the same command: the same parameter
-            else if (Options.Naming == SqlNamingMode.Own)
+            else
             {
                 do
                 {
@@ -226,8 +299,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 while ((mCallerParameterNames != null && mCallerParameterNames.Contains(name)) ||
                        (Options.SharedValueNames != null && Options.SharedValueNames.ContainsValue(name)));
             }
-            else
-                name = QueryNames.Placeholder("qmp");
             mValueNames.Add(value, name);
             if (Options.SharedValueNames != null)
                 Options.SharedValueNames[value] = name;

@@ -47,7 +47,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Model
             copy.Should().NotBeSameAs(inner);
             SqlSource copySource = copy.From[0].Source;
             copySource.Should().NotBeSameAs(products, "the copy has its own source");
-            copySource.TransitionalName.Should().NotBe(products.TransitionalName, "and its own alias");
+            copySource.PreferredName.Should().Be(products.PreferredName, "it keeps the name its builder chose; the generator tells two nodes apart");
 
             var condition = (SqlLogical)copy.Where;
             var join = (SqlBinary)condition.Operands[0];

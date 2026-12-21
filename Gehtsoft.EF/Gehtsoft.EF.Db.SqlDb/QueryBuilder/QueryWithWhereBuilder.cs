@@ -135,13 +135,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public ConditionBuilder Where => mWhere ?? (mWhere = new ConditionBuilder(this));
 
         /// <summary>
-        /// Returns a new table alias.
-        /// <para>
-        /// The alias is a placeholder that is replaced with a short name when the query runs, see
-        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink].
-        /// </para>
+        /// Returns the alias of the next table added: entity0, entity1 … in the order the tables are added. The
+        /// generator gives a table this alias unless another table of the command has it (a subquery's).
         /// </summary>
-        protected static string NextAlias => QueryNames.Placeholder("entity");
+        protected string NextAlias => "entity" + mEntities.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         protected QueryWithWhereBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor mainTable) : base(specifics)
         {
@@ -259,10 +256,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         /// <summary>
         /// The name the generator writes for the n-th source of the query, for the tests that look for it in a text with
-        /// no statement to read it from (Phase 8, decision 2). It is the name of the source in the model, which the
-        /// generator writes as it is today; Phase 9 step 1 keeps the two equal.
+        /// no statement to read it from (Phase 8, decision 2): the name the last command compiled gave the source (the
+        /// command of an outer query, for a query embedded in it), else its preferred name, which the generator gives
+        /// the sources of the statement it compiles (Phase 9 step 3).
         /// </summary>
-        internal string SourceName(int index) => mEntities[index].Source.TransitionalName;
+        internal string SourceName(int index)
+        {
+            SqlSource source = mEntities[index].Source;
+            return source.WrittenName ?? source.PreferredName;
+        }
 
         /// <summary>
         /// Gets reference to a column of the specified query table.

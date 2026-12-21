@@ -56,25 +56,8 @@ namespace Gehtsoft.EF.Test.QueryModel
         {
             // the transitional node: the library's own text (step 1), the string API and the node itself (step 2)
             // the name placeholders (step 3; the entity read path in step 1)
-            ["names|Gehtsoft.EF.Db.OracleDb/OracleQuery.cs"] = 1,
-            ["names|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 1,
-            ["names|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/SelectEntitiesQueryBase.cs"] = 1,
-            ["names|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQueryBuilder/SelectEntityTreeQueryBuilder.cs"] = 1,
-            ["names|Gehtsoft.EF.Db.SqlDb/QueryBuilder/HierarchicalSelectQueryBuilder.cs"] = 3,
-            ["names|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryNames.cs"] = 5,
-            ["names|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryWithWhereBuilder.cs"] = 1,
-            ["names|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 1,
-            ["names|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlSources.cs"] = 5,
-            ["names|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 5,
             // the transitional names and options: the text prefix and the MySQL text subquery (step 2), the naming
             // mode and the names of the sources (step 3), the layout of decision 6 renamed
-            ["transitional|Gehtsoft.EF.Db.MssqlDb/MssqlSqlGenerator.cs"] = 2,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryWithWhereBuilder.cs"] = 1,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/CompiledCommand.cs"] = 2,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlGenerator.cs"] = 2,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 5,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlSources.cs"] = 8,
-            ["transitional|Gehtsoft.EF.Db.SqlDb/QueryModel/Nodes/SqlStatements.cs"] = 1,
             // the string API (step 2; the parameter copy and the scalar checks of the builders in step 5)
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/ConditionEntityQueryBase.cs"] = 5,
             ["string API|Gehtsoft.EF.Db.SqlDb/EntityQueries/EntityQuery/EntityOperationPlan.cs"] = 1,
@@ -87,8 +70,6 @@ namespace Gehtsoft.EF.Test.QueryModel
             // operations on SQL text: the MySQL text subquery, the text node, the prefix of a text subquery, the
             // update and insert expressions, the parameter group (step 2); the placeholders, the statement kind by
             // "INSERT ", the generator's own short names (step 3); the operator renderer (step 4)
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/QueryNames.cs"] = 3,
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Generation/SqlWriter.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/SqlLanguageSpecifics.cs"] = 4,
             ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 1,
         };

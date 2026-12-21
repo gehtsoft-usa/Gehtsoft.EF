@@ -41,7 +41,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// The name the caller asked for, or the name after a source (<see cref="NamedAfter"/>); null to let the
         /// generator name the column.
         /// </summary>
-        public string Name => mName ?? (NameSource == null ? null : NameSource.TransitionalName + "_" + NameSuffix);
+        public string Name => mName ?? (NameSource?.PreferredName == null ? null : NameSource.PreferredName + "_" + NameSuffix);
 
         /// <summary>
         /// The source the column is named after, with <see cref="NameSuffix"/>: the columns of an entity read,

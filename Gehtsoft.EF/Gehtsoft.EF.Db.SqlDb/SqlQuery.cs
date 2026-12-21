@@ -62,8 +62,14 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         /// <summary>
         /// Returns the flag indicating whether the command is insert.
+        /// <para>
+        /// The kind of a command a builder made is the kind it was compiled as; a text the caller wrote is an insert
+        /// when it starts with INSERT.
+        /// </para>
         /// </summary>
-        public bool IsInsert => CommandText.StartsWith("INSERT ", StringComparison.OrdinalIgnoreCase);
+        public bool IsInsert => Compiled != null
+            ? Compiled.Kind == QueryModel.SqlCommandKind.Insert
+            : CommandText.StartsWith("INSERT ", StringComparison.OrdinalIgnoreCase);
 
         private readonly IResiliencyPolicy mResiliency;
 
@@ -83,8 +89,22 @@ namespace Gehtsoft.EF.Db.SqlDb
         public string CommandText
         {
             get { return CommandTextBuilder.ToString(); }
-            set { CommandTextBuilder = new StringBuilder(value); }
+            set
+            {
+                CommandTextBuilder = new StringBuilder(value);
+                // a text set is the caller's until the library says otherwise (UseCompiled after it)
+                TextOfBuilder = false;
+                Compiled = null;
+            }
         }
+
+        /// <summary>
+        /// The text was made by a query builder, not written by the caller. Oracle keeps such a text out of its client
+        /// statement cache: the same text runs again after its table is recreated or altered, and a cached column
+        /// description fails then (ORA-00932, ORA-24449). Set again by the library after the text; a text set by the
+        /// caller clears it.
+        /// </summary>
+        internal bool TextOfBuilder { get; set; }
 
         protected virtual void Dispose(bool disposing)
         {
@@ -393,8 +413,7 @@ namespace Gehtsoft.EF.Db.SqlDb
                 mCommand.Parameters.Add(param);
                 p.DbParameter = param;
             }
-            // the name is set on every prepare: the placeholders are numbered anew when the text changes
-            string name = ResolveNames(p.Name);
+            string name = p.Name;
             if (!string.IsNullOrEmpty(mSpecifics.ParameterPrefix) && !name.StartsWith(mSpecifics.ParameterPrefix))
                 name = mSpecifics.ParameterPrefix + name;
             p.DbParameter.ParameterName = name;
@@ -402,23 +421,9 @@ namespace Gehtsoft.EF.Db.SqlDb
             p.DbParameter.Value = p.Value;
         }
 
-        private QueryNameResolver mNames;
-
-        /// <summary>
-        /// Replaces the name placeholders in the text the same way they are replaced in the command text.
-        /// <para>
-        /// Use it to find a resultset column whose name the builder made from a table alias. It is valid after the query
-        /// is executed. See [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink].
-        /// </para>
-        /// </summary>
-        /// <param name="text">A name or a fragment of the query.</param>
-        /// <returns>The text with the placeholders replaced.</returns>
-        public string ResolveNames(string text) => mNames == null ? text : mNames.Resolve(text);
-
         protected virtual void Prepare()
         {
-            mNames = new QueryNameResolver();
-            mCommand.CommandText = mNames.Resolve(FinalizeCommand());
+            mCommand.CommandText = FinalizeCommand();
 
             if (Parameters.Count > 0)
             {
@@ -447,6 +452,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         internal void UseCompiled(QueryModel.CompiledCommand command)
         {
             Compiled = command;
+            TextOfBuilder = true;
             BindValues(command.Parameters);
         }
 
@@ -604,7 +610,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <returns></returns>
         public virtual FieldInfo Field(string name, bool ignoreCase = false)
         {
-            name = ResolveNames(name);
             HandleFieldName(ref name);
 
             if (mReader == null)
