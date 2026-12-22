@@ -63,7 +63,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
 
             return new CompiledCommand(writer.ToString(), KindOf(rewritten), writer.Parameters, columns,
-                                       GeneratedKeyOf(rewritten), null, writer.Diagnostics, writer.Prefix, writer.GivenNames);
+                                       GeneratedKeyOf(rewritten), writer.Prefix, writer.GivenNames);
         }
 
         // How the command hands back the key the database generates: only an insert that asks for it, the way the
@@ -111,7 +111,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             foreach (SqlResultColumn column in hierarchy.OutputColumns)
                 columns.Add(new CompiledResultColumn(columns.Count, column.Name, column.DbType, null, column));
             return new CompiledCommand(writer.ToString(), SqlCommandKind.Select, writer.Parameters, columns,
-                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics, writer.Prefix, writer.GivenNames);
+                                       SqlGeneratedKeyStyle.None, writer.Prefix, writer.GivenNames);
         }
 
         /// <summary>

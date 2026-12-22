@@ -131,22 +131,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public CompiledCommand(string text, SqlCommandKind kind, IReadOnlyList<CompiledParameter> parameters,
                                IReadOnlyList<CompiledResultColumn> resultColumns, SqlGeneratedKeyStyle generatedKey,
-                               string generatedKeyParameter, IReadOnlyList<string> diagnostics, string prefix = null,
-                               IReadOnlyDictionary<object, string> names = null)
+                               string prefix = null, IReadOnlyDictionary<object, string> names = null)
         {
-            Body = text ?? throw new ArgumentNullException(nameof(text));
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
             Prefix = prefix;
-            Text = prefix == null ? text : prefix + text;
+            Text = prefix + text;
             Kind = kind;
             Parameters = parameters;
             ResultColumns = resultColumns;
             GeneratedKey = generatedKey;
-            GeneratedKeyParameter = generatedKeyParameter;
-            Diagnostics = diagnostics;
             mNames = names;
         }
 
-        /// <summary>The whole command: <see cref="Prefix"/> followed by <see cref="Body"/>.</summary>
+        /// <summary>The whole command: <see cref="Prefix"/> followed by the statement.</summary>
         public string Text { get; }
 
         /// <summary>
@@ -154,19 +152,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// </summary>
         public string Prefix { get; }
 
-        /// <summary>The statement without <see cref="Prefix"/>.</summary>
-        public string Body { get; }
-
         public SqlCommandKind Kind { get; }
         public IReadOnlyList<CompiledParameter> Parameters { get; }
         public IReadOnlyList<CompiledResultColumn> ResultColumns { get; }
         public SqlGeneratedKeyStyle GeneratedKey { get; }
-        public string GeneratedKeyParameter { get; }
-
-        /// <summary>
-        /// Problems found while compiling that do not stop it; always empty: a reference to a source out of scope throws.
-        /// </summary>
-        public IReadOnlyList<string> Diagnostics { get; }
 
         /// <summary>
         /// The name the command writes for a source, one of a query embedded in it included; null for a source that is

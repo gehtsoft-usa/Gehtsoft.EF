@@ -36,13 +36,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public abstract string Query { get; }
 
         /// <summary>
-        /// TRANSITIONAL: the text the dialect put in front of the statement when it was last
-        /// compiled (MSSQL moves the CTE of a hierarchy there), or null. A query that takes this builder as a text
-        /// subquery takes the prefix as its own.
-        /// </summary>
-        internal string CompiledPrefix { get; set; }
-
-        /// <summary>
         /// The command of the last <see cref="PrepareQuery"/> when the builder is a facade over the query model
         /// (CLAUDE/QUERY_MODEL), or null for a builder that produces text only. Entity queries execute it.
         /// </summary>

@@ -62,8 +62,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         internal ISqlExprVisitor Visitor { get; set; }
 
         public IReadOnlyList<CompiledParameter> Parameters => (IReadOnlyList<CompiledParameter>)mParameters ?? Array.Empty<CompiledParameter>();
-        // Nothing is reported any more: a source or a CTE out of scope throws.
-        public IReadOnlyList<string> Diagnostics => Array.Empty<string>();
 
         // Adds a parameter unless one of the name is there.
         private void AddParameter(string name, CompiledParameter parameter)

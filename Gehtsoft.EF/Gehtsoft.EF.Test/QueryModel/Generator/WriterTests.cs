@@ -45,7 +45,6 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             CompiledCommand command = CompileOwn(outer);
             command.Text.Should().Be(
                 "SELECT entity0.categoryName FROM nw_cat AS entity0 WHERE EXISTS (SELECT * FROM nw_prod AS entity1 WHERE entity1.categoryID = entity0.categoryID)");
-            command.Diagnostics.Should().BeEmpty();
         }
 
         [Fact]

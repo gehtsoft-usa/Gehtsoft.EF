@@ -56,7 +56,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             CompileParts(parts);
             mQuery = mSpecifics.Generator.Package(parts.Steps, SqlScriptPackaging.OneCommand).Commands[0].Text;
             Compiled = new CompiledCommand(mQuery, SqlCommandKind.Batch, parts.Values, Array.Empty<CompiledResultColumn>(),
-                                           SqlGeneratedKeyStyle.None, null, Array.Empty<string>());
+                                           SqlGeneratedKeyStyle.None);
         }
 
         // Compiles the sub-queries into the command. A sub-query that combines queries itself gives its own ones: they are

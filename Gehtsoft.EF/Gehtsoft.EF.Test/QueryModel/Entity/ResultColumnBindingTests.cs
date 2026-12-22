@@ -59,7 +59,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             // the command puts the columns the other way round
             var command = new CompiledCommand("SELECT name, id FROM t", SqlCommandKind.Select, Array.Empty<CompiledParameter>(),
                 new[] { new CompiledResultColumn(0, "name", DbType.String, null, name), new CompiledResultColumn(1, "id", DbType.Int32, null, id) },
-                SqlGeneratedKeyStyle.None, null, Array.Empty<string>());
+                SqlGeneratedKeyStyle.None);
 
             var reader = new Mock<IDbQuery>();
             reader.Setup(q => q.CanRead).Returns(true);
@@ -93,7 +93,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Entity
             var binder = new SelectQueryResultBinder(typeof(QmmvOwner));
             binder.AddBinding(new SqlResultColumn(null, "id", DbType.Int32), "id", Property(nameof(QmmvOwner.Id)), true);
             var command = new CompiledCommand("SELECT 1", SqlCommandKind.Select, Array.Empty<CompiledParameter>(),
-                Array.Empty<CompiledResultColumn>(), SqlGeneratedKeyStyle.None, null, Array.Empty<string>());
+                Array.Empty<CompiledResultColumn>(), SqlGeneratedKeyStyle.None);
 
             Action resolve = () => binder.Resolve(command);
             resolve.Should().Throw<InvalidOperationException>();

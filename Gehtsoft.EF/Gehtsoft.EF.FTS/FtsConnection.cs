@@ -496,19 +496,13 @@ namespace Gehtsoft.EF.FTS
         public override void PrepareQuery()
         {
             QueryBuilder.PrepareQuery();
-            TakeCompiled();
+            Compiled = QueryBuilder.Compiled;
         }
 
         internal override void PrepareQuery(SqlCompileOptions options)
         {
             QueryBuilder.PrepareQuery(options);
-            TakeCompiled();
-        }
-
-        private void TakeCompiled()
-        {
             Compiled = QueryBuilder.Compiled;
-            CompiledPrefix = QueryBuilder.CompiledPrefix;
         }
 
         public override string Query => QueryBuilder.Query;

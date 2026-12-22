@@ -51,7 +51,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
                 text.Should().StartWith("WITH RECURSIVE ", "the walk is not wrapped in a derived table");
                 text.Should().Contain(specifics.Generator.ParameterPrefix + "root");
                 text.Should().Contain(idOnly ? "SELECT DISTINCT id FROM" : "SELECT id, parent, level FROM");
-                builder.CompiledPrefix.Should().BeNull();
+                builder.Compiled.Prefix.Should().BeNull();
             }
         }
 
@@ -74,9 +74,9 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
         {
             HierarchicalSelectQueryBuilder builder = New(new MssqlDbLanguageSpecifics(), true);
             string text = Prepared(builder);
-            builder.CompiledPrefix.Should().StartWith("WITH ");
-            text.Should().StartWith(builder.CompiledPrefix);
-            text.Substring(builder.CompiledPrefix.Length).Should().StartWith("SELECT DISTINCT id FROM ");
+            builder.Compiled.Prefix.Should().StartWith("WITH ");
+            text.Should().StartWith(builder.Compiled.Prefix);
+            text.Substring(builder.Compiled.Prefix.Length).Should().StartWith("SELECT DISTINCT id FROM ");
         }
 
         [Fact]
@@ -89,15 +89,15 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             outer.Where.Property(gTree["id"]).In().Query(tree);
             outer.PrepareQuery();
 
-            outer.CompiledPrefix.Should().Be(tree.CompiledPrefix);
-            outer.Query.Should().StartWith(tree.CompiledPrefix + "SELECT ");
+            outer.Compiled.Prefix.Should().Be(tree.Compiled.Prefix);
+            outer.Query.Should().StartWith(tree.Compiled.Prefix + "SELECT ");
             outer.Query.Should().Contain("IN (SELECT DISTINCT id FROM ");
 
             // and further out again
             var outermost = new SelectQueryBuilder(specifics, gTree);
             outermost.Where.Property(gTree["id"]).In().Query(outer);
             outermost.PrepareQuery();
-            outermost.Query.Should().StartWith(tree.CompiledPrefix + "SELECT ");
+            outermost.Query.Should().StartWith(tree.Compiled.Prefix + "SELECT ");
             outermost.Query.IndexOf("WITH ", StringComparison.Ordinal).Should().Be(0);
             outermost.Query.LastIndexOf("WITH ", StringComparison.Ordinal).Should().Be(0, "the prefix appears once");
         }
@@ -110,7 +110,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Facades
             var outer = new SelectQueryBuilder(specifics, gTree);
             outer.Where.Property(gTree["id"]).In().Query(tree);
             outer.PrepareQuery();
-            outer.CompiledPrefix.Should().BeNull();
+            outer.Compiled.Prefix.Should().BeNull();
             outer.Query.Should().Contain("IN (WITH RECURSIVE ");
         }
     }

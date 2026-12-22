@@ -140,11 +140,11 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
         }
 
         [Fact]
-        public void ACompiledStatement_ReportsNoDiagnostics_ForItsOwnSources()
+        public void AStatement_IsCompiled_WithItsOwnSourcesOnly()
         {
             var p = new SqlTableSource(Products);
             var select = new SqlSelect(p) { Where = SqlFactory.Gt(SqlFactory.Column(p, Price), SqlFactory.Param("min")) };
-            Standard.Compile(select, Transitional).Diagnostics.Should().BeEmpty();
+            ((Action)(() => Standard.Compile(select, Transitional))).Should().NotThrow();
 
             var stranger = new SqlTableSource(Categories);
             select.Where = SqlFactory.Gt(SqlFactory.Column(stranger, CategoryId), SqlFactory.Param("min"));

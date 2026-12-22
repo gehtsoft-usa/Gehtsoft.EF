@@ -80,7 +80,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         private static CompiledCommand DdlCommand(string text) =>
             new CompiledCommand(text, SqlCommandKind.Ddl, Array.Empty<CompiledParameter>(), Array.Empty<CompiledResultColumn>(),
-                                SqlGeneratedKeyStyle.None, null, Array.Empty<string>());
+                                SqlGeneratedKeyStyle.None);
 
         /// <summary>
         /// The steps as one command: the dialect's block around them; a dynamic step inside the dialect's

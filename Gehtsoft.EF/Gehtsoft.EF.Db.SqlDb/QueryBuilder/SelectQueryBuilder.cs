@@ -731,21 +731,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), options);
             mQuery = command.Text;
-            CompiledPrefix = command.Prefix;
             Compiled = command;
         }
 
         /// <summary>The query without paging (the dialect builders that page by themselves start from it).</summary>
         [DocgenIgnore]
-        public virtual StringBuilder PrepareSelectQueryCore() => new StringBuilder(CompileCore().Text);
-
-        /// <summary>The query without paging, compiled; it sets <see cref="AQueryBuilder.CompiledPrefix"/>.</summary>
-        internal CompiledCommand CompileCore()
-        {
-            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(false), SqlCompileOptions.Facade);
-            CompiledPrefix = command.Prefix;
-            return command;
-        }
+        public virtual StringBuilder PrepareSelectQueryCore() =>
+            new StringBuilder(mSpecifics.Generator.Compile(BuildStatement(false), SqlCompileOptions.Facade).Text);
 
         /// <summary>
         /// The statement of the model the builder describes. Built anew on each call from the

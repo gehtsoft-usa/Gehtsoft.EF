@@ -48,7 +48,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             CompiledCommand command = mSpecifics.Generator.CompileHierarchy(Hierarchy(), options);
             mQuery = command.Text;
-            CompiledPrefix = command.Prefix;
             Compiled = command;
         }
 
