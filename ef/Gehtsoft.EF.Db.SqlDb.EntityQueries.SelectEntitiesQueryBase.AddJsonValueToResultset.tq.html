@@ -1,0 +1,62 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>SelectEntitiesQueryBase.AddJsonValueToResultset</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public method <b>SelectEntitiesQueryBase.AddJsonValueToResultset</b></code></h1><h2>Brief</h2>
+<p>Adds a value at a JSON path inside a JSON property aggregated with the specified function to the resultset.</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code>void&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>AddJsonValueToResultset&lt;T&gt;</b> (<a href="Gehtsoft.EF.Entities.AggFn.html">AggFn</a> aggregation, string property, string jsonPath, DbType type, string alias = null, int occurrence = 0) </code></td>
+  </tr>
+</table></td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parameters</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>T</code></td>
+    <td class="tmain" width="69%"><p>The entity type that owns the JSON property.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>aggregation</code></td>
+    <td class="tmain" width="69%"><p>The aggregate function.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>property</code></td>
+    <td class="tmain" width="69%"><p>The name of the JSON property.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>jsonPath</code></td>
+    <td class="tmain" width="69%"><p>The JSON path to the value, for example
+<code class="ctag">&quot;$.age&quot;</code>
+.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>type</code></td>
+    <td class="tmain" width="69%"><p>The primitive type of the value at the path.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>alias</code></td>
+    <td class="tmain" width="69%"><p>The resultset column alias, or
+<code class="ctag">null</code>
+.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>occurrence</code></td>
+    <td class="tmain" width="69%"><p>The occurrence of the entity in the query.</p></td>
+  </tr>
+</table><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.html">SelectEntitiesQueryBase</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase');</script></body></html>

@@ -1,0 +1,43 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>SelectQueryBuilder.AddTable</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public method <b>SelectQueryBuilder.AddTable</b></code></h1><h2>Brief</h2>
+<p>Adds a query to FROM: a select, a union or a hierarchical select, as a derived table.</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code><a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.html">QueryBuilderEntity</a>&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>AddTable</b> (<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.AQueryBuilder.html">AQueryBuilder</a> query, <a href="Gehtsoft.EF.Entities.TableJoinType.html">TableJoinType</a> joinType) </code></td>
+  </tr>
+</table></td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parameters</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>query</code></td>
+    <td class="tmain" width="69%"><p>The query; a builder that has no statement (a text-only builder) is not accepted.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>joinType</code></td>
+    <td class="tmain" width="69%"><p>How the query is joined; <code class="ctag">None</code> for a source of its own (no <code class="ctag">ON</code>).</p></td>
+  </tr>
+</table><h2>Details</h2><p>The <a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.Table.GdG.html"><code>Table</code></a> of the entity returned
+lists the result columns of the query, by the names the query gives them and their types; use them as the
+columns of the entity, for example <code class="ctag">select.AddToResultset(entity.Table[&quot;total&quot;], entity)</code> or
+<code class="ctag">entity.On.Property(entity.Table[&quot;id&quot;], entity).Eq().Property(otherColumn)</code>. Set the join condition with
+<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On.p81.html"><code>On</code></a>.</p>
+<p>The query is taken as it is now: a change of it afterwards throws, as for a subquery.</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.html">SelectQueryBuilder</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder');</script></body></html>

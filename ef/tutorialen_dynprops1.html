@@ -1,0 +1,128 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Dynamic (Per-Row) Properties</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Dynamic (Per-Row) Properties</h1><p><i>Dynamic (per-row) properties are available starting from version 1.9.7.</i></p>
+<p><b>What are Dynamic Properties?</b></p>
+<p>Regular entity properties are fixed by the class definition - every row has exactly the same columns.
+<b>Dynamic properties</b> let an individual row carry additional, named values that are <i>not</i> part of the
+class - a flat bag of name/value pairs that may differ from one row to the next, without any schema change.</p>
+<p>They are useful for user-defined fields, sparse attributes, or data whose shape is not known at compile time.</p>
+<p><b>Why Do You Need Them?</b></p>
+<p>Their main purpose is to <b>avoid a schema change for small or infrequent additions to the model</b>. Adding a
+regular column means altering the table (a migration) and changing the entity class; for a handful of optional or
+rarely-used fields - especially ones that only some rows need, or that are defined by the user rather than by the
+developer - that overhead is rarely justified. A dynamic property stores such a value without touching the table
+structure or changing the entity.</p>
+<p>Good candidates are optional metadata, user-defined fields, feature flags and other sparse attributes. If a value is
+present on (almost) every row and is central to the model, a regular column is still the better choice.</p>
+<p><b>Not the Same as Dynamic Entities!</b></p>
+<p>Despite the similar name, dynamic properties have nothing to do with <a href="tutorialen_dynentity.html">dynamic entities</a>.
+A dynamic entity defines a whole table's schema at run time, but every row of that table still has the same fixed set of
+columns. Dynamic properties are the opposite idea: extra, <i>per-row</i> values layered on top of an entity, where
+different rows may carry different names. The two features are independent - and can even be combined (a dynamic entity
+may also own dynamic properties).</p>
+<p><b>How are They Stored?</b></p>
+<p>The values are kept in a separate <i>side table</i>, one per entity table, named <code class="ctag">&lt;entity_table&gt;_props</code>
+(the suffix is configurable). Each value is stored in its own row together with the owner's primary key and the
+property name, so no change to the entity table itself is ever required. The layout is plain SQL and works on
+every supported driver.</p>
+<p>The side table is created and dropped <b>automatically</b> together with the entity table - the ordinary
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityConnectionExtension.GetCreateEntityQuery.html"><code>GetCreateEntityQuery</code></a> and
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityConnectionExtension.GetDropEntityQuery.html"><code>GetDropEntityQuery</code></a> calls
+take care of it. You do not create it yourself.</p>
+<p><b>How to Enable Dynamic Properties on an Entity?</b></p>
+<p>Mark the entity class with the <a href="Gehtsoft.EF.Entities.DynamicPropertiesAttribute.html"><code>DynamicProperties</code></a> attribute
+and implement the <a href="Gehtsoft.EF.Entities.IDynamicPropertiesOwner.html"><code>IDynamicPropertiesOwner</code></a>
+interface. The interface exposes the bag as a read-only property backed by a private setter (the framework fills it
+in via reflection when the properties are loaded).</p><div id="open82" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close82'); hidediv('open82');" onclick="javascript: showdiv('close82'); hidediv('open82');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close82" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open82'); hidediv('close82');" onclick="javascript: showdiv('open82'); hidediv('close82');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example82"><code class="cs">[Entity(Table = &quot;document&quot;)]
+[DynamicProperties]
+public class Document : IDynamicPropertiesOwner
+{
+    [AutoId]
+    public int Id { get; set; }
+ 
+    [EntityProperty(Size = 64, Nullable = true)]
+    public string Name { get; set; }
+ 
+    public DynamicPropertyBag DynamicProperties { get; private set; }
+}</code></pre>
+</div><p>The <code class="ctag">DynamicProperties</code> attribute also carries optional tuning:
+<a href="Gehtsoft.EF.Entities.DynamicPropertiesAttribute.NameSize.fE2.html"><code>NameSize</code></a> (default 64),
+<a href="Gehtsoft.EF.Entities.DynamicPropertiesAttribute.StringValueSize.mdB.html"><code>StringValueSize</code></a> (default 256) and the
+<a href="Gehtsoft.EF.Entities.DynamicPropertiesAttribute.TableSuffix.sl7.html"><code>TableSuffix</code></a> used for the side table (default <code class="ctag">_props</code>).</p>
+<p><b>Which Value Types are Supported?</b></p>
+<p>A dynamic property value may be one of the following types:</p><ul class="main">
+  <li><p><code class="ctag">string</code></p></li>
+  <li><p><code class="ctag">int</code> and <code class="ctag">long</code></p></li>
+  <li><p><code class="ctag">double</code></p></li>
+  <li><p><code class="ctag">bool</code></p></li>
+  <li><p><code class="ctag">DateTime</code> (stored as UTC)</p></li>
+</ul><p><b>How to Set and Get Values?</b></p>
+<p>The values live in the <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.html"><code>DynamicPropertyBag</code></a>. For a brand-new entity,
+call <a href="Gehtsoft.EF.Entities.DynamicPropertiesExtension.InitializeDynamicProperties.x1B.html"><code>InitializeDynamicProperties()</code></a>
+to create an empty bag; then use <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Set.R3F.html"><code>Set</code></a> to assign values by name.
+The bag also offers <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Get.html"><code>Get</code></a>, the typed <code class="ctag">Get&lt;T&gt;</code>,
+<a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Contains.LnA.html"><code>Contains</code></a>,
+<a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Remove.CpA.html"><code>Remove</code></a> and
+<a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Count.P04.html"><code>Count</code></a>.</p><div id="open83" style="display:none">
+  <p>Example: creating an entity with dynamic properties&nbsp;<a href="javascript: showdiv('close83'); hidediv('open83');" onclick="javascript: showdiv('close83'); hidediv('open83');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close83" style="display:inline">
+  <p>Example: creating an entity with dynamic properties&nbsp;<a href="javascript: showdiv('open83'); hidediv('close83');" onclick="javascript: showdiv('open83'); hidediv('close83');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example83"><code class="cs">var document = new Document() { Name = &quot;contract&quot; };
+var bag = document.InitializeDynamicProperties();
+bag.Set(&quot;color&quot;, &quot;red&quot;);
+bag.Set(&quot;pages&quot;, 12);
+bag.Set(&quot;archived&quot;, false);
+bag.Set(&quot;signed_at&quot;, DateTime.UtcNow);
+ 
+using (var query = connection.GetInsertEntityQuery&lt;Document&gt;())
+    query.Execute(document);</code></pre>
+</div><p><b>When are the Values Saved?</b></p>
+<p>The bag is saved <b>automatically</b> whenever the owning entity is inserted or updated with the ordinary
+entity modify queries - there is no separate save call. The bag tracks its own changes, so an update writes only
+the values that were added, changed or removed and leaves the rest untouched. Deleting the entity removes its
+dynamic property rows as well.</p>
+<p><b>How to Load the Values Back?</b></p>
+<p>Dynamic properties are <b>not</b> loaded automatically when an entity is read (that would cost an extra query per
+row). There are two ways to load them:</p><ul class="main">
+  <li><p>Set <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery.PreloadProperties.ON7.html"><code>PreloadProperties</code></a> to
+<code class="ctag">true</code> on a <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQuery.html"><code>SelectEntitiesQuery</code></a>
+before reading. The properties for the whole result set are then loaded in batches and attached to each entity.</p></li>
+  <li><p>Call <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityConnectionExtension.LoadPropertiesFor.ei1.html"><code>connection.LoadPropertiesFor(entity)</code></a>
+to load (or reload) the bag of a single entity you already have.</p></li>
+</ul><div id="open84" style="display:none">
+  <p>Example: reading entities together with their dynamic properties&nbsp;<a href="javascript: showdiv('close84'); hidediv('open84');" onclick="javascript: showdiv('close84'); hidediv('open84');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close84" style="display:inline">
+  <p>Example: reading entities together with their dynamic properties&nbsp;<a href="javascript: showdiv('open84'); hidediv('close84');" onclick="javascript: showdiv('open84'); hidediv('close84');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example84"><code class="cs">using (var query = connection.GetSelectEntitiesQuery&lt;Document&gt;())
+{
+    query.PreloadProperties = true;
+    foreach (var document in query.ReadAll&lt;Document&gt;())
+    {
+        string color = document.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;);
+        //...
+    }
+}</code></pre>
+</div><p><b>Performance Considerations</b></p>
+<p>Dynamic properties trade query performance for schema flexibility. Each value is a separate row in the side table, so
+reading or filtering by a property costs a join (or a sub-query) against that table rather than a plain column read.
+The side table is indexed by name and value, so looking up or filtering a <i>single</i> property is efficient, but:</p><ul class="main">
+  <li><p>If you need to <b>search, sort or aggregate by a field extensively</b> (or join on it), make it a regular
+entity property - a real column - not a dynamic one. A native column with its own index will always outperform
+an EAV lookup.</p></li>
+  <li><p>Reading many properties for a row means reading many side-table rows; prefer <code class="ctag">PreloadProperties</code> (which
+batches the load for the whole result set) over loading each entity individually.</p></li>
+  <li><p>A value that exists on nearly every row is cheaper and simpler as a regular column.</p></li>
+</ul><p>In short: use dynamic properties for sparse, occasionally-queried, user- or configuration-driven data; promote a value
+to a real column as soon as it becomes &quot;hot&quot; - frequently searched, sorted or joined.</p>
+<p>See <a href="tutorialen_dynprops2.html">Querying by Dynamic Properties</a> for how to filter, sort, group and aggregate by a dynamic property.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

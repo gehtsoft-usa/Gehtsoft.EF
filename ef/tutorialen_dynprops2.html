@@ -1,0 +1,94 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Querying by Dynamic Properties</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Querying by Dynamic Properties</h1><p>Once an entity owns <a href="tutorialen_dynprops1.html">dynamic properties</a>, you can filter, sort, group and aggregate
+by them in queries.</p>
+<p><b>How to Filter by a Dynamic Property?</b></p>
+<p>In the <code class="ctag">Where</code> condition of any entity query, start a dynamic-property predicate with
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilderDynamicPropertiesExtension.DynamicPropertyOf.html"><code>DynamicPropertyOf</code></a>,
+passing the owner entity type and the property name, then apply the comparison. The value column and its type are
+inferred from the value you compare against.</p><div id="open85" style="display:none">
+  <p>Example: filter by a dynamic property&nbsp;<a href="javascript: showdiv('close85'); hidediv('open85');" onclick="javascript: showdiv('close85'); hidediv('open85');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close85" style="display:inline">
+  <p>Example: filter by a dynamic property&nbsp;<a href="javascript: showdiv('open85'); hidediv('close85');" onclick="javascript: showdiv('open85'); hidediv('close85');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example85"><code class="cs">using (var query = connection.GetSelectEntitiesQuery&lt;Document&gt;())
+{
+    query.Where.DynamicPropertyOf&lt;Document&gt;(&quot;color&quot;).Eq(&quot;red&quot;);
+    var red = query.ReadAll&lt;Document&gt;();
+}</code></pre>
+</div><p>Dynamic-property predicates compose with the ordinary <code class="ctag">And</code>/<code class="ctag">Or</code> and with normal column conditions, and
+they also work with <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesCountQuery.html"><code>SelectEntitiesCountQuery</code></a>.
+A row whose property is absent (or was stored under a different type) simply does not match the predicate.</p><div id="open86" style="display:none">
+  <p>Example: combining conditions&nbsp;<a href="javascript: showdiv('close86'); hidediv('open86');" onclick="javascript: showdiv('close86'); hidediv('open86');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close86" style="display:inline">
+  <p>Example: combining conditions&nbsp;<a href="javascript: showdiv('open86'); hidediv('close86');" onclick="javascript: showdiv('open86'); hidediv('close86');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example86"><code class="cs">using (var query = connection.GetSelectEntitiesQuery&lt;Document&gt;())
+{
+    query.Where.Property(nameof(Document.Name)).Is(CmpOp.Like).Value(&quot;contract%&quot;)
+               .And().DynamicPropertyOf&lt;Document&gt;(&quot;pages&quot;).Ge(10);
+    var found = query.ReadAll&lt;Document&gt;();
+}</code></pre>
+</div><p><b>Projecting, Sorting, Grouping and Aggregating</b></p>
+<p>To use a dynamic property as a <i>selected</i>, <i>sortable</i>, <i>groupable</i> or <i>aggregatable</i> value, use the
+custom query surface, <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.html"><code>SelectEntitiesQueryBase</code></a>
+(obtained via <code class="ctag">connection.GetSelectEntitiesQueryBase(...)</code>).</p>
+<p>Because these clauses have no value to infer the type from, the value type is specified explicitly with the
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyValueType.html"><code>DynamicPropertyValueType</code></a> enumeration
+(<code class="ctag">String</code>, <code class="ctag">Integer</code>, <code class="ctag">Long</code>, <code class="ctag">Real</code>, <code class="ctag">Boolean</code>, <code class="ctag">DateTime</code>). Add the property to the
+result set with <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddDynamicPropertyToResultset.html"><code>AddDynamicPropertyToResultset</code></a>;
+the value is returned already decoded to the declared type.</p><div id="open87" style="display:none">
+  <p>Example: selecting a dynamic property&nbsp;<a href="javascript: showdiv('close87'); hidediv('open87');" onclick="javascript: showdiv('close87'); hidediv('open87');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close87" style="display:inline">
+  <p>Example: selecting a dynamic property&nbsp;<a href="javascript: showdiv('open87'); hidediv('close87');" onclick="javascript: showdiv('open87'); hidediv('close87');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example87"><code class="cs">using (var query = connection.GetSelectEntitiesQueryBase&lt;Document&gt;())
+{
+    query.AddToResultset(typeof(Document), nameof(Document.Name), &quot;name&quot;);
+    query.AddDynamicPropertyToResultset&lt;Document&gt;(&quot;color&quot;, DynamicPropertyValueType.String, &quot;color&quot;);
+    foreach (dynamic row in query.ReadAllDynamic())
+    {
+        string name = row.name;
+        string color = row.color;   // null when the row has no &quot;color&quot;
+    }
+}</code></pre>
+</div><p>An aggregate overload wraps the value in an aggregate function.</p><div id="open88" style="display:none">
+  <p>Example: aggregating a dynamic property&nbsp;<a href="javascript: showdiv('close88'); hidediv('open88');" onclick="javascript: showdiv('close88'); hidediv('open88');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close88" style="display:inline">
+  <p>Example: aggregating a dynamic property&nbsp;<a href="javascript: showdiv('open88'); hidediv('close88');" onclick="javascript: showdiv('open88'); hidediv('close88');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example88"><code class="cs">using (var query = connection.GetSelectEntitiesQueryBase&lt;Document&gt;())
+{
+    query.AddDynamicPropertyToResultset&lt;Document&gt;(AggFn.Max, &quot;pages&quot;, DynamicPropertyValueType.Integer, &quot;max_pages&quot;);
+    dynamic row = query.ReadOneDynamic();
+    int maxPages = row.max_pages;
+}</code></pre>
+</div><p><b>Ordering, Grouping and Having</b></p>
+<p>A dynamic property can be added to <code class="ctag">ORDER BY</code>
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddDynamicPropertyToOrderBy.html"><code>AddDynamicPropertyToOrderBy</code></a>),
+<code class="ctag">GROUP BY</code>
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.AddDynamicPropertyToGroupBy.html"><code>AddDynamicPropertyToGroupBy</code></a>)
+and <code class="ctag">HAVING</code>
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.HavingDynamicPropertyOf.html"><code>HavingDynamicPropertyOf</code></a>),
+but <b>only after it has been added to the result set</b> (with the same name, type and occurrence) - the query reuses
+that projection. Adding one of these for a property that was not projected throws an exception.</p><div id="open89" style="display:none">
+  <p>Example: group by a dynamic property with a filtered aggregate&nbsp;<a href="javascript: showdiv('close89'); hidediv('open89');" onclick="javascript: showdiv('close89'); hidediv('open89');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close89" style="display:inline">
+  <p>Example: group by a dynamic property with a filtered aggregate&nbsp;<a href="javascript: showdiv('open89'); hidediv('close89');" onclick="javascript: showdiv('open89'); hidediv('close89');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example89"><code class="cs">using (var query = connection.GetSelectEntitiesQueryBase&lt;Document&gt;())
+{
+    query.AddDynamicPropertyToResultset&lt;Document&gt;(&quot;color&quot;, DynamicPropertyValueType.String, &quot;color&quot;);
+    query.AddToResultset(AggFn.Count, typeof(Document), nameof(Document.Id), &quot;count&quot;);
+    query.AddDynamicPropertyToGroupBy&lt;Document&gt;(&quot;color&quot;, DynamicPropertyValueType.String);
+    query.HavingDynamicPropertyOf&lt;Document&gt;(&quot;pages&quot;, DynamicPropertyValueType.Integer).Sum().Gt(100);
+    query.AddDynamicPropertyToOrderBy&lt;Document&gt;(&quot;color&quot;, DynamicPropertyValueType.String);
+    var groups = query.ReadAllDynamic();
+}</code></pre>
+</div><p><b>A Note on Efficiency</b></p>
+<p>When a dynamic property is both projected and used in the <code class="ctag">Where</code> condition, the query filters the already-joined
+value directly instead of issuing an additional sub-query - so projecting a property you also filter on costs nothing extra.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

@@ -1,0 +1,34 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>CatalogEntityController.LockLease</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public property <b>CatalogEntityController.LockLease</b></code></h1><h2>Brief</h2>
+<p>The lease duration of the instance lock that serializes concurrent updates of the scope. Defaults to 5 minutes.</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code>TimeSpan?&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>LockLease</b> public get; public set;</code></td>
+  </tr>
+</table></td>
+  </tr>
+</table>
+<h2>Details</h2><p>The lock is a lease row in the <code class="ctag">ef_catalog_lock</code> table: no driver uses a native advisory lock yet.
+The lease is not renewed while the update runs, so it must cover the whole update, including the patches it replays.
+When the lease expires before the update ends, another process waiting for the lock takes it and starts
+its own update in parallel. If a single step of your update can run longer than 5 minutes (for example,
+creating an index on a large table), raise the lease to cover it.</p>
+<p>The lease is also how long other processes wait after the process holding the lock crashes.
+A process that waits longer than <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.LockTimeout.VlA.html"><code>LockTimeout</code></a> fails with the <code class="ctag">LockTimeout</code> error.</p>
+<p>The value null means the connection's default lease,
+<a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.DefaultInstanceLockLease.HnA.html"><code>DefaultInstanceLockLease</code></a> (30 seconds).</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html">CatalogEntityController</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController');</script></body></html>

@@ -1,0 +1,50 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>IDbInstanceLock</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>interface <b>IDbInstanceLock</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>IDisposable</code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>A handle to a held database-instance-wide advisory lock.</p>
+<h2>Details</h2><p>The lock serializes coarse critical sections (for example a schema update) between processes
+that share the same database. Acquire it with the <code class="ctag">AcquireInstanceLock</code> or
+<code class="ctag">TryAcquireInstanceLock</code> methods of
+<a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.html"><code>SqlDbConnection</code></a>, and hold it for the whole
+critical section - because DDL auto-commits on some engines the lock is session/advisory-scoped, not
+transaction-scoped. Release it by disposing the handle.</p>
+<p>The lock is not reentrant: acquiring a name that the same connection already holds throws
+immediately rather than deadlocking.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Properties</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.InstanceLock.IDbInstanceLock.IsHeld.WG.html">IsHeld</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Whether the lock is currently held by this handle (becomes false once the handle is disposed).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.InstanceLock.IDbInstanceLock.Name.X1H.html">Name</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The name of the lock (the resource this handle serializes access to).</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.InstanceLock.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

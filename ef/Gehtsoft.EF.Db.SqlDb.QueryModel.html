@@ -1,0 +1,51 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Namespace Gehtsoft.EF.Db.SqlDb.QueryModel</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Namespace Gehtsoft.EF.Db.SqlDb.QueryModel</h1>
+<h2>Brief</h2>
+<p>The expressions that the query builders and the entity queries accept.</p>
+<h2>Details</h2><p>The query builders and the entity queries take no SQL text. A computed value, a condition beyond the
+property-and-operator form, an expression in the resultset, the order or the grouping is an
+<a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.html"><code>SqlExpr</code></a>, built with the static methods of the same class
+(<code class="ctag">SqlExpr.Number</code>, <code class="ctag">SqlExpr.Text</code>, <code class="ctag">SqlExpr.Eq</code> and so on), and passed to an expression overload
+of a builder: <code class="ctag">AddToResultset</code>, <code class="ctag">AddOrderBy</code>, <code class="ctag">AddGroupBy</code>, <code class="ctag">Where.Expression</code> or the
+<code class="ctag">Expression</code> side of a comparison, <code class="ctag">AddUpdateColumn</code> and <code class="ctag">SetColumnValue</code>.</p>
+<p>A column of a query is taken from the query that owns the table:
+<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder.Column.yDE.html"><code>Column</code></a> of a query builder, or
+<code class="ctag">GetReference(path).Expression</code> of an entity query. The same expression used in a subquery refers to the row
+of the outer query.</p>
+<p>A value is always bound as a parameter, a number is written as a number, and a parameter name must be an
+identifier. A text (<code class="ctag">SqlExpr.Text(&quot;abc&quot;)</code>) is written in the code as a number is, but it is bound as a
+string parameter, never written into the SQL, so quotes in it are safe.</p><div id="open106" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close106'); hidediv('open106');" onclick="javascript: showdiv('close106'); hidediv('open106');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close106" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open106'); hidediv('close106');" onclick="javascript: showdiv('open106'); hidediv('close106');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example106"><code class="cs">using var query = connection.GetSelectEntitiesQuery&lt;Product&gt;();
+SqlExpr stock = query.GetReference(nameof(Product.Stock)).Expression;
+SqlExpr doubled = SqlExpr.Multiply(stock, SqlExpr.Number(2));
+query.Where.Expression(SqlExpr.Gt(doubled, SqlExpr.Value(4, DbType.Int32)));
+query.AddOrderBy(doubled, SortDir.Desc);
+ 
+using var update = connection.GetMultiUpdateEntityQuery&lt;Product&gt;();
+SqlExpr current = update.GetReference(nameof(Product.Stock)).Expression;
+update.AddUpdateColumn(nameof(Product.Stock), SqlExpr.Subtract(current, SqlExpr.Number(1)));
+update.Where.Property(nameof(Product.Stock)).Gt(0);
+update.Execute();</code></pre>
+</div><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Classes</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.html">SqlExpr</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>An expression of a query, built with the static methods of this class and passed to a query builder.</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="sql.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

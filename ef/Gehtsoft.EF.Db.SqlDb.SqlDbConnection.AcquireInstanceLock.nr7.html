@@ -1,0 +1,47 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>SqlDbConnection.AcquireInstanceLock</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>public method <b>SqlDbConnection.AcquireInstanceLock</b></code></h1><h2>Brief</h2>
+<p>Acquires a database-instance-wide advisory lock, blocking until it is obtained or the timeout elapses.</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code><a href="Gehtsoft.EF.Db.SqlDb.InstanceLock.IDbInstanceLock.html">Gehtsoft.EF.Db.SqlDb.InstanceLock.IDbInstanceLock</a>&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>AcquireInstanceLock</b> (string name, TimeSpan timeout, TimeSpan? leaseDuration = null) </code></td>
+  </tr>
+</table></td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parameters</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>name</code></td>
+    <td class="tmain" width="69%"><p>The lock name (the resource to serialize on).</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>timeout</code></td>
+    <td class="tmain" width="69%"><p>How long to wait for the lock before giving up.</p></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>leaseDuration</code></td>
+    <td class="tmain" width="69%"><p>For the lease fallback, how long the lock survives without release before another process may
+reclaim it (crash safety). Defaults to DefaultInstanceLockLease. Ignored by native advisory locks
+that auto-release when the session drops.</p></td>
+  </tr>
+</table><h2>Details</h2><p>Two processes that share the same database and acquire the same name serialize; hold the
+returned handle for the whole critical section and dispose it to release. The lock is not
+reentrant: acquiring a name this connection already holds throws InvalidOperationException
+immediately (fast-fail, not a deadlock).</p><p>Declared in <a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.html">SqlDbConnection</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Db.SqlDb.SqlDbConnection');</script></body></html>

@@ -1,0 +1,103 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Using an Entity Collection with LINQ</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Using an Entity Collection with LINQ</h1><p>Besides using <a href="tutorialen_entities16.html">LINQ expressions inside a regular query</a>, the framework can expose an
+entity as an <code class="ctag">IQueryable&lt;T&gt;</code> collection that you query with ordinary LINQ - <code class="ctag">Where</code>, <code class="ctag">Select</code>,
+<code class="ctag">OrderBy</code>, <code class="ctag">GroupBy</code>, the aggregates, <code class="ctag">First</code> and so on. The whole LINQ expression is translated into a
+single SQL <code class="ctag">SELECT</code> and executed on the server.</p>
+<p><b>A Word of Caution</b></p>
+<p>LINQ is convenient for simple, ad-hoc queries, but it is <b>not</b> the recommended way to write performance-critical
+ones. LINQ semantics do not map perfectly onto the SQL <code class="ctag">SELECT</code> structure, so - as with any LINQ-to-SQL provider -
+the generated SQL is rarely as good as a query written by hand against the
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.SelectEntitiesQueryBase.html"><code>SelectEntitiesQueryBase</code></a> surface; grouping in
+particular tends to compile into sub-optimal SQL. Prefer the manual query surface on hot paths and reach for LINQ where
+the convenience outweighs the cost.</p>
+<p><b>Getting the Collection</b></p>
+<p>Call <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.EntityQueryLinqConnectionExtension.GetCollectionOf.ki5.html"><code>GetCollectionOf&lt;T&gt;</code></a>
+on a connection to obtain a <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.QueryableEntity.html"><code>QueryableEntity&lt;T&gt;</code></a>,
+which is an <code class="ctag">IQueryable&lt;T&gt;</code>. (The lower-level
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.QueryableEntityProvider.html"><code>QueryableEntityProvider</code></a> can also be used
+directly, but the connection extension is the simplest entry point.) The examples below use the <code class="ctag">Entity</code> and
+<code class="ctag">Dictionary</code> classes from the <a href="tutorialen_entities16.html">previous article</a>.</p><div id="open72" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close72'); hidediv('open72');" onclick="javascript: showdiv('close72'); hidediv('open72');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close72" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open72'); hidediv('close72');" onclick="javascript: showdiv('open72'); hidediv('close72');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example72"><code class="cs">var entities = connection.GetCollectionOf&lt;Entity&gt;();</code></pre>
+</div><p><b>Filtering</b></p>
+<p>Use <code class="ctag">Where</code> with the usual C# operators (<code class="ctag">&amp;&amp;</code>, <code class="ctag">||</code>, comparisons). Where C# has no operator for a
+SQL function (e.g. <code class="ctag">LIKE</code>), call the corresponding method on
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.SqlFunction.html"><code>SqlFunction</code></a>. Navigation across a foreign key works too.</p><div id="open73" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close73'); hidediv('open73');" onclick="javascript: showdiv('close73'); hidediv('open73');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close73" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open73'); hidediv('close73');" onclick="javascript: showdiv('open73'); hidediv('close73');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example73"><code class="cs">var inRange = connection.GetCollectionOf&lt;Entity&gt;()
+    .Where(e =&gt; e.Value &gt; 15 &amp; e.Value &lt; 30)
+    .ToList();
+ 
+var byName = connection.GetCollectionOf&lt;Entity&gt;()
+    .Where(e =&gt; SqlFunction.Like(e.Name, &quot;item%&quot;) || e.Reference.Name == &quot;dict5&quot;)
+    .ToList();</code></pre>
+</div><p><b>Selecting</b></p>
+<p>Without a <code class="ctag">Select</code> the whole entity is returned. A <code class="ctag">Select</code> projects into an anonymous type (a custom result
+set) or into a single scalar value.</p><div id="open74" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close74'); hidediv('open74');" onclick="javascript: showdiv('close74'); hidediv('open74');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close74" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open74'); hidediv('close74');" onclick="javascript: showdiv('open74'); hidediv('close74');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example74"><code class="cs">// whole entities
+var all = connection.GetCollectionOf&lt;Entity&gt;().ToList();
+ 
+// projection into an anonymous type
+var rows = connection.GetCollectionOf&lt;Entity&gt;()
+    .Select(e =&gt; new { e.ID, e.Name, e.Value })
+    .ToList();
+ 
+// a single scalar
+var names = connection.GetCollectionOf&lt;Entity&gt;()
+    .Select(e =&gt; e.Name)
+    .ToList();</code></pre>
+</div><p><b>Ordering and Grouping</b></p>
+<p><code class="ctag">OrderBy</code> sorts the result; <code class="ctag">GroupBy</code> groups it, and the group projection may reference the key (<code class="ctag">g.Key</code>)
+and aggregates over the group.</p><div id="open75" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close75'); hidediv('open75');" onclick="javascript: showdiv('close75'); hidediv('open75');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close75" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open75'); hidediv('close75');" onclick="javascript: showdiv('open75'); hidediv('close75');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example75"><code class="cs">var ordered = connection.GetCollectionOf&lt;Entity&gt;()
+    .OrderBy(e =&gt; e.Value)
+    .ToList();
+ 
+var perDictionary = connection.GetCollectionOf&lt;Entity&gt;()
+    .GroupBy(e =&gt; e.Reference.ID)
+    .Select(g =&gt; new { DictId = g.Key, MaxValue = g.Max(v =&gt; v.Value) })
+    .ToList();</code></pre>
+</div><p><b>Aggregates and Paging</b></p>
+<p><code class="ctag">Count</code> (optionally with a predicate) and <code class="ctag">Average</code> (and the other aggregates) execute on the server. An
+aggregate over the whole collection can also be written as a <code class="ctag">Select</code> of an
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.SqlFunction.html"><code>SqlFunction</code></a> aggregate followed by <code class="ctag">First</code>.
+<code class="ctag">First</code> / <code class="ctag">FirstOrDefault</code> read a single row, and <code class="ctag">Skip</code> / <code class="ctag">Take</code> page the result.</p><div id="open76" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close76'); hidediv('open76');" onclick="javascript: showdiv('close76'); hidediv('open76');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close76" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open76'); hidediv('close76');" onclick="javascript: showdiv('open76'); hidediv('close76');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example76"><code class="cs">int count = connection.GetCollectionOf&lt;Entity&gt;().Count(e =&gt; e.Value &gt; 15);
+double average = connection.GetCollectionOf&lt;Entity&gt;().Average(e =&gt; e.Value);
+int max = connection.GetCollectionOf&lt;Entity&gt;().Select(e =&gt; SqlFunction.Max(e.Value)).First();
+ 
+var firstByName = connection.GetCollectionOf&lt;Entity&gt;().OrderBy(e =&gt; e.Name).First();
+var secondPage = connection.GetCollectionOf&lt;Entity&gt;().OrderBy(e =&gt; e.ID).Skip(20).Take(10).ToList();</code></pre>
+</div><p><b>Limitations</b></p><ul class="main">
+  <li><p>The supported operators are <code class="ctag">Where</code>, <code class="ctag">Select</code>, <code class="ctag">OrderBy</code>, <code class="ctag">GroupBy</code>, <code class="ctag">Count</code>,
+<code class="ctag">Sum</code>, <code class="ctag">Min</code>, <code class="ctag">Max</code>, <code class="ctag">Average</code>, <code class="ctag">First</code>, <code class="ctag">FirstOrDefault</code>, <code class="ctag">Skip</code> and <code class="ctag">Take</code>.</p></li>
+  <li><p>Only ascending <code class="ctag">OrderBy</code> is translated; <code class="ctag">OrderByDescending</code> and <code class="ctag">ThenBy</code> are not supported.</p></li>
+  <li><p>Compare against a local variable or a literal, not a <code class="ctag">static</code> field - a static-field reference cannot be
+compiled into the query.</p></li>
+  <li><p>Any function used inside an expression must come from
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.SqlFunction.html"><code>SqlFunction</code></a> (or a supported <code class="ctag">string</code> /
+<code class="ctag">DateTime</code> member), so that it is guaranteed to run on the server.</p></li>
+</ul><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

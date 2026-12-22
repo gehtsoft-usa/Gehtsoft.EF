@@ -1,0 +1,64 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Enabling geospatial support</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Enabling geospatial support</h1>
+<h2>Brief</h2>
+<p>Turning spatial support on in the database and in your project.</p>
+<h2>Details</h2><p><i>Geospatial support is available starting from version 1.9.7.</i></p>
+<p>The framework supports a spatial (geometry) column type across five engines: Microsoft SQL Server,
+Oracle (Locator), PostgreSQL (PostGIS), MySQL and SQLite (SpatiaLite). A geometry value travels between
+the application and the database as plain OGC Well-Known Binary (WKB, a <code class="ctag">byte[]</code>); the framework
+owns no geometry object model. Spatial support is <b>disabled by default</b> and must be turned on
+before any connection is opened. This article covers that one-time setup; the <a href="geosql.html">SQL-level</a>
+and <a href="geoentities.html">entity-level</a> articles then show how to use it.</p>
+<p><b>On the database side</b></p>
+<p>Microsoft SQL Server, Oracle and MySQL need no client-side switch - their geometry types are built into
+the engine. PostgreSQL and SQLite require the engine's spatial component to be present:</p><ul class="main">
+  <li><p><b>PostgreSQL (PostGIS)</b> - install the PostGIS extension in the target database once (as a
+superuser or the database owner):</p><div id="open95" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close95'); hidediv('open95');" onclick="javascript: showdiv('close95'); hidediv('open95');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close95" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open95'); hidediv('close95');" onclick="javascript: showdiv('open95'); hidediv('close95');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example95"><code class="sql">CREATE EXTENSION postgis;</code></pre>
+</div></li>
+  <li><p><b>SQLite (SpatiaLite)</b> - make the <code class="ctag">mod_spatialite</code> native library available. Either
+install it system-wide (Linux: <code class="ctag">apt-get install libsqlite3-mod-spatialite</code>; macOS:
+<code class="ctag">brew install spatialite-tools</code>; Windows: the <code class="ctag">mod_spatialite</code> DLL together with its
+dependent DLLs), or add the <code class="ctag">Spatialite.Native</code> NuGet package, which ships the native
+binaries for the common platforms.</p></li>
+</ul><p><b>In your project</b></p>
+<p>Turn spatial support on once, before opening any connection:</p><ul class="main">
+  <li><p>PostgreSQL:</p><div id="open96" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close96'); hidediv('open96');" onclick="javascript: showdiv('close96'); hidediv('open96');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close96" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open96'); hidediv('close96');" onclick="javascript: showdiv('open96'); hidediv('close96');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example96"><code class="csharp">PostgresDbConnectionFactory.EnableSpatial = true;</code></pre>
+</div><p>When enabled, the driver checks that PostGIS is installed as the connection opens and fails fast
+if it is not.</p></li>
+  <li><p>SQLite:</p><div id="open97" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close97'); hidediv('open97');" onclick="javascript: showdiv('close97'); hidediv('open97');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close97" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open97'); hidediv('close97');" onclick="javascript: showdiv('open97'); hidediv('close97');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example97"><code class="csharp">SqliteGlobalOptions.EnableSpatial = true;
+// optional: an explicit library path or name (default &quot;mod_spatialite&quot;)
+SqliteGlobalOptions.SpatialiteLibrary = &quot;mod_spatialite&quot;;</code></pre>
+</div><p>As a connection opens, the driver loads the extension and initializes the spatial metadata. For an
+in-memory SQLite database, keep a single long-lived connection for the whole application lifetime.</p></li>
+</ul><p><b>Working with geometry objects (optional)</b></p>
+<p>A geometry property can be a raw <code class="ctag">byte[]</code> (WKB) with no extra dependency, or a geometry object (for
+example a NetTopologySuite geometry). The object form needs a registered
+<a href="Gehtsoft.EF.Entities.Geometry.IGeometryCodec.html"><code>IGeometryCodec</code></a>; the shipped codec lives in the
+optional <code class="ctag">Gehtsoft.EF.Geo.NetTopologySuite</code> module and is installed once at start-up:</p><div id="open98" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close98'); hidediv('open98');" onclick="javascript: showdiv('close98'); hidediv('open98');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close98" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open98'); hidediv('close98');" onclick="javascript: showdiv('open98'); hidediv('close98');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example98"><code class="csharp">NtsGeometry.Register();</code></pre>
+</div><p>The framework then converts geometry objects to and from WKB transparently, so the core never depends on
+the geometry library. Raw <code class="ctag">byte[]</code> properties need no codec.</p><p>
+  <center><a href="tutorialsgeo.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

@@ -1,0 +1,200 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>DynamicPropertyBag</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>class <b>DynamicPropertyBag</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>object</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>IEnumerable&lt;ValueTuple&lt;string,object&gt;&gt;</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>IEnumerable</code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>An in-memory bag of dynamic properties (a <code class="ctag">name</code> to value map) with change tracking.</p>
+<h2>Details</h2><p>The bag is driver-neutral: it does not know how values are stored - that is a back-end
+concern. It does, however, fix the supported-value-type contract: a property value must be
+one of the six primitive types
+,             ,             ,
+,              or              (or their
+forms). Any other type is rejected.</p>
+<p>Changes are tracked eagerly against the baseline set by <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Initialize.aI3.html"><code>DynamicPropertyBag.Initialize</code></a>             /
+<a href="Gehtsoft.EF.Entities.DynamicPropertyBag.AcceptChanges.bV7.html"><code>DynamicPropertyBag.AcceptChanges</code></a>            : each <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Set.R3F.html"><code>DynamicPropertyBag.Set</code></a>             / <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Remove.CpA.html"><code>DynamicPropertyBag.Remove</code></a>             reconciles a
+single name, so <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Added.398.html"><code>DynamicPropertyBag.Added</code></a>             / <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Changed.Ny2.html"><code>DynamicPropertyBag.Changed</code></a>             / <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Removed.bJA.html"><code>DynamicPropertyBag.Removed</code></a>             cost is
+proportional to the number of changes (not the bag size) and <a href="Gehtsoft.EF.Entities.DynamicPropertyBag.AnyModified.OUA.html"><code>DynamicPropertyBag.AnyModified</code></a>             is O(1).
+A value that is changed back to its baseline (or added then removed) leaves no trace.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Static Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.IsSupportedType.i0C.html">IsSupportedType</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Checks whether the specified CLR type is a supported dynamic property value type.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Properties</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Added.398.html">Added</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The properties added since the baseline (present now, absent in the baseline).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.AnyModified.OUA.html">AnyModified</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Whether anything has been added, changed or removed since the baseline.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Changed.Ny2.html">Changed</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The properties changed since the baseline (present in both with a different value).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Count.P04.html">Count</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The number of properties currently in the bag.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.IsNew.OyG.html">IsNew</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Whether this bag was created for a brand-new (not-yet-inserted) entity.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Removed.bJA.html">Removed</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The names of the properties removed since the baseline (present in the baseline, absent now).</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Constructors</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag..ctor.IzD.html">DynamicPropertyBag</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Creates an empty bag.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag..ctor.ur7.html">DynamicPropertyBag</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Creates a bag pre-populated with the initial (untracked) state.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.AcceptChanges.bV7.html">AcceptChanges</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Promotes the current contents to the change tracking baseline, so that nothing is</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Contains.LnA.html">Contains</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Checks whether a property with the specified name is present.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Get.v5E.html">Get</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Gets a property value, or <code class="ctag">null</code> if the property is absent.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Get.UG2.html">Get</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Gets a property value converted to the specified type, or <code class="ctag">default(T)</code> if absent.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.GetEnumerator.R8D.html">GetEnumerator</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Enumerates the current properties as name/value pairs.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Initialize.aI3.html">Initialize</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Replaces the bag contents with the specified initial state and takes it as the change</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Remove.CpA.html">Remove</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Removes a property.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Set.R3F.html">Set</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Sets a property value.</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Entities.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

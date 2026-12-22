@@ -1,0 +1,107 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Creating and Dropping Tables</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Creating and Dropping Tables</h1><p><b>Dropping and Creating an Individual Table</b></p>
+<p>There are entity queries to drop and to create entity tables. See example below for both available ways to create an entity query:</p><div id="open34" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close34'); hidediv('open34');" onclick="javascript: showdiv('close34'); hidediv('open34');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close34" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open34'); hidediv('close34');" onclick="javascript: showdiv('open34'); hidediv('close34');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example34"><code class="cs">//Drop query: Option 1
+using (var query = connection.GetDropEntityQuery&lt;Entity&gt;())
+    query.Execute();
+//Drop query: Option 2
+using (var query = connection.GetDropEntityQuery(typeof(Entity)))
+    query.Execute();
+//Create query: Option 1
+using (var query = connection.GetCreateEntityQuery&lt;Entity&gt;())
+    query.Execute();
+//Create query: Option 2
+using (var query = connection.GetCreateEntityQuery(typeof(Entity)))
+    query.Execute();</code></pre>
+</div><p>Please note that the order, in which tables are dropped or created, matters. In case, say, you have an entity B that refers via
+a foreign key to an entity B, you have to drop B entity first and you have to create an entity A first.</p>
+<p><b>Managing All Tables With a Controller</b></p>
+<p>To manage all the tables of a model at once, use the <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html"><code>CatalogEntityController</code></a>. It loads all
+entities from an assembly (optionally filtered by a <i>scope</i>), orders them according to the
+relationships between them, and can create, drop or update the whole set in a single call.</p>
+<p>The controller records what it applied in an EF-owned <b>schema catalogue</b> - a small set of tables in
+which the framework keeps the schema exactly as it applied it. Later updates compare the model against
+that record instead of inspecting the live database, which lets the framework detect changes that
+introspection cannot see (see <a href="tutorialen_autoupdate.html">Automatic Schema Update</a>).</p>
+<p>Create the catalogue infrastructure once, before the first call, with <code class="ctag">EnsureCatalogInfrastructure</code>.
+The catalogue-writing calls (<code class="ctag">CreateTables</code> and <code class="ctag">UpdateTables</code>) take a database <b>version</b>
+string (for example <code class="ctag">&quot;1.0.0&quot;</code>); <code class="ctag">DropTables</code> does not.</p>
+<p>Please note that if you want your view automatically created and dropped, don't forget to
+provide a metadata type in the <a href="Gehtsoft.EF.Entities.EntityAttribute.html"><code>EntityAttribute</code></a>
+that implements the <a href="Gehtsoft.EF.Db.SqlDb.Metadata.IViewCreationMetadata.html"><code>IViewCreationMetadata</code></a>
+interface.</p><div id="open35" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close35'); hidediv('open35');" onclick="javascript: showdiv('close35'); hidediv('open35');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close35" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open35'); hidediv('close35');" onclick="javascript: showdiv('open35'); hidediv('close35');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example35"><code class="cs">var controller = new CatalogEntityController(typeof(Entity).Assembly);
+ 
+// Once per database: create the catalogue infrastructure if it is absent.
+controller.EnsureCatalogInfrastructure(connection);
+ 
+// Create every table (and view) of the model and record it at version 1.0.0.
+controller.CreateTables(connection, &quot;1.0.0&quot;);</code></pre>
+</div><p>The older <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntityController.html"><code>CreateEntityController</code></a>
+(which inspects the live database instead of using a catalogue) is now obsolete. It still works and its
+surface is unchanged, but new code should use <code class="ctag">CatalogEntityController</code>. Migrating an existing
+application - including a database that was already managed by the old controller - is covered in
+<a href="tutorialen_adopt.html">Migrating and Adopting an Existing Database</a>.</p>
+<p><b>Preparing Your Model for Updates</b></p>
+<p>Most of an application's lifecycle is not a full recreation of the database but incremental change.
+To let the controller update an existing database automatically, prepare the model as follows:</p><ul class="main">
+  <li><p>Create new entities and add new properties to existing entities as usual. A newly added property
+must be nullable.</p></li>
+  <li><p>Mark an entity that is no longer used with the
+<a href="Gehtsoft.EF.Entities.ObsoleteEntityAttribute.html"><code>ObsoleteEntity</code></a> attribute - its table
+is dropped.</p></li>
+  <li><p>Mark a property that is no longer used with the
+<a href="Gehtsoft.EF.Entities.ObsoleteEntityPropertyAttribute.html"><code>ObsoleteEntityProperty</code></a>
+attribute - its column is dropped (on engines that support dropping columns).</p></li>
+  <li><p>If a change needs an additional action (for example seeding a new column), attribute the entity or
+property with a hook that calls a static method taking a single connection argument. Drop hooks
+run before the operation, create hooks after it. The attributes are
+<code class="ctag">OnEntityCreate</code>, <code class="ctag">OnEntityDrop</code>, <code class="ctag">OnEntityPropertyCreate</code> and
+<code class="ctag">OnEntityPropertyDrop</code>.</p></li>
+</ul><div id="open36" style="display:none">
+  <p>Example: Using update hook attributes&nbsp;<a href="javascript: showdiv('close36'); hidediv('open36');" onclick="javascript: showdiv('close36'); hidediv('open36');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close36" style="display:inline">
+  <p>Example: Using update hook attributes&nbsp;<a href="javascript: showdiv('open36'); hidediv('close36');" onclick="javascript: showdiv('open36'); hidediv('close36');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example36"><code class="cs">[Entity(Table = &quot;entity_table&quot;)]
+<b>[OnEntityCreate(typeof(MyClass), nameof(MyClass.OnEntityCreate))]</b>
+public class Entity
+{
+    [EntityProperty(AutoId = true)]
+    public int ID { get; set; }
+ 
+    [EntityProperty(ForeignKey = true, Nullable = true)]
+    public Dictionary Dictionary { get; set; }
+ 
+    [EntityProperty(Size = 64, Nullable = true)]
+    <b>[OnEntityPropertyCreate(typeof(MyClass), nameof(MyClass.OnEntityPropertyCreate))]</b>
+    public string MyNewProperty { get; set; }
+}
+ 
+public class MyClass
+{
+    <b>public static void OnEntityCreate(SqlDbConnection connection)</b>
+    {
+ 
+    }
+ 
+    <b>public static void OnEntityPropertyCreate(SqlDbConnection connection)</b>
+    {
+ 
+    }
+}</code></pre>
+</div><p>How the update itself works - the version rules, what it reconciles, and its limitations - is described in
+<a href="tutorialen_autoupdate.html">Automatic Schema Update</a>.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

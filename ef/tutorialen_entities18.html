@@ -1,0 +1,128 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Using plain SQL on entities.</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Using plain SQL on entities.</h1><p><b>SQL Queries on Entities</b></p>
+<p>In some cases the job to be performed is more complex that supported by the current implementation of the
+entity framework. In this case you can fallback to plain SQL (or to use an SQL builder).</p>
+<p>To get the SQL table related to the entity:</p><ul class="main">
+  <li><p>Find the entity descriptor using <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.AllEntities.html"><code>AllEntities</code></a> class.</p></li>
+  <li><p>Get the table descriptor using <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityDescriptor.TableDescriptor.I5A.html"><code>TableDescriptor</code></a> property
+of the entity descriptor.</p></li>
+</ul><div id="open77" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close77'); hidediv('open77');" onclick="javascript: showdiv('close77'); hidediv('open77');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close77" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open77'); hidediv('close77');" onclick="javascript: showdiv('open77'); hidediv('close77');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example77"><code class="cs">[Entity(Table = &quot;subentity_table&quot;)]
+public class Subentity
+{
+    [EntityProperty(AutoId = true)]
+    public int ID { get; set; }
+ 
+    [EntityProperty(ForeignKey = true, Nullable = true)]
+    public Entity Entity { get; set; }
+ 
+}
+ 
+[Entity(Table = &quot;entity_table&quot;)]
+public class Entity
+{
+    [EntityProperty(AutoId = true)]
+    public int ID { get; set; }
+ 
+    [EntityProperty]
+    public int Statistics { get; set; }
+}
+ 
+ 
+//.................
+//update statistics in all entities where statistics is zero
+//using subquery to calculate number of subentities for each entity updated
+TableDescriptor entityTable = AllEntities.Inst[typeof(Entity)].TableDescriptor;
+TableDescriptor subentityTable = AllEntities.Inst[typeof(Subentity)].TableDescriptor;
+ 
+UpdateQueryBuilder updateBuilder = connection.GetUpdateQueryBuilder(entityTable);
+ 
+//the subquery refers to the row being updated by the column expression of the update
+SelectQueryBuilder selectQueryBuilder = connection.GetSelectQueryBuilder(subentityTable);
+selectQueryBuilder.AddToResultset(AggFn.Count);
+selectQueryBuilder.Where.Property(subentityTable[nameof(Subentity.Entity)]).Is(CmpOp.Eq)
+    .Expression(updateBuilder.Column(entityTable[nameof(Entity.ID)]));
+ 
+updateBuilder.AddUpdateColumnSubquery(entityTable[nameof(Entity.Statistics)], selectQueryBuilder);
+updateBuilder.Where.Property(entityTable[nameof(Entity.Statistics)]).Is(CmpOp.Eq).Parameter(&quot;param1&quot;);
+ 
+using (SqlDbQuery query = connection.GetQuery(updateBuilder))
+{
+    query.BindParam(&quot;param1&quot;, 0);
+    query.ExecuteNoData();
+}</code></pre>
+</div><p>A builder takes no SQL text. A column of a query is referred to by the expression that
+<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder.Column.yDE.html"><code>Column</code></a> returns (for an entity query, by
+<code class="ctag">GetReference(...).Expression</code>), and an expression is composed with the static methods of
+<a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.html"><code>SqlExpr</code></a>. A value is always bound as a parameter.</p>
+<p>Note: You can always check what is the plain SQL select query by checking <code class="ctag">SelectBuilder.Query</code> at your query
+AFTER your entity query is prepared or executed. It is the text sent to the server, the same as
+<code class="ctag">Command.CommandText</code> of the executed query.</p>
+<p><b>SQL Queries on the result of an entity query</b></p>
+<p>You can always apply a plain SQL select query on the results of entity select query. To add the entity select query result as a table to
+<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.html"><code>SelectQueryBuilder</code></a>, pass the
+<code class="ctag">SelectBuilder</code> property of your query to
+<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.AddTable.LpG.html"><code>AddTable</code></a>. The
+<code class="ctag">Table</code> of the returned entity lists the result columns of the query by their aliases; join it with <code class="ctag">On</code>.
+(NOTE: You do not NEED to execute your query, it will be executed as a subquery of the plain SQL select query that you will construct,
+and the values bound in it go with it.)</p><div id="open78" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close78'); hidediv('open78');" onclick="javascript: showdiv('close78'); hidediv('open78');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close78" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open78'); hidediv('close78');" onclick="javascript: showdiv('open78'); hidediv('close78');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example78"><code class="cs"> //MyEntity (*) --- (1) MyDictionary
+ //Let's count average count of entities per dictionary record
+using (SelectEntitiesQueryBase subquery = connection.GetGenericSelectEntityQuery&lt;MyEntity&gt;())
+{
+    subquery.AddEntity&lt;MyDictionary&gt;();
+    subquery.AddToResultset(typeof(MyDictionary), nameof(MyDictionary.ID), &quot;dictid&quot;);
+    subquery.AddToResultset(AggFn.Count, null, &quot;count&quot;);
+    subquery.AddGroupBy(typeof(MyDictionary), nameof(MyDictionary.ID));
+ 
+    TableDescriptor dictionaryTable = AllEntities.Inst[typeof(MyDictionary)].TableDescriptor;
+    SelectQueryBuilder builder = connection.GetSelectQueryBuilder(dictionaryTable);
+    QueryBuilderEntity counts = builder.AddTable(subquery.SelectBuilder, TableJoinType.Inner);
+    counts.On.Property(counts.Table[&quot;dictid&quot;], counts).Eq().Property(dictionaryTable.PrimaryKey);
+    builder.AddToResultset(AggFn.Avg, counts.Table[&quot;count&quot;], counts, &quot;average&quot;);
+    using (SqlDbQuery query = connection.GetQuery(builder))
+    {
+            query.ExecuteReader();
+            query.ReadNext();
+            return query.GetValue&lt;double&gt;(0);
+    }
+}</code></pre>
+</div><p>The query can also be the main source of a plain select, <code class="ctag">SELECT ... FROM (query)</code>: pass it to
+<a href="Gehtsoft.EF.Db.SqlDb.SqlDbConnection.GetSelectQueryBuilder.FR7.html"><code>GetSelectQueryBuilder</code></a>. The query is the first entity of the select,
+<code class="ctag">Entities[0]</code>; its <code class="ctag">Table</code> lists the result columns, and other tables are joined to it as usual. A named
+parameter of the query is bound on the select that uses it. The order of the query counts only when the query is
+paged; without a page it is not sent where the database takes none.</p><div id="open79" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close79'); hidediv('open79');" onclick="javascript: showdiv('close79'); hidediv('open79');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close79" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open79'); hidediv('close79');" onclick="javascript: showdiv('open79'); hidediv('close79');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example79"><code class="cs"> //How many dictionary records have at least one entity
+using (SelectEntitiesQueryBase subquery = connection.GetGenericSelectEntityQuery&lt;MyEntity&gt;())
+{
+    subquery.AddEntity&lt;MyDictionary&gt;();
+    subquery.AddToResultset(typeof(MyDictionary), nameof(MyDictionary.ID), &quot;dictid&quot;);
+    subquery.AddGroupBy(typeof(MyDictionary), nameof(MyDictionary.ID));
+ 
+    SelectQueryBuilder builder = connection.GetSelectQueryBuilder(subquery.SelectBuilder);
+    builder.AddToResultset(AggFn.Count);
+    using (SqlDbQuery query = connection.GetQuery(builder))
+    {
+            query.ExecuteReader();
+            query.ReadNext();
+            return query.GetValue&lt;int&gt;(0);
+    }
+}</code></pre>
+</div><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

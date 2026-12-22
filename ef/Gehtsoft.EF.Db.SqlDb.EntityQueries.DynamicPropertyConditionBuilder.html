@@ -1,0 +1,104 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>DynamicPropertyConditionBuilder</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>class <b>DynamicPropertyConditionBuilder</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>object</code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>The intermediate builder returned by</p>
+<h2>Details</h2><p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityQueryConditionBuilderDynamicPropertiesExtension.DynamicPropertyOf.CWF.html"><code>EntityQueryConditionBuilderDynamicPropertiesExtension.DynamicPropertyOf</code></a>            .</p>
+<p>It collects the comparison operator and value for a single dynamic-property predicate and adds the comparison
+of the property with the value to the condition. When the query is compiled, the comparison becomes a subquery
+on the owner (the owner's key is in the owners of the property with the name and a matching value), or a
+comparison of the joined value column when the query reads the property in its resultset, order, groups or
+having. It composes with the ordinary And/Or/Not of the condition builder.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Eq.3BB.html">Eq</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value equals the value.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Ge.D4G.html">Ge</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value is greater than or equal to the value.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Gt.9y8.html">Gt</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value is greater than the value.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.IsNull.Sk.html">IsNull</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The owner does not have the property.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Le.Mg2.html">Le</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value is less than or equal to the value.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Like.4K4.html">Like</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value is like the pattern.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Ls.2X6.html">Ls</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value is less than the value.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.Neq.fT2.html">Neq</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Property value does not equal the value (the property must be set).</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.DynamicPropertyConditionBuilder.NotNull.GqB.html">NotNull</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The owner has the property, a value of any type.</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

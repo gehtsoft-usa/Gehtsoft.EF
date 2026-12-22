@@ -1,0 +1,38 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>DynamicPropertiesExtension.InitializeDynamicProperties</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>static public method <b>DynamicPropertiesExtension.InitializeDynamicProperties</b></code></h1><h2>Brief</h2>
+<p>Attaches a fresh, empty dynamic property bag to a new (not-yet-inserted) entity and</p>
+<table class="tmain" width="100%">
+  <tr>
+    <td class="thdr"><b>Declaration</b></td>
+  </tr>
+  <tr>
+    <td class="tmain"><table class="decl">
+  <tr>
+    <td colspan="2">C#</td>
+  </tr>
+  <tr>
+    <td width="1%" nowrap valign="top"><code><a href="Gehtsoft.EF.Entities.DynamicPropertyBag.html">DynamicPropertyBag</a>&nbsp;</code></td>
+    <td width="99%" valign="top"><code><b>InitializeDynamicProperties</b> (this object entity) </code></td>
+  </tr>
+</table></td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parameters</b></td>
+  </tr>
+  <tr>
+    <td class="tmain_nw" width="31%"><code>entity</code></td>
+    <td class="tmain" width="69%"><p>The entity, which must implement <a href="Gehtsoft.EF.Entities.IDynamicPropertiesOwner.html"><code>IDynamicPropertiesOwner</code></a>            .</p></td>
+  </tr>
+</table><h2>Details</h2><p>returns it, so the caller can populate dynamic properties before inserting the entity.</p>
+<p>The bag is flagged as new (
+<a href="Gehtsoft.EF.Entities.DynamicPropertyBag.IsNew.OyG.html"><code>DynamicPropertyBag.IsNew</code></a>            ). Because the bag is
+exposed read-only on <a href="Gehtsoft.EF.Entities.IDynamicPropertiesOwner.html"><code>IDynamicPropertiesOwner</code></a>            , it is assigned by setting
+the entity's private setter reflectively.</p><p>Declared in <a href="Gehtsoft.EF.Entities.DynamicPropertiesExtension.html">DynamicPropertiesExtension</a></p>
+<p>
+  <center><a href="Gehtsoft.EF.Entities.DynamicPropertiesExtension.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList1('Gehtsoft.EF.Entities.DynamicPropertiesExtension');</script></body></html>

@@ -1,0 +1,57 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Migrating and Adopting an Existing Database</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Migrating and Adopting an Existing Database</h1><p>The <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.html"><code>CatalogEntityController</code></a> reconciles the model against the schema catalogue, which it expects to
+have written itself. This topic explains how to move an application onto it, including a database that was
+previously managed by the obsolete
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntityController.html"><code>CreateEntityController</code></a>.</p>
+<p><b>What Changes in Your Code</b></p><ul class="main">
+  <li><p>replace <code class="ctag">new CreateEntityController(...)</code> with <code class="ctag">new CatalogEntityController(...)</code>;</p></li>
+  <li><p>call <code class="ctag">EnsureCatalogInfrastructure(connection)</code> once before create, update or drop;</p></li>
+  <li><p>pass a database <b>version</b> string to <code class="ctag">CreateTables</code> and <code class="ctag">UpdateTables</code>, and bump it
+whenever the model changes;</p></li>
+  <li><p>use <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.EntityUpdateMode.html"><code>EntityUpdateMode</code></a> instead of the old <code class="ctag">CreateEntityController.UpdateMode</code> - the
+members (<code class="ctag">Recreate</code>, <code class="ctag">Update</code>, <code class="ctag">CreateNew</code>) are the same;</p></li>
+  <li><p>coded patches
+(<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch.IEfPatch.html"><code>IEfPatch</code></a>) keep
+working - the catalogue replays them after the structure converges.</p></li>
+</ul><p><b>A Brand New Database</b></p>
+<p>Nothing special is required. On first contact the update creates the whole schema in its current shape.</p><div id="open41" style="display:none">
+  <p>Fresh database&nbsp;<a href="javascript: showdiv('close41'); hidediv('open41');" onclick="javascript: showdiv('close41'); hidediv('open41');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close41" style="display:inline">
+  <p>Fresh database&nbsp;<a href="javascript: showdiv('open41'); hidediv('close41');" onclick="javascript: showdiv('open41'); hidediv('close41');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example41"><code class="cs">var controller = new CatalogEntityController(assembly, &quot;myscope&quot;);
+controller.EnsureCatalogInfrastructure(connection);
+controller.UpdateTables(connection, &quot;1.0.0&quot;, EntityUpdateMode.Update);</code></pre>
+</div><p><b>A Database Managed by the Old Controller</b></p>
+<p>A database whose tables already exist but which has no catalogue yet must be <b>adopted</b> once. Adoption
+records the current model as the baseline at a given version, without running any patches, so that later
+updates replay only the patches newer than that version.</p>
+<p>Use <code class="ctag">IsOrphanScopeExists(connection)</code> to detect this case - it returns true when the scope has no
+catalogue yet but at least one of its tables physically exists. Then call
+<code class="ctag">AdoptExistingScope(connection, version, mode)</code>, where <code class="ctag">mode</code> is a <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog.CatalogEntityController.CatalogAdoptMode.html"><code>CatalogAdoptMode</code></a>:</p><ul class="main">
+  <li><p><code class="ctag">TrustModel</code> (recommended) verifies that the database already matches the model and refuses
+if it does not - no schema changes are applied;</p></li>
+  <li><p><code class="ctag">ReconcileToModel</code> brings the database into line with the model first (using the old
+introspection reconcile), then records the baseline.</p></li>
+</ul><div id="open42" style="display:none">
+  <p>Adopt once, then update normally&nbsp;<a href="javascript: showdiv('close42'); hidediv('open42');" onclick="javascript: showdiv('close42'); hidediv('open42');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close42" style="display:inline">
+  <p>Adopt once, then update normally&nbsp;<a href="javascript: showdiv('open42'); hidediv('close42');" onclick="javascript: showdiv('open42'); hidediv('close42');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example42"><code class="cs">var controller = new CatalogEntityController(assembly, &quot;myscope&quot;);
+controller.EnsureCatalogInfrastructure(connection);
+ 
+// One-time onboarding of a pre-catalogue database at its current version.
+if (controller.IsOrphanScopeExists(connection))
+    controller.AdoptExistingScope(connection, &quot;1.0.0&quot;, CatalogEntityController.CatalogAdoptMode.TrustModel);
+ 
+// From now on, deploy with a bumped version each time the model changes.
+controller.UpdateTables(connection, &quot;1.1.0&quot;, EntityUpdateMode.Update);</code></pre>
+</div><p>If you point the catalogue at a pre-catalogue database <b>without</b> adopting it first, the update is
+refused with a clear error rather than diffing the model against nothing (which would try to re-create
+the existing tables). Adoption is the deliberate, explicit way to cross that boundary.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

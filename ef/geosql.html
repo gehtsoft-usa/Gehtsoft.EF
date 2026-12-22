@@ -1,0 +1,80 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Geospatial (geometry) support in SQL</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Geospatial (geometry) support in SQL</h1>
+<h2>Brief</h2>
+<p>Storing and querying geometry columns through the SQL query builders.</p>
+<h2>Details</h2><p>The framework supports a spatial (geometry) column type across five engines: Microsoft SQL Server,
+Oracle (Locator), PostgreSQL (PostGIS), MySQL and SQLite (SpatiaLite).</p>
+<p><b>The data model</b></p>
+<p>A geometry value is always moved between the application and the database as plain OGC <b>Well-Known
+Binary</b> (WKB), that is, a <code class="ctag">byte[]</code>. The framework owns no geometry object model and no parser;
+the spatial reference identifier (SRID, default 4326) is carried on the column declaration, not inside
+the value. On the client side a geometry is therefore a <code class="ctag">byte[]</code>; converting it to and from a
+geometry object (points, polygons, and so on) is done by an optional codec, described in the
+<a href="geosetup.html">setup article</a>.</p>
+<p>A geometry column is described by <a href="Gehtsoft.EF.Db.SqlDb.Metadata.GeometryColumnMetadata.html"><code>GeometryColumnMetadata</code></a>
+(CLR type, SRID, <a href="Gehtsoft.EF.Entities.Geometry.GeometrySubtype.html"><code>GeometrySubtype</code></a>,
+Z/M dimensionality, nullability and the declared spatial indexes). The column type and any spatial index
+are emitted per engine by the table-creation builder.</p>
+<p><b>Enabling spatial support</b></p>
+<p>Spatial support is disabled by default and must be turned on (and, for PostgreSQL and SQLite, the
+engine's spatial component installed) before any connection is opened - see the
+<a href="geosetup.html">setup article</a>.</p>
+<p><b>Creating a geometry column and a spatial index</b></p>
+<p>A geometry column and its spatial index are declared through the entity metadata (see the entity-level
+article) and emitted by the table-creation builder for the target engine. Bounding box and tolerance for
+the index are supplied on the <a href="Gehtsoft.EF.Entities.SpatialIndexAttribute.html"><code>SpatialIndex</code></a>
+declaration; Microsoft SQL Server and Oracle require the bounding box, the other engines ignore it.</p>
+<p><b>Reading and writing values</b></p>
+<p>On the wire the direction decides the form:</p><ul class="main">
+  <li><p><b>Client to server</b> is always WKB wrapped in the dialect constructor: the insert and update
+builders wrap a bound <code class="ctag">byte[]</code> parameter in <code class="ctag">ST_GeomFromWKB(@p, srid)</code> (or the engine's
+equivalent) automatically for a geometry column.</p></li>
+  <li><p><b>Server to client</b> depends on the destination. A value returned to the application is wrapped
+in the WKB output function (<code class="ctag">ST_AsBinary</code>) so it is portable; a value that stays on the server
+(for example, feeding another predicate as a sub-query) is projected in its native form. The two
+forms are selected by <a href="Gehtsoft.EF.Db.SqlDb.GeometryValueForm.html"><code>GeometryValueForm</code></a>.</p></li>
+</ul><p><b>Predicates and functions</b></p>
+<p>Spatial operations are rendered per engine through two dedicated channels on the language specifics:
+the topological / within-distance predicates enumerated by
+<a href="Gehtsoft.EF.Db.SqlDb.SqlGeoPredicateId.html"><code>SqlGeoPredicateId</code></a>
+(Intersects, Contains, Within, Disjoint, Touches, Overlaps, Crosses, Equals and DWithin), and the
+measurement / accessor functions enumerated by
+<a href="Gehtsoft.EF.Db.SqlDb.SqlGeoFunctionId.html"><code>SqlGeoFunctionId</code></a>
+(Area, Length, Distance, X, Y, SRID, GeometryType, IsEmpty, Envelope, and the WKB construction / output
+functions).</p>
+<p>On the <a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.ConditionBuilder.html"><code>ConditionBuilder</code></a> a complete
+spatial predicate is added with <code class="ctag">Where.GeoPredicate(...)</code>, and a scalar used as a comparison operand
+with <code class="ctag">Where.GeoScalar(...)</code>. On the
+<a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.html"><code>SelectQueryBuilder</code></a> a geometry value is
+projected with <code class="ctag">AddGeometryValueToResultset(...)</code> and a scalar with
+<code class="ctag">AddGeometryScalarToResultset / ToOrderBy / ToGroupBy(...)</code> (order by distance gives a
+nearest-neighbour ordering).</p><div id="open99" style="display:none">
+  <p>Example: cities within a region and the nearest three to a point&nbsp;<a href="javascript: showdiv('close99'); hidediv('open99');" onclick="javascript: showdiv('close99'); hidediv('open99');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close99" style="display:inline">
+  <p>Example: cities within a region and the nearest three to a point&nbsp;<a href="javascript: showdiv('open99'); hidediv('close99');" onclick="javascript: showdiv('open99'); hidediv('close99');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example99"><code class="cs">// rows whose geometry intersects a bound region (WKB parameter &quot;region&quot;)
+var b = connection.GetSelectQueryBuilder(cities);
+b.AddToResultset(cities[&quot;name&quot;]);
+b.Where.GeoPredicate(SqlGeoPredicateId.Intersects, cities[&quot;shape&quot;], &quot;region&quot;);
+
+// the three nearest cities to a probe point (order by distance, take 3)
+var n = connection.GetSelectQueryBuilder(cities);
+n.AddToResultset(cities[&quot;name&quot;]);
+n.AddGeometryScalarToResultset(SqlGeoFunctionId.Distance, cities[&quot;shape&quot;], DbType.Double, &quot;d&quot;, parameterName: &quot;p&quot;);
+n.AddGeometryScalarToOrderBy(SqlGeoFunctionId.Distance, cities[&quot;shape&quot;], SortDir.Asc, parameterName: &quot;p&quot;);
+n.Limit = 3;</code></pre>
+</div><p><b>Per-engine notes and limitations</b></p><ul class="main">
+  <li><p>Measurements are <b>planar</b>. Distance, Area and Length on longitude/latitude data are computed
+in degrees, not metres; the geography type is out of scope.</p></li>
+  <li><p>Oracle Locator cannot express the OGC <code class="ctag">Crosses</code> predicate nor a clean <code class="ctag">IsEmpty</code>; both
+throw a &quot;feature not supported&quot; error on Oracle and are available on the other four engines.</p></li>
+  <li><p>MySQL stores only two-dimensional geometry; declaring Z or M is rejected on MySQL.</p></li>
+  <li><p>Spatial aggregates (union / collect / extent), mass update of a geometry field and ordering or
+grouping by a raw (non-scalar) geometry value are intentionally not provided.</p></li>
+</ul><p>
+  <center><a href="tutorialsgeo.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

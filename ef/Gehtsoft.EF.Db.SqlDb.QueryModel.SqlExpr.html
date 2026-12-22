@@ -1,0 +1,394 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>SqlExpr</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>class <b>SqlExpr</b></code></h1>
+<p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Parents</b></td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>object</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain" width="30" style="border-right: none;"></td>
+    <td class="tmain" style="border-left: none;">
+      <p><code>IEquatable&lt;<a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.html">Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr</a>&gt;</code></p>
+    </td>
+  </tr>
+</table>
+<h2>Brief</h2>
+<p>An expression of a query, built with the static methods of this class and passed to a query builder.</p>
+<h2>Details</h2><p>An expression is built from values, texts, parameters, numbers and other expressions, and passed to a builder,
+for example to <a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.SelectQueryBuilder.AddToResultset.html"><code>AddToResultset</code></a>
+or to the Expression side of a condition. A reference to a column is taken from the builder or the query that
+owns the table: <a href="Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryWithWhereBuilder.html"><code>QueryWithWhereBuilder.Column</code></a>
+at the low level, <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.ConditionEntityQueryBase.InQueryName.html"><code>InQueryName.Expression</code></a>
+for an entity query.</p>
+<p>No text is carried into the SQL: a value and a text are bound as parameters, a number is written as a number,
+and a parameter name must be an identifier.</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Static Public Properties</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Null.BI1.html">Null</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The NULL value.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Static Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Add.4pB.html">Add</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The sum of two expressions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Aggregate.i4E.html">Aggregate</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>An aggregate function of an expression.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.And.653.html">And</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The conjunction of conditions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Case.g07.html">Case</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A value chosen by a condition.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Case.fAC.html">Case</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A value chosen by the first of several conditions that is true.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Compare.SR3.html">Compare</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A comparison of two expressions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Concat.fW1.html">Concat</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The concatenation of two string expressions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Count.3G.html">Count</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The number of rows.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Divide.zb6.html">Divide</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The quotient of two expressions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Eq.8B1.html">Eq</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that two expressions are equal.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Exists.am1.html">Exists</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that a subquery returns at least one row.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Function.HjC.html">Function</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A function of the dialect applied to arguments.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Ge.X44.html">Ge</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that the left expression is greater than or equal to the right one.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Geometry.R8G.html">Geometry</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A geometry function of the dialect.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.GeometryPredicate.fc8.html">GeometryPredicate</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A geometry predicate of the dialect: a relation of two geometries, a condition.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Gt.z88.html">Gt</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that the left expression is greater than the right one.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.In.0pD.html">In</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that an expression is one of the listed values.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.In.gj6.html">In</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that an expression is one of the rows of a subquery.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.IsNull.Y02.html">IsNull</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that an expression is NULL.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Le.6xB.html">Le</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that the left expression is less than or equal to the right one.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Like.09C.html">Like</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that a string expression matches a LIKE pattern.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Ls.S2A.html">Ls</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that the left expression is less than the right one.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Multiply.5v.html">Multiply</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The product of two expressions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Neq.qfD.html">Neq</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that two expressions are not equal.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Not.PK3.html">Not</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The negation of a condition.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.NotExists.IJF.html">NotExists</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that a subquery returns no rows.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.NotIn.UOG.html">NotIn</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that an expression is none of the listed values.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.NotIn.zaF.html">NotIn</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that an expression is none of the rows of a subquery.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.NotNull.V8D.html">NotNull</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The condition that an expression is not NULL.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Number.bdE.html">Number</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>An integer number written into the query.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Number.eB8.html">Number</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A long integer number written into the query.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Number.eaG.html">Number</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A floating-point number written into the query.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Number.MCB.html">Number</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A decimal number written into the query.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Or.SMC.html">Or</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The disjunction of conditions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Parameter.29G.html">Parameter</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A parameter the caller binds by name.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Subquery.rj1.html">Subquery</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The value of a subquery that returns one row of one column.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Subtract.sy1.html">Subtract</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The difference of two expressions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Text.MT9.html">Text</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A text value, written in the code as a number is with <code class="ctag">Number</code> and bound as a string parameter of the query.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Value.YAA.html">Value</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>A value bound as a parameter of the query.</p>
+    </td>
+  </tr>
+</table><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Methods</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Equals.k1H.html">Equals</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>Structural equality: the same kind of node with equal content.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.Equals.Gu3.html">Equals</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p></p>
+    </td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr.GetHashCode.7V4.html">GetHashCode</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p></p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Db.SqlDb.QueryModel.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

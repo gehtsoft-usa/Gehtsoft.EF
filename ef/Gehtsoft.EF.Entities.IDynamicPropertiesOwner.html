@@ -1,0 +1,31 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>IDynamicPropertiesOwner</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1><code>interface <b>IDynamicPropertiesOwner</b></code></h1>
+<h2>Brief</h2>
+<p>Implemented by an entity that owns a dynamic property set.</p>
+<h2>Details</h2><p>The contract exposes the bag as <b>read-only</b> so client code cannot assign it by mistake
+(and cannot clobber a loaded bag). The implementing entity is expected to back it with a
+private setter, e.g. <code class="ctag">public DynamicPropertyBag DynamicProperties { get; private set; }</code>;
+a driver populates it by setting that private member via reflection when dynamic properties
+are loaded.</p>
+<p>The bag is <code class="ctag">null</code> until it is set. A <code class="ctag">null</code> bag means &quot;not loaded / not set&quot;, so accessing
+it then fails loudly rather than silently presenting an empty set (which would hide a
+missing load). The owning entity type is expected to be marked with</p>
+<p><a href="Gehtsoft.EF.Entities.DynamicPropertiesAttribute.html"><code>DynamicPropertiesAttribute</code></a>            .</p><p></p>
+<table class="tmain" width="100%">
+  <tr>
+    <td colspan="2" class="thdr"><b>Public Properties</b></td>
+  </tr>
+  <tr>
+    <td class="tmain">
+      <p><a href="Gehtsoft.EF.Entities.IDynamicPropertiesOwner.DynamicProperties.SJ7.html">DynamicProperties</a></p>
+    </td>
+    <td class="tmain" width="69%">
+      <p>The dynamic property bag, or <code class="ctag">null</code> if it has not been loaded or set.</p>
+    </td>
+  </tr>
+</table><p>
+  <center><a href="Gehtsoft.EF.Entities.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

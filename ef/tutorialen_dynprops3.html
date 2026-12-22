@@ -1,0 +1,91 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Dynamic Properties in LINQ Queries</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Dynamic Properties in LINQ Queries</h1><p><a href="tutorialen_dynprops1.html">Dynamic properties</a> can also be queried through the
+<a href="tutorialen_linq.html">entity LINQ collection</a>, as an alternative to the
+<a href="tutorialen_dynprops2.html">manual query surface</a>. Inside any LINQ lambda, read a dynamic property with
+<a href="Gehtsoft.EF.Entities.DynamicPropertyBag.Get.UG2.html"><code>Get&lt;T&gt;</code></a> on the entity's <code class="ctag">DynamicProperties</code> bag:
+the same <code class="ctag">e.DynamicProperties.Get&lt;T&gt;(&quot;name&quot;)</code> expression works in <code class="ctag">Where</code>, in a <code class="ctag">Select</code> projection,
+inside an aggregate, and in <code class="ctag">OrderBy</code> / <code class="ctag">GroupBy</code>. The type argument <code class="ctag">T</code> selects which value the property
+is read as. The examples below use the <code class="ctag">Document</code> entity from
+<a href="tutorialen_dynprops1.html">Dynamic (Per-Row) Properties</a>.</p>
+<p><b>Filtering</b></p><div id="open90" style="display:none">
+  <p>Example: filter by a dynamic property&nbsp;<a href="javascript: showdiv('close90'); hidediv('open90');" onclick="javascript: showdiv('close90'); hidediv('open90');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close90" style="display:inline">
+  <p>Example: filter by a dynamic property&nbsp;<a href="javascript: showdiv('open90'); hidediv('close90');" onclick="javascript: showdiv('open90'); hidediv('close90');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example90"><code class="cs">var red = connection.GetCollectionOf&lt;Document&gt;()
+    .Where(e =&gt; e.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;) == &quot;red&quot;)
+    .ToList();
+ 
+var big = connection.GetCollectionOf&lt;Document&gt;()
+    .Where(e =&gt; e.DynamicProperties.Get&lt;int&gt;(&quot;pages&quot;) &gt;= 10 &amp;
+               e.DynamicProperties.Get&lt;bool&gt;(&quot;archived&quot;) == false)
+    .ToList();</code></pre>
+</div><p>Filtering uses SQL <code class="ctag">NULL</code> semantics: a row whose property is absent matches neither <code class="ctag">==</code>, <code class="ctag">!=</code> nor a range
+comparison. Use <code class="ctag">== null</code> to select the rows that do not have the property.</p>
+<p><b>Selecting</b></p>
+<p>A projected dynamic property is returned already decoded to <code class="ctag">T</code>. For a value type that may be <i>absent</i> on some
+rows, project into the nullable form (<code class="ctag">int?</code>, <code class="ctag">DateTime?</code>, ...) so an absent value reads as <code class="ctag">null</code>.</p><div id="open91" style="display:none">
+  <p>Example: project dynamic properties&nbsp;<a href="javascript: showdiv('close91'); hidediv('open91');" onclick="javascript: showdiv('close91'); hidediv('open91');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close91" style="display:inline">
+  <p>Example: project dynamic properties&nbsp;<a href="javascript: showdiv('open91'); hidediv('close91');" onclick="javascript: showdiv('open91'); hidediv('close91');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example91"><code class="cs">var rows = connection.GetCollectionOf&lt;Document&gt;()
+    .Select(e =&gt; new
+    {
+        e.Name,
+        Color = e.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;),   // null when absent
+        Pages = e.DynamicProperties.Get&lt;int?&gt;(&quot;pages&quot;)      // null when absent
+    })
+    .ToList();</code></pre>
+</div><p><b>Aggregating</b></p>
+<p>Wrap the property read in an <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.SqlFunction.html"><code>SqlFunction</code></a> aggregate.</p><div id="open92" style="display:none">
+  <p>Example: aggregate a dynamic property&nbsp;<a href="javascript: showdiv('close92'); hidediv('open92');" onclick="javascript: showdiv('close92'); hidediv('open92');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close92" style="display:inline">
+  <p>Example: aggregate a dynamic property&nbsp;<a href="javascript: showdiv('open92'); hidediv('close92');" onclick="javascript: showdiv('open92'); hidediv('close92');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example92"><code class="cs">int maxPages = connection.GetCollectionOf&lt;Document&gt;()
+    .Select(e =&gt; SqlFunction.Max(e.DynamicProperties.Get&lt;int&gt;(&quot;pages&quot;)))
+    .First();</code></pre>
+</div><p><b>Ordering and Grouping</b></p><div id="open93" style="display:none">
+  <p>Example: order and group by a dynamic property&nbsp;<a href="javascript: showdiv('close93'); hidediv('open93');" onclick="javascript: showdiv('close93'); hidediv('open93');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close93" style="display:inline">
+  <p>Example: order and group by a dynamic property&nbsp;<a href="javascript: showdiv('open93'); hidediv('close93');" onclick="javascript: showdiv('open93'); hidediv('close93');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example93"><code class="cs">var byColor = connection.GetCollectionOf&lt;Document&gt;()
+    .Where(e =&gt; e.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;) != null)
+    .OrderBy(e =&gt; e.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;))
+    .ToList();
+ 
+var counts = connection.GetCollectionOf&lt;Document&gt;()
+    .GroupBy(e =&gt; e.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;))
+    .Select(g =&gt; new { Color = g.Key, Count = g.Count() })
+    .ToList();</code></pre>
+</div><p><b>Reading Whole Entities with the Bag Attached</b></p>
+<p>When a whole-entity query (one without a <code class="ctag">Select</code>) returns entities that own dynamic properties, the bag is loaded
+and attached to each entity <b>by default</b>, so you can read the values straight off the returned objects. Pass
+<code class="ctag">preloadDynamicProperties: false</code> to
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq.EntityQueryLinqConnectionExtension.GetCollectionOf.ki5.html"><code>GetCollectionOf</code></a>
+to skip the extra load when you do not need the bag.</p><div id="open94" style="display:none">
+  <p>Example: whole entities with (and without) the bag&nbsp;<a href="javascript: showdiv('close94'); hidediv('open94');" onclick="javascript: showdiv('close94'); hidediv('open94');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close94" style="display:inline">
+  <p>Example: whole entities with (and without) the bag&nbsp;<a href="javascript: showdiv('open94'); hidediv('close94');" onclick="javascript: showdiv('open94'); hidediv('close94');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example94"><code class="cs">// the bag is attached to every returned entity (default)
+foreach (var doc in connection.GetCollectionOf&lt;Document&gt;().Where(e =&gt; e.Name == &quot;contract&quot;))
+{
+    string color = doc.DynamicProperties.Get&lt;string&gt;(&quot;color&quot;);
+}
+ 
+// opt out of the extra property load
+var lite = connection.GetCollectionOf&lt;Document&gt;(preloadDynamicProperties: false).ToList();</code></pre>
+</div><p><b>Notes</b></p><ul class="main">
+  <li><p>All six value types are supported (<code class="ctag">string</code>, <code class="ctag">int</code>, <code class="ctag">long</code>, <code class="ctag">double</code>, <code class="ctag">bool</code> and
+<code class="ctag">DateTime</code>); <code class="ctag">bool</code> and <code class="ctag">DateTime</code> are stored in an encoded form and are compared and returned
+transparently.</p></li>
+  <li><p>As with any LINQ query here, compare against a local variable or a literal, not a <code class="ctag">static</code> field.</p></li>
+</ul><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

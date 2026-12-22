@@ -1,0 +1,49 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Compound Indexes</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Compound Indexes</h1><p>A single-column index is created by setting <code class="ctag">Sorted</code> on the <code class="ctag">EntityProperty</code> attribute.
+To create a <b>compound</b> (multi-column) index, provide a metadata class that implements
+<a href="Gehtsoft.EF.Db.SqlDb.Metadata.ICompositeIndexMetadata.html"><code>ICompositeIndexMetadata</code></a> and
+reference it from the <code class="ctag">Metadata</code> property of the
+<a href="Gehtsoft.EF.Entities.EntityAttribute.html"><code>Entity</code></a> attribute.</p>
+<p>Each index is a <a href="Gehtsoft.EF.Db.SqlDb.Metadata.CompositeIndex.html"><code>CompositeIndex</code></a> with a
+name and an ordered list of fields. A field can be a plain column, a column with a sort direction,
+or a function applied to a column (an expression index, on the engines that support it).</p><div id="open26" style="display:none">
+  <p>Example&nbsp;<a href="javascript: showdiv('close26'); hidediv('open26');" onclick="javascript: showdiv('close26'); hidediv('open26');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close26" style="display:inline">
+  <p>Example&nbsp;<a href="javascript: showdiv('open26'); hidediv('close26');" onclick="javascript: showdiv('open26'); hidediv('close26');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example26"><code class="cs">[Entity(Table = &quot;person&quot;, Metadata = typeof(PersonMetadata))]
+public class Person
+{
+    [EntityProperty(AutoId = true)]
+    public int ID { get; set; }
+ 
+    [EntityProperty(Size = 64)]
+    public string LastName { get; set; }
+ 
+    [EntityProperty(Size = 64)]
+    public string FirstName { get; set; }
+}
+ 
+public class PersonMetadata : ICompositeIndexMetadata
+{
+    public IEnumerable&lt;CompositeIndex&gt; Indexes
+    {
+        get
+        {
+            var index = new CompositeIndex(typeof(Person), &quot;byName&quot;);
+            index.Add(nameof(Person.LastName));
+            index.Add(nameof(Person.FirstName));
+            yield return index;
+        }
+    }
+}</code></pre>
+</div><p>The index is created together with the table. If the set of indexes changes later, the automatic
+schema update reconciles them (see <a href="tutorialen_autoupdate.html">Automatic Schema Update</a>).</p>
+<p>An index that a particular engine cannot build (for example a functional index on Microsoft SQL
+Server or MySQL) can be excluded from those engines by setting the index's <code class="ctag">ExcludeFor</code>
+property to the list of driver names.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>

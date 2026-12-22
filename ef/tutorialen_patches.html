@@ -1,0 +1,69 @@
+﻿<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><title>Handling Changes the Automatic Update Cannot</title><link rel="stylesheet" href="highlighter/default.css">
+<link rel="stylesheet" href="res/styles.css">
+<link rel="stylesheet" href="res/dripicons.css"></head><body><script type="text/javascript" src="settings.js"></script><script type="text/javascript" src="res/page-scripts.js"></script><script type="text/javascript">
+    loadStarted();
+</script><h1>Handling Changes the Automatic Update Cannot</h1><p>The automatic update (previous topic) is deliberately additive: it creates tables, adds nullable columns,
+drops obsolete tables and columns, and reconciles indexes. It will <b>not</b> change a column's type, size
+or attributes, add or remove a primary key, change a <code class="ctag">UNIQUE</code> or <code class="ctag">PRIMARY KEY</code> constraint, or
+move or transform <b>data</b>. For all of these you write a coded <b>patch</b>.</p>
+<p>A patch is an imperative migration step - a class that does arbitrary work through the connection. The
+controller replays patches in version order, once each, recording them in the <code class="ctag">ef_patch_history</code>
+ledger so they never run twice.</p>
+<p><b>Writing a Patch</b></p>
+<p>Attribute a class with <a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch.EfPatchAttribute.html"><code>EfPatchAttribute</code></a>
+(giving the scope and a <code class="ctag">major.minor.patch</code> version) and implement
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch.IEfPatch.html"><code>IEfPatch</code></a>. Inside <code class="ctag">Apply</code>
+you may use the query builders or plain SQL - whatever the change needs.</p><div id="open39" style="display:none">
+  <p>A patch&nbsp;<a href="javascript: showdiv('close39'); hidediv('open39');" onclick="javascript: showdiv('close39'); hidediv('open39');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close39" style="display:inline">
+  <p>A patch&nbsp;<a href="javascript: showdiv('open39'); hidediv('close39');" onclick="javascript: showdiv('open39'); hidediv('close39');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example39"><code class="cs">[EfPatch(&quot;catalog&quot;, 2, 1, 0)]
+public class BackfillProductStatus : IEfPatch
+{
+    public void Apply(SqlDbConnection connection)
+    {
+        using (var query = connection.GetQuery(&quot;UPDATE product SET status = 'active' WHERE status IS NULL&quot;))
+            query.ExecuteNoData();
+    }
+}</code></pre>
+</div><p>The scope must match the entity scope that the controller manages. For asynchronous work implement
+<a href="Gehtsoft.EF.Db.SqlDb.EntityQueries.CreateEntity.Patch.IEfPatchAsync.html"><code>IEfPatchAsync</code></a> (which
+also carries the synchronous <code class="ctag">Apply</code>).</p>
+<p><b>When a Patch Runs</b></p>
+<p>Patches share the same version line as the schema. After <code class="ctag">UpdateTables</code> has converged the structure
+to the target version, the controller replays every patch whose version is greater than the database's
+current version and up to and including the target version, in ascending order, recording each one.</p>
+<p>A fresh (greenfield) database runs <b>no</b> patches: it is created directly at the target version, so
+everything at or below it is already baked into the schema. Patches exist to migrate an <i>existing</i>
+database across versions.</p>
+<p><b>The Author Rule</b></p>
+<p>A patch may only touch structure that still exists at the target version. A production database can jump
+several versions in a single update, and the intermediate structure is never reproduced - the schema
+converges straight to the deployed model. So write each patch against the <i>head</i> schema, not against
+some intermediate shape a step-by-step upgrade would have passed through. A patch that depends on a column
+a later version removes can no longer run on a machine that jumps past both versions.</p>
+<p><b>Example: Changing a Column Type</b></p>
+<p>Because the automatic update will not retype a column, do it in two steps across two versions. First, add a
+new nullable property to the entity (the automatic update creates its column) and ship a patch that copies
+and converts the data:</p><div id="open40" style="display:none">
+  <p>Version 3.0.0 - add and fill the new column&nbsp;<a href="javascript: showdiv('close40'); hidediv('open40');" onclick="javascript: showdiv('close40'); hidediv('open40');" class="action">Show<span class="side-icon dripicons-chevron-right"></span></a></p>
+</div>
+<div id="close40" style="display:inline">
+  <p>Version 3.0.0 - add and fill the new column&nbsp;<a href="javascript: showdiv('open40'); hidediv('close40');" onclick="javascript: showdiv('open40'); hidediv('close40');" class="action">Hide<span class="side-icon dripicons-chevron-down"></span></a></p>
+  <pre class="example" id="example40"><code class="cs">[EfPatch(&quot;catalog&quot;, 3, 0, 0)]
+public class MigratePriceToDecimal : IEfPatch
+{
+    public void Apply(SqlDbConnection connection)
+    {
+        // price_dec was added (nullable) by the model + automatic update.
+        using (var query = connection.GetQuery(&quot;UPDATE product SET price_dec = price&quot;))
+            query.ExecuteNoData();
+    }
+}</code></pre>
+</div><p>Then, in a later version, mark the old property with
+<a href="Gehtsoft.EF.Entities.ObsoleteEntityPropertyAttribute.html"><code>ObsoleteEntityProperty</code></a> so the
+automatic update drops the original column, and (if you want the final name back) repeat the pattern.
+Remember every schema change still requires a version bump.</p><p>
+  <center><a href="tutorialsen.html">back</a></center>
+</p><script language="javascript" type="text/javascript">syncList();</script></body></html>
