@@ -77,9 +77,9 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / mssql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT((CONCAT('%', entity0.productName)), '%');
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%');
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT((CONCAT('%', entity0.productName)), '%'));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT(entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT('%', entity0.productName));
 ### odata-filter-in / mssql
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
   p1 Int32 = 1 (Int32)
@@ -366,9 +366,9 @@ SELECT * FROM nw_prod entity0 WHERE entity0.productName LIKE :p1
 SELECT * FROM nw_prod entity0 WHERE entity0.productName LIKE :p1
   p1 String = '%a'
 ### odata-filter-like-field / oracle
-SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName) || '%'
-SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE entity0.productName || '%'
-SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE '%' || entity0.productName
+SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE (('%' || entity0.productName) || '%')
+SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE (entity0.productName || '%')
+SELECT * FROM nw_prod entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName)
 ### odata-filter-in / oracle
 SELECT * FROM nw_prod entity0 WHERE entity0.productID IN (:p1, :p2, :p3)
   p1 Int32 = 1 (Int32)
@@ -664,9 +664,9 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / pgsql
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName) || '%';
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE entity0.productName || '%';
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE '%' || entity0.productName;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (('%' || entity0.productName) || '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (entity0.productName || '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName);
 ### odata-filter-in / pgsql
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
   p1 Int32 = 1 (Int32)
@@ -953,9 +953,9 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / sqlite
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName) || '%';
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE entity0.productName || '%';
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE '%' || entity0.productName;
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (('%' || entity0.productName) || '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (entity0.productName || '%');
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE ('%' || entity0.productName);
 ### odata-filter-in / sqlite
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
   p1 Int32 = 1 (Int32)
@@ -1242,9 +1242,9 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / mysql8
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT((CONCAT('%', entity0.productName)), '%');
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%');
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT((CONCAT('%', entity0.productName)), '%'));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT(entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT('%', entity0.productName));
 ### odata-filter-in / mysql8
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
   p1 Int32 = 1 (Int32)
@@ -1531,9 +1531,9 @@ SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productName LIKE @p1;
   p1 String = '%a'
 ### odata-filter-like-field / mariadb
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT((CONCAT('%', entity0.productName)), '%');
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT(entity0.productName, '%');
-SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE CONCAT('%', entity0.productName);
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT((CONCAT('%', entity0.productName)), '%'));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT(entity0.productName, '%'));
+SELECT * FROM nw_prod AS entity0 WHERE entity0.quantityPerUnit LIKE (CONCAT('%', entity0.productName));
 ### odata-filter-in / mariadb
 SELECT * FROM nw_prod AS entity0 WHERE entity0.productID IN (@p1, @p2, @p3);
   p1 Int32 = 1 (Int32)

@@ -45,7 +45,7 @@ SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * 
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / mssql
-SELECT * FROM nw_cust AS entity0 WHERE CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName) = @p2;
+SELECT * FROM nw_cust AS entity0 WHERE (CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName)) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / mssql
@@ -53,7 +53,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (ent
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / mssql
-SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR entity0.country LIKE CONCAT(@p3, @p4) OR entity0.country LIKE CONCAT(@p5, (CONCAT(@p6, @p7)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE (CONCAT(@p1, @p2)) OR entity0.country LIKE (CONCAT(@p3, @p4)) OR entity0.country LIKE (CONCAT(@p5, (CONCAT(@p6, @p7))));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -62,7 +62,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR 
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / mssql
-SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE CONCAT(entity0.country, @p1) OR entity0.companyName LIKE CONCAT(@p2, entity0.country) OR entity0.companyName LIKE CONCAT(@p3, (CONCAT(entity0.country, @p4)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE (CONCAT(entity0.country, @p1)) OR entity0.companyName LIKE (CONCAT(@p2, entity0.country)) OR entity0.companyName LIKE (CONCAT(@p3, (CONCAT(entity0.country, @p4))));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
@@ -235,7 +235,7 @@ SELECT * FROM nw_ord entity0 WHERE entity0.freight + :p1 > entity0.freight * :p2
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / oracle
-SELECT * FROM nw_cust entity0 WHERE (entity0.companyName || :p1) || entity0.contactName = :p2
+SELECT * FROM nw_cust entity0 WHERE ((entity0.companyName || :p1) || entity0.contactName) = :p2
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / oracle
@@ -243,7 +243,7 @@ SELECT * FROM nw_cust entity0 WHERE entity0.companyName LIKE :p1 AND NOT (entity
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / oracle
-SELECT * FROM nw_cust entity0 WHERE entity0.country LIKE :p1 || :p2 OR entity0.country LIKE :p3 || :p4 OR entity0.country LIKE :p5 || (:p6 || :p7)
+SELECT * FROM nw_cust entity0 WHERE entity0.country LIKE (:p1 || :p2) OR entity0.country LIKE (:p3 || :p4) OR entity0.country LIKE (:p5 || (:p6 || :p7))
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -252,7 +252,7 @@ SELECT * FROM nw_cust entity0 WHERE entity0.country LIKE :p1 || :p2 OR entity0.c
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / oracle
-SELECT * FROM nw_cust entity0 WHERE entity0.companyName LIKE entity0.country || :p1 OR entity0.companyName LIKE :p2 || entity0.country OR entity0.companyName LIKE :p3 || (entity0.country || :p4)
+SELECT * FROM nw_cust entity0 WHERE entity0.companyName LIKE (entity0.country || :p1) OR entity0.companyName LIKE (:p2 || entity0.country) OR entity0.companyName LIKE (:p3 || (entity0.country || :p4))
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
@@ -428,7 +428,7 @@ SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * 
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.companyName || @p1) || entity0.contactName = @p2;
+SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName || @p1) || entity0.contactName) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / pgsql
@@ -436,7 +436,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (ent
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE @p1 || @p2 OR entity0.country LIKE @p3 || @p4 OR entity0.country LIKE @p5 || (@p6 || @p7);
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE (@p1 || @p2) OR entity0.country LIKE (@p3 || @p4) OR entity0.country LIKE (@p5 || (@p6 || @p7));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -445,7 +445,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE @p1 || @p2 OR entity
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / pgsql
-SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE entity0.country || @p1 OR entity0.companyName LIKE @p2 || entity0.country OR entity0.companyName LIKE @p3 || (entity0.country || @p4);
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE (entity0.country || @p1) OR entity0.companyName LIKE (@p2 || entity0.country) OR entity0.companyName LIKE (@p3 || (entity0.country || @p4));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
@@ -618,7 +618,7 @@ SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * 
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE (entity0.companyName || @p1) || entity0.contactName = @p2;
+SELECT * FROM nw_cust AS entity0 WHERE ((entity0.companyName || @p1) || entity0.contactName) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / sqlite
@@ -626,7 +626,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (ent
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE @p1 || @p2 OR entity0.country LIKE @p3 || @p4 OR entity0.country LIKE @p5 || (@p6 || @p7);
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE (@p1 || @p2) OR entity0.country LIKE (@p3 || @p4) OR entity0.country LIKE (@p5 || (@p6 || @p7));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -635,7 +635,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE @p1 || @p2 OR entity
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / sqlite
-SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE entity0.country || @p1 OR entity0.companyName LIKE @p2 || entity0.country OR entity0.companyName LIKE @p3 || (entity0.country || @p4);
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE (entity0.country || @p1) OR entity0.companyName LIKE (@p2 || entity0.country) OR entity0.companyName LIKE (@p3 || (entity0.country || @p4));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
@@ -800,7 +800,7 @@ SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * 
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName) = @p2;
+SELECT * FROM nw_cust AS entity0 WHERE (CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName)) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / mysql8
@@ -808,7 +808,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (ent
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR entity0.country LIKE CONCAT(@p3, @p4) OR entity0.country LIKE CONCAT(@p5, (CONCAT(@p6, @p7)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE (CONCAT(@p1, @p2)) OR entity0.country LIKE (CONCAT(@p3, @p4)) OR entity0.country LIKE (CONCAT(@p5, (CONCAT(@p6, @p7))));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -817,7 +817,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR 
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / mysql8
-SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE CONCAT(entity0.country, @p1) OR entity0.companyName LIKE CONCAT(@p2, entity0.country) OR entity0.companyName LIKE CONCAT(@p3, (CONCAT(entity0.country, @p4)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE (CONCAT(entity0.country, @p1)) OR entity0.companyName LIKE (CONCAT(@p2, entity0.country)) OR entity0.companyName LIKE (CONCAT(@p3, (CONCAT(entity0.country, @p4))));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'
@@ -990,7 +990,7 @@ SELECT * FROM nw_ord AS entity0 WHERE entity0.freight + @p1 > entity0.freight * 
   p3 Double = 3 (Double)
   p4 Int32 = 0 (Int32)
 ### where-concat / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName) = @p2;
+SELECT * FROM nw_cust AS entity0 WHERE (CONCAT((CONCAT(entity0.companyName, @p1)), entity0.contactName)) = @p2;
   p1 String = ' '
   p2 String = 'a b'
 ### where-like / mariadb
@@ -998,7 +998,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE @p1 AND NOT (ent
   p1 String = 'A%'
   p2 String = 'B%'
 ### where-like-functions / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR entity0.country LIKE CONCAT(@p3, @p4) OR entity0.country LIKE CONCAT(@p5, (CONCAT(@p6, @p7)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE (CONCAT(@p1, @p2)) OR entity0.country LIKE (CONCAT(@p3, @p4)) OR entity0.country LIKE (CONCAT(@p5, (CONCAT(@p6, @p7))));
   p1 String = 'U'
   p2 String = '%'
   p3 String = '%'
@@ -1007,7 +1007,7 @@ SELECT * FROM nw_cust AS entity0 WHERE entity0.country LIKE CONCAT(@p1, @p2) OR 
   p6 String = 'S'
   p7 String = '%'
 ### where-like-functions-field / mariadb
-SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE CONCAT(entity0.country, @p1) OR entity0.companyName LIKE CONCAT(@p2, entity0.country) OR entity0.companyName LIKE CONCAT(@p3, (CONCAT(entity0.country, @p4)));
+SELECT * FROM nw_cust AS entity0 WHERE entity0.companyName LIKE (CONCAT(entity0.country, @p1)) OR entity0.companyName LIKE (CONCAT(@p2, entity0.country)) OR entity0.companyName LIKE (CONCAT(@p3, (CONCAT(entity0.country, @p4))));
   p1 String = '%'
   p2 String = '%'
   p3 String = '%'

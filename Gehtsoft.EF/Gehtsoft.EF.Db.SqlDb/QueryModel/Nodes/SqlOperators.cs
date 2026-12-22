@@ -22,10 +22,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         Subtract,
         Multiply,
         Divide,
-        Concat,
     }
 
-    /// <summary>A comparison or an arithmetic / string operation of two operands.</summary>
+    /// <summary>A comparison or an arithmetic operation of two operands.</summary>
     internal sealed class SqlBinary : SqlExpr
     {
         public SqlBinary(SqlBinaryOp op, SqlExpr left, SqlExpr right)
@@ -65,8 +64,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             {
                 if (IsCondition)
                     return System.Data.DbType.Boolean;
-                if (Op == SqlBinaryOp.Concat)
-                    return System.Data.DbType.String;
                 return Left.DbType ?? Right.DbType;
             }
         }

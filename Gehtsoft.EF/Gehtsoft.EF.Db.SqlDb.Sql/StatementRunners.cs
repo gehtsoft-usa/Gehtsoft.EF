@@ -596,7 +596,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                 case SqlBinaryExpression.OperationType.Mult:
                     return new SqlBinary(SqlBinaryOp.Multiply, left, right);
                 case SqlBinaryExpression.OperationType.Concat:
-                    return new SqlBinary(SqlBinaryOp.Concat, left, right);
+                    return new SqlCall(SqlFunctionId.Concat, left, right);
                 default:
                     throw new SqlParserException(new SqlError(null, 0, 0, "Unknown operation"));
             }

@@ -213,7 +213,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count, SqlFactory.Column(p, ProductName), true), "d"));
             select.Columns.Add(new SqlResultColumn(SqlFactory.Aggregate(AggFn.Count, SqlFactory.Column(p, ProductName)), "n"));
             select.Columns.Add(new SqlResultColumn(new SqlNamedCall("soundex", new SqlExpr[] { SqlFactory.Column(p, ProductName) }), "s"));
-            select.Columns.Add(new SqlResultColumn(new SqlBinary(SqlBinaryOp.Concat, SqlFactory.Column(p, ProductName), SqlFactory.Add(SqlFactory.Number(1), SqlFactory.Number(2))), "c"));
+            select.Columns.Add(new SqlResultColumn(SqlExpr.Concat(SqlFactory.Column(p, ProductName), SqlFactory.Add(SqlFactory.Number(1), SqlFactory.Number(2))), "c"));
             TextOwn(select).Should().Be("SELECT UPPER(entity0.productName) AS u, COUNT(DISTINCT entity0.productName) AS d, COUNT(entity0.productName) AS n, " +
                                         "soundex(entity0.productName) AS s, entity0.productName || (1 + 2) AS c FROM nw_prod AS entity0");
         }

@@ -484,9 +484,9 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                             // an expression: '%' || expression || '%', nested to the left
                             pattern = args[1];
                             if (prefix)
-                                pattern = new SqlBinary(SqlBinaryOp.Concat, SqlLiteral.LibraryString("%"), pattern);
+                                pattern = new SqlCall(SqlFunctionId.Concat, SqlLiteral.LibraryString("%"), pattern);
                             if (suffix)
-                                pattern = new SqlBinary(SqlBinaryOp.Concat, pattern, SqlLiteral.LibraryString("%"));
+                                pattern = new SqlCall(SqlFunctionId.Concat, pattern, SqlLiteral.LibraryString("%"));
                         }
                         return new SqlBinary(SqlBinaryOp.Like, args[0], pattern);
                     }

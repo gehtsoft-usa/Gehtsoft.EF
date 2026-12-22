@@ -800,12 +800,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         protected internal virtual void RenderBinary(SqlBinary node, SqlWriter w)
         {
-            if (node.Op == SqlBinaryOp.Concat)
-            {
-                string text = GetSqlFunction(SqlFunctionId.Concat, RenderArguments(new[] { node.Left, node.Right }, w, true));
-                w.Append(text ?? throw new EfSqlException(EfExceptionCode.FeatureNotSupported));
-                return;
-            }
             int precedence = Precedence(node);
             bool comparison = SqlBinary.IsComparison(node.Op);
             RenderOperand(node.Left, precedence, w, comparison);
