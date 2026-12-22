@@ -169,10 +169,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         // value type so a following Value() can bind the parameter.
         private SingleEntityQueryConditionBuilder SetJsonSide(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
-            // the dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before
+            // a dialect without JSON throws here, and so does a bad path (the node validates it)
             SqlExpr columnExpression = Conditions.ColumnExpression(AggFn.None, entity, column);
             Conditions.InfoProvider.Specifics.RequireJson();
-            Conditions.InfoProvider.Specifics.Generator.JsonExtract(Conditions.TextOf(columnExpression), jsonPath, type);
             var side = new SqlJsonValue(columnExpression, jsonPath, type);
             if (mCmpOp == null && Left == null)
                 mJsonEncodeType = type;
@@ -194,12 +193,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="distance">The distance bound for <see cref="SqlGeoPredicateId.DWithin"/>.</param>
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, byte[] operandWkb, Type entityType = null, int occurrence = 0, double distance = 0)
         {
-            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
+            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out int srid);
             var operand = new SqlValue(operandWkb, DbType.Binary);
             specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
             specifics.RequireGeometryPredicate(op);
-            string b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
-            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             return SetGeoSide(new SqlGeoPredicate(op, column, wkb, distance));
         }
@@ -212,12 +209,10 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         public virtual SingleEntityQueryConditionBuilder GeoPredicateOf(string name, SqlGeoPredicateId op, AQueryBuilder nativeSubquery, Type entityType = null, int occurrence = 0, double distance = 0)
         {
-            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int _);
+            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out int _);
             SqlQueryStatement statement = ConditionBuilder.Embeddable(nativeSubquery, nameof(nativeSubquery));
-            // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
-            string b = "(" + nativeSubquery.PrepareEmbedded(statement, true) + ")";
+            nativeSubquery.PrepareEmbedded(statement, true);
             specifics.RequireGeometryPredicate(op);
-            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             return SetGeoSide(new SqlGeoPredicate(op, column, new SqlSubquery(statement), distance));
         }
 
@@ -231,30 +226,26 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         public virtual SingleEntityQueryConditionBuilder GeoScalarOf(string name, SqlGeoFunctionId op, byte[] operandWkb = null, DbType resultType = DbType.Double, Type entityType = null, int occurrence = 0, double tolerance = 0)
         {
-            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
-            string b = null;
+            SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out int srid);
             SqlExpr wkb = null;
             if (operandWkb != null)
             {
                 specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
                 var operand = new SqlValue(operandWkb, DbType.Binary);
-                b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
                 wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             }
             specifics.RequireGeometryFunction(op);
-            specifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
             return SetGeoSide(new SqlGeoFunction(op, a: column, b: wkb, tolerance: tolerance), resultType);
         }
 
         // Resolves the geometry property to its aliased column reference (identical to what the pure-SQL
         // ConditionBuilder produces) plus the dialect specifics and the declared SRID, via the Phase-5
         // resolution seam. Throws ColumnNotFound (like the Alias path) when the property is unknown.
-        private SqlExpr ResolveGeo(string name, Type entityType, int occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid)
+        private SqlExpr ResolveGeo(string name, Type entityType, int occurrence, out SqlDbLanguageSpecifics specifics, out int srid)
         {
             Resolve(entityType, occurrence, name, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             specifics = Conditions.InfoProvider.Specifics;
             SqlExpr columnExpression = Conditions.ColumnExpression(AggFn.None, entity, column);
-            a = Conditions.TextOf(columnExpression);
             srid = column.Geometry?.Srid ?? 0;
             return columnExpression;
         }
@@ -895,33 +886,12 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <returns></returns>
         public static SingleEntityQueryConditionBuilder NotIn(this SingleEntityQueryConditionBuilder builder, SelectEntitiesQueryBase query) => builder.Is(CmpOp.NotIn).Query(query);
 
-        // A function over the side, as a call of the model. The dialect is asked for the text first: a function it does
-        // not know leaves the side empty, as before.
-        private static SqlExpr Wrap(this SingleEntityQueryConditionBuilder builder, SqlExpr arg, SqlFunctionId function, int? arg2)
-        {
-            ConditionBuilder conditions = builder.Builder.BaseQuery.Where.BaseWhere.ConditionBuilder;
-            SqlExpr[] arguments;
-            if (arg == null)
-            {
-                if (function != SqlFunctionId.Count)
-                    throw new InvalidOperationException("Nothing to wrap");
-                arguments = Array.Empty<SqlExpr>();
-            }
-            else if (arg2 != null)
-                arguments = new SqlExpr[] { arg, new SqlLiteral(arg2.Value) };
-            else
-                arguments = new SqlExpr[] { arg };
-            // a dynamic property is asked as the text of its value read alone (Phase 5)
-            string[] texts = arguments.Select(a => conditions.TextOf(SqlRewrites.LowerCondition(a))).ToArray();
-            return conditions.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : SqlCall.Of(function, arguments);
-        }
-
         internal static SingleEntityQueryConditionBuilder Wrap(this SingleEntityQueryConditionBuilder builder, SqlFunctionId function, int? arg2 = null)
         {
             if (builder.Op == null)
-                builder.Left = Wrap(builder, builder.Left, function, arg2);
+                builder.Left = SingleConditionBuilderExtension.FunctionOf(builder.Left, function, arg2);
             else
-                builder.Right = Wrap(builder, builder.Right, function, arg2);
+                builder.Right = SingleConditionBuilderExtension.FunctionOf(builder.Right, function, arg2);
             return builder;
         }
 

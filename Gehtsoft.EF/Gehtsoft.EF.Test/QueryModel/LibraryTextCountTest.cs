@@ -96,7 +96,6 @@ namespace Gehtsoft.EF.Test.QueryModel
             // the LINQ functions evaluated in memory
             ["text|Gehtsoft.EF.Db.SqlDb/EntityQueries/Linq/SqlFunctions.cs"] = 4,
             // the prefix of a parameter name
-            ["text|Gehtsoft.EF.Db.SqlDb/QueryBuilder/ConditionBuilder.cs"] = 1,
             ["text|Gehtsoft.EF.Db.SqlDb/QueryModel/Model/SqlNames.cs"] = 1,
             // and the bare name of a parameter, to bind the parameters a statement uses (step 5)
             ["text|Gehtsoft.EF.Db.SqlDb/SqlQuery.cs"] = 3,

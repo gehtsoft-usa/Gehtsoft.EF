@@ -239,5 +239,97 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
             Action<SqlDbLanguageSpecifics> write = gPlaces[place].Write;
             ((Action)(() => write(new RefusingDialect(null)))).Should().NotThrow();
         }
+
+        // ---- a builder makes the expression, not its text ---------------------------------------------------------
+
+        // supports everything, but fails when it is asked for the text of an expression
+        private sealed class SilentDialect : Sql92LanguageSpecifics
+        {
+            private readonly bool mColumns;
+
+            public SilentDialect(bool columns) => mColumns = columns;
+
+            public override bool SupportsJson => true;
+            public override bool SupportsGeometryPredicate(SqlGeoPredicateId predicate) => true;
+            public override bool SupportsGeometryFunction(SqlGeoFunctionId function) => true;
+
+            internal override SqlGenerator CreateGenerator() => new SilentGenerator(this, mColumns);
+        }
+
+        private sealed class SilentGenerator : SqlGenerator
+        {
+            private readonly bool mColumns;
+
+            public SilentGenerator(SqlDbLanguageSpecifics specifics, bool columns) : base(specifics) => mColumns = columns;
+
+            private static InvalidOperationException Asked() => new InvalidOperationException("The text of an expression is made before the query is prepared");
+
+            internal override string JsonExtract(string column, string path, DbType type) => throw Asked();
+            internal override string GeometryFunction(in GeoFunctionRequest request) => throw Asked();
+            internal override string GeometryPredicate(in GeoPredicateRequest request) => throw Asked();
+            internal override string GetSqlFunction(SqlFunctionId function, string[] args) => throw Asked();
+
+            protected internal override void RenderColumnRef(SqlColumnRef node, SqlWriter w)
+            {
+                if (!mColumns)
+                    throw Asked();
+                base.RenderColumnRef(node, w);
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Places))]
+        public void AnExpression_IsWrittenWithoutItsText(string place)
+        {
+            if (place == "insert geometry")
+                return;     // it is the preparation of the insert, which makes the text
+            // a subquery is prepared when it is embedded, so its own columns are rendered
+            var dialect = new SilentDialect(columns: place.Contains("subquery"));
+            ((Action)(() => gPlaces[place].Write(dialect))).Should().NotThrow();
+        }
+
+        [Fact]
+        public void AFunctionOverASide_IsWrittenWithoutItsText()
+        {
+            var dialect = new SilentDialect(columns: false);
+            OnSelect(dialect, (s, t) =>
+            {
+                s.Where.And().Property(t["doc"]).Upper().Eq().Parameter("p").Upper();
+                s.Having.And().Count().Gt().Value(1);
+                s.Having.And().Property(t["id"]).Round(2).Gt().Value(1);
+            });
+            OnEntity(dialect, q =>
+            {
+                q.Where.And().Property("Id").ToUpper().Eq().Value("1", DbType.String).ToUpper();
+                q.Where.And().Property("Id").Round(2).Gt().Value(1);
+            });
+        }
+
+        [Fact]
+        public void AFunctionOverNothing_IsRejected()
+        {
+            OnSelect(new RefusingDialect(null), (s, t) => ((Action)(() => s.Where.And().Upper())).Should().Throw<InvalidOperationException>());
+            OnEntity(new RefusingDialect(null), q => ((Action)(() => q.Where.And().ToUpper())).Should().Throw<InvalidOperationException>());
+        }
+
+        // the path is checked by the expression, on every dialect that has JSON
+
+        [Theory]
+        [InlineData("oracle")]
+        [InlineData("postgres")]
+        [InlineData("sqlite")]
+        public void ABadJsonPath_IsRejectedWhereItIsWritten(string name)
+        {
+            foreach (string path in new[] { null, "", "x", "$.a'b" })
+            {
+                OnSelect(gDialects[name](), (s, t) =>
+                {
+                    ((Action)(() => s.Where.And().JsonValue(t["doc"], path, DbType.Int32))).Should().Throw<ArgumentException>(path);
+                    ((Action)(() => s.AddJsonValueToResultset(t["doc"], path, DbType.Int32))).Should().Throw<ArgumentException>(path);
+                });
+                OnEntity(gDialects[name](), q =>
+                    ((Action)(() => q.Where.JsonPropertyOf<CapabilityRow>("Doc", path, DbType.Int32))).Should().Throw<ArgumentException>(path));
+            }
+        }
     }
 }

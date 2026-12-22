@@ -523,12 +523,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         // The JSON extraction is a node (the path is validated). The resultset, order-by and group-by
         // build it here, so the expressions are equal for the same (column, path, type) — which is what
-        // GROUP BY matching needs. The dialect is asked for the text first, so that it throws here as before.
+        // GROUP BY matching needs. A dialect without JSON throws here.
         private SqlExpr JsonExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
             SqlExpr node = ColumnNode(column, entity);
             mSpecifics.RequireJson();
-            mSpecifics.Generator.JsonExtract(TextOf(node), jsonPath, type);
             return new SqlJsonValue(node, jsonPath, type);
         }
 
@@ -551,7 +550,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (form == GeometryValueForm.Native)
                 return node;
             mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.AsBinary);
-            mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.AsBinary, TextOf(node)));
             return new SqlGeoFunction(SqlGeoFunctionId.AsBinary, a: node);
         }
 
@@ -652,9 +650,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (parameterName != null)
                 mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
             mSpecifics.RequireGeometryFunction(op);
-            string b = parameterName == null ? null : mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
-                SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + parameterName, srid: column.Geometry.Srid));
-            mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: TextOf(node), b: b, tolerance: tolerance));
             SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb,
                 parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
             return new SqlGeoFunction(op, a: node, b: wkb, tolerance: tolerance);
@@ -807,9 +802,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     return;
             throw new EfSqlException(EfExceptionCode.NoTableInQuery);
         }
-
-        // The text of an expression, for the renderers of the dialect that are asked with text (until Phase 9 step 4).
-        private string TextOf(SqlExpr node) => mSpecifics.Generator.ExpressionText(node);
 
         private static SqlExpr Aggregate(AggFn aggregate, SqlExpr node) =>
             aggregate == AggFn.None ? node : new SqlAggregate(aggregate, node, aggregate == AggFn.Count);

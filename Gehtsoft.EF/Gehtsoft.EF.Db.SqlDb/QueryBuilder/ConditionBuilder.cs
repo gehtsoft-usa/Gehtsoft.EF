@@ -122,13 +122,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public SingleConditionBuilder JsonValue(TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
             => JsonValueCore(null, columnInfo, jsonPath, type);
 
-        // The JSON extraction is a node (the path is validated), set as the side.
-        // The dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before.
+        // The JSON extraction is a node (which validates the path), set as the side. A dialect without JSON throws here.
         private SingleConditionBuilder JsonValueCore(QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
         {
             SqlExpr column = Builder.ColumnExpression(AggFn.None, entity, columnInfo);
             Builder.InfoProvider.Specifics.RequireJson();
-            Builder.InfoProvider.Specifics.Generator.JsonExtract(Builder.TextOf(column), jsonPath, type);
             return SetSide(new SqlJsonValue(column, jsonPath, type));
         }
 
@@ -154,16 +152,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public SingleConditionBuilder GeoPredicate(SqlGeoPredicateId op, TableDescriptor.ColumnInfo column, string parameterName, double distance = 0)
             => GeoPredicateCore(op, null, column, parameterName, distance);
 
-        // The dialect is asked for the text first, so that what it rejects throws here, as before; the side is the model.
+        // What the dialect does not support throws here, not when the query is prepared.
         private SingleConditionBuilder GeoPredicateCore(SqlGeoPredicateId op, QueryBuilderEntity entity, TableDescriptor.ColumnInfo column, string parameterName, double distance)
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             SqlExpr a = Builder.ColumnExpression(AggFn.None, entity, column);
             specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
             specifics.RequireGeometryPredicate(op);
-            string b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
-                parameter: Builder.ParameterText(parameterName), srid: column.Geometry.Srid));
-            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
             var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
             return SetSide(new SqlGeoPredicate(op, a, wkb, distance));
         }
@@ -196,9 +191,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             SqlExpr a = Builder.ColumnExpression(AggFn.None, entity, column);
             // the subquery is a native geometry operand: embedded as it is (no ST_GeomFromWKB constructor wrap)
             SqlQueryStatement statement = ConditionBuilder.Embeddable(subquery, nameof(subquery));
-            string b = "(" + subquery.PrepareEmbedded(statement, false) + ")";
+            subquery.PrepareEmbedded(statement, false);
             specifics.RequireGeometryPredicate(op);
-            specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
             return SetSide(new SqlGeoPredicate(op, a, new SqlSubquery(statement), distance));
         }
 
@@ -232,9 +226,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (parameterName != null)
                 specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
             specifics.RequireGeometryFunction(op);
-            string b = parameterName == null ? null : specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
-                parameter: Builder.ParameterText(parameterName), srid: column.Geometry.Srid));
-            specifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: Builder.TextOf(a), b: b, tolerance: tolerance));
             SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
             return SetSide(new SqlGeoFunction(op, a: a, b: wkb, tolerance: tolerance));
         }
@@ -515,26 +506,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         internal static SingleConditionBuilder Wrap(this SingleConditionBuilder builder, SqlFunctionId function, int? arg1 = null)
         {
-            SqlExpr side = builder.HasOp ? builder.Right : builder.Left;
-            if (side == null && function != SqlFunctionId.Count)
-                throw new InvalidOperationException("Nothing to process with a function");
-
-            SqlExpr[] arguments;
-            if (side == null)
-                arguments = Array.Empty<SqlExpr>();
-            else if (arg1 != null)
-                arguments = new SqlExpr[] { side, new SqlLiteral(arg1.Value) };
-            else
-                arguments = new SqlExpr[] { side };
-
-            // a function the dialect does not know leaves the side empty, as before
-            string[] texts = arguments.Select(a => builder.Builder.TextOf(a)).ToArray();
-            SqlExpr wrapped = builder.Builder.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : SqlCall.Of(function, arguments);
             if (builder.HasOp)
-                builder.Right = wrapped;
+                builder.Right = FunctionOf(builder.Right, function, arg1);
             else
-                builder.Left = wrapped;
+                builder.Left = FunctionOf(builder.Left, function, arg1);
             return builder;
+        }
+
+        /// <summary>
+        /// A function over a side of a condition, of this layer or of the entity one. Only Count needs no side: it counts
+        /// the rows then.
+        /// </summary>
+        internal static SqlExpr FunctionOf(SqlExpr side, SqlFunctionId function, int? arg1)
+        {
+            if (side == null)
+                return function == SqlFunctionId.Count ? SqlCall.Of(function) : throw new InvalidOperationException("Nothing to process with a function");
+            return arg1 == null ? SqlCall.Of(function, side) : SqlCall.Of(function, side, new SqlLiteral(arg1.Value));
         }
 
         /// <summary>
@@ -831,23 +818,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         // ---- the model --------------------------------------------------------------------------------
 
         /// <summary>
-        /// The text of an expression, for the renderers of the dialect that are asked with text so that what they
-        /// reject throws when the condition is built (until Phase 9 step 4).
-        /// </summary>
-        internal string TextOf(SqlExpr expression) => expression == null ? null : InfoProvider.Specifics.Generator.ExpressionText(expression);
-
-        /// <summary>The text of a parameter name in a condition, for the renderers asked first.</summary>
-        internal string ParameterText(string parameterName)
-        {
-            if (parameterName == null)
-                return null;
-            string prefix = InfoProvider.Specifics.Generator.ParameterInQueryPrefix;
-            if (!string.IsNullOrEmpty(prefix) && !parameterName.StartsWith(prefix))
-                parameterName = prefix + parameterName;
-            return parameterName;
-        }
-
-        /// <summary>
         /// The statement of a builder that is embedded as a subquery; a builder that has none (an update, a delete, a
         /// DDL builder) is refused.
         /// </summary>
@@ -1037,7 +1007,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             // a logical node is lowered as a condition read alone: there is no statement to join it into
             SqlExpr expression = SqlRewrites.LowerCondition(Expression);
-            return expression == null ? string.Empty : TextOf(expression);
+            return expression == null ? string.Empty : InfoProvider.Specifics.Generator.ExpressionText(expression);
         }
 
         /// <summary>
