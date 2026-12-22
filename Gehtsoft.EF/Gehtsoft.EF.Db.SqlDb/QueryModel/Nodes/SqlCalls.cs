@@ -27,7 +27,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public bool Distinct { get; }
 
         internal override bool HasAggregate => true;
-        internal override DbType? DbType => Function == AggFn.Count ? System.Data.DbType.Int32 : Argument.DbType;
+        internal override DbType? DbType
+        {
+            get
+            {
+                switch (Function)
+                {
+                    case AggFn.Count:
+                        return System.Data.DbType.Int32;
+                    case AggFn.Avg:
+                        // the average of integers is not an integer
+                        return Argument.DbType == System.Data.DbType.Decimal ? System.Data.DbType.Decimal : System.Data.DbType.Double;
+                    default:
+                        return Argument.DbType;
+                }
+            }
+        }
 
         internal override IEnumerable<SqlExpr> Children
         {
@@ -50,11 +65,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private protected override int HashNode() => SqlHash.Combine(typeof(SqlAggregate), Function, Distinct, Argument);
     }
 
-    /// <summary>A function of the portable set (<see cref="SqlFunctionId"/>), rendered by the dialect.</summary>
+    /// <summary>
+    /// A function of the portable set (<see cref="SqlFunctionId"/>), rendered by the dialect. LIKE and the aggregates of
+    /// the set have nodes of their own (<see cref="SqlBinary"/>, <see cref="SqlAggregate"/>), so a function that is known
+    /// only at run time is made by <see cref="Of"/>.
+    /// </summary>
     internal sealed class SqlCall : SqlExpr
     {
         public SqlCall(SqlFunctionId function, IEnumerable<SqlExpr> arguments, DbType? resultType = null)
         {
+            if (function == SqlFunctionId.Like || AggregateOf(function) != AggFn.None)
+                throw new ArgumentException($"{function} has a node of its own", nameof(function));
             Function = function;
             Arguments = Freeze(arguments ?? Array.Empty<SqlExpr>(), nameof(arguments));
             ResultType = resultType;
@@ -70,12 +91,35 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>The result type when the caller states it; otherwise it follows from the function.</summary>
         public DbType? ResultType { get; }
 
-        public static bool IsAggregateFunction(SqlFunctionId function) =>
-            function == SqlFunctionId.Sum || function == SqlFunctionId.Avg || function == SqlFunctionId.Min ||
-            function == SqlFunctionId.Max || function == SqlFunctionId.Count;
+        /// <summary>The node of a function of the set: a comparison for LIKE, an aggregate, or a call.</summary>
+        public static SqlExpr Of(SqlFunctionId function, params SqlExpr[] arguments)
+        {
+            if (function == SqlFunctionId.Like)
+            {
+                if (arguments.Length != 2)
+                    throw new ArgumentException("Like needs a value and a pattern", nameof(arguments));
+                return new SqlBinary(SqlBinaryOp.Like, arguments[0], arguments[1]);
+            }
+            AggFn aggregate = AggregateOf(function);
+            if (aggregate == AggFn.None)
+                return new SqlCall(function, arguments);
+            if (arguments.Length > 1)
+                throw new ArgumentException($"{function} takes one argument", nameof(arguments));
+            return new SqlAggregate(aggregate, arguments.Length == 0 ? null : arguments[0]);
+        }
 
-        internal override bool HasAggregate => IsAggregateFunction(Function) || base.HasAggregate;
-        internal override bool IsCondition => Function == SqlFunctionId.Like;
+        private static AggFn AggregateOf(SqlFunctionId function)
+        {
+            switch (function)
+            {
+                case SqlFunctionId.Count: return AggFn.Count;
+                case SqlFunctionId.Sum: return AggFn.Sum;
+                case SqlFunctionId.Avg: return AggFn.Avg;
+                case SqlFunctionId.Min: return AggFn.Min;
+                case SqlFunctionId.Max: return AggFn.Max;
+                default: return AggFn.None;
+            }
+        }
 
         internal override DbType? DbType
         {
@@ -99,7 +143,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     case SqlFunctionId.Now:
                         return System.Data.DbType.DateTime;
                     case SqlFunctionId.ToInteger:
-                    case SqlFunctionId.Count:
                     case SqlFunctionId.Year:
                     case SqlFunctionId.Month:
                     case SqlFunctionId.Day:
@@ -111,10 +154,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     case SqlFunctionId.LinuxSeconds:
                         return System.Data.DbType.Int64;
                     case SqlFunctionId.ToDouble:
-                    case SqlFunctionId.Avg:
                         return System.Data.DbType.Double;
-                    case SqlFunctionId.Like:
-                        return System.Data.DbType.Boolean;
                     default:
                         return Arguments.Count > 0 ? Arguments[0].DbType : null;
                 }

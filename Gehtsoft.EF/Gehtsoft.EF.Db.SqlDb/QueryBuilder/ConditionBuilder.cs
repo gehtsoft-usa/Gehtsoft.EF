@@ -529,7 +529,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
             // a function the dialect does not know leaves the side empty, as before
             string[] texts = arguments.Select(a => builder.Builder.TextOf(a)).ToArray();
-            SqlExpr wrapped = builder.Builder.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
+            SqlExpr wrapped = builder.Builder.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : SqlCall.Of(function, arguments);
             if (builder.HasOp)
                 builder.Right = wrapped;
             else

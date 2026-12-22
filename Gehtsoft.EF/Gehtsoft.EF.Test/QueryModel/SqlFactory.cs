@@ -48,7 +48,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public static SqlSubquery Subquery(SqlQueryStatement query) => new SqlSubquery(query);
 
         public static SqlAggregate Aggregate(AggFn function, SqlExpr argument = null, bool distinct = false) => new SqlAggregate(function, argument, distinct);
-        public static SqlCall Call(SqlFunctionId function, params SqlExpr[] arguments) => new SqlCall(function, arguments);
+        public static SqlExpr Call(SqlFunctionId function, params SqlExpr[] arguments) => SqlCall.Of(function, arguments);
 
         public static SqlCase Case(SqlExpr when, SqlExpr then, SqlExpr otherwise) => new SqlCase(new[] { (when, then) }, otherwise);
     }

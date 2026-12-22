@@ -702,7 +702,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 {
                     case nameof(string.StartsWith):
                         // text LIKE prefix || '%'
-                        return Result.Of(new SqlCall(SqlFunctionId.Like, NodeOf(arguments[0]),
+                        return Result.Of(new SqlBinary(SqlBinaryOp.Like, NodeOf(arguments[0]),
                             new SqlCall(SqlFunctionId.Concat, NodeOf(arguments[1]), SqlLiteral.LibraryString("%"))));
                     case nameof(string.ToUpper): return Call(SqlFunctionId.Upper, arguments);
                     case nameof(string.ToLower): return Call(SqlFunctionId.Lower, arguments);
@@ -723,7 +723,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             var nodes = new SqlExpr[arguments.Count];
             for (int i = 0; i < nodes.Length; i++)
                 nodes[i] = NodeOf(arguments[i]);
-            return Result.Of(new SqlCall(function, nodes));
+            return Result.Of(SqlCall.Of(function, nodes));
         }
 
         private Result ProcessSqlFunction(MethodCallExpression call)
@@ -731,7 +731,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             switch (call.Method.Name)
             {
                 case nameof(SqlFunction.Count):
-                    return Result.Of(new SqlCall(SqlFunctionId.Count));
+                    return Result.Of(new SqlAggregate(AggFn.Count, null));
                 case nameof(SqlFunction.Value):
                     return Result.Of(QueryValue(call.Arguments[0]));
                 case nameof(SqlFunction.In):

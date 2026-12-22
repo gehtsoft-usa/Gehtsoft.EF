@@ -718,7 +718,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 case SqlExists _:
                 case SqlGeoPredicate _:
                     return PrecedenceComparison;
-                case SqlCall c when c.Function == SqlFunctionId.Like || c.Function == SqlFunctionId.Concat:
+                case SqlCall c when c.Function == SqlFunctionId.Concat:
                     return PrecedenceComparison;
                 default:
                     return PrecedenceAtom;
@@ -929,7 +929,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         protected internal virtual void RenderCall(SqlCall node, SqlWriter w)
         {
-            string text = GetSqlFunction(node.Function, RenderArguments(node.Arguments, w, node.Function == SqlFunctionId.Like));
+            // the priority of || against + and - depends on the database, so an operation in a concatenation is in parentheses
+            string text = GetSqlFunction(node.Function, RenderArguments(node.Arguments, w, node.Function == SqlFunctionId.Concat));
             w.Append(text ?? throw new EfSqlException(EfExceptionCode.FeatureNotSupported));
         }
 

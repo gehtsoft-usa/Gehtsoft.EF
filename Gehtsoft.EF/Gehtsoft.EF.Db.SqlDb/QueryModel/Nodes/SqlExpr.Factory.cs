@@ -212,10 +212,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>
         /// The concatenation of two string expressions.
         /// </summary>
-        public static SqlExpr Concat(SqlExpr left, SqlExpr right) => Binary(SqlBinaryOp.Concat, left, right);
+        public static SqlExpr Concat(SqlExpr left, SqlExpr right) =>
+            new SqlCall(SqlFunctionId.Concat, Required(left, nameof(left)), Required(right, nameof(right)));
 
         /// <summary>
         /// A function of the dialect applied to arguments.
+        ///
+        /// Like and the aggregates are the same expressions as the ones made by [c]SqlExpr.Like[/c] and
+        /// [c]SqlExpr.Aggregate[/c].
         /// </summary>
         /// <param name="function">The function.</param>
         /// <param name="arguments">The arguments, as the function takes them.</param>
@@ -223,7 +227,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             if (arguments == null)
                 throw new ArgumentNullException(nameof(arguments));
-            return new SqlCall(function, arguments);
+            return SqlCall.Of(function, arguments);
         }
 
         /// <summary>

@@ -217,7 +217,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (field.JsonPath != null)
                     expression = new SqlJsonValue(expression, field.JsonPath, field.JsonType);
                 else if (field.Function != null)
-                    expression = new SqlCall(field.Function.Value, expression);
+                    expression = SqlCall.Of(field.Function.Value, expression);
                 fields.Add(new SqlIndexField(expression, field.Direction));
             }
             return new SqlIndex(SqlIndexKind.Composite, index.Name) { Fields = fields, Composite = index };
