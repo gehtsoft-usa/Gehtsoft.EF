@@ -127,6 +127,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SingleConditionBuilder JsonValueCore(QueryBuilderEntity entity, TableDescriptor.ColumnInfo columnInfo, string jsonPath, System.Data.DbType type)
         {
             SqlExpr column = Builder.ColumnExpression(AggFn.None, entity, columnInfo);
+            Builder.InfoProvider.Specifics.RequireJson();
             Builder.InfoProvider.Specifics.Generator.JsonExtract(Builder.TextOf(column), jsonPath, type);
             return SetSide(new SqlJsonValue(column, jsonPath, type));
         }
@@ -158,6 +159,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             SqlExpr a = Builder.ColumnExpression(AggFn.None, entity, column);
+            specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            specifics.RequireGeometryPredicate(op);
             string b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
                 parameter: Builder.ParameterText(parameterName), srid: column.Geometry.Srid));
             specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
@@ -194,6 +197,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             // the subquery is a native geometry operand: embedded as it is (no ST_GeomFromWKB constructor wrap)
             SqlQueryStatement statement = ConditionBuilder.Embeddable(subquery, nameof(subquery));
             string b = "(" + subquery.PrepareEmbedded(statement, false) + ")";
+            specifics.RequireGeometryPredicate(op);
             specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, Builder.TextOf(a), b, distance));
             return SetSide(new SqlGeoPredicate(op, a, new SqlSubquery(statement), distance));
         }
@@ -225,6 +229,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             SqlDbLanguageSpecifics specifics = Builder.InfoProvider.Specifics;
             SqlExpr a = Builder.ColumnExpression(AggFn.None, entity, column);
+            if (parameterName != null)
+                specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            specifics.RequireGeometryFunction(op);
             string b = parameterName == null ? null : specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb,
                 parameter: Builder.ParameterText(parameterName), srid: column.Geometry.Srid));
             specifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: Builder.TextOf(a), b: b, tolerance: tolerance));

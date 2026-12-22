@@ -60,6 +60,41 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         public virtual bool SupportsGeometryQuery => SupportsGeometry;
 
+        /// <summary>
+        /// Returns the flag indicating whether the dialect can render the geometry predicate specified.
+        ///
+        /// By default, it is the value of [clink=Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics.SupportsGeometryQuery.oS8]SupportsGeometryQuery[/clink]
+        /// for every predicate. A dialect that lacks some of the predicates overrides the method. A query that uses a predicate
+        /// that is not supported throws an exception with the code FeatureNotSupported.
+        /// </summary>
+        /// <param name="predicate">The geometry predicate.</param>
+        public virtual bool SupportsGeometryPredicate(SqlGeoPredicateId predicate) => SupportsGeometryQuery;
+
+        /// <summary>
+        /// Returns the flag indicating whether the dialect can render the geometry function specified.
+        ///
+        /// By default, it is the value of [clink=Gehtsoft.EF.Db.SqlDb.SqlDbLanguageSpecifics.SupportsGeometryQuery.oS8]SupportsGeometryQuery[/clink]
+        /// for every function. A dialect that lacks some of the functions overrides the method. A query that uses a function
+        /// that is not supported throws an exception with the code FeatureNotSupported.
+        /// </summary>
+        /// <param name="function">The geometry function.</param>
+        public virtual bool SupportsGeometryFunction(SqlGeoFunctionId function) => SupportsGeometryQuery;
+
+        // The checks of the query builders and of the LINQ compiler: what the dialect does not support throws where the
+        // query is written, not when it is prepared.
+
+        internal void RequireJson() => Require(SupportsJson);
+
+        internal void RequireGeometryPredicate(SqlGeoPredicateId predicate) => Require(SupportsGeometryPredicate(predicate));
+
+        internal void RequireGeometryFunction(SqlGeoFunctionId function) => Require(SupportsGeometryFunction(function));
+
+        private static void Require(bool supported)
+        {
+            if (!supported)
+                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
+        }
+
         private static readonly Regex gJsonPathRegex = new Regex(@"\A\$(\.[A-Za-z_]\w*|\[\d+\])*\z",
             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 

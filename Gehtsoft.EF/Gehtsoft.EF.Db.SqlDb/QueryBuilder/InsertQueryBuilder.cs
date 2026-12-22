@@ -151,6 +151,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 // A geometry column stores WKB but the engine's column type is the native spatial type, so the bound WKB
                 // parameter is wrapped in the dialect's constructor (asked first, so that a dialect without geometry
                 // throws here, as before). An expression set by SetColumnValue still overrides it.
+                mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
                 mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: parameterReference, srid: info.Geometry.Srid));
                 return new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterReference), srid: info.Geometry.Srid);
             }

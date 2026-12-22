@@ -23,6 +23,20 @@ namespace Gehtsoft.EF.Db.OracleDb
         /// <summary>Oracle (Locator) provides the built-in <c>SDO_GEOMETRY</c> type.</summary>
         public override bool SupportsGeometry => true;
 
+        /// <summary>
+        /// Oracle (Locator) supports all geometry predicates except Crosses.
+        /// </summary>
+        /// <param name="predicate">The geometry predicate.</param>
+        public override bool SupportsGeometryPredicate(SqlGeoPredicateId predicate)
+            => base.SupportsGeometryPredicate(predicate) && predicate != SqlGeoPredicateId.Crosses;
+
+        /// <summary>
+        /// Oracle (Locator) supports all geometry functions except IsEmpty.
+        /// </summary>
+        /// <param name="function">The geometry function.</param>
+        public override bool SupportsGeometryFunction(SqlGeoFunctionId function)
+            => base.SupportsGeometryFunction(function) && function != SqlGeoFunctionId.IsEmpty;
+
         // Oracle JSON_VALUE returns a JSON boolean as the text 'true'/'false' (RETURNING VARCHAR2).
         public override object JsonEncodeValue(DbType type, object value)
         {

@@ -177,6 +177,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return false;
         }
 
+        // What a LINQ expression uses and the dialect does not support throws where the expression is given, as in the
+        // fluent API. The query asks the dialect, as it does for the types: the LINQ compiler does not deal with it.
+
+        internal void RequireJson() => LanguageSpecifics.RequireJson();
+
+        internal void RequireGeometryPredicate(SqlGeoPredicateId predicate) => LanguageSpecifics.RequireGeometryPredicate(predicate);
+
+        internal void RequireGeometryFunction(SqlGeoFunctionId function) => LanguageSpecifics.RequireGeometryFunction(function);
+
 
     }
 }

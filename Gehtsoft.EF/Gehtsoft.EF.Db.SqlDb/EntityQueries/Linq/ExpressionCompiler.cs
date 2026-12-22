@@ -291,7 +291,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             if (TryResolveJson(member, out SqlExpr jsonColumn, out string jsonPath, out Type jsonLeaf))
             {
                 DbType jsonType = JsonDbType(jsonLeaf, nameof(member));
-                return Result.Of(new SqlJsonValue(jsonColumn, jsonPath, jsonType)).WithJson(jsonType);
+                return JsonValue(jsonColumn, jsonPath, jsonType);
             }
 
             EntityQueryWithWhereBuilder.EntityQueryItem item = QueryPath(member);
@@ -528,7 +528,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 return null;
 
             DbType type = JsonDbType(node.Type, nameof(node));
-            return Result.Of(new SqlJsonValue(column, jsonPath + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", type)).WithJson(type);
+            return JsonValue(column, jsonPath + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", type);
+        }
+
+        // a dialect without JSON throws here, as the fluent API does
+        private Result JsonValue(SqlExpr column, string jsonPath, DbType type)
+        {
+            mQuery.RequireJson();
+            return Result.Of(new SqlJsonValue(column, jsonPath, type)).WithJson(type);
         }
 
         // The type a JSON value is extracted and compared as: bool and DateTime have their own (the dialect handles
@@ -564,7 +571,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
             if (TryGeoPredicate(name, out SqlGeoPredicateId predicate))
             {
-                SqlExpr wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: Value(call.Arguments[1]), srid: srid);
+                mQuery.RequireGeometryPredicate(predicate);
+                SqlExpr wkb = GeometryOperand(call, srid);
                 double distance = predicate == SqlGeoPredicateId.DWithin
                     ? System.Convert.ToDouble(Evaluate(call.Arguments[2]), CultureInfo.InvariantCulture)
                     : 0;
@@ -573,13 +581,19 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 
             if (TryGeoScalar(name, out SqlGeoFunctionId scalar))
             {
-                SqlExpr wkb = scalar == SqlGeoFunctionId.Distance
-                    ? new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: Value(call.Arguments[1]), srid: srid)
-                    : null;
+                mQuery.RequireGeometryFunction(scalar);
+                SqlExpr wkb = scalar == SqlGeoFunctionId.Distance ? GeometryOperand(call, srid) : null;
                 return Result.Of(new SqlGeoFunction(scalar, a: column, b: wkb, resultType: DbType.Double));
             }
 
             throw new ArgumentException($"Spatial function {name} is not supported", nameof(call));
+        }
+
+        // the other geometry of the call
+        private SqlGeoFunction GeometryOperand(MethodCallExpression call, int srid)
+        {
+            mQuery.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            return new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: Value(call.Arguments[1]), srid: srid);
         }
 
         private static bool TryGeoPredicate(string name, out SqlGeoPredicateId op)

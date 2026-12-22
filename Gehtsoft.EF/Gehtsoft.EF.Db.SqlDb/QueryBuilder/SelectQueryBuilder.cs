@@ -527,6 +527,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SqlExpr JsonExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
         {
             SqlExpr node = ColumnNode(column, entity);
+            mSpecifics.RequireJson();
             mSpecifics.Generator.JsonExtract(TextOf(node), jsonPath, type);
             return new SqlJsonValue(node, jsonPath, type);
         }
@@ -549,6 +550,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             SqlExpr node = ColumnNode(column, entity);
             if (form == GeometryValueForm.Native)
                 return node;
+            mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.AsBinary);
             mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.AsBinary, TextOf(node)));
             return new SqlGeoFunction(SqlGeoFunctionId.AsBinary, a: node);
         }
@@ -647,6 +649,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private SqlExpr GeometryScalarExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SqlGeoFunctionId op, string parameterName, double tolerance)
         {
             SqlExpr node = ColumnNode(column, entity);
+            if (parameterName != null)
+                mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            mSpecifics.RequireGeometryFunction(op);
             string b = parameterName == null ? null : mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
                 SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + parameterName, srid: column.Geometry.Srid));
             mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: TextOf(node), b: b, tolerance: tolerance));

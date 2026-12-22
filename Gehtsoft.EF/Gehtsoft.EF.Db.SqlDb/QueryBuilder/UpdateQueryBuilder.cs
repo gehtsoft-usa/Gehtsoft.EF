@@ -50,6 +50,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 // the bound WKB parameter is wrapped in the dialect's constructor - the SET-side twin of the
                 // INSERT auto-wrap. A caller wanting a different expression gives it to AddUpdateColumn as a node.
                 // The dialect is asked first, so that one without geometry throws here, as before.
+                mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
                 mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
                     SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
                 AddAssignment(new SqlAssignment(column, new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: parameter, srid: column.Geometry.Srid)));

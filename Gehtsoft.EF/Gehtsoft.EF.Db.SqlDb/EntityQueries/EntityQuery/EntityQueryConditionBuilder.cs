@@ -171,6 +171,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             // the dialect is asked for the text first, so that an unsupported dialect or a bad path throws here, as before
             SqlExpr columnExpression = Conditions.ColumnExpression(AggFn.None, entity, column);
+            Conditions.InfoProvider.Specifics.RequireJson();
             Conditions.InfoProvider.Specifics.Generator.JsonExtract(Conditions.TextOf(columnExpression), jsonPath, type);
             var side = new SqlJsonValue(columnExpression, jsonPath, type);
             if (mCmpOp == null && Left == null)
@@ -195,6 +196,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             SqlExpr column = ResolveGeo(name, entityType, occurrence, out SqlDbLanguageSpecifics specifics, out string a, out int srid);
             var operand = new SqlValue(operandWkb, DbType.Binary);
+            specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            specifics.RequireGeometryPredicate(op);
             string b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
             specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             var wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
@@ -213,6 +216,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SqlQueryStatement statement = ConditionBuilder.Embeddable(nativeSubquery, nameof(nativeSubquery));
             // the dialect is asked with the text, as before; the statement is embedded (Phase 4, step 4)
             string b = "(" + nativeSubquery.PrepareEmbedded(statement, true) + ")";
+            specifics.RequireGeometryPredicate(op);
             specifics.Generator.GeometryPredicate(new GeoPredicateRequest(op, a, b, distance));
             return SetGeoSide(new SqlGeoPredicate(op, column, new SqlSubquery(statement), distance));
         }
@@ -232,10 +236,12 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             SqlExpr wkb = null;
             if (operandWkb != null)
             {
+                specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
                 var operand = new SqlValue(operandWkb, DbType.Binary);
                 b = specifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: Conditions.TextOf(operand), srid: srid));
                 wkb = new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: operand, srid: srid);
             }
+            specifics.RequireGeometryFunction(op);
             specifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: a, b: b, tolerance: tolerance));
             return SetGeoSide(new SqlGeoFunction(op, a: column, b: wkb, tolerance: tolerance), resultType);
         }
