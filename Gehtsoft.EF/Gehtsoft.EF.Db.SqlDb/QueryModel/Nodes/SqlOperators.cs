@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
@@ -39,6 +40,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public SqlExpr Right { get; }
 
         public static bool IsComparison(SqlBinaryOp op) => op <= SqlBinaryOp.Like;
+
+        /// <summary>The comparison of two operands a builder names by its <see cref="CmpOp"/>.</summary>
+        public static SqlBinary Compare(SqlExpr left, CmpOp op, SqlExpr right)
+        {
+            switch (op)
+            {
+                case CmpOp.Eq: return new SqlBinary(SqlBinaryOp.Eq, left, right);
+                case CmpOp.Neq: return new SqlBinary(SqlBinaryOp.Neq, left, right);
+                case CmpOp.Ls: return new SqlBinary(SqlBinaryOp.Ls, left, right);
+                case CmpOp.Le: return new SqlBinary(SqlBinaryOp.Le, left, right);
+                case CmpOp.Gt: return new SqlBinary(SqlBinaryOp.Gt, left, right);
+                case CmpOp.Ge: return new SqlBinary(SqlBinaryOp.Ge, left, right);
+                case CmpOp.Like: return new SqlBinary(SqlBinaryOp.Like, left, right);
+                default: throw new ArgumentException($"{op} is not a comparison of two operands", nameof(op));
+            }
+        }
 
         internal override bool IsCondition => IsComparison(Op);
 

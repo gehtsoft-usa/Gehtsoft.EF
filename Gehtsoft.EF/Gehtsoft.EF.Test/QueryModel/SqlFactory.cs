@@ -5,7 +5,11 @@ using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
-    /// <summary>Short ways to build expressions.</summary>
+    /// <summary>
+    /// Short ways to build the nodes of the model in the tests and the benchmark, with the type of the node as the result
+    /// (CLAUDE/QUERY_MODEL/REVIEW.md, section 3, item 5). The library builds an expression with [c]SqlExpr[/c] or makes the
+    /// node itself. The namespace is the one of the model, which these files import anyway.
+    /// </summary>
     internal static class SqlFactory
     {
         public static SqlExpr Null => SqlLiteral.Null;
@@ -21,20 +25,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public static SqlValueList List(IEnumerable<SqlExpr> items) => new SqlValueList(items);
         public static SqlValueList List(params SqlExpr[] items) => new SqlValueList(items);
 
-        public static SqlBinary Compare(SqlExpr left, CmpOp op, SqlExpr right)
-        {
-            switch (op)
-            {
-                case CmpOp.Eq: return new SqlBinary(SqlBinaryOp.Eq, left, right);
-                case CmpOp.Neq: return new SqlBinary(SqlBinaryOp.Neq, left, right);
-                case CmpOp.Ls: return new SqlBinary(SqlBinaryOp.Ls, left, right);
-                case CmpOp.Le: return new SqlBinary(SqlBinaryOp.Le, left, right);
-                case CmpOp.Gt: return new SqlBinary(SqlBinaryOp.Gt, left, right);
-                case CmpOp.Ge: return new SqlBinary(SqlBinaryOp.Ge, left, right);
-                case CmpOp.Like: return new SqlBinary(SqlBinaryOp.Like, left, right);
-                default: throw new System.ArgumentException($"{op} is not a comparison of two operands", nameof(op));
-            }
-        }
+        public static SqlBinary Compare(SqlExpr left, CmpOp op, SqlExpr right) => SqlBinary.Compare(left, op, right);
 
         public static SqlBinary Eq(SqlExpr left, SqlExpr right) => new SqlBinary(SqlBinaryOp.Eq, left, right);
         public static SqlBinary Neq(SqlExpr left, SqlExpr right) => new SqlBinary(SqlBinaryOp.Neq, left, right);

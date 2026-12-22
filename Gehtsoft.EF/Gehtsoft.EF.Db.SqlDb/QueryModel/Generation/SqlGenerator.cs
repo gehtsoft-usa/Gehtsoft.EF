@@ -125,7 +125,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 throw new ArgumentNullException(nameof(expression));
             var writer = new SqlWriter(Specifics, options ?? SqlCompileOptions.Default, Array.Empty<string>(), true);
             writer.PushScope();
-            RenderValue(expression, writer);
+            RenderExpr(expression, writer);
             return writer.ToString();
         }
 
@@ -247,7 +247,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (select.Where != null)
                 {
                     w.Append(WhereKeyword);
-                    RenderCondition(select.Where, w);
+                    RenderExpr(select.Where, w);
                 }
                 if (select.GroupBy.Count > 0)
                 {
@@ -257,7 +257,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (select.Having != null)
                 {
                     w.Append(" HAVING ");
-                    RenderCondition(select.Having, w);
+                    RenderExpr(select.Having, w);
                 }
                 if (select.OrderBy.Count > 0)
                 {
@@ -266,7 +266,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     {
                         if (i > 0)
                             w.Append(", ");
-                        RenderValue(select.OrderBy[i].Expression, w);
+                        RenderExpr(select.OrderBy[i].Expression, w);
                         if (select.OrderBy[i].Direction == SortDir.Desc)
                             w.Append(" DESC");
                     }
@@ -309,7 +309,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (i > 0)
                     w.Append(", ");
                 SqlResultColumn column = select.Columns[i];
-                RenderValue(column.Expression, w);
+                RenderExpr(column.Expression, w);
                 if (column.Name != null || NaturalName(column.Expression) == null)
                     w.Append(" AS ").Append(ResultName(select, i));
             }
@@ -332,7 +332,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (i > 0 && item.JoinType != TableJoinType.None)
                 {
                     w.Append(" ON ");
-                    RenderCondition(item.On, w);
+                    RenderExpr(item.On, w);
                 }
             }
         }
@@ -545,7 +545,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     {
                         if (i > 0)
                             w.Append(", ");
-                        RenderValue(insert.Values[i].Value, w);
+                        RenderExpr(insert.Values[i].Value, w);
                     }
                     w.Append(layout ? " ) " : ")");
                 }
@@ -571,12 +571,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     if (i > 0)
                         w.Append(", ");
                     w.Append(update.Set[i].Column.Name).Append(w.Options.BuilderLayout ? "=" : " = ");
-                    RenderValue(update.Set[i].Value, w);
+                    RenderExpr(update.Set[i].Value, w);
                 }
                 if (update.Where != null)
                 {
                     w.Append(WhereKeyword);
-                    RenderCondition(update.Where, w);
+                    RenderExpr(update.Where, w);
                 }
             }
             finally
@@ -595,7 +595,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (delete.Where != null)
                 {
                     w.Append(WhereKeyword);
-                    RenderCondition(delete.Where, w);
+                    RenderExpr(delete.Where, w);
                 }
             }
             finally
@@ -725,12 +725,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
         }
 
-        /// <summary>Renders an expression where a condition is expected (a clause or an operand of AND / OR / NOT).</summary>
-        public void RenderCondition(SqlExpr e, SqlWriter w) => RenderExpr(e, w);
-
-        /// <summary>Renders an expression where a value is expected.</summary>
-        public void RenderValue(SqlExpr e, SqlWriter w) => RenderExpr(e, w);
-
+        /// <summary>
+        /// Renders an expression. A condition and a value are written alike: where a dialect tells them apart, the tree is
+        /// already rewritten (<see cref="SqlRewrites.NormalizeBooleans"/>).
+        /// </summary>
         public void RenderExpr(SqlExpr e, SqlWriter w) => e.Accept(w.Visitor ?? (w.Visitor = new Dispatcher(this, w)));
 
         /// <summary>Renders an operand, in parentheses when it binds looser than its parent.</summary>
@@ -753,7 +751,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 if (!first)
                     w.Append(", ");
                 first = false;
-                RenderValue(item, w);
+                RenderExpr(item, w);
             }
         }
 
@@ -768,13 +766,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                     if (atomsOnly)
                         RenderOperand(argument, PrecedenceAtom, w, false);
                     else
-                        RenderValue(argument, w);
+                        RenderExpr(argument, w);
                 });
             }
             return result;
         }
 
-        private string Text(SqlExpr e, SqlWriter w) => e == null ? null : w.Capture(() => RenderValue(e, w));
+        private string Text(SqlExpr e, SqlWriter w) => e == null ? null : w.Capture(() => RenderExpr(e, w));
 
         protected internal virtual void RenderColumnRef(SqlColumnRef node, SqlWriter w)
         {
@@ -867,7 +865,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         protected internal virtual void RenderNot(SqlNot node, SqlWriter w)
         {
             w.Append("NOT (");
-            RenderCondition(node.Operand, w);
+            RenderExpr(node.Operand, w);
             w.Append(')');
         }
 
@@ -911,7 +909,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             {
                 if (node.Distinct)
                     w.Append("DISTINCT ");
-                RenderValue(node.Argument, w);
+                RenderExpr(node.Argument, w);
             }
             w.Append(')');
         }
@@ -948,14 +946,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             foreach (var (when, then) in node.Whens)
             {
                 w.Append(" WHEN ");
-                RenderCondition(when, w);
+                RenderExpr(when, w);
                 w.Append(" THEN ");
-                RenderValue(then, w);
+                RenderExpr(then, w);
             }
             if (node.Else != null)
             {
                 w.Append(" ELSE ");
-                RenderValue(node.Else, w);
+                RenderExpr(node.Else, w);
             }
             w.Append(" END");
         }

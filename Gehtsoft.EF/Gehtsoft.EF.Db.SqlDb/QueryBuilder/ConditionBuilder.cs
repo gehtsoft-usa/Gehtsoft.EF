@@ -892,7 +892,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 case CmpOp.Le:
                 case CmpOp.Like:
                     if (left != null && right != null)
-                        return SqlFactory.Compare(left, op, right);
+                        return SqlBinary.Compare(left, op, right);
                     break;
                 case CmpOp.In:
                 case CmpOp.NotIn:

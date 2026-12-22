@@ -77,7 +77,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <param name="left">The left side.</param>
         /// <param name="op">The comparison: Eq, Neq, Ls, Le, Gt, Ge or Like.</param>
         /// <param name="right">The right side.</param>
-        public static SqlExpr Compare(SqlExpr left, CmpOp op, SqlExpr right) => SqlFactory.Compare(Required(left, nameof(left)), op, Required(right, nameof(right)));
+        public static SqlExpr Compare(SqlExpr left, CmpOp op, SqlExpr right) => SqlBinary.Compare(Required(left, nameof(left)), op, Required(right, nameof(right)));
 
         /// <summary>
         /// The condition that two expressions are equal.

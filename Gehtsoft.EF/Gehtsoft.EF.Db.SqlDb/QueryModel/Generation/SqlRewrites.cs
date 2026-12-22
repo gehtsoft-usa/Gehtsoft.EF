@@ -223,14 +223,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             if (condition)
             {
                 if (!e.IsCondition && e.DbType == DbType.Boolean)
-                    return SqlFactory.Eq(e, new SqlValue(true, DbType.Boolean));
+                    return new SqlBinary(SqlBinaryOp.Eq, e, new SqlValue(true, DbType.Boolean));
                 return e;
             }
 
             if (e is SqlLiteral literal && literal.Value is bool b)
                 return new SqlValue(b, DbType.Boolean);
             if (e.IsCondition && !booleanIsValue)
-                return SqlFactory.Case(e, new SqlValue(true, DbType.Boolean), new SqlValue(false, DbType.Boolean));
+                return new SqlCase(new[] { (e, (SqlExpr)new SqlValue(true, DbType.Boolean)) }, new SqlValue(false, DbType.Boolean));
             return e;
         }
 

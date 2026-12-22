@@ -529,9 +529,9 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                 case BinaryOperatorKind.LessThanOrEqual:
                     return new SqlBinary(SqlBinaryOp.Le, left, right);
                 case BinaryOperatorKind.Or:
-                    return SqlFactory.Or(AsCondition(left), AsCondition(right));
+                    return SqlLogical.Combine(SqlLogicalOp.Or, AsCondition(left), AsCondition(right));
                 case BinaryOperatorKind.And:
-                    return SqlFactory.And(AsCondition(left), AsCondition(right));
+                    return SqlLogical.Combine(SqlLogicalOp.And, AsCondition(left), AsCondition(right));
                 case BinaryOperatorKind.Add:
                     return new SqlBinary(SqlBinaryOp.Add, left, right);
                 case BinaryOperatorKind.Subtract:

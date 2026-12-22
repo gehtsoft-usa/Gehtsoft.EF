@@ -584,9 +584,9 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                 case SqlBinaryExpression.OperationType.Le:
                     return new SqlBinary(SqlBinaryOp.Le, left, right);
                 case SqlBinaryExpression.OperationType.Or:
-                    return SqlFactory.Or(AsCondition(left), AsCondition(right));
+                    return SqlLogical.Combine(SqlLogicalOp.Or, AsCondition(left), AsCondition(right));
                 case SqlBinaryExpression.OperationType.And:
-                    return SqlFactory.And(AsCondition(left), AsCondition(right));
+                    return SqlLogical.Combine(SqlLogicalOp.And, AsCondition(left), AsCondition(right));
                 case SqlBinaryExpression.OperationType.Plus:
                     return new SqlBinary(SqlBinaryOp.Add, left, right);
                 case SqlBinaryExpression.OperationType.Minus:

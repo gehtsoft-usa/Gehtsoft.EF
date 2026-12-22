@@ -432,7 +432,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             {
                 if (i > 0)
                     writer.Append(", ");
-                RenderValue(index.Fields[i].Expression, writer);
+                RenderExpr(index.Fields[i].Expression, writer);
                 if (index.Fields[i].Direction == SortDir.Desc)
                     writer.Append(" DESC");
             }
