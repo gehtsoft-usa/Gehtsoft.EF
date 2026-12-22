@@ -145,8 +145,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             statement = SqlRewrites.CompleteGroupBy(statement, Specifics);
             if (normalizeBooleans)
                 statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
-            statement = SqlRewrites.WrapGeometryValues(statement);
-            return statement;
+            SqlStatement wrapped = SqlRewrites.WrapGeometryValues(statement);
+            if (!ReferenceEquals(wrapped, statement))
+                Specifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            return wrapped;
         }
 
         private static SqlCommandKind KindOf(SqlStatement statement)

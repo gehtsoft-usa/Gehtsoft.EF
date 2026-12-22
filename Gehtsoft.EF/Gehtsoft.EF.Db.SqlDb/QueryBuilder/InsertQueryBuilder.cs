@@ -139,23 +139,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mQuery = Compiled.Text;
         }
 
-        // The value of a column: its expression with the parameter put in, the WKB parameter wrapped for a geometry column,
-        // or the parameter. The parameter is named with the prefix always added, as before.
+        // The value of a column: its expression or its parameter; the generator makes a geometry of the WKB parameter of a
+        // geometry column. The parameter is named with the prefix always added, as before.
         private SqlExpr ValueOf(TableDescriptor.ColumnInfo info)
         {
             if (mColumnValues != null && mColumnValues.TryGetValue(info.Name, out SqlExpr value))
                 return value;
-            string parameterReference = mSpecifics.Generator.ParameterInQueryPrefix + ParameterNameFor(info.Name);
-            if (info.Geometry != null)
-            {
-                // A geometry column stores WKB but the engine's column type is the native spatial type, so the bound WKB
-                // parameter is wrapped in the dialect's constructor (asked first, so that a dialect without geometry
-                // throws here, as before). An expression set by SetColumnValue still overrides it.
-                mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
-                mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: parameterReference, srid: info.Geometry.Srid));
-                return new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: new SqlParam(parameterReference), srid: info.Geometry.Srid);
-            }
-            return new SqlParam(parameterReference);
+            return new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + ParameterNameFor(info.Name));
         }
 
         internal static bool HasAutoIncrementKey(TableDescriptor table)

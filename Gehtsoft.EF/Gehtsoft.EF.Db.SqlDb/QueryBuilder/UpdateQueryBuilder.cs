@@ -44,19 +44,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             // the prefix is always added, as before (a parameter node drops one prefix when it is rendered); the
             // name must be an identifier (the node checks it, design §12)
             var parameter = new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name));
+            // the generator makes a geometry of the WKB parameter of a geometry column; a dialect that cannot throws here
             if (column.Geometry != null)
-            {
-                // A geometry column stores WKB but the engine's column type is the native spatial type, so
-                // the bound WKB parameter is wrapped in the dialect's constructor - the SET-side twin of the
-                // INSERT auto-wrap. A caller wanting a different expression gives it to AddUpdateColumn as a node.
-                // The dialect is asked first, so that one without geometry throws here, as before.
                 mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
-                mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
-                    SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name), srid: column.Geometry.Srid));
-                AddAssignment(new SqlAssignment(column, new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: parameter, srid: column.Geometry.Srid)));
-            }
-            else
-                AddAssignment(new SqlAssignment(column, parameter));
+            AddAssignment(new SqlAssignment(column, parameter));
         }
 
         /// <summary>

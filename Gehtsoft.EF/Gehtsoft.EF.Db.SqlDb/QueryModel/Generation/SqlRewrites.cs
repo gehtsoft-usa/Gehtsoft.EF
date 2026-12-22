@@ -265,8 +265,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// A plain value or parameter assigned to a geometry column is WKB; the column's engine type is the native
-        /// spatial type, so the value is wrapped in the dialect's constructor (as the insert and update builders do
-        /// today).
+        /// spatial type, so the value is wrapped in the dialect's constructor. This is the only place that does it:
+        /// the insert and update builders assign the plain parameter. An expression of another kind is left as is.
         /// </summary>
         public static SqlStatement WrapGeometryValues(SqlStatement statement)
         {
