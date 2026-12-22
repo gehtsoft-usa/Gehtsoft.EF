@@ -4,7 +4,7 @@ using Gehtsoft.EF.Db.SqlDb;
 
 namespace Gehtsoft.EF.Db.SqliteDb
 {
-    // The leaf renderers of the dialect (DESIGN.md §9.5): moved here from the language specifics (Phase 9 step 4).
+    // The leaf renderers of the dialect (DESIGN.md §9.5): moved here from the language specifics.
     internal partial class SqliteSqlGenerator
     {
         internal override string GetSqlFunction(SqlFunctionId function, string[] args)

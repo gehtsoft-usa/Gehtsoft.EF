@@ -20,7 +20,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <remarks>
     /// A copy made by a pass links to the column of the first statement (<see cref="Root"/>), so the compiled
     /// ordinals map back to the objects the readers hold. A column a pass adds is marked <see cref="Added"/>, has
-    /// no root and is never seen by a reader (Phase 0, spike A).
+    /// no root and is never seen by a reader.
     /// </remarks>
     internal sealed class SqlResultColumn
     {
@@ -46,7 +46,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The source the column is named after, with <see cref="NameSuffix"/>: the columns of an entity read,
-        /// <c>&lt;source&gt;_&lt;column&gt;</c> (Phase 9 step 1, decision 3). A copy keeps the source of the column it
+        /// <c>&lt;source&gt;_&lt;column&gt;</c>. A copy keeps the source of the column it
         /// is copied from, so the name does not change with a clone or a rebind.
         /// </summary>
         public SqlSource NameSource { get; private set; }
@@ -69,7 +69,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public Type ValueType { get; private set; }
 
         /// <summary>
-        /// How the value is read (Phase 4, step 5): the type, and a decoder for a value whose stored form is not the
+        /// How the value is read: the type, and a decoder for a value whose stored form is not the
         /// value (a JSON bool or date, a dynamic property). Set by the owner of the column when it adds it.
         /// </summary>
         public SqlResultColumn ReadAs(Type valueType, ISqlResultDecoder decoder = null)
@@ -212,7 +212,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
     /// <summary>
     /// A statement of the model: a mutable container. Freezing it (and every statement nested in it) makes every
-    /// change throw; whether compile freezes is the caller's policy (Phase 1 plan, §2).
+    /// change throw; whether compile freezes is the caller's policy.
     /// </summary>
     internal abstract class SqlStatement
     {
@@ -238,7 +238,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
-        /// The statement holds an expression of the LINQ compiler (Phase 6, decision 3): the generator normalises its
+        /// The statement holds an expression of the LINQ compiler: the generator normalises its
         /// booleans (a condition where a value is expected is a CASE on the dialects without a boolean value) whatever
         /// the compile options say. Set by the builder that made it; a statement nested in it carries its own mark.
         /// </summary>

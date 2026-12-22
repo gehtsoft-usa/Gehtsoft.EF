@@ -265,7 +265,7 @@ namespace Gehtsoft.EF.FTS
 
         // Deletes the words no object refers to: DELETE FROM words WHERE NOT EXISTS (SELECT links of the word), one
         // statement on every dialect. MySQL refuses a delete whose subquery reads the table being deleted from (error
-        // 1093); the correlated NOT EXISTS reads only the links, so it needs no separate path (Phase 7 step 2).
+        // 1093); the correlated NOT EXISTS reads only the links, so it needs no separate path.
         private static async ValueTask FtsCleanupWordsCore(this SqlDbConnection connection, bool sync, CancellationToken? token)
         {
             TableDescriptor words = AllEntities.Inst[typeof(FtsWordEntity)].TableDescriptor;

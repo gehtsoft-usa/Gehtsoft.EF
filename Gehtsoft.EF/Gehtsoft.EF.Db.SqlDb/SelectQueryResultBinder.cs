@@ -19,7 +19,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         public bool IsPrimaryKey { get; }
 
         /// <summary>
-        /// The column of the result the rule reads (Phase 4, step 5), or null for a rule by index or by name. Its
+        /// The column of the result the rule reads, or null for a rule by index or by name. Its
         /// ordinal is given by the compiled command (<see cref="SelectQueryResultBinder.Resolve"/>).
         /// </summary>
         public SqlResultColumn Column { get; }
@@ -139,7 +139,7 @@ namespace Gehtsoft.EF.Db.SqlDb
         internal IReadOnlyList<SelectQueryResultBinderRule> Rules => mRules;
         internal IReadOnlyList<SelectQueryResultBinderAction> SubBinders => mActions;
 
-        /// <summary>A binding of a column of the result, by the column object (Phase 4, step 5).</summary>
+        /// <summary>A binding of a column of the result, by the column object.</summary>
         internal void AddBinding(SqlResultColumn column, string columnName, IPropertyAccessor accessor, bool isPrimaryKey)
         {
             if (column == null)

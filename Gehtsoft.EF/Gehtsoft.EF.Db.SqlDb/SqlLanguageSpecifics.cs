@@ -454,7 +454,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         // Whether a condition may stand where a value is expected (SELECT a > b) and a bool value where a condition
         // is expected (WHERE flag). Off by default: the general form (CASE WHEN ... and value = @true) is correct
-        // everywhere (Phase 0, spike B); a dialect switches it on only when a test proves the short form.
+        // everywhere; a dialect switches it on only when a test proves the short form.
         internal virtual bool BooleanIsValue => false;
     }
 
@@ -692,7 +692,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
     /// <summary>
     /// A geometry value/scalar operation together with the operands the dialect renderer needs.
-    /// Consumed by the dialect's SQL generator (internal since Phase 9 step 5).
+    /// Consumed by the dialect's SQL generator.
     /// </summary>
     internal readonly struct GeoFunctionRequest
     {
@@ -731,7 +731,7 @@ namespace Gehtsoft.EF.Db.SqlDb
     /// A geometry predicate together with the two operands, distance and tolerance the dialect renderer needs.
     /// </summary>
     /// <remarks>
-    /// Consumed by the dialect's SQL generator (internal since Phase 9 step 5).
+    /// Consumed by the dialect's SQL generator.
     /// </remarks>
     internal readonly struct GeoPredicateRequest
     {

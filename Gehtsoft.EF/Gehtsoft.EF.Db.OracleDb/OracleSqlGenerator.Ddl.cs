@@ -9,8 +9,8 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 namespace Gehtsoft.EF.Db.OracleDb
 {
     /// <summary>
-    /// The DDL of Oracle (Phase 3 plan §4). A one-command script is a PL/SQL block: each DDL statement runs through
-    /// <c>EXECUTE IMMEDIATE '…'</c> with its quotes doubled here, once (rule 1); "if exists" is a block that ignores
+    /// The DDL of Oracle. A one-command script is a PL/SQL block: each DDL statement runs through
+    /// <c>EXECUTE IMMEDIATE '…'</c> with its quotes doubled here, once; "if exists" is a block that ignores
     /// the statement's error.
     /// </summary>
     internal partial class OracleSqlGenerator

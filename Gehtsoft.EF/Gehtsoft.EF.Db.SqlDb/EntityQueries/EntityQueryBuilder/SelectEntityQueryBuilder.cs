@@ -50,7 +50,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                         mSelectQueryBuilder.AddGeometryValueNamedAfterSource(column, entity);
                     else
                         mSelectQueryBuilder.AddToResultsetNamedAfterSource(column, entity);
-                    // the rule holds the column it reads; its ordinal comes from the compiled command (Phase 4, step 5)
+                    // the rule holds the column it reads; its ordinal comes from the compiled command
                     binder.AddBinding(LastColumn(), column.Name, column.PropertyAccessor, column.PrimaryKey);
                 }
                 else

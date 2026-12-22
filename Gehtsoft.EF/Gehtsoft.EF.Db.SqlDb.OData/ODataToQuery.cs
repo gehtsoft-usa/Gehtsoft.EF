@@ -50,8 +50,8 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
         private SelectQueryBuilder mBuilt;
 
         /// <summary>
-        /// The values of the command the query built last was prepared into, by their names in its text (decision 8 of
-        /// CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md). The translation names no value; the view is kept for the tests
+        /// The values of the command the query built last was prepared into, by their names in its text.
+        /// The translation names no value; the view is kept for the tests
         /// that look a value up by the name they find in the text. Read after <c>PrepareQuery</c>.
         /// </summary>
         internal IDictionary<string, object> BindParams
@@ -78,7 +78,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
 
         /// <summary>
         /// Builds the query; for <c>$count=true</c> (<paramref name="forCount"/>) the query of the same rows with
-        /// COUNT(*) as its result (decision 5 of CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md).
+        /// COUNT(*) as its result.
         /// </summary>
         internal SelectQueryBuilder BuildQuery(bool withoutSorting, bool forCount)
         {
@@ -411,10 +411,10 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             throw new ArgumentException($"Unsupported function {name}. Try matchesPattern, contains, endswith, startswith, toupper, tolower, trim, trimleft, concat", nameof(name));
         }
 
-        // ---- the translation of $filter into nodes (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md step 3) ----
+        // ---- the translation of $filter into nodes ----
 
         /// <summary>
-        /// A constant of OData as a value, typed as the values were bound before the translation (rule 3 of the plan):
+        /// A constant of OData as a value, typed as the values were bound before the translation:
         /// <c>int</c>, <c>double</c>, <c>bool</c> and <c>DateTime</c> as they are, <c>DateTimeOffset</c> as its local
         /// time, an <c>Edm.Date</c> (<c>DateOnly</c>) as the midnight of the day, a null as a null string, anything else
         /// as its text.
@@ -442,7 +442,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             }
         }
 
-        // A boolean value where a condition is expected is value = true (decision 2 of the plan): a bare boolean column
+        // A boolean value where a condition is expected is value = true: a bare boolean column
         // is not a condition on SQL Server and Oracle.
         private static SqlExpr AsCondition(SqlExpr expression)
         {
@@ -512,7 +512,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                 case BinaryOperatorKind.Equal:
                 case BinaryOperatorKind.NotEqual:
                     {
-                        // eq null / ne null is a check of null (decision 7)
+                        // eq null / ne null is a check of null
                         bool negated = binaryNode.OperatorKind == BinaryOperatorKind.NotEqual;
                         if (IsNullConstant(binaryNode.Right))
                             return new SqlIsNull(left, negated);
@@ -736,7 +736,7 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
             entityDescriptor = AllEntities.Inst[entityType];
             SelectQueryBuilder builder = mConnection.GetSelectQueryBuilder(entityDescriptor.TableDescriptor);
             // a boolean value where a condition is expected is value = true, a condition where a value is expected a CASE
-            // on the dialects without a boolean value (decision 2 of CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md)
+            // on the dialects without a boolean value
             builder.NormalizesBooleans = true;
             return builder;
         }

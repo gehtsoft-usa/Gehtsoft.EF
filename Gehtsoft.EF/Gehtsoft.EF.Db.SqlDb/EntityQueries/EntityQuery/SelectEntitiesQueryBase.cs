@@ -85,7 +85,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             set { mSelectBuilder.Limit = value; }
         }
 
-        // How a column is read (Phase 4, step 5): the type and the decoder belong to the column of the result, not to
+        // How a column is read: the type and the decoder belong to the column of the result, not to
         // a position; a reader finds the column by the ordinal the compiled command gives it (DESIGN.md §7.2).
 
         // A projected JSON value whose extracted form differs from the CLR value (bool / DateTime).
@@ -126,7 +126,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         /// <summary>
         /// The value at an ordinal read as its column of the result says: decoded by its decoder (a JSON value, a dynamic
-        /// property), else as the type (the LINQ read path, Phase 6).
+        /// property), else as the type (the LINQ read path).
         /// </summary>
         internal object ReadColumn(int index, Type type)
         {
@@ -291,7 +291,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
         }
 
-        // A reference to a dynamic property of an occurrence of an entity of the query (Phase 5): lowered into a join of
+        // A reference to a dynamic property of an occurrence of an entity of the query: lowered into a join of
         // the side table when the query is compiled.
         private SqlDynamicPropertyRef DynamicPropertyOf(Type entityType, string name, int occurrence, DynamicPropertyValueType type)
             => DynamicPropertyReferences.Of(Where, entityType, name, occurrence, type);
@@ -338,7 +338,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
         }
 
-        // The LINQ adapter (Phase 6): an expression compiled by the LINQ layer added to the resultset, read as the type
+        // The LINQ adapter: an expression compiled by the LINQ layer added to the resultset, read as the type
         // and decoded by the decoder (a dynamic property or a JSON value; see ReadColumn).
         internal void AddToResultset(SqlExpr expression, Type type, ISqlResultDecoder decoder, string alias)
         {
@@ -894,7 +894,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             {
                 if (dynamicNames[i].Item2)
                 {
-                    // read as the column says (Phase 4, step 5): its decoder, else its type
+                    // read as the column says: its decoder, else its type
                     object value;
                     SqlResultColumn column = ColumnAt(i);
                     if (column?.Decoder != null)

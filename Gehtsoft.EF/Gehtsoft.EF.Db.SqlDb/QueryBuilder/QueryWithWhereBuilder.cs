@@ -21,8 +21,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public TableDescriptor Table { get; internal set; }
 
-        // The source of the statement this table is (Phase 2). A table, or a query added by
-        // SelectQueryBuilder.AddTable(AQueryBuilder, …) (Phase 8).
+        // The source of the statement this table is. A table, or a query added by
+        // SelectQueryBuilder.AddTable(AQueryBuilder, …).
         internal SqlSource Source { get; set; }
 
         // The source as a table; null for a query.
@@ -184,7 +184,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return rentity;
         }
 
-        // A source that is not a table (a query, Phase 8): the table describes its result columns.
+        // A source that is not a table (a query): the table describes its result columns.
         internal QueryBuilderEntity AddSource(TableDescriptor table, Func<string, SqlSource> source, TableJoinType joinType)
         {
             string alias = NextAlias;
@@ -263,7 +263,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return AddTable(table, connectingColumn, joinType, connectToTable, connectToColumn);
         }
 
-        // Throws when the table of the column is not in the query, as the alias of the column did (Phase 9 step 2).
+        // Throws when the table of the column is not in the query, as the alias of the column did.
         internal virtual void CheckInQuery(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
         }

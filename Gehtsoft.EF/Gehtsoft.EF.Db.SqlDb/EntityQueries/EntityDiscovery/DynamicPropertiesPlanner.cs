@@ -29,7 +29,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// Whether the condition of the owner statement reads the side table: a dynamic property of the owner, a
         /// reference to the side table or a source of it in a nested statement, or a text leaf, which nothing can look
-        /// into (decision 3 of the Phase 5 plan: such a condition always takes the way that is correct for any condition).
+        /// into (such a condition always takes the way that is correct for any condition).
         /// </summary>
         public static bool ReadsSideTable(EntityDescriptor descriptor, ConditionBuilder ownerWhere)
         {
@@ -84,7 +84,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             from.Source = owner.Target;
             idsSelect.AddToResultset(descriptor.PrimaryKey);
             idsSelect.Where.AddExpression(LogOp.And, ownerWhere.Expression);
-            // the condition holds the dynamic properties of the owner statement: lowered as the select's (Phase 5)
+            // the condition holds the dynamic properties of the owner statement: lowered as the select's
             idsSelect.Marks = owner.Marks;
             return idsSelect;
         }

@@ -6,7 +6,7 @@ using System.Linq;
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
     /// <summary>
-    /// Tree passes of the standard generator (Phase 1, step 5). Each works on one statement (nested statements are
+    /// Tree passes of the standard generator. Each works on one statement (nested statements are
     /// rewritten when they are rendered), never changes its input, and returns the same instance when it has
     /// nothing to do. A rewritten statement shares the sources of the original, so references stay valid, and a
     /// changed result column is a copy linked to the original one.
@@ -70,7 +70,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         // A new select with the CTEs, DISTINCT and paging of the original; the caller fills the rest. A dialect copies
-        // a nested select before it is rendered (and lowered): the copy keeps the mark of the original (Phase 5).
+        // a nested select before it is rendered (and lowered): the copy keeps the mark of the original.
         private static SqlSelect CopyShape(SqlSelect select)
         {
             var result = new SqlSelect
@@ -205,7 +205,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return result;
         }
 
-        // ---- boolean normalisation (Phase 0, spike B) ------------------------------------------------------
+        // ---- boolean normalisation ------------------------------------------------------
 
         /// <summary>
         /// A bool value where a condition is expected becomes <c>(value = @true)</c>; a condition where a value is

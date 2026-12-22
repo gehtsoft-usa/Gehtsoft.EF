@@ -38,7 +38,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         protected TableDescriptor mQueryTableDescriptor;
 
         /// <summary>
-        /// Compiles the walk of the table (Phase 2, step 4): a hierarchy source, which the dialect's generator renders
+        /// Compiles the walk of the table: a hierarchy source, which the dialect's generator renders
         /// as a recursive CTE or CONNECT BY.
         /// </summary>
         [DocgenIgnore]

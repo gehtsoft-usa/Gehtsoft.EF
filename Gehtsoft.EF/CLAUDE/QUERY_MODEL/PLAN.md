@@ -1,7 +1,7 @@
-# Query model — implementation plan (DRAFT for Gate 1)
+# Query model — implementation plan
 
-*Drafted 2026-12-17. Status: **overall plan approved (Gate 1, NG, 2026-12-17).** Phase 0 done
-(`PHASE_0/`); next: `PHASE_1/PHASE_1_PLAN.md`. Implements
+*Drafted 2026-12-17. Status: **overall plan approved (Gate 1, NG, 2026-12-17); phases 0–9 done**
+(`PHASE_N/`, the outcome is in each plan). Implements
 `DESIGN.md` in this folder. Process mirrors the earlier features (dynamic properties, JSON, geo,
 schema catalogue): this overall plan is approved first (Gate 1); then each phase gets its own
 `PHASE_N/PHASE_N_PLAN.md`, approved before the phase is coded; advancing to the next phase is a

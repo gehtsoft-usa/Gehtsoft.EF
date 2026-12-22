@@ -388,7 +388,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
         protected abstract QueryWithWhereBuilder MainBuilder { get; }
 
-        // the items of FROM and the entities of the builder they became (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md rule 2)
+        // the items of FROM and the entities of the builder they became
         private readonly Dictionary<Statement.EntityEntry, QueryBuilderEntity> mSources = new Dictionary<Statement.EntityEntry, QueryBuilderEntity>();
 
         // the nodes of the items of the select list by their aliases
@@ -410,7 +410,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
         /// <summary>
         /// Marks a builder of the runner: a boolean value where a condition is expected is value = true, a condition
-        /// where a value is expected a CASE on the dialects without a boolean value (decision 2 of the plan).
+        /// where a value is expected a CASE on the dialects without a boolean value.
         /// </summary>
         protected static TBuilder Normalizing<TBuilder>(TBuilder builder) where TBuilder : AQueryBuilder
         {
@@ -419,7 +419,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         }
 
         /// <summary>
-        /// A value of the statement, typed as the values were bound before the translation (rule 3 of the plan): <c>int</c>,
+        /// A value of the statement, typed as the values were bound before the translation: <c>int</c>,
         /// <c>double</c>, <c>bool</c> and <c>DateTime</c> as they are, <c>DateTimeOffset</c> as its local time, a null as
         /// a null string, anything else as its text.
         /// </summary>
@@ -444,7 +444,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             }
         }
 
-        /// <summary>A boolean value where a condition is expected is value = true (decision 2 of the plan).</summary>
+        /// <summary>A boolean value where a condition is expected is value = true.</summary>
         protected static SqlExpr AsCondition(SqlExpr expression)
         {
             if (expression != null && !expression.IsCondition && expression.DbType == DbType.Boolean)
@@ -471,7 +471,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             return MainBuilder.Where.ColumnExpression(aggFn, entity, column);
         }
 
-        // the statement of a select of the statement, embedded with its values (rule 4 of the plan)
+        // the statement of a select of the statement, embedded with its values
         private AQueryBuilder Subquery(SqlSelectStatement select)
         {
             SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection);
@@ -479,7 +479,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         }
 
         /// <summary>
-        /// Translates an expression of the statement into a node (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md step 4):
+        /// Translates an expression of the statement into a node:
         /// a field is the column of the source it was resolved against, a constant or a global parameter a value. Null
         /// where nothing can be made of the expression (a global parameter with no value, an unknown function), for
         /// the caller to report.

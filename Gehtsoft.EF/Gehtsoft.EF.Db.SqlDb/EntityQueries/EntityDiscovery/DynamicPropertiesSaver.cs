@@ -12,7 +12,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     /// and the statements that write property rows. Which rows to write, in which plan, is decided by
     /// <see cref="DynamicPropertiesPlanner"/>.
     ///
-    /// Every value of a statement is a value node (CLAUDE/QUERY_MODEL/PHASE_5/PHASE_5_PLAN.md, rule 1): a node written in
+    /// Every value of a statement is a value node: a node written in
     /// several statements of one command (the owner of the rows, the name of a property) is one parameter of the
     /// command, named by the generator.
     /// </summary>

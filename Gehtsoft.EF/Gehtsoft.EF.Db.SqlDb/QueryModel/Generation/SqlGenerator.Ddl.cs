@@ -9,7 +9,7 @@ using Gehtsoft.EF.Entities;
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
     /// <summary>
-    /// The DDL part of the generator (DESIGN.md §10.2, Phase 3 plan §4): a DDL operation becomes an ordered list of
+    /// The DDL part of the generator (DESIGN.md §10.2): a DDL operation becomes an ordered list of
     /// steps, rendered with normal quoting; packaging makes commands of the steps. The standard rendering is what the
     /// base DDL builders wrote; a dialect overrides what differs.
     /// </summary>
@@ -42,7 +42,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return steps;
         }
 
-        // ---- packaging (Phase 3 plan, rule 3) -------------------------------------------------------------
+        // ---- packaging -------------------------------------------------------------
 
         /// <summary>Makes commands of the steps.</summary>
         public CompiledScript Package(IReadOnlyList<SqlDdlStep> steps, SqlScriptPackaging packaging)
@@ -140,7 +140,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// A dynamic statement as it goes inside the dialect's statement-in-block markers. The standard has no such
-        /// markers; Oracle doubles the quotes for <c>EXECUTE IMMEDIATE '…'</c> (Phase 3 plan, rule 1).
+        /// markers; Oracle doubles the quotes for <c>EXECUTE IMMEDIATE '…'</c>.
         /// </summary>
         protected virtual string QuoteInBlock(string statement) => statement;
 

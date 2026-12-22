@@ -10,7 +10,7 @@ namespace Gehtsoft.EF.Db.SqliteDb
         // The query-model generator of this dialect (CLAUDE/QUERY_MODEL).
         internal override SqlDb.QueryModel.SqlGenerator CreateGenerator() => new SqliteSqlGenerator(this);
 
-        // A comparison is a value (0 / 1) and a value a condition in SQLite (Phase 0, spike B).
+        // A comparison is a value (0 / 1) and a value a condition in SQLite.
         internal override bool BooleanIsValue => true;
 
         /// <summary>

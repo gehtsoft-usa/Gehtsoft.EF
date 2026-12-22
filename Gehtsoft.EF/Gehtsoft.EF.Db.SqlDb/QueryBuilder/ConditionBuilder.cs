@@ -44,7 +44,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         private readonly LogOp mLogOp;
         private CmpOp? mCmpOp = null;
 
-        // The two sides as expressions of the model (Phase 2, step 1).
+        // The two sides as expressions of the model.
         internal SqlExpr Right { get; set; }
 
         internal SqlExpr Left { get; set; }
@@ -267,7 +267,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public SingleConditionBuilder Query(AQueryBuilder builder)
         {
             SqlQueryStatement statement = ConditionBuilder.Embeddable(builder, nameof(builder));
-            // the statement is embedded (Phase 4, step 4); the builder is prepared, as before
+            // the statement is embedded; the builder is prepared, as before
             builder.PrepareEmbedded(statement, false);
             return SetSide(new SqlSubquery(statement));
         }
@@ -760,7 +760,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public class ConditionBuilder : IOpBracketAcceptor
     {
         // One frame per open group, the outermost first: the conditions of the group with the operation that joins
-        // each to the one before it (Phase 2, step 1). A frame becomes an expression by SQL precedence, which is what
+        // each to the one before it. A frame becomes an expression by SQL precedence, which is what
         // the flat text built here before meant.
         private sealed class Frame
         {
@@ -803,7 +803,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         internal void SetCurrentSignleConditionBuilder(SingleConditionBuilder singleConditionBuilder)
         {
-            // a new condition is a change: it throws when it starts, not when it would be pushed (Phase 4, step 8)
+            // a new condition is a change: it throws when it starts, not when it would be pushed
             if (singleConditionBuilder != null)
                 BeforeChange();
             if (mCurrentSingleConditionBuilder != null)
@@ -900,7 +900,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             }
         }
 
-        // A change of a builder whose change would be lost throws (Phase 4, step 8).
+        // A change of a builder whose change would be lost throws.
         internal void BeforeChange() => (InfoProvider as AQueryBuilder)?.BeforeChange();
 
         /// <summary>Adds a condition of the model, joined to the conditions before it by <paramref name="logOp"/>.</summary>
@@ -948,7 +948,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return terms.Count == 1 ? terms[0] : new SqlLogical(SqlLogicalOp.Or, terms);
         }
 
-        // A group the caller wrote keeps its parentheses (Phase 2 plan, rule 2); a single condition needs none.
+        // A group the caller wrote keeps its parentheses; a single condition needs none.
         private static SqlExpr Group(SqlExpr condition) =>
             condition is SqlLogical logical ? new SqlLogical(logical.Op, logical.Operands, true) : condition;
 
@@ -1032,7 +1032,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     }
 
     /// <summary>
-    /// A query builder that knows the sources of its statement (Phase 2): it gives a condition a column reference
+    /// A query builder that knows the sources of its statement: it gives a condition a column reference
     /// instead of the text of an alias.
     /// </summary>
     internal interface ISqlColumnSource

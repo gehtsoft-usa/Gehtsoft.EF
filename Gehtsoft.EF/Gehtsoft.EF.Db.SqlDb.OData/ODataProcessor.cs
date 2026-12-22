@@ -216,8 +216,8 @@ namespace Gehtsoft.EF.Db.SqlDb.OData
                         }
                     }
 
-                    // the page is read: the connection is free for the count of $count=true (decision 9 of
-                    // CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md; only SQLite took a second command while a reader is open)
+                    // the page is read: the connection is free for the count of $count=true (only SQLite
+                    // takes a second command while a reader is open)
                     query.CloseReader();
 
                     string segment = oDataToQuery.MainEntityDescriptor.EntityType.Name;

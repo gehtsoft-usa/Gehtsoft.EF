@@ -94,8 +94,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     }
 
     /// <summary>
-    /// Creates a view. Its body is the text of a select builder, taken when the view is compiled, as subqueries
-    /// are until Phase 4 (Phase 3 plan, decision 2).
+    /// Creates a view. Its body is a statement of the model (<see cref="Query"/>) or a text written as it is
+    /// (<see cref="Body"/>).
     /// </summary>
     internal sealed class SqlCreateView : SqlDdlStatement
     {
@@ -105,7 +105,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             Body = body ?? throw new ArgumentNullException(nameof(body));
         }
 
-        /// <summary>A view whose body is a statement of the model, written when the DDL is (Phase 4).</summary>
+        /// <summary>A view whose body is a statement of the model, written when the DDL is.</summary>
         public SqlCreateView(string name, SqlQueryStatement query)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -238,7 +238,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     }
 
     /// <summary>
-    /// One statement of a DDL operation (Phase 3 plan, rule 2), rendered with normal quoting as it would be sent on
+    /// One statement of a DDL operation, rendered with normal quoting as it would be sent on
     /// its own. <see cref="Direct"/>: a statement of a block itself (the sub-texts of <c>MultiSqlQueryBuilder</c>);
     /// otherwise dynamic (on Oracle run through <c>EXECUTE IMMEDIATE</c>). <see cref="IgnoreErrors"/>: the dialect's
     /// "if exists" is to ignore the statement's error (Oracle).
@@ -259,7 +259,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public override string ToString() => Text;
     }
 
-    /// <summary>How the steps of a script become commands (Phase 3 plan, rule 3).</summary>
+    /// <summary>How the steps of a script become commands.</summary>
     internal enum SqlScriptPackaging
     {
         /// <summary>One command: the dialect's block around the steps, each terminated.</summary>

@@ -8,7 +8,7 @@ using Gehtsoft.EF.Entities;
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 {
     /// <summary>
-    /// Lowers the dynamic-property references of a statement (DESIGN.md §7.1, Phase 5): it returns a statement without
+    /// Lowers the dynamic-property references of a statement (DESIGN.md §7.1): it returns a statement without
     /// them and never changes its input. The references name it to the generator, which calls it first for a statement its builder marked
     /// (<see cref="SqlStatement.NeedsLowering"/>); a nested statement is lowered when it is rendered, by its own mark.
     /// </summary>
@@ -81,7 +81,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
 
             // a comparison under a NOT is joined too: an owner without the property makes it unknown, as a column
-            // that is null does, so NOT does not select the owner (DESIGN.md §7.1, Phase 5 step 3)
+            // that is null does, so NOT does not select the owner (DESIGN.md §7.1)
             void JoinOutsideComparisons(SqlExpr expression, bool negated)
             {
                 if (expression == null)

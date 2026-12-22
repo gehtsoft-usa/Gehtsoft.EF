@@ -110,7 +110,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Builds the INSERT of the model and compiles it (Phase 2, step 5). The autoincrement column is left to the
+        /// Builds the INSERT of the model and compiles it. The autoincrement column is left to the
         /// dialect (a sequence on Oracle) or to the database, unless the keys are given explicitly; how the generated
         /// key comes back is the dialect's.
         /// </summary>

@@ -9,36 +9,37 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public static readonly SqlCompileOptions Default = new SqlCompileOptions();
 
         /// <summary>
-        /// How the facades of Phase 2 compile: booleans not normalised (nothing would bind the values), no freezing. Shared: never change it.
+        /// How the builders compile: only the text is read, booleans are not normalised (nothing would bind the values), nothing is
+        /// frozen. Shared: never change it.
         /// </summary>
         public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true, TextOnly = true };
 
         /// <summary>
-        /// How the facades compile when an entity query executes the command (Phase 4): as <see cref="Facade"/>, with
+        /// How the builders compile when an entity query executes the command: as <see cref="Facade"/>, with
         /// the result columns described. Shared: never change it.
         /// </summary>
         public static readonly SqlCompileOptions Entity = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true };
 
         /// <summary>
-        /// Freeze the statement when it is compiled, so that a later change throws. Off until Phase 4
-        /// (PLAN.md §1.3): today the builders render again after a change.
+        /// Freeze the statement when it is compiled, so that a later change throws. Off by default: a builder may be
+        /// changed and prepared again.
         /// </summary>
         public bool Freeze { get; set; }
 
         /// <summary>
-        /// Apply the boolean normalisation (DESIGN.md §9.2). The facades of Phase 2 turn it off: it binds values, and
-        /// a command compiled to text has no way to carry them (Phase 2 plan, §2).
+        /// Apply the boolean normalisation (DESIGN.md §9.2). The builders turn it off: it binds values, and
+        /// a command read as text has no way to carry them.
         /// </summary>
         public bool NormalizeBooleans { get; set; } = true;
 
         /// <summary>
         /// TRANSITIONAL: lay out UPDATE and INSERT the way the builders did (<c>SET column=value</c>,
-        /// <c>INSERT INTO t ( a, b) VALUES (x, y ) </c>); existing tests compare that text (Phase 2, steps 3 and 5).
+        /// <c>INSERT INTO t ( a, b) VALUES (x, y ) </c>); existing tests compare that text.
         /// Off: <c>column = value</c>, <c>(a, b) VALUES (x, y)</c>.
         /// </summary>
         public bool BuilderLayout { get; set; }
 
-        /// <summary>The caller reads only the text (the facades of Phase 2): the result columns are not described.</summary>
+        /// <summary>The caller reads only the text (<see cref="Facade"/>): the result columns are not described.</summary>
         public bool TextOnly { get; set; }
 
         /// <summary>
@@ -163,8 +164,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string GeneratedKeyParameter { get; }
 
         /// <summary>
-        /// Problems found while compiling that do not stop it; none since Phase 4, step 7 (a reference to a source
-        /// out of scope throws). To go with the transitional text in Phase 9.
+        /// Problems found while compiling that do not stop it; always empty: a reference to a source out of scope throws.
         /// </summary>
         public IReadOnlyList<string> Diagnostics { get; }
 

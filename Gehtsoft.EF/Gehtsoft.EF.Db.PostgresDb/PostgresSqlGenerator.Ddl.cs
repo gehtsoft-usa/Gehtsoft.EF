@@ -5,7 +5,7 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 
 namespace Gehtsoft.EF.Db.PostgresDb
 {
-    /// <summary>The DDL of PostgreSQL (Phase 3 plan §4).</summary>
+    /// <summary>The DDL of PostgreSQL.</summary>
     internal partial class PostgresSqlGenerator
     {
         // serial types carry the autoincrement (TypeName)

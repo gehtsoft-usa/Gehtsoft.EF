@@ -7,7 +7,7 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 
 namespace Gehtsoft.EF.Db.MssqlDb
 {
-    /// <summary>The DDL of SQL Server (Phase 3 plan §4).</summary>
+    /// <summary>The DDL of SQL Server.</summary>
     internal partial class MssqlSqlGenerator
     {
         // the identity is part of the type (TypeName)

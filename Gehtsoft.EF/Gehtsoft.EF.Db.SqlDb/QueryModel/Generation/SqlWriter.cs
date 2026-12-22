@@ -62,7 +62,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         internal ISqlExprVisitor Visitor { get; set; }
 
         public IReadOnlyList<CompiledParameter> Parameters => (IReadOnlyList<CompiledParameter>)mParameters ?? Array.Empty<CompiledParameter>();
-        // Nothing is reported any more: a source or a CTE out of scope throws (Phase 4, step 7).
+        // Nothing is reported any more: a source or a CTE out of scope throws.
         public IReadOnlyList<string> Diagnostics => Array.Empty<string>();
 
         // Adds a parameter unless one of the name is there.
@@ -146,7 +146,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             mNames.Add(new KeyValuePair<object, string>(key, name));
         }
 
-        // ---- the names the generator gives (Phase 9 step 3, decision 2) ----------------------------------
+        // ---- the names the generator gives ----------------------------------
         //
         // A source is named by its preferred name, the one its builder gave it (entity0, entity1 … in the order the
         // builder added them), unless another node of the command has it already; otherwise, and for a source
@@ -237,7 +237,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The alias of a source, looked up from the innermost scope out. A source that is in no enclosing scope is
-        /// an error (Phase 4, step 7): the statement refers to a table of another query, or a correlated reference
+        /// an error: the statement refers to a table of another query, or a correlated reference
         /// is used outside the subquery it belongs to.
         /// </summary>
         public string AliasOf(SqlSource source)
@@ -305,7 +305,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// A parameter the caller binds: its name as the node has it. The name is recorded in every compile, a text-only one
-        /// too, so that a statement of a plan is given the caller's parameters it uses (Phase 9 step 5).
+        /// too, so that a statement of a plan is given the caller's parameters it uses.
         /// </summary>
         public string NamedParameter(SqlParam param)
         {
@@ -328,7 +328,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     }
 
     /// <summary>
-    /// A reference to a table (or a CTE) that is neither in the query nor in a query that encloses it (Phase 4, step 7).
+    /// A reference to a table (or a CTE) that is neither in the query nor in a query that encloses it.
     /// </summary>
     internal sealed class SqlScopeException : InvalidOperationException
     {

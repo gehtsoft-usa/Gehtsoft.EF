@@ -37,7 +37,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
         }
 
-        // the column given: one named after its source (an entity read, Phase 9 step 1)
+        // the column given: one named after its source (an entity read)
         internal SelectQueryBuilderResultsetItem(SqlExpr node, SqlResultColumn column, bool aggregate, DbType type)
         {
             Node = node;
@@ -46,10 +46,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             Column = column;
         }
 
-        // The expression as a node of the model (Phase 2).
+        // The expression as a node of the model.
         internal SqlExpr Node { get; }
 
-        // The column of the result this item is (Phase 4, step 5): one object for the life of the builder, in every
+        // The column of the result this item is: one object for the life of the builder, in every
         // statement built from it, so that a reader holds it and the compiled command gives its ordinal.
         internal SqlResultColumn Column { get; }
     }
@@ -88,7 +88,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return GetEnumerator();
         }
 
-        // the builder whose resultset this is: a change of a frozen builder throws (Phase 4, step 8)
+        // the builder whose resultset this is: a change of a frozen builder throws
         internal AQueryBuilder Owner { get; set; }
 
         internal void Add(SelectQueryBuilderResultsetItem item)
@@ -118,7 +118,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             Direction = direction;
         }
 
-        // The expression as a node of the model (Phase 2).
+        // The expression as a node of the model.
         internal SqlExpr Node { get; }
     }
 
@@ -141,7 +141,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         public SelectQueryBuilderByItem this[int index] => mList[index];
 
-        // the builder whose clause this is: a change of a frozen builder throws (Phase 4, step 8)
+        // the builder whose clause this is: a change of a frozen builder throws
         internal AQueryBuilder Owner { get; set; }
 
         internal void Add(SelectQueryBuilderByItem item)
@@ -424,7 +424,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(SelectQueryBuilder query, DbType type, string alias = null)
         {
-            // the query's statement is embedded (Phase 4, step 4), not its text; the query is prepared, as before
+            // the query's statement is embedded, not its text; the query is prepared, as before
             SqlQueryStatement statement = query.StatementToEmbed();
             query.PrepareEmbedded(statement, string.IsNullOrEmpty(query.Query));
             AddSubqueryToResultset(statement, type, alias);
@@ -553,16 +553,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return new SqlGeoFunction(SqlGeoFunctionId.AsBinary, a: node);
         }
 
-        /// <summary>
-        /// Adds a geometry column of the specified table to the resultset. With
-        /// <see cref="GeometryValueForm.Wkb"/> (the default) the column is wrapped in the dialect's WKB
-        /// output function, so a portable WKB <c>byte[]</c> is returned - the raw column is never selected
-        /// (SpatiaLite stores a modified WKB BLOB, and every provider returns a different native object).
-        /// With <see cref="GeometryValueForm.Native"/> the raw native geometry is selected unwrapped, for
-        /// use as a server-side operand (for example a subquery feeding a geometry predicate); such a
-        /// value is not portably readable on the client.
-        /// </summary>
-        // The column of an entity read, named after its source (<source>_<column>, decision 3 of Phase 9): the name is
+        // The column of an entity read, named after its source (<source>_<column>): the name is
         // the source's, not a text made of its alias.
         internal void AddToResultsetNamedAfterSource(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
@@ -577,6 +568,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mResultset.Add(new SelectQueryBuilderResultsetItem(node, SqlResultColumn.NamedAfter(node, entity.Source, column.Name, DbType.Binary), false, DbType.Binary));
         }
 
+        /// <summary>
+        /// Adds a geometry column of the specified table to the resultset. With
+        /// <see cref="GeometryValueForm.Wkb"/> (the default) the column is wrapped in the dialect's WKB
+        /// output function, so a portable WKB <c>byte[]</c> is returned - the raw column is never selected
+        /// (SpatiaLite stores a modified WKB BLOB, and every provider returns a different native object).
+        /// With <see cref="GeometryValueForm.Native"/> the raw native geometry is selected unwrapped, for
+        /// use as a server-side operand (for example a subquery feeding a geometry predicate); such a
+        /// value is not portably readable on the client.
+        /// </summary>
         public virtual void AddGeometryValueToResultset(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string alias = null, GeometryValueForm form = GeometryValueForm.Wkb)
         {
             if (alias == null)
@@ -748,7 +748,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// The statement of the model the builder describes (Phase 2, step 2). Built anew on each call from the
+        /// The statement of the model the builder describes. Built anew on each call from the
         /// builder's state; it shares the sources of the builder, so each statement built names them the same.
         /// </summary>
         internal SqlSelect BuildStatement(bool paging)
@@ -950,7 +950,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (mBuilders.Count < 2)
                 throw new InvalidOperationException("At least two select builders must be added to the query");
 
-            // Phase 2, step 5: a union of the parts' statements, ordered by the columns of the first part
+            // a union of the parts' statements, ordered by the columns of the first part
             var union = new SqlUnion();
             foreach (Tuple<bool, SelectQueryBuilder> part in mBuilders)
             {

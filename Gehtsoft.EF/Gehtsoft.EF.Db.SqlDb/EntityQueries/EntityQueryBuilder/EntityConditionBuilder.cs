@@ -22,7 +22,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
     /// <summary>
     /// The condition of an entity query builder: the low-level condition and the resolution of the entity's properties.
-    /// Its string API went in Phase 7 step 2 (CLAUDE/QUERY_MODEL/PHASE_7/PHASE_7_PLAN.md); FTS, its last user, builds nodes.
     /// </summary>
     internal class EntityConditionBuilder
     {

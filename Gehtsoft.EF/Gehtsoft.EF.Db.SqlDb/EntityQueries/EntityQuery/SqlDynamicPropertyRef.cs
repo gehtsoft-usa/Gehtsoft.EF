@@ -42,7 +42,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         /// <summary>
         /// The name as the value the lowering compares the name column with: one node for the life of the reference,
-        /// so a statement rendered twice in one command binds it once (Phase 5 plan, rule 1).
+        /// so a statement rendered twice in one command binds it once.
         /// </summary>
         public SqlValue NameValue { get; }
 

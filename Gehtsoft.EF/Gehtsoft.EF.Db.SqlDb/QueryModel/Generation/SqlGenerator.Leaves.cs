@@ -7,7 +7,7 @@ using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 {
-    // The leaf renderers of the dialect (DESIGN.md §9.5): moved here from the language specifics (Phase 9 step 4).
+    // The leaf renderers of the dialect (DESIGN.md §9.5): moved here from the language specifics.
     internal partial class SqlGenerator
     {
         /// <summary>

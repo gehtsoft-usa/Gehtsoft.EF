@@ -141,9 +141,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
 
         /// <summary>
-        /// Embeds an entity select into this query (Phase 4, step 4): its statement as it is now, with the conditions
+        /// Embeds an entity select into this query: its statement as it is now, with the conditions
         /// being written pushed; its values travel in the statement. The parameters bound on it by name (the caller's
-        /// own, or the root of a tree select) are bound here too, those its statement uses (Phase 9 step 5).
+        /// own, or the root of a tree select) are bound here too, those its statement uses.
         /// </summary>
         internal SqlQueryStatement Embed(SelectEntitiesQueryBase query)
         {
@@ -155,7 +155,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return statement;
         }
 
-        // ---- the adapters of the LINQ compiler (Phase 6): what it needs of the query, as nodes ----
+        // ---- the adapters of the LINQ compiler: what it needs of the query, as nodes ----
 
         /// <summary>A column of an entity of this query or of an enclosing one, as a reference to its source.</summary>
         internal static SqlExpr ColumnOf(EntityQueryWithWhereBuilder.EntityQueryItem item)

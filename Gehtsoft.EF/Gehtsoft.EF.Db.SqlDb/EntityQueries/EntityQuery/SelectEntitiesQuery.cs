@@ -259,7 +259,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return collection;
         }
 
-        // the binder of the entity, its rules given the ordinals of the command being read (Phase 4, step 5)
+        // the binder of the entity, its rules given the ordinals of the command being read
         private SelectQueryResultBinder Binder
         {
             get

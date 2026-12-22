@@ -14,8 +14,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     /// <remarks>
     /// Stateless: one instance per dialect; the state of a compilation is in <see cref="SqlWriter"/>.
-    /// In Phase 1 the leaves that differ per database (functions, JSON, geometry) are delegated to the string
-    /// methods of <see cref="SqlDbLanguageSpecifics"/>.
+    /// The leaves that differ per database (functions, JSON, geometry) are virtual methods given the text of their
+    /// operands, in the Leaves part; what a dialect supports is told by <see cref="SqlDbLanguageSpecifics"/>.
     /// </remarks>
     internal partial class SqlGenerator
     {
@@ -28,7 +28,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         public SqlDbLanguageSpecifics Specifics { get; }
 
-        /// <summary>The text the dialect writes before the name of a parameter (Phase 8: read by the tests that expect it).</summary>
+        /// <summary>The text the dialect writes before the name of a parameter (read by the tests that expect it).</summary>
         public string ParameterPrefix => ParameterInQueryPrefix;
 
         /// <summary>The keyword the dialect writes between a table and its alias; empty or null when it writes none.</summary>
@@ -67,7 +67,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         // How the command hands back the key the database generates: only an insert that asks for it, the way the
-        // dialect does it (Phase 4 decision 4).
+        // dialect does it.
         private SqlGeneratedKeyStyle GeneratedKeyOf(SqlStatement statement)
         {
             if (!(statement is SqlInsert insert) || !insert.ReturnGeneratedKey)
@@ -97,7 +97,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The walk of a hierarchy as a query of its own: its rows (id, parent, level) as the dialect selects them, not
-        /// wrapped in a derived table, as the hierarchical builder wrote it (Phase 2, step 4).
+        /// wrapped in a derived table, as the hierarchical builder wrote it.
         /// </summary>
         public CompiledCommand CompileHierarchy(SqlHierarchySource hierarchy, SqlCompileOptions options = null)
         {
@@ -116,7 +116,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The text of one expression on its own, outside any statement, for the parts of the string API that
-        /// return text (Phase 2 plan, step 0). A source is named by its preferred name, or by the generator in the
+        /// return text. A source is named by its preferred name, or by the generator in the
         /// order met; a source in no scope is not a diagnostic here.
         /// </summary>
         public string ExpressionText(SqlExpr expression, SqlCompileOptions options = null)
@@ -399,7 +399,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
 
         /// <summary>
         /// The standard form of a hierarchy: a recursive CTE inside a derived table. Valid where a derived table may
-        /// have its own WITH (SQLite, PostgreSQL); other dialects override it (Phase 2).
+        /// have its own WITH (SQLite, PostgreSQL); other dialects override it.
         /// </summary>
         protected virtual void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w)
         {

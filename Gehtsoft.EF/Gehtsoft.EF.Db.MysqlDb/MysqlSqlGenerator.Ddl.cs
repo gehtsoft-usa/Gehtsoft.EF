@@ -7,7 +7,7 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 
 namespace Gehtsoft.EF.Db.MysqlDb
 {
-    /// <summary>The DDL of MySQL 8 and MariaDB (Phase 3 plan §4); they differ in the guarded index drop.</summary>
+    /// <summary>The DDL of MySQL 8 and MariaDB; they differ in the guarded index drop.</summary>
     internal partial class MysqlSqlGenerator
     {
         protected override string AutoincrementKeyword => " AUTO_INCREMENT";

@@ -1,6 +1,6 @@
-# Phase 0 — Baseline, harness, spike (plan, DRAFT)
+# Phase 0 — Baseline, harness, spike (plan)
 
-*Drafted 2026-12-17; approved and carried out the same day. Status: **done, awaiting the gate to Phase 1** (§7). Part of `../PLAN.md` (approved,
+*Drafted 2026-12-17; approved and carried out the same day. Status: **done** (§7). Part of `../PLAN.md` (approved,
 Gate 1). The rules of `../PLAN.md` §1 apply, in particular §1.2: existing tests are not changed
 without NG's explicit permission; new tests go into new files.*
 

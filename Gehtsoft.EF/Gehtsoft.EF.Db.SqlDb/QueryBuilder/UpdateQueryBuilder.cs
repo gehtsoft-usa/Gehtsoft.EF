@@ -15,7 +15,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class UpdateQueryBuilder : SingleTableQueryWithWhereBuilder
     {
-        // The assignments of the statement (Phase 2, step 3); text the caller writes is transitional text.
+        // The assignments of the statement.
         private readonly List<SqlAssignment> mFieldSet = new List<SqlAssignment>();
 
         protected internal UpdateQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor table) : base(specifics, table)
@@ -27,7 +27,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         public bool IsFieldsetEmpty => mFieldSet.Count == 0;
 
-        // a change of a frozen builder throws (Phase 4, step 8)
+        // a change of a frozen builder throws
         private void AddAssignment(SqlAssignment assignment)
         {
             BeforeChange();

@@ -39,7 +39,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             cascade.PrepareQuery();
             mQuery.CommandText = cascade.Query;
             mQuery.UseCompiled(cascade.Compiled);
-            // the command is set once: a change of the builder from now on would be lost (Phase 4, step 8)
+            // the command is set once: a change of the builder from now on would be lost
             mBuilder.QueryBuilder.Freeze("the entity query is compiled");
         }
 

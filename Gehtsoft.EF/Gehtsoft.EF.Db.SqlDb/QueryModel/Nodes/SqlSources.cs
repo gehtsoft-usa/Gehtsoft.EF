@@ -17,7 +17,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
-        /// The alias the generator gives the source unless another node of the command has it (Phase 9 step 3): the
+        /// The alias the generator gives the source unless another node of the command has it: the
         /// name its builder chose (entity0, entity1 … in the order the builder added its sources). Null: the
         /// generator names it.
         /// </summary>

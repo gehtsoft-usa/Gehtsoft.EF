@@ -6,8 +6,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <summary>
     /// The names a caller gives that the generator writes into the SQL as they are: the name of a result column, of a
     /// parameter and of a function (DESIGN.md §12). They are checked when the node is made, whatever the injection
-    /// policy, so no text of the caller reaches the SQL through a name (Phase 9 step 5; until then the builders
-    /// checked them for quotes and semicolons, under the policy).
+    /// policy, so no text of the caller reaches the SQL through a name.
     /// </summary>
     internal static class SqlNames
     {

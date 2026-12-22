@@ -13,7 +13,7 @@ using Gehtsoft.EF.Entities;
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 {
     /// <summary>
-    /// Translates a LINQ expression into a node of the query model (CLAUDE/QUERY_MODEL/PHASE_6/PHASE_6_PLAN.md step 2):
+    /// Translates a LINQ expression into a node of the query model (CLAUDE/QUERY_MODEL):
     /// it decides what the expression means in SQL and never writes text; the generator renders the node.
     /// </summary>
     /// <remarks>
@@ -59,7 +59,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
         public ExpressionCompiler(ConditionEntityQueryBase query)
         {
             mQuery = query;
-            // the statements of the query hold LINQ expressions: the generator normalises their booleans (decision 3)
+            // the statements of the query hold LINQ expressions: the generator normalises their booleans
             query.EntityQueryBuilder.QueryBuilder.NormalizesBooleans = true;
         }
 

@@ -5,7 +5,7 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 {
     /// <summary>
-    /// What the DDL builders share as facades over the generator (Phase 3 plan, step 2): the builder states the
+    /// What the DDL builders share as facades over the generator: the builder states the
     /// operations; the dialect's generator renders and packages them.
     /// </summary>
     internal static class DdlFacade

@@ -41,7 +41,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Builds the INSERT of the rows of the select and compiles it (Phase 2, step 5). The select is built as it is
+        /// Builds the INSERT of the rows of the select and compiles it. The select is built as it is
         /// now; it is not changed (on Oracle the sequence column is added to a copy).
         /// </summary>
         [DocgenIgnore]

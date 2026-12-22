@@ -36,7 +36,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public abstract string Query { get; }
 
         /// <summary>
-        /// TRANSITIONAL (Phase 2 plan, rule 4): the text the dialect put in front of the statement when it was last
+        /// TRANSITIONAL: the text the dialect put in front of the statement when it was last
         /// compiled (MSSQL moves the CTE of a hierarchy there), or null. A query that takes this builder as a text
         /// subquery takes the prefix as its own.
         /// </summary>
@@ -44,7 +44,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         /// <summary>
         /// The command of the last <see cref="PrepareQuery"/> when the builder is a facade over the query model
-        /// (CLAUDE/QUERY_MODEL), or null for a builder that produces text only. Entity queries execute it (Phase 4).
+        /// (CLAUDE/QUERY_MODEL), or null for a builder that produces text only. Entity queries execute it.
         /// </summary>
         internal QueryModel.CompiledCommand Compiled { get; set; }
 
@@ -74,7 +74,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// The builder holds an expression of the LINQ compiler (Phase 6, decision 3); the statements it builds are marked,
+        /// The builder holds an expression of the LINQ compiler; the statements it builds are marked,
         /// so the generator normalises their booleans. Set by the LINQ compiler.
         /// </summary>
         internal bool NormalizesBooleans
@@ -84,7 +84,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// The statement of the query as it is now, for a query that embeds this one (a subquery, Phase 4 step 4):
+        /// The statement of the query as it is now, for a query that embeds this one (a subquery):
         /// built anew from the builder's state, so it means what the text of the builder means now; its values go
         /// with it. Null for a builder that produces text only, which is embedded as its text.
         /// </summary>
@@ -96,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal Action BeforeEmbed { get; set; }
 
-        // ---- the freeze (Phase 4, step 8) -----------------------------------------------------------------
+        // ---- the freeze -----------------------------------------------------------------
 
         // why a change would be lost now: null while the builder may change
         private string mFrozenBy;
@@ -111,7 +111,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                 mFrozenBy = reason;
         }
 
-        /// <summary>Whether a change of the builder would be lost (Phase 4, step 8).</summary>
+        /// <summary>Whether a change of the builder would be lost.</summary>
         internal bool IsFrozen => mFrozenBy != null;
 
         /// <summary>Called by everything that changes the builder: a change of a frozen builder throws.</summary>
@@ -125,7 +125,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         /// <summary>
         /// The statement of the builder for a query that embeds it; the builder is frozen from now on, as a change
-        /// would not reach the query that embeds it (Phase 4, step 8). Null for a text-only builder.
+        /// would not reach the query that embeds it. Null for a text-only builder.
         /// </summary>
         internal QueryModel.SqlQueryStatement StatementToEmbed()
         {
@@ -137,7 +137,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         /// <summary>
         /// The text of the statement of the builder as it is embedded in another query, for the renderers asked first: a
-        /// correlated reference to the enclosing query is named, not an error (Phase 4, step 7). Null for a
+        /// correlated reference to the enclosing query is named, not an error. Null for a
         /// text-only builder.
         /// </summary>
         internal string EmbeddedText(QueryModel.SqlQueryStatement statement) =>
@@ -145,7 +145,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         /// <summary>
         /// Prepares the builder as embedding it always did, and gives its text; a builder that refers to the query
-        /// that encloses it cannot be compiled alone (Phase 4, step 7), and its text is then made as it reads inside
+        /// that encloses it cannot be compiled alone, and its text is then made as it reads inside
         /// that query.
         /// </summary>
         /// <param name="statement">The statement of the builder that is embedded.</param>

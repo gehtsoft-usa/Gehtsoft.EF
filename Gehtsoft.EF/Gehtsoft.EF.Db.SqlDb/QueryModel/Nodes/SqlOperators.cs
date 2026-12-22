@@ -105,7 +105,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <param name="op">AND or OR.</param>
         /// <param name="operands">Two or more conditions.</param>
         /// <param name="parenthesized">
-        /// Always rendered in parentheses: a group the caller wrote explicitly (Phase 2 plan, rule 2). It does not
+        /// Always rendered in parentheses: a group the caller wrote explicitly. It does not
         /// change the meaning, so it is not part of equality.
         /// </param>
         public SqlLogical(SqlLogicalOp op, IEnumerable<SqlExpr> operands, bool parenthesized)

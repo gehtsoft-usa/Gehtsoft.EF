@@ -8,7 +8,7 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 namespace Gehtsoft.EF.Db.SqliteDb
 {
     /// <summary>
-    /// The DDL of SQLite with SpatiaLite (Phase 3 plan §4): a geometry column is registered, not declared; a column
+    /// The DDL of SQLite with SpatiaLite: a geometry column is registered, not declared; a column
     /// added by ALTER carries its reference inline; a column cannot be dropped.
     /// </summary>
     internal partial class SqliteSqlGenerator

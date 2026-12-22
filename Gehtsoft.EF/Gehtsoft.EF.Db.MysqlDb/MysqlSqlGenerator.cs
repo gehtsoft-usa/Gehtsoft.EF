@@ -5,8 +5,8 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 namespace Gehtsoft.EF.Db.MysqlDb
 {
     /// <summary>
-    /// The MySQL / MariaDB generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix,
-    /// alias keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
+    /// The MySQL / MariaDB generator of the query model (CLAUDE/QUERY_MODEL): what the dialect writes in its own way.
+    /// Its leaves (functions, JSON, geometry) are in the Leaves part, its DDL in the Ddl part.
     /// </summary>
     internal partial class MysqlSqlGenerator : SqlGenerator
     {
@@ -57,7 +57,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
         /// target table ... for update in FROM clause"). When a SET subquery scans the update target, that source is
         /// read through a derived table (<c>FROM (SELECT * FROM &lt;target&gt;) AS &lt;alias&gt;</c>): the materialized
         /// copy is no longer the target table, so the restriction does not apply, while a correlated reference to the
-        /// outer target is left untouched. As the MySQL 8 update builder did, now on the statement (Phase 4, step 4).
+        /// outer target is left untouched. As the MySQL 8 update builder did, now on the statement.
         /// </summary>
         private static SqlExpr ReadTargetThroughDerivedTable(SqlExpr expr, TableDescriptor target)
         {

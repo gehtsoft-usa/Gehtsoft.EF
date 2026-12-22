@@ -4,8 +4,8 @@ using Gehtsoft.EF.Db.SqlDb.QueryModel;
 namespace Gehtsoft.EF.Db.SqliteDb
 {
     /// <summary>
-    /// The SQLite generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix, alias
-    /// keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
+    /// The SQLite generator of the query model (CLAUDE/QUERY_MODEL): what the dialect writes in its own way.
+    /// Its leaves (functions, JSON, geometry) are in the Leaves part, its DDL in the Ddl part.
     /// </summary>
     internal partial class SqliteSqlGenerator : SqlGenerator
     {

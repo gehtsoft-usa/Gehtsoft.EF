@@ -73,7 +73,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return this;
         }
 
-        // A column of the query as a side: a reference to its source (Phase 4).
+        // A column of the query as a side: a reference to its source.
         private SingleEntityQueryConditionBuilder ColumnSide(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
             => SetSide(Conditions.ColumnExpression(AggFn.None, entity, column), column.DbType);
 
@@ -434,7 +434,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         internal void SetCurrentSingleEntityQueryConditionBuilder(SingleEntityQueryConditionBuilder currentBuilder)
         {
-            // a new condition is a change: it throws when it starts, not when it would be pushed (Phase 4, step 8)
+            // a new condition is a change: it throws when it starts, not when it would be pushed
             if (currentBuilder != null)
                 BaseWhere.ConditionBuilder.BeforeChange();
             if (mCurrentBuilder != null)

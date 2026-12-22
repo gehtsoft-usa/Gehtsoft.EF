@@ -6,8 +6,8 @@ using Gehtsoft.EF.Entities;
 namespace Gehtsoft.EF.Db.MssqlDb
 {
     /// <summary>
-    /// The SQL Server generator of the query model (CLAUDE/QUERY_MODEL). The dialect's leaves (parameter prefix, alias
-    /// keyword, functions) come from its language specifics; its rewrites and packaging move here during Phase 2.
+    /// The SQL Server generator of the query model (CLAUDE/QUERY_MODEL): what the dialect writes in its own way.
+    /// Its leaves (functions, JSON, geometry) are in the Leaves part, its DDL in the Ddl part.
     /// </summary>
     internal partial class MssqlSqlGenerator : SqlGenerator
     {
@@ -24,7 +24,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
         /// <summary>
         /// OFFSET / FETCH needs an ORDER BY. As the MSSQL builder did: a select of aggregates only is not paged; otherwise
         /// it is ordered by its first GROUP BY item, or else by the key of its first table. The builder is not changed
-        /// any more (Phase 2 plan, §2.1, item 3): a new statement that shares the original's parts.
+        /// any more: a new statement that shares the original's parts.
         /// </summary>
         private static SqlSelect OrderForPaging(SqlSelect select)
         {
@@ -87,7 +87,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
 
         /// <summary>
         /// SQL Server does not allow a WITH inside a derived table: the recursive CTE goes in front of the command
-        /// (the prefix of the compiled command, Phase 2 plan, rule 4) and the walk selects from it.
+        /// (the prefix of the compiled command) and the walk selects from it.
         /// </summary>
         protected override void RenderHierarchy(SqlHierarchySource hierarchy, SqlWriter w)
         {

@@ -195,7 +195,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         // Binds the parameters bound on another query that the compiled command of this one names (the parameters a
         // caller binds, not the values the command carries): a statement of a plan gets only the caller's parameters
-        // it uses (Phase 9 step 5).
+        // it uses.
         internal void BindParametersItUses(SqlDbQuery query)
         {
             if (Compiled == null)

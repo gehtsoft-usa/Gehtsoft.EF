@@ -1,7 +1,8 @@
-# Query model — design (DRAFT)
+# Query model — design
 
-*Drafted 2026-12-17. Status: **design, not yet approved; no plan, no code.** Type and member names
-below are indicative; final naming is a planning matter. Names must not collide with the SQL-parser
+*Drafted 2026-12-17. Status: **implemented on the branch `query-model`** by phases 0–9 of `PLAN.md`; what
+changed on the way is in the outcome of each phase plan. Type and member names below are those of the design, the
+code has the final ones. Names must not collide with the SQL-parser
 CodeDom (`SqlSelectStatement`, `SqlBinaryExpression`, `SqlStatement`, …) or with
 `System.Linq.Expressions`.*
 

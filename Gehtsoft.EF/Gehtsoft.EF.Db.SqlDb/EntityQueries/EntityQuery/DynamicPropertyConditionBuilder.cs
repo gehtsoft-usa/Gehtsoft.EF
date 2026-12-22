@@ -78,7 +78,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (value == null)
                 throw new ArgumentNullException(nameof(value));
 
-            // the value column and the stored form of the value, chosen by the value (Phase 5 plan, rule 5)
+            // the value column and the stored form of the value, chosen by the value
             (DynamicPropertyValueType valueType, string _, object encoded) = DynamicPropertiesValueMapper.Encode(value);
             SqlDynamicPropertyRef reference = DynamicPropertyReferences.Of(mSingle.Builder.BaseQuery.Where, mEntityType, mPropertyName, mOccurrence, valueType);
 
@@ -88,7 +88,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         }
     }
 
-    /// <summary>The references to dynamic properties the fluent API makes (Phase 5).</summary>
+    /// <summary>The references to dynamic properties the fluent API makes.</summary>
     internal static class DynamicPropertyReferences
     {
         /// <summary>
