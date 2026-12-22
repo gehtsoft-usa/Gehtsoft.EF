@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Data;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Castle.DynamicProxy.Generators.Emitters.SimpleAST;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder;
 using Gehtsoft.EF.Test.SqlParser;
@@ -880,19 +882,19 @@ namespace Gehtsoft.EF.Test.Entity.Query
         }
 
         [Theory]
-        [InlineData("MIN", "A", typeof(Entity1), 0, "a")]
-        [InlineData("MAX", "N1", typeof(Dict1), 0, "n1")]
-        [InlineData("MAX", "N1", typeof(Dict1), 1, "n1")]
-        [InlineData("SUM", "Id", typeof(Dict2), 0, "id")]
-        [InlineData("AVG", "A", typeof(Entity1), 0, "a")]
-        public void Resultset_AggregateFunction_Expression(string expectedFunction, string property, Type propertyType, int propertyOccurrence, string expectedField)
+        [InlineData(AggFn.Min, "MIN", "A", typeof(Entity1), 0, "a")]
+        [InlineData(AggFn.Max, "MAX", "N1", typeof(Dict1), 0, "n1")]
+        [InlineData(AggFn.Max, "MAX", "N1", typeof(Dict1), 1, "n1")]
+        [InlineData(AggFn.Sum, "SUM", "Id", typeof(Dict2), 0, "id")]
+        [InlineData(AggFn.Avg, "AVG", "A", typeof(Entity1), 0, "a")]
+        public void Resultset_AggregateFunction_Expression(AggFn function, string expectedFunction, string property, Type propertyType, int propertyOccurrence, string expectedField)
         {
             using var connection = new DummySqlConnection();
             using var query = connection.GetGenericSelectEntityQuery<Entity1>();
             query.AddWholeTree();
             var e = query.FindType(propertyType, propertyOccurrence);
 
-            query.AddExpressionToResultset($"{expectedFunction}({e.Alias}.{e.Table[property].Name})", DbType.Double, "my");
+            query.AddToResultset(SqlExpr.Aggregate(function, query.GetReference(propertyType, propertyOccurrence, property).Expression), typeof(double), "my");
 
             query.PrepareQuery();
             var select = query.Builder.Query.ParseSql().SelectStatement();
@@ -908,12 +910,16 @@ namespace Gehtsoft.EF.Test.Entity.Query
                 expr.ExprFnCallArgCount().Should().Be(1);
                 expr.ExprFnCallArg(0)
                     .Should().BeFieldExpression()
-                    .And.HaveFieldAlias(e.Alias)
+                    .And.HaveFieldAlias(AliasIn(select, query, e))
                     .And.HaveFieldName(expectedField);
             }
             else
                 expr.Should().BeCountAllCall();
         }
+
+        // P1: the alias of the source of an entity, read from the FROM of the parsed statement at the entity's place.
+        private static string AliasIn(IAstNode select, SelectEntitiesQueryBase query, QueryBuilderEntity entity)
+            => select.Table(((QueryWithWhereBuilder)query.Builder).Entities.ToList().IndexOf(entity)).TableAlias().Value;
 
         [Fact]
         public void Resultset_Auto()
@@ -933,39 +939,39 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
             select.ResultsetItem(0)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "id");
 
             select.ResultsetItem(1)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "a");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "a");
 
             select.ResultsetItem(2)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "b");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "b");
 
             select.ResultsetItem(3)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e2.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e2), "id");
 
             select.ResultsetItem(4)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e2.Alias, "n1");
+                .Should().BeFieldExpression(AliasIn(select, query, e2), "n1");
 
             select.ResultsetItem(5)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e3.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e3), "id");
 
             select.ResultsetItem(6)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e4.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e4), "id");
 
             select.ResultsetItem(7)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e4.Alias, "n1");
+                .Should().BeFieldExpression(AliasIn(select, query, e4), "n1");
 
             select.ResultsetItem(8)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e3.Alias, "n2");
+                .Should().BeFieldExpression(AliasIn(select, query, e3), "n2");
         }
 
         [Fact]
@@ -986,31 +992,31 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
             select.ResultsetItem(0)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "id");
 
             select.ResultsetItem(1)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "a");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "a");
 
             select.ResultsetItem(2)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "b");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "b");
 
             select.ResultsetItem(3)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e2.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e2), "id");
 
             select.ResultsetItem(4)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e3.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e3), "id");
 
             select.ResultsetItem(5)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e4.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e4), "id");
 
             select.ResultsetItem(6)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e3.Alias, "n2");
+                .Should().BeFieldExpression(AliasIn(select, query, e3), "n2");
         }
 
         [Fact]
@@ -1029,23 +1035,23 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
             select.ResultsetItem(0)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "id");
 
             select.ResultsetItem(1)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "a");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "a");
 
             select.ResultsetItem(2)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e1.Alias, "b");
+                .Should().BeFieldExpression(AliasIn(select, query, e1), "b");
 
             select.ResultsetItem(3)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e2.Alias, "id");
+                .Should().BeFieldExpression(AliasIn(select, query, e2), "id");
 
             select.ResultsetItem(4)
                 .ResultsetExpr()
-                .Should().BeFieldExpression(e2.Alias, "n1");
+                .Should().BeFieldExpression(AliasIn(select, query, e2), "n1");
         }
 
         [Fact]
@@ -1219,17 +1225,15 @@ namespace Gehtsoft.EF.Test.Entity.Query
             query.PrepareQuery();
 
             var command = query.Query.Command as DummyDbCommand;
-            // the server returns the column names as they are in the text sent, with the name placeholders replaced
-            var sent = new QueryNameResolver();
-            sent.Resolve(query.Query.CommandText);
+            // the server returns the column names as they are in the text sent
             var result = new DummyDbDataReaderResult
             {
                 Columns =
                     new DummyDbDataReaderColumnCollection()
                     {
-                        new DummyDbDataReaderColumn(sent.Resolve(query.ResultColumn(0).Alias), query.ResultColumn(0).DbType),
-                        new DummyDbDataReaderColumn(sent.Resolve(query.ResultColumn(1).Alias), query.ResultColumn(1).DbType),
-                        new DummyDbDataReaderColumn(sent.Resolve(query.ResultColumn(2).Alias), query.ResultColumn(2).DbType),
+                        new DummyDbDataReaderColumn(query.ResultColumn(0).Alias, query.ResultColumn(0).DbType),
+                        new DummyDbDataReaderColumn(query.ResultColumn(1).Alias, query.ResultColumn(1).DbType),
+                        new DummyDbDataReaderColumn(query.ResultColumn(2).Alias, query.ResultColumn(2).DbType),
                     },
                 Data =
                     new DummyDbDataReaderColumnDataRows()

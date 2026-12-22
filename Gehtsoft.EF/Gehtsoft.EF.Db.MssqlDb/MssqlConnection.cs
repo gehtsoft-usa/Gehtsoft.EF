@@ -80,7 +80,7 @@ namespace Gehtsoft.EF.Db.MssqlDb
         }
 
         // SqlClient refuses a command without the transaction while the connection has one, and vice versa.
-        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        protected internal override void AttachActiveTransaction(System.Data.Common.DbCommand command)
         {
             if (command is SqlCommand sqlCommand)
                 sqlCommand.Transaction = mTransaction?.DbTransaction;
@@ -91,41 +91,6 @@ namespace Gehtsoft.EF.Db.MssqlDb
         public override SqlDbLanguageSpecifics GetLanguageSpecifics()
         {
             return gSpecifics;
-        }
-
-        public override DropTableBuilder GetDropTableBuilder(TableDescriptor descriptor)
-        {
-            return new MssqlDropQueryBuilder(gSpecifics, descriptor);
-        }
-
-        public override DropViewBuilder GetDropViewBuilder(string name)
-        {
-            return new MssqlDropViewBuilder(gSpecifics, name);
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new MssqlDropIndexBuilder(gSpecifics, descriptor.Name, name);
-        }
-
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new MssqlInsertQueryBuilder(gSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new MssqlHierarchicalSelectQueryBuilder(gSpecifics, descriptor, parentReferenceColumn, rootParameter);
-        }
-
-        public override SelectQueryBuilder GetSelectQueryBuilder(TableDescriptor descriptor)
-        {
-            return new MssqlSelectQueryBuilder(gSpecifics, descriptor);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new MssqlInsertSelectQueryBuilder(gSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
         }
 
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
@@ -215,16 +180,6 @@ namespace Gehtsoft.EF.Db.MssqlDb
                 IsUnique = query.GetValue<bool>(2),
                 Column = query.IsNull(3) ? null : query.GetValue<string>(3),
             });
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new MssqlAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new MssqlCreateTableBuilder(GetLanguageSpecifics(), descriptor);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

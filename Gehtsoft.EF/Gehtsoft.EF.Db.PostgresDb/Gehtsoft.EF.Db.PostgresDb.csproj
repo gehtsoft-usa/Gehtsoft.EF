@@ -12,16 +12,12 @@
   </ItemGroup>
 
    <ItemGroup>
-    <Compile Include="AlterTableQueryBuilder.cs" />
-    <Compile Include="PostgresCreateTableBuilder.cs" />
-    <Compile Include="PostgresDropIndexBuilder.cs" />
-    <Compile Include="PostgresInsertSelectQueryBuilder.cs" />
+    <Compile Include="PostgresSqlGenerator.Leaves.cs" />
+    <Compile Include="PostgresSqlGenerator.cs" />
+    <Compile Include="PostgresSqlGenerator.Ddl.cs" />
     <Compile Include="PostgresQuery.cs" />
     <Compile Include="PostgresConnection.cs" />
-    <Compile Include="PostgresHierarchicalSelectQueryBuilder.cs" />
-    <Compile Include="PostgresInsertQueryBuilder.cs" />
     <Compile Include="PostgresLanguageSpecifics.cs" />
-    <Compile Include="PostgresTableDdlBuilder.cs" />
     <Compile Include="PostgresTransaction.cs" />
   </ItemGroup>
 

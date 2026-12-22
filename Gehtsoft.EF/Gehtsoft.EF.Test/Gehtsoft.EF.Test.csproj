@@ -78,6 +78,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the equivalence check of the query-model tools (CLAUDE/QUERY_MODEL/PHASE_6/PHASE_6_PLAN.md step 1), for its tests and the golden checks -->
+    <ProjectReference Include="..\Gehtsoft.EF.QueryModel.Tools\Gehtsoft.EF.QueryModel.Tools.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Antlr4 Include="SqlTest.g4">
       <Package>Gehtsoft.EF.Test.SqlParser</Package>
       <Listener>false</Listener>

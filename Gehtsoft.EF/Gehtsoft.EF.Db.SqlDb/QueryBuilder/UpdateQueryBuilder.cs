@@ -1,5 +1,6 @@
 ﻿using System;
-using System.Text;
+using System.Collections.Generic;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -14,7 +15,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class UpdateQueryBuilder : SingleTableQueryWithWhereBuilder
     {
-        private readonly StringBuilder mFieldSet = new StringBuilder();
+        // The assignments of the statement.
+        private readonly List<SqlAssignment> mFieldSet = new List<SqlAssignment>();
 
         protected internal UpdateQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor table) : base(specifics, table)
         {
@@ -23,7 +25,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Returns the flag indicating that there is not fields defined yet.
         /// </summary>
-        public bool IsFieldsetEmpty => mFieldSet.Length == 0;
+        public bool IsFieldsetEmpty => mFieldSet.Count == 0;
+
+        // a change of a frozen builder throws
+        private void AddAssignment(SqlAssignment assignment)
+        {
+            BeforeChange();
+            mFieldSet.Add(assignment);
+        }
 
         /// <summary>
         /// Adds a column to be updated by the query. The value is set via parameter.
@@ -32,49 +41,26 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="parameterName">The parameter name. If the value is not set, the parameter name will be the same as the name of the column</param>
         public void AddUpdateColumn(TableDescriptor.ColumnInfo column, string parameterName = null)
         {
-            if (parameterName != null)
-                if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                    if (parameterName.ContainsScalar())
-                        throw new ArgumentException("The query must not contain string scalars", nameof(parameterName));
-            if (mFieldSet.Length > 0)
-                mFieldSet.Append(", ");
-            string parameterReference = mSpecifics.ParameterInQueryPrefix + (parameterName ?? column.Name);
+            // the name must be an identifier (the node checks it, design §12)
+            var parameter = new SqlParam(parameterName ?? column.Name);
+            // the generator makes a geometry of the WKB parameter of a geometry column; a dialect that cannot throws here
             if (column.Geometry != null)
-            {
-                // A geometry column stores WKB but the engine's column type is the native spatial type, so
-                // the bound WKB parameter is wrapped in the dialect's constructor - the SET-side twin of the
-                // INSERT auto-wrap. A caller wanting a different expression uses AddUpdateColumnExpression.
-                mFieldSet
-                    .Append(column.Name)
-                    .Append('=')
-                    .Append(mSpecifics.GeometryFunction(new GeoFunctionRequest(
-                        SqlGeoFunctionId.FromWkb, parameter: parameterReference, srid: column.Geometry.Srid)));
-            }
-            else
-            {
-                mFieldSet
-                    .Append(column.Name)
-                    .Append('=')
-                    .Append(parameterReference);
-            }
+                mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            AddAssignment(new SqlAssignment(column, parameter));
         }
 
         /// <summary>
-        /// Adds a column to be updated by the query. The value is set via raw SQL expression.
+        /// Adds a column to be updated by the query to the value of an expression.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
         /// </summary>
-        /// <param name="column"></param>
-        /// <param name="rawExpression"></param>
-        /// <param name="parameterDelimiter"></param>
-        public void AddUpdateColumnExpression(TableDescriptor.ColumnInfo column, string rawExpression, string parameterDelimiter = "@")
+        /// <param name="column">The column.</param>
+        /// <param name="expression">The new value.</param>
+        public void AddUpdateColumn(TableDescriptor.ColumnInfo column, SqlExpr expression)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-                if (rawExpression.ContainsScalar())
-                    throw new ArgumentException("The query must not contain string scalars", nameof(rawExpression));
-            if (mFieldSet.Length > 0)
-                mFieldSet.Append(", ");
-            if (parameterDelimiter != null && parameterDelimiter != mSpecifics.ParameterInQueryPrefix)
-                rawExpression = rawExpression.Replace(parameterDelimiter, mSpecifics.ParameterInQueryPrefix);
-            mFieldSet.Append(column.Name).Append('=').Append(rawExpression);
+            if (column == null)
+                throw new ArgumentNullException(nameof(column));
+            AddAssignment(new SqlAssignment(column, expression ?? throw new ArgumentNullException(nameof(expression))));
         }
 
         /// <summary>
@@ -84,18 +70,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="builder"></param>
         public void AddUpdateColumnSubquery(TableDescriptor.ColumnInfo column, AQueryBuilder builder)
         {
-            if (mFieldSet.Length > 0)
-                mFieldSet.Append(", ");
-            builder.PrepareQuery();
-            mFieldSet.Append(column.Name).Append("=(").Append(TransformSubquery(builder.Query)).Append(')');
+            SqlQueryStatement statement = ConditionBuilder.Embeddable(builder, nameof(builder));
+            builder.PrepareEmbedded(statement, true);
+            AddAssignment(new SqlAssignment(column, new SqlSubquery(statement)));
         }
 
-        /// <summary>
-        /// A hook for a dialect to rewrite a subquery embedded in the <c>SET</c> clause before it is spliced in.
-        /// The default returns it unchanged; a dialect that cannot read the updated table inside its own
-        /// subquery (e.g. MySQL 8, error 1093) overrides this to wrap that table in a derived table.
-        /// </summary>
-        protected virtual string TransformSubquery(string subquerySql) => subquerySql;
 
         /// <summary>
         /// Adds all columns of the entity to be updated.
@@ -123,19 +102,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            StringBuilder builder = new StringBuilder();
-            builder.Append("UPDATE ");
-            builder.Append(mDescriptor.Name);
-            builder.Append(" SET ");
-            builder.Append(mFieldSet);
-            if (!Where.IsEmpty)
-            {
-                builder.Append(" WHERE ");
-                builder.Append(Where);
-            }
-            mQuery = builder.ToString();
+            var update = new SqlUpdate(mEntities[0].TableSource) { Where = Where.Expression, Marks = Marks };
+            update.Set.AddRange(mFieldSet);
+            Compiled = mSpecifics.Generator.Compile(update, options);
+            mQuery = Compiled.Text;
         }
     }
 }

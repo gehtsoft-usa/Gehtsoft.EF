@@ -64,7 +64,7 @@ namespace Gehtsoft.EF.Db.MysqlDb
         }
 
         // MySqlConnector refuses a command whose transaction is not the connection's active one.
-        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        protected internal override void AttachActiveTransaction(System.Data.Common.DbCommand command)
         {
             if (command is MySqlCommand mysqlCommand)
                 mysqlCommand.Transaction = mCurrentTransaction;
@@ -77,26 +77,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
         public override SqlDbLanguageSpecifics GetLanguageSpecifics()
         {
             return mSpecifics;
-        }
-
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new MysqlCreateTableBuilder(mSpecifics, descriptor);
-        }
-
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new MysqlInsertQueryBuilder(mSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new MysqlInsertSelectQueryBuilder(mSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
-        }
-
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new MysqlHierarchicalSelectQueryBuilder(mSpecifics, descriptor, parentReferenceColumn, rootParameter);
         }
 
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
@@ -180,21 +160,6 @@ namespace Gehtsoft.EF.Db.MysqlDb
                 IsPrimary = string.Equals(indexName, "PRIMARY", StringComparison.OrdinalIgnoreCase),
                 Column = query.IsNull(2) ? null : query.GetValue<string>(2),
             });
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new MysqlAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return mSpecifics.CreateDropIndexBuilder(descriptor.Name, name);
-        }
-
-        public override UpdateQueryBuilder GetUpdateQueryBuilder(TableDescriptor descriptor)
-        {
-            return mSpecifics.CreateUpdateQueryBuilder(descriptor);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

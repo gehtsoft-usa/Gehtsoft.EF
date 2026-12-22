@@ -1,5 +1,7 @@
 ﻿using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+using SqlStatement = Gehtsoft.EF.Db.SqlDb.Sql.CodeDom.SqlStatement;
 using Gehtsoft.EF.Db.SqlDb.Sql.CodeDom;
 using Gehtsoft.EF.Entities;
 using System;
@@ -73,7 +75,9 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             if (entityType == null)
                 throw new SqlParserException(new SqlError(null, 0, 0, $"Not found entity with name '{update.TableName}'"));
             EntityDescriptor entityDescriptor = AllEntities.Inst[entityType];
-            mUpdateBuilder = mConnection.GetUpdateQueryBuilder(entityDescriptor.TableDescriptor);
+            mUpdateBuilder = Normalizing(mConnection.GetUpdateQueryBuilder(entityDescriptor.TableDescriptor));
+            if (update.EntityEntrys.Count > 0)
+                MapSource(update.EntityEntrys[0], mUpdateBuilder.Entities[0]);
 
             for (int i = 0; i < update.UpdateAssigns.Count; i++)
             {
@@ -84,20 +88,12 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
                 if (updateAssign.Expression != null)
                 {
-                    if (updateAssign.Expression is SqlConstant constant)
-                    {
-                        string paramName = $"{entityDescriptor.TableDescriptor[field.Name].Name}";
-                        BindParams.Add(paramName, constant.Value);
-                        mUpdateBuilder.AddUpdateColumn(column, paramName);
-                    }
-                    else
-                    {
-                        mUpdateBuilder.AddUpdateColumnExpression(column, GetStrExpression(updateAssign.Expression), null);
-                    }
+                    // a constant is a value, typed as before; an expression its node
+                    mUpdateBuilder.AddUpdateColumn(column, Required(updateAssign.Expression));
                 }
                 else if (updateAssign.Select != null)
                 {
-                    SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection, this);
+                    SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection);
                     SelectQueryBuilder selectBuilder = (SelectQueryBuilder)runner.GetQueryBuilder(updateAssign.Select);
 
                     mUpdateBuilder.AddUpdateColumnSubquery(column, selectBuilder);
@@ -106,7 +102,9 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
             if (update.WhereClause != null)
             {
-                mUpdateBuilder.Where.Add(LogOp.And, GetStrExpression(update.WhereClause.RootExpression));
+                SqlExpr condition = Translate(update.WhereClause.RootExpression);
+                if (condition != null)
+                    mUpdateBuilder.Where.AddCondition(LogOp.And, AsCondition(condition));
             }
         }
 
@@ -123,8 +121,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
             using (SqlDbQuery query = mConnection.GetQuery(mUpdateBuilder))
             {
-                ApplyBindParams(query);
-
                 int updated = query.ExecuteNoData();
                 ExpandoObject subResult = new ExpandoObject();
                 (subResult as IDictionary<string, object>).Add("Updated", updated);

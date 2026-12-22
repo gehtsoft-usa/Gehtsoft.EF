@@ -1,0 +1,110 @@
+using AwesomeAssertions;
+using Gehtsoft.EF.Db.SqlDb;
+using Gehtsoft.EF.Db.SqlDb.EntityQueries;
+using Gehtsoft.EF.Entities;
+using Gehtsoft.EF.Test.Utils;
+using Xunit;
+
+namespace Gehtsoft.EF.Test.QueryModel.Entity
+{
+    [Entity(Scope = "qm_insert_select", Table = "qmis_source")]
+    public class QmisSource
+    {
+        [AutoId]
+        public int Id { get; set; }
+
+        [EntityProperty(Size = 16)]
+        public string Code { get; set; }
+
+        [EntityProperty(Size = 32, Nullable = true)]
+        public string Name { get; set; }
+    }
+
+    [Entity(Scope = "qm_insert_select", Table = "qmis_target")]
+    public class QmisTarget
+    {
+        [AutoId]
+        public int Id { get; set; }
+
+        [EntityProperty(Size = 16)]
+        public string Code { get; set; }
+
+        [EntityProperty(Size = 32, Nullable = true)]
+        public string Name { get; set; }
+    }
+
+    /// <summary>
+    /// Phase 4 plan §2.1, item 3: INSERT … SELECT of entities whose select has a condition. Before Phase 4 step 3 the
+    /// select's last (pending) condition never reached the builder, so every row was copied, and the values of earlier
+    /// conditions were bound on the select's own query, not on the insert query, so the command failed or copied
+    /// nothing (seen on all six connections, 2026-12-18). Now the pending condition is pushed and the values are
+    /// compiled into the insert with the select.
+    /// </summary>
+    public sealed class InsertSelectValuesTest : IClassFixture<SqlConnectionFixtureBase>
+    {
+        private readonly SqlConnectionFixtureBase mFixture;
+
+        public InsertSelectValuesTest(SqlConnectionFixtureBase fixture)
+        {
+            mFixture = fixture;
+        }
+
+        public static TheoryData<string> Connections() => SqlConnectionSources.SqlConnectionNames();
+
+        private static void Recreate(SqlDbConnection connection)
+        {
+            foreach (var type in new[] { typeof(QmisTarget), typeof(QmisSource) })
+            {
+                using (var drop = connection.GetDropEntityQuery(type))
+                    drop.Execute();
+                using (var create = connection.GetCreateEntityQuery(type))
+                    create.Execute();
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void TheValuesOfTheSelectCondition_AreSent(string connectionName) => Run(connectionName, false);
+
+        [Theory]
+        [MemberData(nameof(Connections))]
+        public void TheValuesOfTheSelectCondition_AreSent_TwoConditions(string connectionName) => Run(connectionName, true);
+
+        private void Run(string connectionName, bool twoConditions)
+        {
+            SqlDbConnection connection = mFixture.GetInstance(connectionName);
+            Recreate(connection);
+
+            using (var insert = connection.GetInsertEntityQuery<QmisSource>())
+            {
+                insert.Execute(new QmisSource { Code = "x", Name = "first" });
+                insert.Execute(new QmisSource { Code = "y", Name = "second" });
+                insert.Execute(new QmisSource { Code = "x", Name = "third" });
+            }
+
+            using (var select = connection.GetSelectEntitiesQueryBase<QmisSource>())
+            {
+                select.AddToResultset(nameof(QmisSource.Code));
+                select.AddToResultset(nameof(QmisSource.Name));
+                select.Where.Property(nameof(QmisSource.Code)).Eq("x");
+                if (twoConditions)
+                    select.Where.Property(nameof(QmisSource.Name)).Neq("none");
+                using (var insertSelect = connection.GetInsertSelectEntityQuery<QmisTarget>(select, false,
+                           new[] { nameof(QmisTarget.Code), nameof(QmisTarget.Name) }))
+                    insertSelect.Execute();
+            }
+
+            using (var count = connection.GetSelectEntitiesCountQuery<QmisTarget>())
+            {
+                count.Where.Property(nameof(QmisTarget.Code)).Eq("x");
+                count.RowCount.Should().Be(2);
+            }
+            using (var count = connection.GetSelectEntitiesCountQuery<QmisTarget>())
+                count.RowCount.Should().Be(2);
+
+            foreach (var type in new[] { typeof(QmisTarget), typeof(QmisSource) })
+                using (var drop = connection.GetDropEntityQuery(type))
+                    drop.Execute();
+        }
+    }
+}

@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.OracleDb;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.Utils;
 using MongoDB.Driver;
@@ -734,21 +735,6 @@ namespace Gehtsoft.EF.Test.SqlDb
         }
 
         [Theory]
-        [TestOrder(22)]
-        [MemberData(nameof(ConnectionNames), "+sqlite")]
-        public void T2_2_SqlInjectionProtectionInUpdate(string connectionName)
-        {
-            if (!mFixture.Started(connectionName))
-                T2_1_Insert_IgnoringAutoincrement(connectionName);
-
-            var connection = mFixture.GetInstance(connectionName);
-            var update = connection.GetUpdateQueryBuilder(mFixture.Table);
-
-            ((Action)(() => update.AddUpdateColumn(mFixture.Table[0], "'param"))).Should().Throw<ArgumentException>();
-            ((Action)(() => update.AddUpdateColumnExpression(mFixture.Table[0], "'expr"))).Should().Throw<ArgumentException>();
-        }
-
-        [Theory]
         [TestOrder(23)]
         [MemberData(nameof(ConnectionNames), "")]
         public void T2_3_UpdateMultipleRecords(string connectionName)
@@ -775,8 +761,8 @@ namespace Gehtsoft.EF.Test.SqlDb
 
             var update = connection.GetUpdateQueryBuilder(mFixture.Table);
             update.AddUpdateColumn(mFixture.Table["name"]);
-            update.AddUpdateColumnExpression(mFixture.Table["longv"],
-                update.GetAlias(mFixture.Table["longv"], update.Entities[0]) + " * 2");
+            update.AddUpdateColumn(mFixture.Table["longv"],
+                SqlExpr.Multiply(update.Column(mFixture.Table["longv"]), SqlExpr.Number(2)));
             update.Where.Property(mFixture.Table["id"]).Ge().Parameter("id");
 
             using (var query = connection.GetQuery(update))

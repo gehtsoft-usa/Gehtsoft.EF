@@ -12,7 +12,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             if (mEntityDescriptor.SelfReference == null)
                 throw new ArgumentException("Entity type is not self-referenced", nameof(type));
-            RootParameter = isRooted ? QueryNames.Placeholder("treeroot") : null;
+            // the name the walk's root had in every command (one tree query a command)
+            RootParameter = isRooted ? "treeroot0" : null;
             var mHierarchicalSelectQueryBuilder = connection.GetHierarchicalSelectQueryBuilder(mEntityDescriptor.TableDescriptor, mEntityDescriptor.SelfReference, RootParameter);
             mHierarchicalSelectQueryBuilder.IdOnlyMode = true;
             mHierarchicalSelectQueryBuilder.PrepareQuery();

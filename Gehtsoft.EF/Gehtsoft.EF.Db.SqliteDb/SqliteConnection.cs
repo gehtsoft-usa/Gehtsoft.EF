@@ -380,26 +380,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
 
         private static readonly SqliteDbLanguageSpecifics gSpecifics = new SqliteDbLanguageSpecifics();
 
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new SqliteCreateTableBuilder(gSpecifics, descriptor);
-        }
-
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new SqliteInsertQueryBuilder(gSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new SqliteInsertSelectQueryBuilder(gSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
-        }
-
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new SqliteHierarchicalSelectQueryBuilder(gSpecifics, descriptor, parentReferenceColumn, rootParameter);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -528,11 +508,6 @@ namespace Gehtsoft.EF.Db.SqliteDb
             return true;
         }
 
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new SqliteAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
         public override SqlDbTransaction BeginTransaction()
         {
             if (mCurrentTransaction != null)
@@ -565,15 +540,10 @@ namespace Gehtsoft.EF.Db.SqliteDb
         // Microsoft.Data.Sqlite refuses a command whose transaction is not the connection's active one, and a
         // command takes the transaction only when it is created: a query created before the transaction began
         // would fail inside it.
-        protected override void AttachActiveTransaction(System.Data.Common.DbCommand command)
+        protected internal override void AttachActiveTransaction(System.Data.Common.DbCommand command)
         {
             if (command is SqliteCommand sqliteCommand)
                 sqliteCommand.Transaction = mCurrentTransaction?.DbTransaction as SqliteTransaction;
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new SqliteDropIndexBuilder(GetLanguageSpecifics(), descriptor.Name, name);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

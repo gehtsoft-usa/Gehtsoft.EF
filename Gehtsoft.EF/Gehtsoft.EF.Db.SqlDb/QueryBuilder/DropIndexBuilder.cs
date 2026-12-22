@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Text;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
+﻿using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -12,40 +10,27 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class DropIndexBuilder : AQueryBuilder
     {
-        protected readonly string mTable;
-        protected readonly string mName;
-        protected string mQuery;
+        private readonly string mTable;
+        private readonly string mName;
+        private string mQuery;
+
         [DocgenIgnore]
         override public string Query => mQuery;
 
         protected internal DropIndexBuilder(SqlDbLanguageSpecifics specifics, string table, string name) : base(specifics)
         {
-            mSpecifics = specifics;
             mTable = table;
             mName = name;
         }
 
+        /// <summary>
+        /// Builds the query; dropping an index that does not exist is not an error.
+        /// </summary>
         public override void PrepareQuery()
         {
             if (mQuery != null)
                 return;
-
-            StringBuilder builder = new StringBuilder();
-            builder.Append(mSpecifics.PreBlock);
-            builder.Append(mSpecifics.PreQueryInBlock);
-
-            builder.Append("DROP INDEX IF EXISTS ")
-                .Append(mSpecifics.IndexName(mTable, mName))
-                .Append(" ON ")
-                .Append(mTable);
-
-            if (mSpecifics.TerminateWithSemicolon)
-                builder.Append(';');
-
-            builder.Append(mSpecifics.PostQueryInBlock);
-            builder.Append(mSpecifics.PostBlock);
-
-            mQuery = builder.ToString();
+            mQuery = DdlFacade.OneCommand(mSpecifics, new SqlDropIndex(new TableDescriptor(mTable), SqlIndex.ByName(mName), true));
         }
     }
 }

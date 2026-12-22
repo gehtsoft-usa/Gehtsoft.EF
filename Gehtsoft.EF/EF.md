@@ -12,6 +12,7 @@ using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;   // SqlExpr
 ```
 
 ## Entity Definition
@@ -556,6 +557,51 @@ public UserCollection GetUsersWithLargeOrders(decimal minTotal)
 }
 ```
 
+## Expressions
+
+The query builders take no SQL text. A computed value, a condition beyond the property-and-operator form, an
+expression in the resultset, the order or the grouping is an `SqlExpr` (namespace `Gehtsoft.EF.Db.SqlDb.QueryModel`),
+built with its static methods (`SqlExpr.Number`, `SqlExpr.Text`, `SqlExpr.Eq` and so on):
+
+- the column of a property: `query.GetReference(nameof(...)).Expression` (a low-level builder: `builder.Column(column)`);
+- a value: `SqlExpr.Value(value, DbType)` — always bound as a parameter;
+- a number: `SqlExpr.Number(n)`; a text: `SqlExpr.Text("abc")` — written like a number, bound as a
+  string parameter; a caller-bound parameter: `SqlExpr.Parameter("name")`;
+- arithmetic, comparisons, `And`/`Or`/`Not`, functions, aggregates, `Case`, `Exists`/`In` with a subquery.
+
+A text value is bound, never written into the SQL, so quotes in it are safe.
+
+### Filter and Order by an Expression
+
+```csharp
+public OrderCollection GetLargeOrders(decimal minTotal)
+{
+    using var connection = mFactory.GetConnection();
+
+    using (SelectEntitiesQuery query = connection.GetSelectEntitiesQuery<Order>())
+    {
+        SqlExpr total = query.GetReference(nameof(Order.Total)).Expression;
+        SqlExpr withTax = SqlExpr.Multiply(total, SqlExpr.Value(1.2m, DbType.Decimal));
+        query.Where.Expression(SqlExpr.Gt(withTax, SqlExpr.Value(minTotal, DbType.Decimal)));
+        query.AddOrderBy(withTax, SortDir.Desc);
+        return query.ReadAll<OrderCollection, Order>();
+    }
+}
+```
+
+### An Expression in the Resultset
+
+```csharp
+using (var query = connection.GetGenericSelectEntityQuery<Order>())
+{
+    SqlExpr total = query.GetReference(nameof(Order.Total)).Expression;
+    query.AddToResultset(SqlExpr.Aggregate(AggFn.Sum, total), typeof(decimal), "sum");
+    query.Execute();
+    query.ReadNext();
+    decimal sum = query.GetValue<decimal>("sum");
+}
+```
+
 ## INSERT Operations
 
 ### Insert New Entity
@@ -617,6 +663,20 @@ public void UpdateUser(User user)
     {
         query.Execute(user);
     }
+}
+```
+
+### Update Many Entities with an Expression
+
+The value of a column can be an expression of the row:
+
+```csharp
+using (var query = connection.GetMultiUpdateEntityQuery<Order>())
+{
+    SqlExpr total = query.GetReference(nameof(Order.Total)).Expression;
+    query.AddUpdateColumn(nameof(Order.Total), SqlExpr.Multiply(total, SqlExpr.Value(0.9m, DbType.Decimal)));
+    query.Where.Property(nameof(Order.Total)).Gt(1000m);
+    query.Execute();
 }
 ```
 

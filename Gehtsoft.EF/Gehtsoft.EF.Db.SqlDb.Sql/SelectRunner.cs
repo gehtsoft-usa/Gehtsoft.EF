@@ -1,5 +1,7 @@
 ﻿using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+using SqlStatement = Gehtsoft.EF.Db.SqlDb.Sql.CodeDom.SqlStatement;
 using Gehtsoft.EF.Db.SqlDb.Sql.CodeDom;
 using Gehtsoft.EF.Entities;
 using System;
@@ -20,18 +22,16 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         private SelectQueryBuilder mMainBuilder = null;
         private SqlSelectStatement mSelect;
 
-        internal SelectRunner(SqlCodeDomBuilder builder, ISqlDbConnectionFactory connectionFactory, IBindParamsOwner bindParamsOwner = null)
+        internal SelectRunner(SqlCodeDomBuilder builder, ISqlDbConnectionFactory connectionFactory)
         {
             mBuilder = builder;
             mConnectionFactory = connectionFactory;
-            BindParamsOwner = bindParamsOwner;
         }
 
-        internal SelectRunner(SqlCodeDomBuilder builder, SqlDbConnection connection, IBindParamsOwner bindParamsOwner = null)
+        internal SelectRunner(SqlCodeDomBuilder builder, SqlDbConnection connection)
         {
             mBuilder = builder;
             mConnection = connection;
-            BindParamsOwner = bindParamsOwner;
         }
 
         protected override SqlStatement SqlStatement
@@ -95,7 +95,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         {
             ProcessFrom(select.FromClause);
             ProcessSelectList(select.SelectList);
-            ReProcessFrom(select.FromClause);
             if (select.WhereClause != null) ProcessWhereClause(select.WhereClause);
             if (select.Sorting != null) ProcessSorting(select.Sorting);
             if (select.Grouping != null) ProcessGrouping(select.Grouping);
@@ -126,8 +125,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
 
                 using (SqlDbQuery query = mConnection.GetQuery(mMainBuilder))
                 {
-                    ApplyBindParams(query);
-
                     query.ExecuteReader();
                     while (query.ReadNext())
                     {
@@ -171,7 +168,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                 ProcessSelect(select);
 
                 mOpenedQuery = mConnection.GetQuery(mMainBuilder);
-                ApplyBindParams(mOpenedQuery);
 
                 mOpenedQuery.ExecuteReader();
                 mQueryGuid = Guid.NewGuid();
@@ -209,7 +205,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         {
             foreach (SqlGroupSpecification group in grouping)
             {
-                mMainBuilder.AddGroupByExpr(GetStrExpression(group.Expression));
+                mMainBuilder.AddGroupBy(Required(group.Expression));
             }
         }
 
@@ -217,13 +213,16 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         {
             foreach (SqlSortSpecification sort in sorting)
             {
-                mMainBuilder.AddOrderByExpr(GetStrExpression(sort.Expression), sort.Ordering);
+                mMainBuilder.AddOrderBy(Required(sort.Expression), sort.Ordering);
             }
         }
 
         private void ProcessWhereClause(SqlWhereClause whereClause)
         {
-            mMainBuilder.Where.Add(LogOp.And, GetStrExpression(whereClause.RootExpression));
+            // an expression nothing is made of adds no condition, as before
+            SqlExpr condition = Translate(whereClause.RootExpression);
+            if (condition != null)
+                mMainBuilder.Where.AddCondition(LogOp.And, AsCondition(condition));
         }
 
         private void ProcessSelectList(SqlSelectList selectList)
@@ -232,25 +231,30 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             {
                 foreach (SqlExpressionAlias item in selectList.FieldAliasCollection)
                 {
-                    string sExpr = GetStrExpression(item.Expression, out bool isAggregate);
-                    if (sExpr == null)
+                    SqlExpr node = Translate(item.Expression);
+                    if (node == null)
                         throw new SqlParserException(new SqlError(null, 0, 0, "Unknown expression"));
-                    mMainBuilder.AddExpressionToResultset(sExpr, GetDbType(item.Expression.SystemType), isAggregate, item.Alias);
+                    // the type of the column is the type of the expression, as before
+                    mMainBuilder.AddNodeToResultset(node, GetDbType(item.Expression.SystemType), node.HasAggregate, item.Alias);
+                    MapAlias(item.Alias, node);
                 }
             }
         }
 
+        // FROM in one pass: an item becomes an entity of the builder, and the ON of a join is translated as soon as
+        // the join is added, when the items it can name are known (the second pass is gone: KNOWN_BUGS.md item 4)
         private void DiveTableSpecification(SqlTableSpecification table)
         {
             if (table is SqlPrimaryTable primaryTable)
             {
                 if (mMainBuilder == null)
                 {
-                    mMainBuilder = CreateBuilder(primaryTable.TableName, out _);
+                    mMainBuilder = Normalizing(CreateBuilder(primaryTable.TableName, out _));
+                    MapSource(primaryTable.Entry, mMainBuilder.Entities[0]);
                 }
                 else
                 {
-                    mMainBuilder.AddTable(FindTableDescriptor(primaryTable.TableName), false);
+                    MapSource(primaryTable.Entry, mMainBuilder.AddTable(FindTableDescriptor(primaryTable.TableName), false));
                 }
             }
             else if (table is SqlQualifiedJoinedTable joinedTable)
@@ -274,32 +278,19 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
                         break;
                 }
 
-                joinedTable.BuilderEntity = mMainBuilder.AddTable(FindTableDescriptor(joinedTable.RightTable.TableName), null, joinType, null, null);
+                QueryBuilderEntity entity = mMainBuilder.AddTable(FindTableDescriptor(joinedTable.RightTable.TableName), null, joinType, null, null);
+                MapSource(joinedTable.RightTable.Entry, entity);
+
+                joinedTable.TryExpression();
+                SqlExpr on = Translate(joinedTable.JoinCondition);
+                if (on != null)
+                    entity.On.AddCondition(LogOp.And, AsCondition(on));
             }
             else if (table is SqlAutoJoinedTable autoJoinedTable)
             {
                 DiveTableSpecification(autoJoinedTable.LeftTable);
 
-                mMainBuilder.AddTable(FindTableDescriptor(autoJoinedTable.RightTable.TableName), true);
-            }
-        }
-
-        private void ReDiveTableSpecification(SqlTableSpecification table)
-        {
-            if (table is SqlQualifiedJoinedTable joinedTable)
-            {
-                ReDiveTableSpecification(joinedTable.LeftTable);
-
-                joinedTable.TryExpression();
-                joinedTable.BuilderEntity.On.Add(LogOp.And, GetStrExpression(joinedTable.JoinCondition));
-            }
-        }
-
-        private void ReProcessFrom(SqlFromClause fromClause)
-        {
-            foreach (SqlTableSpecification table in fromClause.TableCollection)
-            {
-                ReDiveTableSpecification(table);
+                MapSource(autoJoinedTable.RightTable.Entry, mMainBuilder.AddTable(FindTableDescriptor(autoJoinedTable.RightTable.TableName), true));
             }
         }
 

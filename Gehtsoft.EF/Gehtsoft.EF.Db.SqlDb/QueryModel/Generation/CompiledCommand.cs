@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+
+namespace Gehtsoft.EF.Db.SqlDb.QueryModel
+{
+    internal sealed class SqlCompileOptions
+    {
+        public static readonly SqlCompileOptions Default = new SqlCompileOptions();
+
+        /// <summary>
+        /// How the builders compile: only the text is read, booleans are not normalised (nothing would bind the values), nothing is
+        /// frozen. Shared: never change it.
+        /// </summary>
+        public static readonly SqlCompileOptions Facade = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true, TextOnly = true };
+
+        /// <summary>
+        /// How the builders compile when an entity query executes the command: as <see cref="Facade"/>, with
+        /// the result columns described. Shared: never change it.
+        /// </summary>
+        public static readonly SqlCompileOptions Entity = new SqlCompileOptions { NormalizeBooleans = false, BuilderLayout = true };
+
+        /// <summary>
+        /// Freeze the statement when it is compiled, so that a later change throws. Off by default: a builder may be
+        /// changed and prepared again.
+        /// </summary>
+        public bool Freeze { get; set; }
+
+        /// <summary>
+        /// Apply the boolean normalisation (DESIGN.md §9.2). The builders turn it off: it binds values, and
+        /// a command read as text has no way to carry them.
+        /// </summary>
+        public bool NormalizeBooleans { get; set; } = true;
+
+        /// <summary>
+        /// TRANSITIONAL: lay out UPDATE and INSERT the way the builders did (<c>SET column=value</c>,
+        /// <c>INSERT INTO t ( a, b) VALUES (x, y ) </c>); existing tests compare that text.
+        /// Off: <c>column = value</c>, <c>(a, b) VALUES (x, y)</c>.
+        /// </summary>
+        public bool BuilderLayout { get; set; }
+
+        /// <summary>The caller reads only the text (<see cref="Facade"/>): the result columns are not described.</summary>
+        public bool TextOnly { get; set; }
+
+        /// <summary>
+        /// The names given to the value nodes by the compiles that share it: the statements of one command compiled
+        /// one by one (<c>MultiSqlQueryBuilder</c>), so a value written in two of them is one parameter. Null: each
+        /// compile names its values alone.
+        /// </summary>
+        public Dictionary<SqlValue, string> SharedValueNames { get; set; }
+
+        /// <summary>These options, with the value names shared with other compiles.</summary>
+        public SqlCompileOptions SharingValueNames(Dictionary<SqlValue, string> names) => new SqlCompileOptions
+        {
+            Freeze = Freeze,
+            NormalizeBooleans = NormalizeBooleans,
+            BuilderLayout = BuilderLayout,
+            TextOnly = TextOnly,
+            SharedValueNames = names,
+        };
+    }
+
+    internal enum SqlCommandKind
+    {
+        Select,
+        Insert,
+        Update,
+        Delete,
+        Batch,
+        Ddl,
+    }
+
+    internal enum SqlGeneratedKeyStyle
+    {
+        None,
+        FirstResultset,
+        OutputParameter,
+    }
+
+    internal sealed class CompiledParameter
+    {
+        public CompiledParameter(string name, DbType? dbType, ParameterDirection direction, bool hasValue, object value)
+        {
+            Name = name;
+            DbType = dbType;
+            Direction = direction;
+            HasValue = hasValue;
+            Value = value;
+        }
+
+        /// <summary>The name as it is bound, without the prefix; it may be a name placeholder.</summary>
+        public string Name { get; }
+
+        public DbType? DbType { get; }
+        public ParameterDirection Direction { get; }
+
+        /// <summary>True for a parameter that came from a <see cref="SqlValue"/>: bound by whoever runs the command.</summary>
+        public bool HasValue { get; }
+
+        public object Value { get; }
+    }
+
+    internal sealed class CompiledResultColumn
+    {
+        public CompiledResultColumn(int ordinal, string name, DbType dbType, ISqlResultDecoder decoder, SqlResultColumn root)
+        {
+            Ordinal = ordinal;
+            Name = name;
+            DbType = dbType;
+            Decoder = decoder;
+            Root = root;
+        }
+
+        public int Ordinal { get; }
+
+        /// <summary>The name the column has in the result (explicit, the column's own, or generated).</summary>
+        public string Name { get; }
+
+        public DbType DbType { get; }
+        public ISqlResultDecoder Decoder { get; }
+
+        /// <summary>The column of the first statement; null for a column a pass added.</summary>
+        public SqlResultColumn Root { get; }
+    }
+
+    /// <summary>The result of compiling one statement (DESIGN.md §6).</summary>
+    internal sealed class CompiledCommand
+    {
+        // the names the compile gave, by the node
+        private readonly IReadOnlyDictionary<object, string> mNames;
+
+        public CompiledCommand(string text, SqlCommandKind kind, IReadOnlyList<CompiledParameter> parameters,
+                               IReadOnlyList<CompiledResultColumn> resultColumns, SqlGeneratedKeyStyle generatedKey,
+                               string prefix = null, IReadOnlyDictionary<object, string> names = null)
+        {
+            if (text == null)
+                throw new ArgumentNullException(nameof(text));
+            Prefix = prefix;
+            Text = prefix + text;
+            Kind = kind;
+            Parameters = parameters;
+            ResultColumns = resultColumns;
+            GeneratedKey = generatedKey;
+            mNames = names;
+        }
+
+        /// <summary>The whole command: <see cref="Prefix"/> followed by the statement.</summary>
+        public string Text { get; }
+
+        /// <summary>
+        /// Text in front of the statement (a CTE the dialect moves to the top of the command), or null.
+        /// </summary>
+        public string Prefix { get; }
+
+        public SqlCommandKind Kind { get; }
+        public IReadOnlyList<CompiledParameter> Parameters { get; }
+        public IReadOnlyList<CompiledResultColumn> ResultColumns { get; }
+        public SqlGeneratedKeyStyle GeneratedKey { get; }
+
+        /// <summary>
+        /// The name the command writes for a source, one of a query embedded in it included; null for a source that is
+        /// not in the command.
+        /// </summary>
+        public string NameOf(SqlSource source) => mNames != null && mNames.TryGetValue(source, out string name) ? name : null;
+
+        /// <summary>The ordinal of a column of the result, by the object a reader holds (its root); -1 if absent.</summary>
+        public int OrdinalOf(SqlResultColumn column)
+        {
+            for (int i = 0; i < ResultColumns.Count; i++)
+                if (ReferenceEquals(ResultColumns[i].Root, column))
+                    return ResultColumns[i].Ordinal;
+            return -1;
+        }
+
+        /// <summary>The column a reader holds at an ordinal of the result; null for a column a pass added or past the end.</summary>
+        public SqlResultColumn ColumnAt(int ordinal)
+        {
+            // the ordinals are the positions of the list; the scan is only a guard
+            if (ordinal >= 0 && ordinal < ResultColumns.Count && ResultColumns[ordinal].Ordinal == ordinal)
+                return ResultColumns[ordinal].Root;
+            for (int i = 0; i < ResultColumns.Count; i++)
+                if (ResultColumns[i].Ordinal == ordinal)
+                    return ResultColumns[i].Root;
+            return null;
+        }
+
+        public override string ToString() => Text;
+    }
+
+    internal sealed class CompiledScript
+    {
+        public CompiledScript(IReadOnlyList<CompiledCommand> commands)
+        {
+            Commands = commands ?? throw new ArgumentNullException(nameof(commands));
+        }
+
+        public IReadOnlyList<CompiledCommand> Commands { get; }
+    }
+}

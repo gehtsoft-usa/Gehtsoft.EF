@@ -1,5 +1,13 @@
 ﻿using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Gehtsoft.EF.FTS")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqlDb.OData")]
 [assembly: InternalsVisibleTo("Gehtsoft.EF.Test")]
 [assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqlDb.Sql")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqlDb.Sql.Test")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Benchmark")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.MssqlDb")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.MysqlDb")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.OracleDb")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.PostgresDb")]
+[assembly: InternalsVisibleTo("Gehtsoft.EF.Db.SqliteDb")]
 [assembly: InternalsVisibleTo("DynamicProxyGenAssembly2")]

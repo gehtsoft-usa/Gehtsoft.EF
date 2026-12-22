@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -11,19 +12,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     /// </summary>
     public class DropTableBuilder : AQueryBuilder
     {
-        protected string mQuery;
-        protected readonly List<TableDescriptor> mDescriptors = new List<TableDescriptor>();
+        private string mQuery;
+        private readonly List<TableDescriptor> mDescriptors = new List<TableDescriptor>();
 
         [DocgenIgnore]
-        public override string Query
-        {
-            get { return mQuery; }
-        }
+        public override string Query => mQuery;
 
         [DocgenIgnore]
         internal protected DropTableBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor tableDescriptor) : base(specifics)
         {
-            mQuery = null;
             mDescriptors.Add(tableDescriptor);
         }
 
@@ -45,22 +42,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (mQuery != null)
                 return;
-
-            StringBuilder builder = new StringBuilder();
-            builder.Append(mSpecifics.PreBlock);
-            for (int i = 0; i < mDescriptors.Count; i++)
-            {
-                if (i > 0 && mSpecifics.TerminateWithSemicolon)
-                    builder.Append(";\r\n");
-                AppendDropTable(builder, mDescriptors[i]);
-            }
-            builder.Append(mSpecifics.PostBlock);
-            mQuery = builder.ToString();
-        }
-
-        protected virtual void AppendDropTable(StringBuilder builder, TableDescriptor descriptor)
-        {
-            builder.Append("DROP TABLE IF EXISTS ").Append(descriptor.Name);
+            mQuery = DdlFacade.OneCommand(mSpecifics, mDescriptors.Select(descriptor => (SqlDdlStatement)new SqlDropTable(descriptor)));
         }
     }
 }

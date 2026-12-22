@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.Metadata;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Test.Utils;
 using Xunit;
 
@@ -187,7 +188,7 @@ namespace Gehtsoft.EF.Test.Legacy
                     vint = 123,
                 };
 
-                ubinder.BindAndExecute(query, e1);
+                ubinder.BindAndExecute(query, e1, true);
 
                 e1.vint_pk.Should().Be(2);
 
@@ -202,7 +203,7 @@ namespace Gehtsoft.EF.Test.Legacy
                     vint = null,
                 };
 
-                ubinder.BindAndExecute(query, e1);
+                ubinder.BindAndExecute(query, e1, true);
 
                 e1.vint_pk.Should().Be(3);
             }
@@ -286,7 +287,8 @@ namespace Gehtsoft.EF.Test.Legacy
             }
 
             var updateBuilder = connection.GetUpdateQueryBuilder(gCreateDropTable1);
-            updateBuilder.AddUpdateColumnExpression(gCreateDropTable1["vstring"], connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.Concat, new string[] { "vstring", "@p" }));
+            updateBuilder.AddUpdateColumn(gCreateDropTable1["vstring"],
+                SqlExpr.Function(SqlFunctionId.Concat, updateBuilder.Column(gCreateDropTable1["vstring"]), SqlExpr.Parameter("p", DbType.String)));
             using (query = connection.GetQuery(updateBuilder))
             {
                 query.BindParam("p", "x");

@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using System.Text;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -32,6 +32,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columns"></param>
         public void IncludeOnly(params string[] columns)
         {
+            BeforeChange();
             if (mInclude == null)
                 mInclude = new HashSet<string>();
             foreach (string s in columns)
@@ -39,62 +40,30 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
                     mInclude.Add(s);
         }
 
+        /// <summary>
+        /// Builds the INSERT of the rows of the select and compiles it. The select is built as it is
+        /// now; it is not changed (on Oracle the sequence column is added to a copy).
+        /// </summary>
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            StringBuilder leftSide = new StringBuilder();
+            SqlGenerator generator = mSpecifics.Generator;
+            var insert = new SqlInsert(new SqlTableSource(mTable));
             TableDescriptor.ColumnInfo autoIncrement = null;
             foreach (TableDescriptor.ColumnInfo info in mTable)
             {
-                if (!info.Autoincrement || mIgnoreAutoIncrement)
-                {
-                    if (mInclude == null || mInclude.Contains(info.Name))
-                    {
-                        if (leftSide.Length > 0)
-                            leftSide.Append(", ");
-                        leftSide.Append(info.Name);
-                    }
-                }
-
-                // Only treat the autoincrement column as "generated" when we are NOT inserting an
-                // explicit value for it. Otherwise (ignoreAutoIncrement) leaving this null lets the
-                // per-driver builder take its sequence/identity **resync** path instead of the
-                // (meaningless) generated-id readback path.
+                if ((!info.Autoincrement || mIgnoreAutoIncrement) && (mInclude == null || mInclude.Contains(info.Name)))
+                    insert.SourceColumns.Add(info);
                 if (info.Autoincrement && !mIgnoreAutoIncrement)
                     autoIncrement = info;
             }
-            if (!mIgnoreAutoIncrement && HasExpressionForAutoincrement && autoIncrement != null)
-            {
-                if (leftSide.Length > 0)
-                    leftSide.Append(", ");
-                leftSide.Append(autoIncrement.Name);
-                mSelect.AddExpressionToResultset(ExpressionForAutoincrement(autoIncrement), System.Data.DbType.Int32);
-            }
-            mQuery = BuildQuery(leftSide, autoIncrement);
-        }
-
-        [DocgenIgnore]
-        protected virtual string BuildQuery(StringBuilder leftSide, TableDescriptor.ColumnInfo autoIncrement)
-        {
-            StringBuilder builder = new StringBuilder();
-            builder.Append("INSERT INTO ");
-            builder.Append(mTable.Name);
-            builder.Append(" ( ");
-            builder.Append(leftSide);
-            builder.Append(") ");
-            if (string.IsNullOrEmpty(mSelect.Query))
-                mSelect.PrepareQuery();
-            builder.Append(mSelect.Query);
-            return builder.ToString();
-        }
-
-        [DocgenIgnore]
-        protected virtual bool HasExpressionForAutoincrement => false;
-
-        [DocgenIgnore]
-        protected virtual string ExpressionForAutoincrement(TableDescriptor.ColumnInfo autoIncrement)
-        {
-            return null;
+            insert.Source = mSelect.StatementToEmbed();
+            insert.ReturnGeneratedKey = autoIncrement != null && generator.ReturnsGeneratedKeys;
+            insert.IdentityMode = mIgnoreAutoIncrement && InsertQueryBuilder.HasAutoIncrementKey(mTable) ? SqlIdentityMode.Explicit : SqlIdentityMode.Generated;
+            Compiled = generator.Compile(insert, options);
+            mQuery = Compiled.Text;
         }
 
         [DocgenIgnore]

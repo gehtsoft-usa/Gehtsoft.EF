@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
@@ -34,7 +33,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// read-back tail (e.g. `; SELECT LAST_INSERT_ID();`, `RETURNING id INTO :id`). Used when the
         /// generated id is not needed and the read-back would break a combined multi-statement command.
         /// </summary>
-        public bool ReturnAutoincrement { get; set; } = true;
+        public bool ReturnAutoincrement
+        {
+            get => mReturnAutoincrement;
+            set
+            {
+                BeforeChange();
+                mReturnAutoincrement = value;
+            }
+        }
+
+        private bool mReturnAutoincrement = true;
 
         /// <summary>
         /// Sets the columns to be inserted by the statement.
@@ -44,6 +53,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="columns"></param>
         public void IncludeOnly(params string[] columns)
         {
+            BeforeChange();
             if (mInclude == null)
                 mInclude = new HashSet<string>();
             foreach (string s in columns)
@@ -62,6 +72,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="names">The `(column, parameter)` name pairs.</param>
         public void SetParameterNames(params (string Column, string Parameter)[] names)
         {
+            BeforeChange();
             if (names == null || names.Length == 0)
                 return;
             if (mParameterNames == null)
@@ -73,125 +84,76 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         protected string ParameterNameFor(string column)
             => mParameterNames != null && mParameterNames.TryGetValue(column, out string parameter) ? parameter : column;
 
-        protected Dictionary<string, string> mColumnValueExpressions;
+        private Dictionary<string, SqlExpr> mColumnValues;
 
         /// <summary>
-        /// The token replaced with a column's resolved parameter reference (prefix + name) inside a
-        /// value expression set through <see cref="SetColumnValueExpressions"/>.
+        /// Sets the value inserted into a column to an expression instead of the bound parameter of the column.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink];
+        /// to use the parameter of the column in it, take SqlExpr.Parameter with the name of the column.
         /// </summary>
-        public const string ParameterToken = "{param}";
-
-        /// <summary>
-        /// Overrides the value expression emitted for specific columns instead of the plain bound
-        /// parameter. Each expression is emitted verbatim on the VALUES side, with the
-        /// <see cref="ParameterToken"/> token replaced by the column's resolved parameter reference. This
-        /// is how a value is wrapped in a SQL constructor function - for example a geometry column whose
-        /// WKB parameter must be wrapped as <c>ST_GeomFromWKB({param}, 4326)</c>. The parameter itself is
-        /// still bound by the caller under the column's parameter name.
-        /// </summary>
-        /// <param name="expressions">The `(column, expression)` pairs.</param>
-        public void SetColumnValueExpressions(params (string Column, string Expression)[] expressions)
+        /// <param name="column">The name of the column; a name that is not a column of the table is rejected.</param>
+        /// <param name="expression">The value.</param>
+        public void SetColumnValue(string column, SqlExpr expression)
         {
-            if (expressions == null || expressions.Length == 0)
-                return;
-            if (mColumnValueExpressions == null)
-                mColumnValueExpressions = new Dictionary<string, string>();
-            foreach ((string column, string expression) in expressions)
-                mColumnValueExpressions[column] = expression;
+            BeforeChange();
+            if (column == null)
+                throw new System.ArgumentNullException(nameof(column));
+            bool found = false;
+            foreach (TableDescriptor.ColumnInfo info in mTable)
+                found |= string.Equals(info.Name, column, System.StringComparison.OrdinalIgnoreCase);
+            if (!found)
+                throw new System.ArgumentException($"The table has no column {column}", nameof(column));
+            if (mColumnValues == null)
+                mColumnValues = new Dictionary<string, SqlExpr>(System.StringComparer.OrdinalIgnoreCase);
+            mColumnValues[column] = expression ?? throw new System.ArgumentNullException(nameof(expression));
         }
 
+        /// <summary>
+        /// Builds the INSERT of the model and compiles it. The autoincrement column is left to the
+        /// dialect (a sequence on Oracle) or to the database, unless the keys are given explicitly; how the generated
+        /// key comes back is the dialect's.
+        /// </summary>
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            StringBuilder leftSide = new StringBuilder();
-            StringBuilder rightSide = new StringBuilder();
-            bool first = true;
+            SqlGenerator generator = mSpecifics.Generator;
+            var insert = new SqlInsert(new SqlTableSource(mTable));
             TableDescriptor.ColumnInfo autoIncrement = null;
             foreach (TableDescriptor.ColumnInfo info in mTable)
             {
-                if (info.Autoincrement && !HasExpressionForAutoincrement && !mIgnoreAutoIncrement)
-                {
-                    autoIncrement = info;
-                    continue;
-                }
-
-                if (mInclude != null && !mInclude.Contains(info.Name))
-                    continue;
-
-                if (first)
-                    first = false;
-                else
-                {
-                    leftSide.Append(", ");
-                    rightSide.Append(", ");
-                }
-
-                leftSide.Append(info.Name);
                 if (info.Autoincrement && !mIgnoreAutoIncrement)
                 {
                     autoIncrement = info;
-                    rightSide.Append(ExpressionForAutoincrement(info));
+                    continue;
                 }
-                else if (mColumnValueExpressions != null && mColumnValueExpressions.TryGetValue(info.Name, out string valueExpression))
-                {
-                    string parameterReference = mSpecifics.ParameterInQueryPrefix + ParameterNameFor(info.Name);
-                    rightSide.Append(valueExpression.Replace(ParameterToken, parameterReference));
-                }
-                else if (info.Geometry != null)
-                {
-                    // A geometry column stores WKB but the engine's column type is the native spatial type,
-                    // so the bound WKB parameter must be wrapped in the dialect's constructor. This mirrors
-                    // the autoincrement branch above: an additive, metadata-driven emission keyed on a column
-                    // flag. An explicit SetColumnValueExpressions entry (handled above) still overrides it.
-                    string parameterReference = mSpecifics.ParameterInQueryPrefix + ParameterNameFor(info.Name);
-                    rightSide.Append(mSpecifics.GeometryFunction(new GeoFunctionRequest(
-                        SqlGeoFunctionId.FromWkb, parameter: parameterReference, srid: info.Geometry.Srid)));
-                }
-                else
-                {
-                    rightSide.Append(mSpecifics.ParameterInQueryPrefix);
-                    rightSide.Append(ParameterNameFor(info.Name));
-                }
+                if (mInclude != null && !mInclude.Contains(info.Name))
+                    continue;
+                insert.Values.Add(new SqlAssignment(info, ValueOf(info)));
             }
-            mQuery = BuildQuery(leftSide, rightSide, autoIncrement);
+            insert.ReturnGeneratedKey = autoIncrement != null && ReturnAutoincrement && generator.ReturnsGeneratedKeys;
+            insert.IdentityMode = mIgnoreAutoIncrement && HasAutoIncrementKey(mTable) ? SqlIdentityMode.Explicit : SqlIdentityMode.Generated;
+            Compiled = generator.Compile(insert, options);
+            mQuery = Compiled.Text;
         }
 
-        [DocgenIgnore]
-        protected virtual string BuildQuery(StringBuilder leftSide, StringBuilder rightSide, TableDescriptor.ColumnInfo autoIncrement)
+        // The value of a column: its expression or its parameter; the generator makes a geometry of the WKB parameter of a
+        // geometry column.
+        private SqlExpr ValueOf(TableDescriptor.ColumnInfo info)
         {
-            StringBuilder builder = new StringBuilder();
-            builder.Append("INSERT INTO ");
-            builder.Append(mTable.Name);
-            if (leftSide.Length == 0)
-            {
-                // no columns to insert (e.g. an entity whose only column is the autoincrement id)
-                builder.Append(' ').Append(EmptyInsertClause);
-            }
-            else
-            {
-                builder.Append(" ( ");
-                builder.Append(leftSide);
-                builder.Append(") VALUES (");
-                builder.Append(rightSide);
-                builder.Append(" ) ");
-            }
-            return builder.ToString();
+            if (mColumnValues != null && mColumnValues.TryGetValue(info.Name, out SqlExpr value))
+                return value;
+            return new SqlParam(ParameterNameFor(info.Name));
         }
 
-        /// <summary>
-        /// The clause used to insert a row with no explicit column values (all defaults /
-        /// autoincrement). The SQL-standard form works on most engines; override where it doesn't.
-        /// </summary>
-        [DocgenIgnore]
-        protected virtual string EmptyInsertClause => "DEFAULT VALUES";
-
-        [DocgenIgnore]
-        protected virtual bool HasExpressionForAutoincrement => false;
-
-        [DocgenIgnore]
-        protected virtual string ExpressionForAutoincrement(TableDescriptor.ColumnInfo autoIncrement)
+        internal static bool HasAutoIncrementKey(TableDescriptor table)
         {
-            return null;
+            foreach (TableDescriptor.ColumnInfo column in table)
+                if (column.Autoincrement && column.PrimaryKey)
+                    return true;
+            return false;
         }
 
         [DocgenIgnore]

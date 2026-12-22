@@ -1,0 +1,15 @@
+# The uses of the members Phase 9 removes, in the tests (RemovedApiTestUseCountTest).
+# status | file | member of the test | member of DESIGN.md §11.3 | occurrences
+# status: move (Phase 8, plan §5), D (deleted with the member in Phase 9), D9 / R9 (moves in Phase 9 step 1 / 3),
+# kept (not a removed member: a member that stays shares the form).
+kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Argument_Value | Value(string) | 1
+kept | Gehtsoft.EF.Test/Entity/Query/ConditionBuilder.cs | Function_WrapTwice | Value(string) | 1
+kept | Gehtsoft.EF.Test/JsonProperties/DataSelecting/JsonRealLifeTest.cs | RealLife_Customer_Queries | Value(string) | 4
+kept | Gehtsoft.EF.Test/Legacy/EntityTests.cs | TestEntitiesImpl | Value(string) | 3
+kept | Gehtsoft.EF.Test/QueryModel/Entity/EntityTextGoldenTests.cs | Cases | Value(string) | 2
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | AValueNode_WrittenTwice_IsOneParameter | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | EachCommand_BindsTheValue_UnderTheNameItsOwnTextUses | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_HoldsTheSameValueNode_NotACopy | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_NamesTheTargetByItsTable | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Entity/MatchedIdsSelectTests.cs | TheSelect_TakesTheTargetOfTheOwnerStatement | Value(string) | 1
+kept | Gehtsoft.EF.Test/QueryModel/Facades/StringApiRemovalTests.cs | TheDescriptorOfAQuery_IsNotATable | AddTable(QueryTableDescriptor) | 1

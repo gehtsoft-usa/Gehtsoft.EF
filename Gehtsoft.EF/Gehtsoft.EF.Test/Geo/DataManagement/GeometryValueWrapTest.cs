@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.Metadata;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities.Geometry;
 using Gehtsoft.EF.Test.Utils.DummyDb;
 using Xunit;
@@ -15,8 +16,8 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
     /// column's <see cref="TableDescriptor.ColumnInfo.Geometry"/> metadata and wrap the bound WKB parameter
     /// in the dialect's constructor function automatically - the metadata-driven auto-wrap (mirrors the
     /// autoincrement metadata emission in the same INSERT loop). An explicit value expression
-    /// (<see cref="InsertQueryBuilder.SetColumnValueExpressions"/> /
-    /// <see cref="UpdateQueryBuilder.AddUpdateColumnExpression"/>) still overrides it, and non-geometry
+    /// (<see cref="InsertQueryBuilder.SetColumnValue(string, Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr)"/> /
+    /// <see cref="UpdateQueryBuilder.AddUpdateColumn(TableDescriptor.ColumnInfo, Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr)"/>) still overrides it, and non-geometry
     /// columns stay plain parameters. The dummy dialect renders the portable OGC grammar (per-driver
     /// renderings are covered by GeometryRenderTest); this asserts the driver-agnostic builder wiring emits
     /// the wrapped expression exactly. (The test SQL grammar has no generic function-call / function-valued
@@ -62,15 +63,13 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
         public void Insert_ExplicitExpressionOverridesAutoWrap()
         {
             using var connection = GeoConnection();
-            var specifics = connection.GetLanguageSpecifics();
             var table = GeoTable();
 
             // an explicit expression wins over the auto-wrap - a distinct SRID proves it is the explicit
             // expression, not the metadata-driven one, that rendered.
             var insert = connection.GetInsertQueryBuilder(table);
             insert.IncludeOnly("shape");
-            insert.SetColumnValueExpressions(("shape", specifics.GeometryFunction(
-                new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: InsertQueryBuilder.ParameterToken, srid: 9999))));
+            insert.SetColumnValue("shape", SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape"), srid: 9999));
             insert.PrepareQuery();
             insert.Query.Should().Be("INSERT INTO geo_rt ( shape) VALUES (ST_GeomFromWKB(@shape, 9999) ) ");
         }
@@ -103,12 +102,10 @@ namespace Gehtsoft.EF.Test.Geo.DataManagement
         public void Update_ExplicitExpressionOverridesAutoWrap()
         {
             using var connection = GeoConnection();
-            var specifics = connection.GetLanguageSpecifics();
             var table = GeoTable();
 
             var update = connection.GetUpdateQueryBuilder(table);
-            update.AddUpdateColumnExpression(table["shape"], specifics.GeometryFunction(
-                new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: "@shape", srid: 9999)));
+            update.AddUpdateColumn(table["shape"], SqlExpr.Geometry(SqlGeoFunctionId.FromWkb, SqlExpr.Parameter("shape"), srid: 9999));
             update.PrepareQuery();
             update.Query.Should().Be("UPDATE geo_rt SET shape=ST_GeomFromWKB(@shape, 9999)");
         }

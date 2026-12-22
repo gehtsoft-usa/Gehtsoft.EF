@@ -60,8 +60,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
             query.SelectBuilder.ResultColumn(0)
                 .Alias.Should().Be("v1");
-            query.SelectBuilder.ResultColumn(0)
-                .Expression.Should().MatchPattern(query, "@1.intvalue");
+            dummyConnection.GetLanguageSpecifics().Generator.ExpressionText(query.SelectBuilder.ResultColumn(0).Node)
+                .Should().MatchPattern(query, "@1.intvalue");
         }
 
         [Fact]
@@ -75,8 +75,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
             query.SelectBuilder.ResultColumn(0)
                 .Alias.Should().Be("v2");
-            query.SelectBuilder.ResultColumn(0)
-                .Expression.Should().MatchPattern(query, "@2.name");
+            dummyConnection.GetLanguageSpecifics().Generator.ExpressionText(query.SelectBuilder.ResultColumn(0).Node)
+                .Should().MatchPattern(query, "@2.name");
         }
 
         [Fact]
@@ -90,8 +90,8 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 
             query.SelectBuilder.ResultColumn(0)
                .Alias.Should().Be("v3");
-            query.SelectBuilder.ResultColumn(0)
-                .Expression.Should().MatchPattern(query, "@1.stringvalue || @2.name");
+            dummyConnection.GetLanguageSpecifics().Generator.ExpressionText(query.SelectBuilder.ResultColumn(0).Node)
+                .Should().MatchPattern(query, "@1.stringvalue || @2.name");
         }
 
         [Fact]
@@ -127,7 +127,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             query.AddToResultset<Entity, int>(e => e.IntValue, "v1");
             query.PrepareQuery();
             query.SelectBuilder.Query
-                .Should().MatchPattern(query, "SELECT @2.intvalue AS v1 FROM Dict AS @1 INNER JOIN Entity AS @2 ON (@2.reference = @1.id)");
+                .Should().MatchPattern(query, "SELECT @2.intvalue AS v1 FROM Dict AS @1 INNER JOIN Entity AS @2 ON @2.reference = @1.id");
         }
 
         [Fact]
@@ -140,7 +140,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             query.AddToResultset<Entity, int>(e => e.IntValue, "v1");
             query.PrepareQuery();
             query.SelectBuilder.Query
-                .Should().MatchPattern(query, "SELECT @2.intvalue AS v1 FROM Dict AS @1 INNER JOIN Entity AS @2 ON ((@2.reference = @1.id) AND (@2.intvalue = @p)) INNER JOIN Entity AS @3 ON ((@3.reference = @1.id) AND (@3.intvalue = @p))");
+                .Should().MatchPattern(query, "SELECT @2.intvalue AS v1 FROM Dict AS @1 INNER JOIN Entity AS @2 ON @2.reference = @1.id AND @2.intvalue = @p INNER JOIN Entity AS @3 ON @3.reference = @1.id AND @3.intvalue = @p");
         }
 
         [Fact]
@@ -155,7 +155,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 #pragma warning restore CA1866
             query.PrepareQuery();
             query.SelectBuilder.Query
-                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE @2.name LIKE @p || '%'");
+                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE @2.name LIKE (@p || '%')");
         }
 
         [Fact]
@@ -168,7 +168,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             query.Where.Expression<Entity, Dict>((e, d) => d.Name == e.StringValue);
             query.PrepareQuery();
             query.SelectBuilder.Query
-                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE (@2.name = @1.stringvalue)");
+                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE @2.name = @1.stringvalue");
         }
 
         [Fact]
@@ -181,7 +181,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             query.Where.And().Expression<Entity, Dict>((e, d) => d.Name == e.StringValue);
             query.PrepareQuery();
             query.SelectBuilder.Query
-                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE (@2.name = @1.stringvalue)");
+                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE @2.name = @1.stringvalue");
         }
 
         [Fact]
@@ -196,7 +196,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
 #pragma warning restore CA1862
             query.PrepareQuery();
             query.SelectBuilder.Query
-                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE (UPPER(@2.name) = LEFT(@1.stringvalue, @p))");
+                .Should().MatchPattern(query, "SELECT @1.intvalue AS v1 FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE UPPER(@2.name) = LEFT(@1.stringvalue, @p)");
         }
 
         [Fact]

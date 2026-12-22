@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Reflection;
 using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
@@ -9,6 +10,7 @@ using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries.Catalog;
 using Gehtsoft.EF.Db.SqlDb.Metadata;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Test.Utils;
 using Moq;
@@ -500,13 +502,20 @@ namespace Gehtsoft.EF.Test.Catalog.Controller
 
             // Read the remaining lease while the update holds the lock.
             long? remaining = null;
-            string now = connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.LinuxSeconds, null);
+            var lockTable = new TableDescriptor("ef_catalog_lock", new[]
+            {
+                new TableDescriptor.ColumnInfo { Name = "name", DbType = DbType.String },
+                new TableDescriptor.ColumnInfo { Name = "expires_at", DbType = DbType.Int64 },
+            });
             action.Setup(x => x.Create(It.IsAny<SqlDbConnection>(), It.IsAny<EntityFinder.EntityTypeInfo>()))
                 .Callback(() =>
                 {
                     if (remaining != null)
                         return;
-                    using var query = connection.GetQuery($"SELECT expires_at - {now} FROM ef_catalog_lock WHERE name = {connection.GetLanguageSpecifics().ParameterInQueryPrefix}name", true);
+                    var select = connection.GetSelectQueryBuilder(lockTable);
+                    select.AddToResultset(SqlExpr.Subtract(select.Column(lockTable["expires_at"]), SqlExpr.Function(SqlFunctionId.LinuxSeconds)), "remaining");
+                    select.Where.Property(lockTable["name"]).Eq().Parameter("name");
+                    using var query = connection.GetQuery(select);
                     query.BindParam("name", "ef_catalog_update:" + Scope);
                     query.ExecuteReader();
                     query.ReadNext().Should().BeTrue();

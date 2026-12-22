@@ -1,4 +1,4 @@
-﻿using System.Text;
+﻿using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -27,17 +27,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            StringBuilder builder = new StringBuilder();
-            builder.Append("DELETE FROM ");
-            builder.Append(mDescriptor.Name);
-            if (!Where.IsEmpty)
-            {
-                builder.Append(" WHERE ");
-                builder.Append(Where);
-            }
-            mQuery = builder.ToString();
+            var delete = new SqlDelete(mEntities[0].TableSource) { Where = Where.Expression, Marks = Marks };
+            Compiled = mSpecifics.Generator.Compile(delete, options);
+            mQuery = Compiled.Text;
         }
     }
 }

@@ -1,5 +1,7 @@
 ﻿using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+using SqlStatement = Gehtsoft.EF.Db.SqlDb.Sql.CodeDom.SqlStatement;
 using Gehtsoft.EF.Db.SqlDb.Sql.CodeDom;
 using Gehtsoft.EF.Entities;
 using System;
@@ -16,10 +18,6 @@ using static Gehtsoft.EF.Db.SqlDb.Sql.CodeDom.SqlBaseExpression;
 
 namespace Gehtsoft.EF.Db.SqlDb.Sql
 {
-    internal interface IBindParamsOwner
-    {
-        Dictionary<string, object> BindParams { get; }
-    }
     internal static class StatementRunner
     {
         internal static T CalculateExpression<T>(SqlBaseExpression expression, SqlCodeDomBuilder codeDomBuilder)
@@ -374,15 +372,8 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
         }
     }
 
-    internal abstract class SqlStatementRunner<T> : IBindParamsOwner
+    internal abstract class SqlStatementRunner<T>
     {
-        internal enum ArifOp
-        {
-            Add,
-            Minus,
-            Divide,
-            Multiply
-        }
         protected abstract SqlCodeDomBuilder CodeDomBuilder { get; }
         protected abstract SqlDbConnection Connection { get; }
 
@@ -391,519 +382,373 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql
             return StatementRunner.CalculateExpression(expression, CodeDomBuilder, Connection);
         }
 
-        protected IBindParamsOwner BindParamsOwner { get; set; } = null;
-
-        private readonly Dictionary<string, object> mBindParams = new Dictionary<string, object>();
-
-        Dictionary<string, object> IBindParamsOwner.BindParams
-        {
-            get
-            {
-                return BindParams;
-            }
-        }
-
-        internal Dictionary<string, object> BindParams
-        {
-            get
-            {
-                if (BindParamsOwner == null)
-                    return mBindParams;
-                return BindParamsOwner.BindParams;
-            }
-        }
-
         internal abstract AQueryBuilder GetQueryBuilder(T statement);
 
         protected abstract SqlStatement SqlStatement { get; }
 
         protected abstract QueryWithWhereBuilder MainBuilder { get; }
 
-        protected string GetStrExpression(SqlBaseExpression expression)
+        // the items of FROM and the entities of the builder they became
+        private readonly Dictionary<Statement.EntityEntry, QueryBuilderEntity> mSources = new Dictionary<Statement.EntityEntry, QueryBuilderEntity>();
+
+        // the nodes of the items of the select list by their aliases
+        private readonly Dictionary<string, SqlExpr> mAliasNodes = new Dictionary<string, SqlExpr>(StringComparer.InvariantCultureIgnoreCase);
+
+        /// <summary>Records the entity of the builder an item of FROM became.</summary>
+        protected void MapSource(Statement.EntityEntry entry, QueryBuilderEntity entity)
         {
-            return GetStrExpression(expression, out bool _);
+            if (entry != null)
+                mSources[entry] = entity;
         }
 
-        protected string GetStrExpression(SqlBaseExpression expression, out bool isAggregate)
+        /// <summary>Records the node of an item of the select list, which a use of its alias is.</summary>
+        protected void MapAlias(string alias, SqlExpr node)
         {
-            isAggregate = false;
+            if (alias != null)
+                mAliasNodes[alias] = node;
+        }
+
+        /// <summary>
+        /// Marks a builder of the runner: a boolean value where a condition is expected is value = true, a condition
+        /// where a value is expected a CASE on the dialects without a boolean value.
+        /// </summary>
+        protected static TBuilder Normalizing<TBuilder>(TBuilder builder) where TBuilder : AQueryBuilder
+        {
+            builder.NormalizesBooleans = true;
+            return builder;
+        }
+
+        /// <summary>
+        /// A value of the statement, typed as the values were bound before the translation: <c>int</c>,
+        /// <c>double</c>, <c>bool</c> and <c>DateTime</c> as they are, <c>DateTimeOffset</c> as its local time, a null as
+        /// a null string, anything else as its text.
+        /// </summary>
+        internal static SqlExpr Value(object value)
+        {
+            switch (value)
+            {
+                case null:
+                    return new SqlValue(null, DbType.String);
+                case int intValue:
+                    return new SqlValue(intValue, DbType.Int32);
+                case double doubleValue:
+                    return new SqlValue(doubleValue, DbType.Double);
+                case bool boolValue:
+                    return new SqlValue(boolValue, DbType.Boolean);
+                case DateTime dateTimeValue:
+                    return new SqlValue(dateTimeValue, DbType.DateTime);
+                case DateTimeOffset dateTimeOffsetValue:
+                    return new SqlValue(dateTimeOffsetValue.LocalDateTime, DbType.DateTime);
+                default:
+                    return new SqlValue(value.ToString(), DbType.String);
+            }
+        }
+
+        /// <summary>A boolean value where a condition is expected is value = true.</summary>
+        protected static SqlExpr AsCondition(SqlExpr expression)
+        {
+            if (expression != null && !expression.IsCondition && expression.DbType == DbType.Boolean)
+                return new SqlBinary(SqlBinaryOp.Eq, expression, new SqlValue(true, DbType.Boolean));
+            return expression;
+        }
+
+        /// <summary>The node of an expression that must make one: a global parameter with no value or anything else nothing is made of is reported.</summary>
+        protected SqlExpr Required(SqlBaseExpression expression) => Translate(expression) ?? throw MissedOperand(expression, "Unknown expression");
+
+        private static SqlParserException MissedOperand(SqlBaseExpression operand, string message)
+        {
+            if (operand is GlobalParameter globalParameter)
+                return new SqlParserException(new SqlError(null, 0, 0, $"Not found global parameter {globalParameter.Name}, not declared in IMPORT, DECLARE or SET statement"));
+            return new SqlParserException(new SqlError(null, 0, 0, message));
+        }
+
+        // the column of the source of an item of FROM; an item the runner has not mapped is found by its table
+        private SqlExpr Column(Statement.EntityEntry entry, TableDescriptor.ColumnInfo column, AggFn aggFn = AggFn.None)
+        {
+            QueryBuilderEntity entity = null;
+            if (entry != null)
+                mSources.TryGetValue(entry, out entity);
+            return MainBuilder.Where.ColumnExpression(aggFn, entity, column);
+        }
+
+        // the statement of a select of the statement, embedded with its values
+        private AQueryBuilder Subquery(SqlSelectStatement select)
+        {
+            SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection);
+            return runner.GetQueryBuilder(select);
+        }
+
+        /// <summary>
+        /// Translates an expression of the statement into a node:
+        /// a field is the column of the source it was resolved against, a constant or a global parameter a value. Null
+        /// where nothing can be made of the expression (a global parameter with no value, an unknown function), for
+        /// the caller to report.
+        /// </summary>
+        protected SqlExpr Translate(SqlBaseExpression expression)
+        {
             if (expression is SqlField field)
-            {
-                string result = null;
-                if (field.EntityDescriptor != null)
-                {
-                    try
-                    {
-                        result = GetAlias(field.EntityDescriptor.TableDescriptor[field.FieldName]);
-                    }
-                    catch { }
-                }
-                if (result == null)
-                {
-                    if (SqlStatement.AliasEntrys.Exists(field.Name))
-                    {
-                        // In Oracle, for example, alias name can not be used in expression of WHERE etc.
-                        result = GetStrExpression(SqlStatement.AliasEntrys.Find(field.Name).Expression, out isAggregate);
-                    }
-                    else
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, $"Unknown operand '{field.Name}'"));
-                    }
-                }
-                return result;
-            }
+                return TranslateField(field);
             else if (expression is SqlAggrFunc aggrFunc)
-            {
-                isAggregate = true;
-                if (aggrFunc.Name == "COUNT" && aggrFunc.Field == null) // COUNT(*)
-                {
-                    return Connection.GetLanguageSpecifics().GetAggFn(AggFn.Count, null);
-                }
-                else
-                {
-                    AggFn fn = AggFn.None;
-                    switch (aggrFunc.Name)
-                    {
-                        case "COUNT":
-                            fn = AggFn.Count;
-                            break;
-                        case "MAX":
-                            fn = AggFn.Max;
-                            break;
-                        case "MIN":
-                            fn = AggFn.Min;
-                            break;
-                        case "AVG":
-                            fn = AggFn.Avg;
-                            break;
-                        case "SUM":
-                            fn = AggFn.Sum;
-                            break;
-                    }
-                    if (fn != AggFn.None)
-                    {
-                        return Connection.GetLanguageSpecifics().GetAggFn(fn, GetAlias(aggrFunc.Field.EntityDescriptor.TableDescriptor[aggrFunc.Field.Name]));
-                    }
-                }
-            }
+                return TranslateAggregate(aggrFunc);
             else if (expression is SqlBinaryExpression binaryExpression)
-            {
-                string leftOperand = GetStrExpression(binaryExpression.LeftOperand, out bool isAggregateLeft);
-                if (leftOperand == null)
-                {
-                    if (binaryExpression.LeftOperand is GlobalParameter globalParameter)
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, $"Not found global parameter {globalParameter.Name}, not declared in IMPORT, DECLARE or SET statement"));
-                    }
-                    else
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, "Left operand missed"));
-                    }
-                }
-                string rightOperand = GetStrExpression(binaryExpression.RightOperand, out bool isAggregateRight);
-                if (rightOperand == null)
-                {
-                    if (binaryExpression.RightOperand is GlobalParameter globalParameter)
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, $"Not found global parameter {globalParameter.Name}, not declared in IMPORT, DECLARE or SET statement"));
-                    }
-                    else
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, "Right operand missed"));
-                    }
-                }
-                if (binaryExpression.LeftOperand is GlobalParameter || binaryExpression.RightOperand is GlobalParameter)
-                {
-                    SqlBinaryExpression.CheckOperands(binaryExpression.LeftOperand, binaryExpression.Operation, binaryExpression.RightOperand, null, 0, 0, true);
-                }
-
-                isAggregate = isAggregateLeft || isAggregateRight;
-
-                CmpOp? op = null;
-                LogOp? logOp = null;
-                ArifOp? arifOp = null;
-                switch (binaryExpression.Operation)
-                {
-                    case SqlBinaryExpression.OperationType.Eq:
-                        op = CmpOp.Eq;
-                        break;
-                    case SqlBinaryExpression.OperationType.Neq:
-                        op = CmpOp.Neq;
-                        break;
-                    case SqlBinaryExpression.OperationType.Gt:
-                        op = CmpOp.Gt;
-                        break;
-                    case SqlBinaryExpression.OperationType.Ge:
-                        op = CmpOp.Ge;
-                        break;
-                    case SqlBinaryExpression.OperationType.Ls:
-                        op = CmpOp.Ls;
-                        break;
-                    case SqlBinaryExpression.OperationType.Le:
-                        op = CmpOp.Le;
-                        break;
-                    case SqlBinaryExpression.OperationType.Or:
-                        logOp = LogOp.Or;
-                        break;
-                    case SqlBinaryExpression.OperationType.And:
-                        logOp = LogOp.And;
-                        break;
-                    case SqlBinaryExpression.OperationType.Plus:
-                        arifOp = ArifOp.Add;
-                        break;
-                    case SqlBinaryExpression.OperationType.Minus:
-                        arifOp = ArifOp.Minus;
-                        break;
-                    case SqlBinaryExpression.OperationType.Div:
-                        arifOp = ArifOp.Divide;
-                        break;
-                    case SqlBinaryExpression.OperationType.Mult:
-                        arifOp = ArifOp.Multiply;
-                        break;
-                    case SqlBinaryExpression.OperationType.Concat:
-                        List<string> pars = new List<string>() { leftOperand, rightOperand };
-                        return $"({Connection.GetLanguageSpecifics().GetSqlFunction(SqlFunctionId.Concat, pars.ToArray())})";
-                    default:
-                        throw new SqlParserException(new SqlError(null, 0, 0, "Unknown operation"));
-                }
-
-                if (op.HasValue)
-                    return $"({Connection.GetLanguageSpecifics().GetOp(op.Value, leftOperand, rightOperand)})";
-                else if (logOp.HasValue)
-                    return $"({leftOperand}{Connection.GetLanguageSpecifics().GetLogOp(logOp.Value)}{rightOperand})";
-                else if (arifOp.HasValue)
-                    return $"({GetArifOp(arifOp.Value, leftOperand, rightOperand)})";
-            }
+                return TranslateBinary(binaryExpression);
             else if (expression is SqlConstant constant)
-            {
-                string paramName = $"p_param_p_{BindParams.Count}";
-                BindParams.Add(paramName, constant.Value);
-                return GetParameter(paramName);
-            }
+                return Value(constant.Value);
             else if (expression is GlobalParameter globalParameter)
-            {
-                SqlConstant cnst = globalParameter.InnerExpression;
-                if (cnst == null)
-                {
-                    IDictionary<string, object> dict = this.CodeDomBuilder.ParametersDictionary;
-                    if (dict != null)
-                    {
-                        string name = globalParameter.Name.Substring(1);
-                        if (dict.ContainsKey(name))
-                        {
-                            cnst = new SqlConstant(dict[name], SqlBaseExpression.GetResultType(dict[name].GetType()));
-                            globalParameter.SetInnerExpression(cnst);
-                        }
-                    }
-                }
-                return GetStrExpression(cnst, out isAggregate);
-            }
-            else if (expression is GetLastResult getLastResult)
-            {
-                return GetStrExpression(CalculateExpression(getLastResult), out isAggregate);
-            }
-            else if (expression is GetRowsCount getRowsCount)
-            {
-                return GetStrExpression(CalculateExpression(getRowsCount), out isAggregate);
-            }
-            else if (expression is GetRow getRow)
-            {
-                return GetStrExpression(CalculateExpression(getRow), out isAggregate);
-            }
-            else if (expression is GetField getField)
-            {
-                return GetStrExpression(CalculateExpression(getField), out isAggregate);
-            }
-            else if (expression is NewRowSet newRowSet)
-            {
-                return GetStrExpression(CalculateExpression(newRowSet), out isAggregate);
-            }
-            else if (expression is NewRow newRow)
-            {
-                return GetStrExpression(CalculateExpression(newRow), out isAggregate);
-            }
-            else if (expression is Fetch fetch)
-            {
-                return GetStrExpression(CalculateExpression(fetch), out isAggregate);
-            }
-            else if (expression is AssignExpression assignExpression)
-            {
-                return GetStrExpression(CalculateExpression(assignExpression), out isAggregate);
-            }
+                return TranslateGlobalParameter(globalParameter);
+            else if (expression is GetLastResult || expression is GetRowsCount || expression is GetRow || expression is GetField ||
+                     expression is NewRowSet || expression is NewRow || expression is Fetch || expression is AssignExpression)
+                return Translate(CalculateExpression(expression));
             else if (expression is SqlUnaryExpression unar)
-            {
-                string start = string.Empty;
-                string end = string.Empty;
-                switch (unar.Operation)
-                {
-                    case SqlUnaryExpression.OperationType.Minus:
-                        start = " -(";
-                        break;
-                    case SqlUnaryExpression.OperationType.Plus:
-                        start = " +(";
-                        break;
-                    case SqlUnaryExpression.OperationType.Not:
-                        start = Connection.GetLanguageSpecifics().GetLogOp(LogOp.Not);
-                        break;
-                    case SqlUnaryExpression.OperationType.IsNull:
-                        return $"({Connection.GetLanguageSpecifics().GetOp(CmpOp.IsNull, GetStrExpression(unar.Operand, out isAggregate), null)})";
-                    case SqlUnaryExpression.OperationType.IsNotNull:
-                        return $"({Connection.GetLanguageSpecifics().GetOp(CmpOp.NotNull, GetStrExpression(unar.Operand, out isAggregate), null)})";
-                }
-                if (start.Contains("(")) end = ")";
-                string leftOperand = GetStrExpression(unar.Operand, out isAggregate);
-                if (leftOperand == null)
-                {
-                    if (unar.Operand is GlobalParameter gp)
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, $"Not found global parameter {gp.Name}, not declared in IMPORT, DECLARE or SET statement"));
-                    }
-                    else
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, "Operand missed"));
-                    }
-                }
-                if (unar.Operand is GlobalParameter)
-                {
-                    SqlUnaryExpression.CheckOperationAndType(unar.Operation, unar.Operand, null, 0, 0, true);
-                }
-
-                return $"{start}{leftOperand}{end}";
-            }
+                return TranslateUnary(unar);
             else if (expression is SqlCallFuncExpression callFunc)
-            {
-                SqlFunctionId? funcId = null;
-                bool isNot = false;
-                SqlBaseExpressionCollection collection = null;
-                switch (callFunc.Name)
-                {
-                    case "TRIM":
-                        funcId = SqlFunctionId.Trim;
-                        break;
-                    case "LTRIM":
-                        funcId = SqlFunctionId.TrimLeft;
-                        break;
-                    case "RTRIM":
-                        funcId = SqlFunctionId.TrimRight;
-                        break;
-                    case "UPPER":
-                        funcId = SqlFunctionId.Upper;
-                        break;
-                    case "LOWER":
-                        funcId = SqlFunctionId.Lower;
-                        break;
-                    case "TOSTRING":
-                        funcId = SqlFunctionId.ToString;
-                        break;
-                    case "TOINT":
-                        funcId = SqlFunctionId.ToInteger;
-                        break;
-                    case "TODOUBLE":
-                        funcId = SqlFunctionId.ToDouble;
-                        break;
-                    case "TODATE":
-                        funcId = SqlFunctionId.ToDate;
-                        break;
-                    case "TOTIMESTAMP":
-                        funcId = SqlFunctionId.ToTimestamp;
-                        break;
-                    case "ABS":
-                        funcId = SqlFunctionId.Abs;
-                        break;
-                    case "LIKE":
-                        funcId = SqlFunctionId.Like;
-                        break;
-                    case "NOTLIKE":
-                        funcId = SqlFunctionId.Like;
-                        isNot = true;
-                        break;
-                    case "STARTSWITH":
-                        funcId = SqlFunctionId.Like;
-                        SqlBaseExpression par2 = callFunc.Parameters[1];
-                        collection = new SqlBaseExpressionCollection
-                        {
-                            callFunc.Parameters[0]
-                        };
-
-                        SqlBaseExpression newpar2 = new SqlBinaryExpression(par2,
-                            SqlBinaryExpression.OperationType.Concat,
-                            new SqlConstant("%", SqlBaseExpression.ResultTypes.String)
-                        );
-                        collection.Add(newpar2);
-                        break;
-                    case "ENDSWITH":
-                        funcId = SqlFunctionId.Like;
-                        SqlBaseExpression epar2 = callFunc.Parameters[1];
-                        collection = new SqlBaseExpressionCollection
-                        {
-                            callFunc.Parameters[0]
-                        };
-
-                        SqlBaseExpression enewpar2 = new SqlBinaryExpression(new SqlConstant("%", SqlBaseExpression.ResultTypes.String),
-                            SqlBinaryExpression.OperationType.Concat,
-                            epar2
-                        );
-                        collection.Add(enewpar2);
-                        break;
-                    case "CONTAINS":
-                        funcId = SqlFunctionId.Like;
-                        SqlBaseExpression cpar2 = callFunc.Parameters[1];
-                        collection = new SqlBaseExpressionCollection
-                        {
-                            callFunc.Parameters[0]
-                        };
-
-                        SqlBaseExpression cnewpar2 = new SqlBinaryExpression(new SqlConstant("%", SqlBaseExpression.ResultTypes.String),
-                            SqlBinaryExpression.OperationType.Concat,
-                            new SqlBinaryExpression(cpar2,
-                                SqlBinaryExpression.OperationType.Concat,
-                                new SqlConstant("%", SqlBaseExpression.ResultTypes.String)
-                            )
-                        );
-                        collection.Add(cnewpar2);
-                        break;
-                }
-                if (collection == null)
-                {
-                    collection = callFunc.Parameters;
-                }
-                if (funcId.HasValue)
-                {
-                    List<string> pars = new List<string>();
-                    foreach (SqlBaseExpression paramExpression in collection)
-                    {
-                        pars.Add(GetStrExpression(paramExpression, out bool isAggregateLocal));
-                        isAggregate = isAggregate || isAggregateLocal;
-                    }
-                    string retval = $"({Connection.GetLanguageSpecifics().GetSqlFunction(funcId.Value, pars.ToArray())})";
-                    if (isNot)
-                    {
-                        string start = Connection.GetLanguageSpecifics().GetLogOp(LogOp.Not);
-                        string end = Connection.GetLanguageSpecifics().CloseLogOp(LogOp.Not);
-                        retval = $"{start}{retval}{end}";
-                    }
-                    return retval;
-                }
-            }
+                return TranslateCall(callFunc);
             else if (expression is SqlInExpression inExpression)
-            {
-                bool isAggregateRight = false;
-                string leftOperand = GetStrExpression(inExpression.LeftOperand, out bool isAggregateLeft);
-                if (leftOperand == null)
-                {
-                    if (inExpression.LeftOperand is GlobalParameter gp)
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, $"Not found global parameter {gp.Name}, not declared in IMPORT, DECLARE or SET statement"));
-                    }
-                    else
-                    {
-                        throw new SqlParserException(new SqlError(null, 0, 0, "Left operand missed"));
-                    }
-                }
-                string rightOperand = null;
-                if (inExpression.RightOperandAsList != null)
-                {
-                    StringBuilder rightBuilder = new StringBuilder();
-                    foreach (SqlBaseExpression expr in inExpression.RightOperandAsList)
-                    {
-                        rightBuilder.Append(rightBuilder.Length == 0 ? "(" : ",");
-                        rightBuilder.Append(GetStrExpression(expr, out bool isAggregateRightLocal));
-                        isAggregateRight = isAggregateRight || isAggregateRightLocal;
-                    }
-                    rightBuilder.Append(")");
-                    rightOperand = rightBuilder.ToString();
-                }
-                else if (inExpression.RightOperandAsSelect != null)
-                {
-                    SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection, this);
-                    AQueryBuilder builder = runner.GetQueryBuilder(inExpression.RightOperandAsSelect);
-                    builder.PrepareQuery();
-                    rightOperand = $"({builder.Query})";
-                }
-
-                isAggregate = isAggregateLeft || isAggregateRight;
-
-                CmpOp op = CmpOp.In;
-                if (inExpression.Operation == SqlInExpression.OperationType.NotIn)
-                {
-                    op = CmpOp.NotIn;
-                }
-
-                return $"({Connection.GetLanguageSpecifics().GetOp(op, leftOperand, rightOperand)})";
-            }
+                return TranslateIn(inExpression);
             else if (expression is SqlSelectExpression selectExpression)
-            {
-                SelectRunner runner = new SelectRunner(CodeDomBuilder, Connection, this);
-                AQueryBuilder builder = runner.GetQueryBuilder(selectExpression.SelectStatement);
-                builder.PrepareQuery();
-                return $"({builder.Query})";
-            }
+                return SqlExpr.Subquery(Subquery(selectExpression.SelectStatement));
             return null;
         }
 
-        internal string GetAlias(TableDescriptor.ColumnInfo info, QueryBuilderEntity entity = null)
+        private SqlExpr TranslateField(SqlField field)
         {
-            if (MainBuilder != null)
-                return MainBuilder.GetAlias(info, entity);
-
-            return $"{info.Name}";
+            if (field.EntityDescriptor != null)
+            {
+                TableDescriptor.ColumnInfo column = null;
+                try
+                {
+                    column = field.EntityDescriptor.TableDescriptor[field.FieldName];
+                }
+                catch { }
+                if (column != null)
+                    return Column(field.Entry, column);
+            }
+            if (SqlStatement.AliasEntrys.Exists(field.Name))
+            {
+                // the item of the select list the alias names (in Oracle, for example, an alias can not be used in WHERE)
+                if (mAliasNodes.TryGetValue(field.Name, out SqlExpr node))
+                    return node;
+                return Translate(SqlStatement.AliasEntrys.Find(field.Name).Expression);
+            }
+            throw new SqlParserException(new SqlError(null, 0, 0, $"Unknown operand '{field.Name}'"));
         }
 
-        internal string GetArifOp(ArifOp op, string leftSide, string rightSide)
+        private SqlExpr TranslateAggregate(SqlAggrFunc aggrFunc)
         {
-            switch (op)
+            if (aggrFunc.Name == "COUNT" && aggrFunc.Field == null) // COUNT(*)
+                return SqlExpr.Count();
+            AggFn fn;
+            switch (aggrFunc.Name)
             {
-                case ArifOp.Add:
-                    return $"{leftSide} + {rightSide}";
-
-                case ArifOp.Minus:
-                    return $"{leftSide} - {rightSide}";
-
-                case ArifOp.Multiply:
-                    return $"{leftSide} * {rightSide}";
-
-                case ArifOp.Divide:
-                    return $"{leftSide} / {rightSide}";
+                case "COUNT":
+                    fn = AggFn.Count;
+                    break;
+                case "MAX":
+                    fn = AggFn.Max;
+                    break;
+                case "MIN":
+                    fn = AggFn.Min;
+                    break;
+                case "AVG":
+                    fn = AggFn.Avg;
+                    break;
+                case "SUM":
+                    fn = AggFn.Sum;
+                    break;
                 default:
-                    throw new SqlParserException(new SqlError(null, 0, 0, "Unknown arifmetic operation"));
+                    return null;
             }
+            // COUNT of a field counts its distinct values, as before
+            return Column(aggrFunc.Field.Entry, aggrFunc.Field.EntityDescriptor.TableDescriptor[aggrFunc.Field.Name], fn);
         }
 
-        protected string GetParameter(string parameterName)
+        private SqlExpr TranslateBinary(SqlBinaryExpression binaryExpression)
         {
-            if (parameterName == null)
-                return null;
+            SqlExpr left = Translate(binaryExpression.LeftOperand) ?? throw MissedOperand(binaryExpression.LeftOperand, "Left operand missed");
+            SqlExpr right = Translate(binaryExpression.RightOperand) ?? throw MissedOperand(binaryExpression.RightOperand, "Right operand missed");
+            if (binaryExpression.LeftOperand is GlobalParameter || binaryExpression.RightOperand is GlobalParameter)
+                SqlBinaryExpression.CheckOperands(binaryExpression.LeftOperand, binaryExpression.Operation, binaryExpression.RightOperand, null, 0, 0, true);
 
-            string prefix = Connection.GetLanguageSpecifics().ParameterInQueryPrefix;
-            if (!string.IsNullOrEmpty(prefix) && !parameterName.StartsWith(prefix))
-                parameterName = prefix + parameterName;
-            return parameterName;
-        }
-
-        protected void ApplyBindParams(SqlDbQuery query)
-        {
-            foreach (KeyValuePair<string, object> pair in BindParams)
+            switch (binaryExpression.Operation)
             {
-                if (pair.Value == null)
+                case SqlBinaryExpression.OperationType.Eq:
+                    return new SqlBinary(SqlBinaryOp.Eq, left, right);
+                case SqlBinaryExpression.OperationType.Neq:
+                    return new SqlBinary(SqlBinaryOp.Neq, left, right);
+                case SqlBinaryExpression.OperationType.Gt:
+                    return new SqlBinary(SqlBinaryOp.Gt, left, right);
+                case SqlBinaryExpression.OperationType.Ge:
+                    return new SqlBinary(SqlBinaryOp.Ge, left, right);
+                case SqlBinaryExpression.OperationType.Ls:
+                    return new SqlBinary(SqlBinaryOp.Ls, left, right);
+                case SqlBinaryExpression.OperationType.Le:
+                    return new SqlBinary(SqlBinaryOp.Le, left, right);
+                case SqlBinaryExpression.OperationType.Or:
+                    return SqlLogical.Combine(SqlLogicalOp.Or, AsCondition(left), AsCondition(right));
+                case SqlBinaryExpression.OperationType.And:
+                    return SqlLogical.Combine(SqlLogicalOp.And, AsCondition(left), AsCondition(right));
+                case SqlBinaryExpression.OperationType.Plus:
+                    return new SqlBinary(SqlBinaryOp.Add, left, right);
+                case SqlBinaryExpression.OperationType.Minus:
+                    return new SqlBinary(SqlBinaryOp.Subtract, left, right);
+                case SqlBinaryExpression.OperationType.Div:
+                    return new SqlBinary(SqlBinaryOp.Divide, left, right);
+                case SqlBinaryExpression.OperationType.Mult:
+                    return new SqlBinary(SqlBinaryOp.Multiply, left, right);
+                case SqlBinaryExpression.OperationType.Concat:
+                    return new SqlCall(SqlFunctionId.Concat, left, right);
+                default:
+                    throw new SqlParserException(new SqlError(null, 0, 0, "Unknown operation"));
+            }
+        }
+
+        private SqlExpr TranslateGlobalParameter(GlobalParameter globalParameter)
+        {
+            SqlConstant cnst = globalParameter.InnerExpression;
+            if (cnst == null)
+            {
+                IDictionary<string, object> dict = this.CodeDomBuilder.ParametersDictionary;
+                if (dict != null)
                 {
-                    query.BindParam(pair.Key, DbType.String, null);
-                }
-                else
-                {
-                    if (pair.Value is int intValue)
-                        query.BindParam(pair.Key, intValue);
-                    else if (pair.Value is double doubleValue)
-                        query.BindParam(pair.Key, doubleValue);
-                    else if (pair.Value is bool boolValue)
-                        query.BindParam(pair.Key, boolValue);
-                    else if (pair.Value is DateTime dateTimeValue)
-                        query.BindParam(pair.Key, dateTimeValue);
-                    else if (pair.Value is DateTimeOffset dateTimeOffsetValue)
-                        query.BindParam(pair.Key, dateTimeOffsetValue.LocalDateTime);
-                    else
-                        query.BindParam(pair.Key, pair.Value.ToString());
+                    string name = globalParameter.Name.Substring(1);
+                    if (dict.ContainsKey(name))
+                    {
+                        cnst = new SqlConstant(dict[name], SqlBaseExpression.GetResultType(dict[name].GetType()));
+                        globalParameter.SetInnerExpression(cnst);
+                    }
                 }
             }
+            return Translate(cnst);
+        }
+
+        private SqlExpr TranslateUnary(SqlUnaryExpression unar)
+        {
+            SqlExpr operand = Translate(unar.Operand) ?? throw MissedOperand(unar.Operand, "Operand missed");
+            switch (unar.Operation)
+            {
+                case SqlUnaryExpression.OperationType.IsNull:
+                    return new SqlIsNull(operand);
+                case SqlUnaryExpression.OperationType.IsNotNull:
+                    return new SqlIsNull(operand, true);
+            }
+            if (unar.Operand is GlobalParameter)
+                SqlUnaryExpression.CheckOperationAndType(unar.Operation, unar.Operand, null, 0, 0, true);
+            switch (unar.Operation)
+            {
+                case SqlUnaryExpression.OperationType.Minus:
+                    return new SqlUnary(SqlUnaryOp.Negate, operand);
+                case SqlUnaryExpression.OperationType.Plus:
+                    return new SqlUnary(SqlUnaryOp.Plus, operand);
+                case SqlUnaryExpression.OperationType.Not:
+                    return new SqlNot(AsCondition(operand));
+                default:
+                    return operand;
+            }
+        }
+
+        private SqlExpr TranslateCall(SqlCallFuncExpression callFunc)
+        {
+            SqlFunctionId funcId;
+            bool isNot = false;
+            switch (callFunc.Name)
+            {
+                case "TRIM":
+                    funcId = SqlFunctionId.Trim;
+                    break;
+                case "LTRIM":
+                    funcId = SqlFunctionId.TrimLeft;
+                    break;
+                case "RTRIM":
+                    funcId = SqlFunctionId.TrimRight;
+                    break;
+                case "UPPER":
+                    funcId = SqlFunctionId.Upper;
+                    break;
+                case "LOWER":
+                    funcId = SqlFunctionId.Lower;
+                    break;
+                case "TOSTRING":
+                    funcId = SqlFunctionId.ToString;
+                    break;
+                case "TOINT":
+                    funcId = SqlFunctionId.ToInteger;
+                    break;
+                case "TODOUBLE":
+                    funcId = SqlFunctionId.ToDouble;
+                    break;
+                case "TODATE":
+                    funcId = SqlFunctionId.ToDate;
+                    break;
+                case "TOTIMESTAMP":
+                    funcId = SqlFunctionId.ToTimestamp;
+                    break;
+                case "ABS":
+                    funcId = SqlFunctionId.Abs;
+                    break;
+                case "LIKE":
+                case "STARTSWITH":
+                case "ENDSWITH":
+                case "CONTAINS":
+                    funcId = SqlFunctionId.Like;
+                    break;
+                case "NOTLIKE":
+                    funcId = SqlFunctionId.Like;
+                    isNot = true;
+                    break;
+                default:
+                    return null;
+            }
+
+            // the mask of STARTSWITH, ENDSWITH and CONTAINS is concatenated to the value by an expression of the Code DOM,
+            // translated as any other: its checks of the operands and its errors are the ones of a concatenation, as before
+            SqlBaseExpressionCollection parameters = callFunc.Parameters;
+            SqlConstant Mask() => new SqlConstant("%", SqlBaseExpression.ResultTypes.String);
+            switch (callFunc.Name)
+            {
+                case "STARTSWITH":
+                    parameters = new SqlBaseExpressionCollection { callFunc.Parameters[0], new SqlBinaryExpression(callFunc.Parameters[1], SqlBinaryExpression.OperationType.Concat, Mask()) };
+                    break;
+                case "ENDSWITH":
+                    parameters = new SqlBaseExpressionCollection { callFunc.Parameters[0], new SqlBinaryExpression(Mask(), SqlBinaryExpression.OperationType.Concat, callFunc.Parameters[1]) };
+                    break;
+                case "CONTAINS":
+                    parameters = new SqlBaseExpressionCollection
+                    {
+                        callFunc.Parameters[0],
+                        new SqlBinaryExpression(Mask(), SqlBinaryExpression.OperationType.Concat,
+                            new SqlBinaryExpression(callFunc.Parameters[1], SqlBinaryExpression.OperationType.Concat, Mask())),
+                    };
+                    break;
+            }
+
+            var args = new List<SqlExpr>();
+            foreach (SqlBaseExpression parameter in parameters)
+                args.Add(Translate(parameter) ?? throw MissedOperand(parameter, "Unknown expression"));
+
+            if (funcId != SqlFunctionId.Like)
+                return new SqlCall(funcId, args.ToArray());
+
+            SqlExpr like = new SqlBinary(SqlBinaryOp.Like, args[0], args[1]);
+            return isNot ? new SqlNot(like) : like;
+        }
+
+        private SqlExpr TranslateIn(SqlInExpression inExpression)
+        {
+            SqlExpr left = Translate(inExpression.LeftOperand) ?? throw MissedOperand(inExpression.LeftOperand, "Left operand missed");
+            bool negated = inExpression.Operation == SqlInExpression.OperationType.NotIn;
+            if (inExpression.RightOperandAsList != null)
+            {
+                var items = new List<SqlExpr>();
+                foreach (SqlBaseExpression expr in inExpression.RightOperandAsList)
+                    items.Add(Translate(expr) ?? throw MissedOperand(expr, "Unknown expression"));
+                return new SqlIn(left, new SqlValueList(items), negated);
+            }
+            if (inExpression.RightOperandAsSelect != null)
+            {
+                AQueryBuilder subquery = Subquery(inExpression.RightOperandAsSelect);
+                return negated ? SqlExpr.NotIn(left, subquery) : SqlExpr.In(left, subquery);
+            }
+            throw new SqlParserException(new SqlError(null, 0, 0, "Right operand missed"));
         }
 
         protected TableDescriptor FindTableDescriptor(string entityName)

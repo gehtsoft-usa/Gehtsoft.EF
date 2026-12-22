@@ -23,10 +23,7 @@ namespace Gehtsoft.EF.Test.Utils.DummyDb
         public override bool SupportsGeometry => SupportsGeometrySpec;
         public bool SupportsGeometrySpec { get; set; } = false;
 
-        public override string GeometryFunction(in GeoFunctionRequest request)
-            => SupportsGeometrySpec ? RenderOgcGeometryFunction(request) : base.GeometryFunction(request);
-
-        public override string GeometryPredicate(in GeoPredicateRequest request)
-            => SupportsGeometrySpec ? RenderOgcGeometryPredicate(request, nativeDWithin: false) : base.GeometryPredicate(request);
+        // the geometry renderers of the dummy dialect (see DummyDbGenerator)
+        internal override Db.SqlDb.QueryModel.SqlGenerator CreateGenerator() => new DummyDbGenerator(this);
     }
 }

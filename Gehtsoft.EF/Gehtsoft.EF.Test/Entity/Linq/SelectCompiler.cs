@@ -87,7 +87,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             query.Query.Builder.PrepareQuery();
             var command = query.Query.Builder.Query;
 
-            command.Should().MatchPattern(query.Query.Builder, "SELECT COUNT(*) AS @w FROM Dict AS @1 WHERE (@1.id > @p)");
+            command.Should().MatchPattern(query.Query.Builder, "SELECT COUNT(*) AS @w FROM Dict AS @1 WHERE @1.id > @p");
         }
 
         [Fact]
@@ -102,7 +102,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             query.Query.Builder.PrepareQuery();
             var command = query.Query.Builder.Query;
 
-            command.Should().MatchPattern(query.Query.Builder, "SELECT COUNT(*) AS @w FROM Dict AS @1 WHERE (@1.id > @p)");
+            command.Should().MatchPattern(query.Query.Builder, "SELECT COUNT(*) AS @w FROM Dict AS @1 WHERE @1.id > @p");
         }
 
         [Fact]
@@ -153,7 +153,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var command = query.Query.Builder.Query;
 
             command.Should().MatchPattern(query.Query.Builder,
-                "SELECT @2.id AS @w, SUM((CASE WHEN (@1.intvalue > @p) THEN @p ELSE @p END)) AS @w FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference GROUP BY @2.id");
+                "SELECT @2.id AS @w, SUM(CASE WHEN @1.intvalue > @p THEN @p ELSE @p END) AS @w FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference GROUP BY @2.id");
         }
 
         [Fact]
@@ -170,7 +170,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var command = query.Query.Builder.Query;
 
             command.Should().MatchPattern(query.Query.Builder,
-                "SELECT @2.id AS @w, COUNT(*) AS @w FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE (@1.intvalue > @p) GROUP BY @2.id");
+                "SELECT @2.id AS @w, COUNT(*) AS @w FROM Entity AS @1 INNER JOIN Dict AS @2 ON @2.id = @1.reference WHERE @1.intvalue > @p GROUP BY @2.id");
         }
 
         [Fact]
@@ -305,7 +305,7 @@ namespace Gehtsoft.EF.Test.Entity.Linq
             var command = query.Query.Builder.Query;
 
             command.Should().MatchPattern(query.Query.Builder,
-                "SELECT @1.id AS @1_id, @1.name AS @1_name FROM Dict AS @1 WHERE (@1.id > @p)");
+                "SELECT @1.id AS @1_id, @1.name AS @1_name FROM Dict AS @1 WHERE @1.id > @p");
         }
 
         [Fact]

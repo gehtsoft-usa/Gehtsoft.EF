@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Dynamic;
-using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -69,7 +68,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             if (mQuery.ReadNext())
             {
-                object rc = mSelectBuilder1.Binder.Read(mQuery);
+                object rc = Binder.Read(mQuery);
                 if (mIsEntityCallback && rc != null)
                 {
                     IEntitySerializationCallback serializationCallback = (IEntitySerializationCallback)rc;
@@ -97,7 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
             if (await mQuery.ReadNextAsync(token))
             {
-                object rc = mSelectBuilder1.Binder.Read(mQuery);
+                object rc = Binder.Read(mQuery);
                 if (mIsEntityCallback && rc != null)
                 {
                     IEntitySerializationCallback serializationCallback = (IEntitySerializationCallback)rc;
@@ -260,11 +259,23 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return collection;
         }
 
-        protected override bool IgnoreOnDynamic(int index, FieldInfo field) => mSelectBuilder1.Binder.Rules.Any(r => r.ColumnIndex == index);
+        // the binder of the entity, its rules given the ordinals of the command being read
+        private SelectQueryResultBinder Binder
+        {
+            get
+            {
+                SelectQueryResultBinder binder = mSelectBuilder1.Binder;
+                binder.Resolve(mQuery.Compiled);
+                return binder;
+            }
+        }
+
+        // a column the entity's binder reads is not repeated in the dynamic object; the column, not its position, decides
+        protected override bool IgnoreOnDynamic(int index, FieldInfo field) => mSelectBuilder1.Binder.Reads(ColumnAt(index));
 
         protected override bool BindOneDynamic(ExpandoObject dynObj)
         {
-            if (!mSelectBuilder1.Binder.Read(mQuery, dynObj))
+            if (!Binder.Read(mQuery, dynObj))
                 return false;
             return base.BindOneDynamic(dynObj);
         }

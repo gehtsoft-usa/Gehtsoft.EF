@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Data;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using System.Linq;
 using System.Reflection.Metadata;
 using DotLiquid;
@@ -284,9 +285,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
             using (var select = connection.GetSelectEntitiesQueryBase<Dict2>())
             {
                 select.AddToResultset(nameof(Dict2.Name), "name");
-                select.AddExpressionToResultset(
-                    select.GetReference(nameof(Dict2.ID)).Alias + " * 2",
-                    DbType.Int32, "value");
+                select.AddToResultset(
+                    SqlExpr.Multiply(select.GetReference(nameof(Dict2.ID)).Expression, SqlExpr.Number(2)),
+                    typeof(int), "value");
 
                 if (connection.ConnectionType != UniversalSqlDbFactory.ORACLE)
                     select.AddOrderBy(nameof(Dict2.Name), SortDir.Desc);
@@ -322,9 +323,9 @@ namespace Gehtsoft.EF.Test.Entity.Query
             var dict2 = FillDict2(connection, 10);
             using (var select = connection.GetSelectEntitiesQueryBase<Dict2>())
             {
-                select.AddExpressionToResultset(
-                    select.GetReference(nameof(Dict2.ID)).Alias + " + 100",
-                    DbType.Int32, "id");
+                select.AddToResultset(
+                    SqlExpr.Add(select.GetReference(nameof(Dict2.ID)).Expression, SqlExpr.Number(100)),
+                    typeof(int), "id");
                 select.AddToResultset(nameof(Dict2.Name), "name");
                 select.AddOrderBy(nameof(Dict2.Name), SortDir.Desc);
 
@@ -497,11 +498,10 @@ namespace Gehtsoft.EF.Test.Entity.Query
             var dict2 = FillDict2(connection, 10);
             using (var query = connection.GetMultiUpdateEntityQuery<Dict2>())
             {
-                var ls = query.Query.Connection.GetLanguageSpecifics();
-                query.AddUpdateColumnByExpression(nameof(Dict2.Name),
-                    ls.GetSqlFunction(SqlFunctionId.Concat, new[] {
-                        query.GetReference(nameof(Dict2.Name)).Alias,
-                        ls.ParameterInQueryPrefix + "n"}));
+                query.AddUpdateColumn(nameof(Dict2.Name),
+                    SqlExpr.Function(SqlFunctionId.Concat,
+                        query.GetReference(nameof(Dict2.Name)).Expression,
+                        SqlExpr.Parameter("n", DbType.String)));
                 query.BindParam("n", " new");
                 query.Where.Property(nameof(Dict2.ID)).Ls(5);
                 query.Execute();

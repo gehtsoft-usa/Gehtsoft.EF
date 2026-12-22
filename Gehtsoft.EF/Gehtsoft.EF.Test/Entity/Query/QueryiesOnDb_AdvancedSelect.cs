@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -276,16 +277,12 @@ namespace Gehtsoft.EF.Test.Entity.Query
 
                 var r1 = query.GetReference(nameof(Category.CategoryName));
                 var r2 = query.GetReference(typeof(Product), nameof(Product.ProductName));
-                var ls = connection.GetLanguageSpecifics();
                 query.AddToResultset(typeof(Product), nameof(Product.ProductID), "pid");
-                query.AddExpressionToResultset(
-                    ls.GetSqlFunction(SqlFunctionId.Concat,
-                        new string[]
-                        {
-                            ls.GetSqlFunction(SqlFunctionId.Left, new [] { r1.Alias, "2" }),
-                            ls.GetSqlFunction(SqlFunctionId.Left, new [] { r2.Alias, "3" })
-                        }
-                    ), DbType.String, "n");
+                query.AddToResultset(
+                    SqlExpr.Function(SqlFunctionId.Concat,
+                        SqlExpr.Function(SqlFunctionId.Left, r1.Expression, SqlExpr.Number(2)),
+                        SqlExpr.Function(SqlFunctionId.Left, r2.Expression, SqlExpr.Number(3))),
+                    typeof(string), "n");
 
                 var ss = mFixture.Snapshot;
 

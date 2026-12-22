@@ -617,7 +617,7 @@ namespace Gehtsoft.EF.Test.SqlDb
         public void Sqlite_JsonExtract_ValidPath(string path)
         {
             var specifics = new SqliteDbLanguageSpecifics();
-            specifics.JsonExtract("col", path, DbType.String, false)
+            specifics.Generator.JsonExtract("col", path, DbType.String)
                 .Should().Be($"json_extract(col, '{path}')");
         }
 
@@ -635,7 +635,7 @@ namespace Gehtsoft.EF.Test.SqlDb
         public void Sqlite_JsonExtract_UnsafePath_Throws(string path)
         {
             var specifics = new SqliteDbLanguageSpecifics();
-            ((Action)(() => specifics.JsonExtract("col", path, DbType.String, false)))
+            ((Action)(() => specifics.Generator.JsonExtract("col", path, DbType.String)))
                 .Should().Throw<ArgumentException>();
         }
 

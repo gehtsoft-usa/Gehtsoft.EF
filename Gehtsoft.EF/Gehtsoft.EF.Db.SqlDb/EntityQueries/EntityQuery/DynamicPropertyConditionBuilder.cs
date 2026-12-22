@@ -1,5 +1,6 @@
 using System;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
@@ -7,11 +8,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     /// <summary>
     /// The intermediate builder returned by <see cref="EntityQueryConditionBuilderDynamicPropertiesExtension.DynamicPropertyOf{T}(EntityQueryConditionBuilder, string, int)"/>.
     ///
-    /// It collects the comparison operator and value for a single dynamic-property predicate and
-    /// then emits, into the underlying condition, one
-    /// `owner-PK IN (SELECT owner FROM &lt;table&gt;_props WHERE name = @n AND &lt;value column&gt; {op} @v)`
-    /// condition. Because the predicate is a self-contained sub-query, it composes with the ordinary
-    /// And/Or/Not of the condition builder (an outer `AndNot`/`OrNot` becomes `NOT IN`).
+    /// It collects the comparison operator and value for a single dynamic-property predicate and adds the comparison
+    /// of the property with the value to the condition. When the query is compiled, the comparison becomes a subquery
+    /// on the owner (the owner's key is in the owners of the property with the name and a matching value), or a
+    /// comparison of the joined value column when the query reads the property in its resultset, order, groups or
+    /// having. It composes with the ordinary And/Or/Not of the condition builder.
     /// </summary>
     public sealed class DynamicPropertyConditionBuilder
     {
@@ -49,64 +50,90 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>Property value is like the pattern.</summary>
         public SingleEntityQueryConditionBuilder Like(string value) => Apply(CmpOp.Like, value);
 
+        /// <summary>
+        /// The owner does not have the property.
+        ///
+        /// The property is absent when the owner has no value of it of any type. The check has two values only, so
+        /// it gives the same owners wherever it stands: negated, it is the same as [c]NotNull[/c].
+        /// </summary>
+        public SingleEntityQueryConditionBuilder IsNull() => Presence(true);
+
+        /// <summary>
+        /// The owner has the property, a value of any type.
+        /// </summary>
+        public SingleEntityQueryConditionBuilder NotNull() => Presence(false);
+
+        // owner NOT IN / IN (SELECT owner FROM props WHERE name = @name): a plain condition of the model, no type to
+        // choose a value column by, so nothing to lower (DESIGN.md §7.1, the absence check)
+        private SingleEntityQueryConditionBuilder Presence(bool absent)
+        {
+            if (mPropertyName == null)
+                throw new InvalidOperationException("The name of the dynamic property is not set");
+            SqlExpr ownerKey = DynamicPropertyReferences.OwnerKey(mSingle.Builder.BaseQuery.Where, mEntityType, mOccurrence, out TableDescriptor side);
+            return mSingle.Expression(DynamicPropertyLowering.OwnersWithName(ownerKey, side, new SqlValue(mPropertyName, System.Data.DbType.String), absent));
+        }
+
         private SingleEntityQueryConditionBuilder Apply(CmpOp op, object value)
         {
             if (value == null)
                 throw new ArgumentNullException(nameof(value));
 
-            EntityDescriptor descriptor = AllEntities.Get(mEntityType);
-            TableDescriptor side = descriptor.DynamicPropertiesTable;
-            if (side == null)
-                throw new InvalidOperationException($"The entity '{mEntityType.FullName}' does not own a dynamic property set");
+            // the value column and the stored form of the value, chosen by the value
+            (DynamicPropertyValueType valueType, string _, object encoded) = DynamicPropertiesValueMapper.Encode(value);
+            SqlDynamicPropertyRef reference = DynamicPropertyReferences.Of(mSingle.Builder.BaseQuery.Where, mEntityType, mPropertyName, mOccurrence, valueType);
 
-            ConditionEntityQueryBase baseQuery = mSingle.Builder.BaseQuery;
-            SqlDbConnection connection = baseQuery.Query.Connection;
+            // property op value; the lowering makes it a subquery on the owner, or a comparison of the joined column
+            // when the query reads the property elsewhere. The And/Or/Not the caller chose is carried by mSingle.
+            return mSingle.Expression(reference).Is(op).Value(encoded);
+        }
+    }
 
-            // Which value column the value lands in, and the encoded value to compare against.
-            (DynamicPropertyValueType valueType, string columnName, object encoded) = DynamicPropertiesValueMapper.Encode(value);
-            TableDescriptor.ColumnInfo valueColumn = side[ValueColumnId(columnName)];
-
-            // Optimization: if the property was already projected into this query under the same
-            // type (a side-table join exists), filter its joined column directly instead of a
-            // correlated `owner IN (SELECT ...)` sub-query. The join is a LEFT join, so an absent /
-            // wrong-type row reads NULL and drops out of the comparison - the same rows the
-            // sub-query would have matched.
-            if (baseQuery is SelectEntitiesQueryBase selectQuery &&
-                selectQuery.TryGetDynamicPropertyJoin(mEntityType, mPropertyName, mOccurrence, valueType, out DynamicPropertyJoin join))
-            {
-                string directParameter = baseQuery.NextParam;
-                baseQuery.Query.BindParam(directParameter, join.ValueColumn.DbType, encoded);
-                return mSingle.Raw(join.ColumnAlias, join.ValueColumn.DbType)
-                              .Is(op)
-                              .Parameter(directParameter);
-            }
-
-            // Unique parameter names, bound on the OUTER (executing) query - the sub-query only
-            // references them by name.
-            string nameParameter = baseQuery.NextParam;
-            string valueParameter = baseQuery.NextParam;
-            baseQuery.Query.BindParam<string>(nameParameter, mPropertyName);
-            baseQuery.Query.BindParam(valueParameter, valueColumn.DbType, encoded);
-
-            // SELECT owner FROM <table>_props WHERE name = @name AND <value column> {op} @value
-            SelectQueryBuilder subQuery = connection.GetSelectQueryBuilder(side);
-            subQuery.AddToResultset(side[DynamicPropertiesTableBuilder.OwnerColumnId]);
-            subQuery.Where.Property(side[DynamicPropertiesTableBuilder.NameColumnId]).Is(CmpOp.Eq).Parameter(nameParameter);
-            subQuery.Where.Property(valueColumn).Is(op).Parameter(valueParameter);
-
-            // <owner PK> IN (sub-query); the And/Or/Not the caller chose is carried by mSingle.
-            return mSingle.PropertyOf(descriptor.PrimaryKey.ID, mEntityType, mOccurrence)
-                          .Is(CmpOp.In)
-                          .Query(subQuery);
+    /// <summary>The references to dynamic properties the fluent API makes.</summary>
+    internal static class DynamicPropertyReferences
+    {
+        /// <summary>
+        /// A reference to a dynamic property of an occurrence of an entity of the query; the builder of the query is
+        /// marked, so the statements it builds are lowered.
+        /// </summary>
+        public static SqlDynamicPropertyRef Of(EntityQueryConditionBuilder where, Type entityType, string name, int occurrence, DynamicPropertyValueType type)
+        {
+            if (name == null)
+                throw new ArgumentNullException(nameof(name));
+            SqlExpr ownerKey = OwnerKey(where, entityType, occurrence, out TableDescriptor side);
+            where.BaseQuery.EntityQueryBuilder.QueryBuilder.NeedsLowering = true;
+            return new SqlDynamicPropertyRef(ownerKey, side, name, type, side[ColumnIdFor(type)]);
         }
 
-        private static string ValueColumnId(string columnName)
+        /// <summary>The identifier of the value column of the side table that stores a value type.</summary>
+        internal static string ColumnIdFor(DynamicPropertyValueType type)
         {
-            if (columnName == DynamicPropertiesTableBuilder.StringValueColumn)
-                return DynamicPropertiesTableBuilder.StringValueColumnId;
-            if (columnName == DynamicPropertiesTableBuilder.IntValueColumn)
-                return DynamicPropertiesTableBuilder.IntValueColumnId;
-            return DynamicPropertiesTableBuilder.RealValueColumnId;
+            switch (type)
+            {
+                case DynamicPropertyValueType.String:
+                    return DynamicPropertiesTableBuilder.StringValueColumnId;
+                case DynamicPropertyValueType.Real:
+                    return DynamicPropertiesTableBuilder.RealValueColumnId;
+                default:
+                    // Integer, Long, Boolean, DateTime are all stored in v_int.
+                    return DynamicPropertiesTableBuilder.IntValueColumnId;
+            }
+        }
+
+        /// <summary>
+        /// The primary key of an occurrence of an owner in the query, as a reference to its source, and the side table
+        /// of its dynamic properties.
+        /// </summary>
+        public static SqlExpr OwnerKey(EntityQueryConditionBuilder where, Type entityType, int occurrence, out TableDescriptor side)
+        {
+            EntityDescriptor descriptor = AllEntities.Get(entityType);
+            side = descriptor.DynamicPropertiesTable;
+            if (side == null)
+                throw new InvalidOperationException($"The entity '{entityType.FullName}' does not own a dynamic property set");
+
+            string key = descriptor.PrimaryKey.ID;
+            if (!where.BaseWhere.EntityInfoProvider.TryResolveColumn(entityType, occurrence, key, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity))
+                throw new EfSqlException(EfExceptionCode.ColumnNotFound, key);
+            return where.BaseWhere.ConditionBuilder.ColumnExpression(AggFn.None, entity, column);
         }
     }
 

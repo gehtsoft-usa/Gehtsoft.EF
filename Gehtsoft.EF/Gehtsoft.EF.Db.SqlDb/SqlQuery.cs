@@ -60,11 +60,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// </summary>
         public SqlDbLanguageSpecifics LanguageSpecifics => mSpecifics;
 
-        /// <summary>
-        /// Returns the flag indicating whether the command is insert.
-        /// </summary>
-        public bool IsInsert => CommandText.StartsWith("INSERT ", StringComparison.OrdinalIgnoreCase);
-
         private readonly IResiliencyPolicy mResiliency;
 
         internal protected SqlDbQuery(SqlDbConnection connection, DbCommand command, SqlDbLanguageSpecifics specifics)
@@ -83,8 +78,22 @@ namespace Gehtsoft.EF.Db.SqlDb
         public string CommandText
         {
             get { return CommandTextBuilder.ToString(); }
-            set { CommandTextBuilder = new StringBuilder(value); }
+            set
+            {
+                CommandTextBuilder = new StringBuilder(value);
+                // a text set is the caller's until the library says otherwise (UseCompiled after it)
+                TextOfBuilder = false;
+                Compiled = null;
+            }
         }
+
+        /// <summary>
+        /// The text was made by a query builder, not written by the caller. Oracle keeps such a text out of its client
+        /// statement cache: the same text runs again after its table is recreated or altered, and a cached column
+        /// description fails then (ORA-00932, ORA-24449). Set again by the library after the text; a text set by the
+        /// caller clears it.
+        /// </summary>
+        internal bool TextOfBuilder { get; set; }
 
         protected virtual void Dispose(bool disposing)
         {
@@ -184,10 +193,32 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <param name="value"></param>
         public void BindParam<T>(string name, T value) => BindParam(name, typeof(T), value);
 
-        internal void CopyParametersFrom(SqlDbQuery query)
+        // Binds the parameters bound on another query that the compiled command of this one names (the parameters a
+        // caller binds, not the values the command carries): a statement of a plan gets only the caller's parameters
+        // it uses.
+        internal void BindParametersItUses(SqlDbQuery query)
         {
+            if (Compiled == null)
+                throw new InvalidOperationException("The query is not made from a compiled command");
+            BindParametersFrom(query, Compiled.Parameters.Where(parameter => !parameter.HasValue).Select(parameter => parameter.Name));
+        }
+
+        // Binds the parameters bound on another query whose names are given; a name may carry the prefix of the
+        // dialect, and names compare as the servers compare them, case aside.
+        internal void BindParametersFrom(SqlDbQuery query, IEnumerable<string> names)
+        {
+            var wanted = new HashSet<string>(names.Select(BareParameterName), StringComparer.OrdinalIgnoreCase);
             foreach (Param param in query.Parameters)
-                BindParam(param.Name, param.DbType, param.Direction, param.Value);
+                if (wanted.Contains(BareParameterName(param.Name)))
+                    BindParam(param.Name, param.DbType, param.Direction, param.Value);
+        }
+
+        private string BareParameterName(string name)
+        {
+            foreach (string prefix in new[] { mSpecifics.ParameterPrefix, mSpecifics.Generator.ParameterInQueryPrefix })
+                if (!string.IsNullOrEmpty(prefix) && name.StartsWith(prefix, StringComparison.Ordinal))
+                    return name.Substring(prefix.Length);
+            return name;
         }
 
         /// <summary>
@@ -363,7 +394,7 @@ namespace Gehtsoft.EF.Db.SqlDb
 
         protected virtual string FinalizeCommand()
         {
-            if (mSpecifics.TerminateWithSemicolon)
+            if (mSpecifics.Generator.TerminateWithSemicolon)
             {
                 if (!EndsWithSemicolon(CommandTextBuilder))
                     CommandTextBuilder.Append(';');
@@ -380,8 +411,7 @@ namespace Gehtsoft.EF.Db.SqlDb
                 mCommand.Parameters.Add(param);
                 p.DbParameter = param;
             }
-            // the name is set on every prepare: the placeholders are numbered anew when the text changes
-            string name = ResolveNames(p.Name);
+            string name = p.Name;
             if (!string.IsNullOrEmpty(mSpecifics.ParameterPrefix) && !name.StartsWith(mSpecifics.ParameterPrefix))
                 name = mSpecifics.ParameterPrefix + name;
             p.DbParameter.ParameterName = name;
@@ -389,23 +419,9 @@ namespace Gehtsoft.EF.Db.SqlDb
             p.DbParameter.Value = p.Value;
         }
 
-        private QueryNameResolver mNames;
-
-        /// <summary>
-        /// Replaces the name placeholders in the text the same way they are replaced in the command text.
-        /// <para>
-        /// Use it to find a resultset column whose name the builder made from a table alias. It is valid after the query
-        /// is executed. See [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink].
-        /// </para>
-        /// </summary>
-        /// <param name="text">A name or a fragment of the query.</param>
-        /// <returns>The text with the placeholders replaced.</returns>
-        public string ResolveNames(string text) => mNames == null ? text : mNames.Resolve(text);
-
         protected virtual void Prepare()
         {
-            mNames = new QueryNameResolver();
-            mCommand.CommandText = mNames.Resolve(FinalizeCommand());
+            mCommand.CommandText = FinalizeCommand();
 
             if (Parameters.Count > 0)
             {
@@ -421,7 +437,50 @@ namespace Gehtsoft.EF.Db.SqlDb
             CloseReader();
             ResetFieldCache();
             Prepare();
+            CommandObserver?.Invoke(this);
             Connection.AttachActiveTransaction(mCommand);
+        }
+
+        // The command this query was made from when it comes from the query model (CLAUDE/QUERY_MODEL): its kind
+        // and result columns. Null for a query made from text or a builder.
+        internal QueryModel.CompiledCommand Compiled { get; set; }
+
+        // Keeps the compiled command and binds the values it carries, with their types. The parameters the caller
+        // named himself are the caller's to bind.
+        internal void UseCompiled(QueryModel.CompiledCommand command)
+        {
+            Compiled = command;
+            TextOfBuilder = true;
+            BindValues(command.Parameters);
+        }
+
+        // Binds the parameters that carry a value (those of SqlValue); the others are bound by the caller.
+        internal void BindValues(IEnumerable<QueryModel.CompiledParameter> parameters)
+        {
+            foreach (QueryModel.CompiledParameter parameter in parameters)
+            {
+                if (!parameter.HasValue)
+                    continue;
+                if (parameter.Value == null)
+                    BindNull(parameter.Name, parameter.DbType ?? DbType.Object);
+                else
+                    BindParam(parameter.Name, parameter.DbType ?? DbType.Object, parameter.Value);
+            }
+        }
+
+        // Test hook of the query-model rewrite: when set, it is called with every query about to be executed.
+        // The tests record the command text before the name placeholders are resolved (CommandText) and the
+        // parameter shapes (ObservedParameters) to compare the SQL sent before and after the rewrite.
+        internal static Action<SqlDbQuery> CommandObserver { get; set; }
+
+        // The name, type, direction and null-ness of every bound parameter, in binding order. The values are not
+        // exposed on purpose: the recorded commands must not depend on the data a test generates.
+        internal IReadOnlyList<(string Name, DbType DbType, ParameterDirection Direction, bool IsNull)> ObservedParameters()
+        {
+            var list = new List<(string Name, DbType DbType, ParameterDirection Direction, bool IsNull)>(Parameters.Count);
+            foreach (Param p in Parameters)
+                list.Add((p.Name, p.DbType, p.Direction, p.Value == null || p.Value is DBNull));
+            return list;
         }
 
         // Both field caches describe the current resultset: drop them whenever it changes.
@@ -549,7 +608,6 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <returns></returns>
         public virtual FieldInfo Field(string name, bool ignoreCase = false)
         {
-            name = ResolveNames(name);
             HandleFieldName(ref name);
 
             if (mReader == null)

@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -48,6 +49,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mSelectBuilder = builder;
             Having = new EntityQueryConditionBuilder(this, mSelectBuilder.Having);
+            // the select builder of this query embedded by itself (a source, a subquery of a low-level builder) gets
+            // the conditions being written too, as the query embedded through Query(SelectEntitiesQueryBase) does
+            SelectBuilder.BeforeEmbed = PushPendingConditions;
         }
 
         protected SelectEntitiesQueryBase(Type type, SqlDbConnection connection) : this(connection.GetQuery(), new SelectEntityQueryBuilderBase(type, connection))
@@ -81,61 +85,55 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             set { mSelectBuilder.Limit = value; }
         }
 
-        private readonly List<Type> mResultsetTypes = new List<Type>();
+        // How a column is read: the type and the decoder belong to the column of the result, not to
+        // a position; a reader finds the column by the ordinal the compiled command gives it (DESIGN.md §7.2).
 
-        // The dynamic-property side-table joins established in this query, keyed by
-        // (entity type, property name, occurrence, value type) - see DynamicPropertyJoinKey.
-        private Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> mDynamicPropertyJoins;
+        // A projected JSON value whose extracted form differs from the CLR value (bool / DateTime).
+        internal sealed class JsonResultDecoder : ISqlResultDecoder
+        {
+            public JsonResultDecoder(DbType type) => Type = type;
 
-        internal Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin> DynamicPropertyJoins
-            => mDynamicPropertyJoins ?? (mDynamicPropertyJoins = new Dictionary<DynamicPropertyJoinKey, DynamicPropertyJoin>());
+            public DbType Type { get; }
+
+            public object Decode(object value, SqlDbLanguageSpecifics specifics) => specifics.JsonDecodeValue(Type, value);
+
+            public static JsonResultDecoder For(DbType type)
+                => type == DbType.Boolean || type == DbType.DateTime || type == DbType.DateTime2 || type == DbType.Date ? new JsonResultDecoder(type) : null;
+        }
+
+        // A dynamic-property value stored encoded (ticks -> DateTime, 0/1 -> bool, ...).
+        internal sealed class DynamicPropertyResultDecoder : ISqlResultDecoder
+        {
+            public DynamicPropertyResultDecoder(DynamicPropertyValueType type) => Type = type;
+
+            public DynamicPropertyValueType Type { get; }
+
+            public object Decode(object value, SqlDbLanguageSpecifics specifics) => DynamicPropertiesValueMapper.Decode(Type, value);
+        }
+
+        // The column just added to the resultset, told how it is read.
+        private void ReadLastAs(Type type, ISqlResultDecoder decoder = null)
+        {
+            SelectQueryBuilderResultset resultset = SelectBuilder.Resultset;
+            resultset[resultset.Count - 1].Column.ReadAs(type, decoder);
+        }
 
         /// <summary>
-        /// Looks up a dynamic-property side-table join already established in this query (by a prior
-        /// projection). Used to filter the property directly on the joined column instead of a
-        /// correlated `owner IN (SELECT ...)` sub-query.
+        /// The column of the result at an ordinal of the command being read, as the compiled command gives it; null for
+        /// a column a pass added, or before the query is compiled.
         /// </summary>
-        internal bool TryGetDynamicPropertyJoin(Type entityType, string name, int occurrence, DynamicPropertyValueType type, out DynamicPropertyJoin join)
+        internal SqlResultColumn ColumnAt(int ordinal) => mQuery.Compiled?.ColumnAt(ordinal);
+
+        /// <summary>
+        /// The value at an ordinal read as its column of the result says: decoded by its decoder (a JSON value, a dynamic
+        /// property), else as the type (the LINQ read path).
+        /// </summary>
+        internal object ReadColumn(int index, Type type)
         {
-            if (mDynamicPropertyJoins == null)
-            {
-                join = null;
-                return false;
-            }
-            return mDynamicPropertyJoins.TryGetValue(new DynamicPropertyJoinKey(entityType, name, occurrence, type), out join);
-        }
-
-        // Resultset column index -> the declared type used to decode the stored (encoded) value at
-        // read time (ticks -> DateTime, 0/1 -> bool, ...). Populated by the dynamic-property
-        // projection methods; consulted by BindOneDynamic.
-        private Dictionary<int, DynamicPropertyValueType> mDynamicPropertyColumns;
-
-        // Resultset column index -> the DbType of a projected JSON value that must be decoded on read
-        // (bool / DateTime, whose extracted DB representation differs from the CLR value). Populated by
-        // the JSON projection methods; consulted by BindOneDynamic and the LINQ read path.
-        private Dictionary<int, DbType> mJsonColumns;
-
-        // Whether a projected JSON value of this type needs read-back decoding through the codec.
-        private static bool JsonNeedsDecode(DbType type)
-            => type == DbType.Boolean || type == DbType.DateTime || type == DbType.DateTime2 || type == DbType.Date;
-
-        // Records that the JSON value at the given resultset index must be decoded as the given type.
-        internal void RegisterJsonColumn(int index, DbType type)
-        {
-            if (!JsonNeedsDecode(type))
-                return;
-            if (mJsonColumns == null)
-                mJsonColumns = new Dictionary<int, DbType>();
-            mJsonColumns[index] = type;
-        }
-
-        // Whether the resultset column at the given index is a JSON value needing decode (and its type).
-        internal bool TryGetJsonColumn(int index, out DbType type)
-        {
-            if (mJsonColumns != null)
-                return mJsonColumns.TryGetValue(index, out type);
-            type = default;
-            return false;
+            ISqlResultDecoder decoder = ColumnAt(index)?.Decoder;
+            if (decoder != null && !IsNull(index))
+                return decoder.Decode(GetValue(index, typeof(object)), SelectBuilder.Specifics);
+            return GetValue(index, type);
         }
 
         /// <summary>
@@ -180,9 +178,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mSelectBuilder.AddToResultset(property, alias);
             InQueryName v = GetReference(property);
             if (!v.Item.Column.ForeignKey)
-                mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
             else
-                mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
         }
 
         /// <summary>
@@ -205,9 +203,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mSelectBuilder.AddToResultset(type, occurrence, property, alias);
             InQueryName v = GetReference(type, occurrence, property);
             if (!v.Item.Column.ForeignKey)
-                mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
             else
-                mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
         }
 
         /// <summary>
@@ -220,14 +218,14 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mSelectBuilder.AddToResultset(aggregation, property, alias);
             if (aggregation == AggFn.Count)
-                mResultsetTypes.Add(typeof(int));
+                ReadLastAs(typeof(int));
             else
             {
                 InQueryName v = GetReference(property);
                 if (!v.Item.Column.ForeignKey)
-                    mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
                 else
-                    mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
             }
         }
 
@@ -252,38 +250,23 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mSelectBuilder.AddToResultset(aggregation, type, occurrence, property, alias);
             if (aggregation == AggFn.Count)
-                mResultsetTypes.Add(typeof(int));
+                ReadLastAs(typeof(int));
             else
             {
                 InQueryName v = GetReference(type, occurrence, property);
                 if (!v.Item.Column.ForeignKey)
-                    mResultsetTypes.Add(v.Item.Column.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.PropertyAccessor.PropertyType);
                 else
-                    mResultsetTypes.Add(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
+                    ReadLastAs(v.Item.Column.ForeignTable.PrimaryKey.PropertyAccessor.PropertyType);
             }
-        }
-
-        /// <summary>
-        /// Adds RAW expression to the resulset.
-        /// </summary>
-        /// <param name="expression"></param>
-        /// <param name="isaggregate"></param>
-        /// <param name="dbType"></param>
-        /// <param name="type"></param>
-        /// <param name="alias"></param>
-        internal void AddExpressionToResultset(string expression, bool isaggregate, DbType dbType, Type type, string alias)
-        {
-            mSelectBuilder.AddExpressionToResultset(expression, isaggregate, dbType, alias);
-            mResultsetTypes.Add(type);
         }
 
         /// <summary>
         /// Adds a dynamic property to the resultset.
         ///
-        /// The property's side table is joined (once per property/occurrence/type) and its value
-        /// column is added to the resultset. Because the query has no CLR operand to infer the type
-        /// from, the value type is specified explicitly - it selects the value column and how the
-        /// stored value is decoded when read.
+        /// The property's side table is joined (once per property, occurrence and type, whatever reads it) and its
+        /// value column is added to the resultset. Because the query has no CLR operand to infer the type from, the
+        /// value type is specified explicitly: it selects the value column and how the stored value is decoded when read.
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
@@ -303,9 +286,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToResultset(Type entityType, string name, DynamicPropertyValueType type, string alias = null, int occurrence = 0)
         {
-            DynamicPropertyJoin join = DynamicPropertyProjection.EnsureJoin(this, entityType, name, occurrence, type);
-            AddDynamicPropertyColumn(join.ColumnAlias, false, join.ValueColumn.DbType, type, alias);
+            SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
+            SelectBuilder.AddNodeToResultset(reference, reference.ValueColumn.DbType, false, alias);
+            ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
         }
+
+        // A reference to a dynamic property of an occurrence of an entity of the query: lowered into a join of
+        // the side table when the query is compiled.
+        private SqlDynamicPropertyRef DynamicPropertyOf(Type entityType, string name, int occurrence, DynamicPropertyValueType type)
+            => DynamicPropertyReferences.Of(Where, entityType, name, occurrence, type);
 
         /// <summary>
         /// Adds a dynamic property aggregated with the specified function to the resultset.
@@ -334,62 +323,30 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToResultset(AggFn aggregation, Type entityType, string name, DynamicPropertyValueType type, string alias = null, int occurrence = 0)
         {
-            DynamicPropertyJoin join = DynamicPropertyProjection.EnsureJoin(this, entityType, name, occurrence, type);
-            string expression = SelectBuilder.Specifics.GetAggFn(aggregation, join.ColumnAlias);
+            SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
 
+            // the count of the distinct values, as the dialect's COUNT of an argument always was
             if (aggregation == AggFn.Count)
-                AddExpressionToResultset(expression, true, DbType.Int32, typeof(int), alias);
+            {
+                SelectBuilder.AddNodeToResultset(new SqlAggregate(AggFn.Count, reference, true), DbType.Int32, true, alias);
+                ReadLastAs(typeof(int));
+            }
             else
-                AddDynamicPropertyColumn(expression, true, join.ValueColumn.DbType, type, alias);
+            {
+                SelectBuilder.AddNodeToResultset(new SqlAggregate(aggregation, reference), reference.ValueColumn.DbType, true, alias);
+                ReadLastAs(ClrTypeOf(type), new DynamicPropertyResultDecoder(type));
+            }
         }
 
-        // Adds an expression that yields an encoded dynamic-property value to the resultset and
-        // records the resultset index so the value is decoded (per the declared type) when read.
-        private void AddDynamicPropertyColumn(string expression, bool isAggregate, DbType dbType, DynamicPropertyValueType type, string alias)
+        // The LINQ adapter: an expression compiled by the LINQ layer added to the resultset, read as the type
+        // and decoded by the decoder (a dynamic property or a JSON value; see ReadColumn).
+        internal void AddToResultset(SqlExpr expression, Type type, ISqlResultDecoder decoder, string alias)
         {
-            int index = ResultsetSize;
-            AddExpressionToResultset(expression, isAggregate, dbType, ClrTypeOf(type), alias);
-            if (mDynamicPropertyColumns == null)
-                mDynamicPropertyColumns = new Dictionary<int, DynamicPropertyValueType>();
-            mDynamicPropertyColumns[index] = type;
+            SelectBuilder.AddToResultset(expression, alias);
+            ReadLastAs(type, decoder);
         }
 
-        // Adds a dynamic-property expression already compiled by the LINQ layer to the resultset and
-        // records its decode type. The LINQ read path (CreateType / ReadOneValue) consults the same
-        // decode registry via TryGetDynamicPropertyColumn.
-        internal void AddDynamicExpressionToResultset(string expression, bool isAggregate, DynamicPropertyValueType type, string alias)
-            => AddDynamicPropertyColumn(expression, isAggregate, DbType.Object, type, alias);
-
-        // Adds a JSON value expression compiled by the LINQ layer to the resultset and records the
-        // resultset index for read-back decode (bool/DateTime; numeric/string pass through). The LINQ
-        // read path (CreateType / ReadOneValue) and BindOneDynamic consult it via TryGetJsonColumn.
-        internal void AddJsonExpressionToResultset(string expression, bool isAggregate, DbType dbType, Type clrType, string alias)
-        {
-            RegisterJsonColumn(ResultsetSize, dbType);
-            mResultsetTypes.Add(clrType);
-            // add the pre-built JSON extraction directly (its quoted path would trip the scalar guard)
-            SelectBuilder.AddRawJsonExpressionToResultset(expression, isAggregate, dbType, alias);
-        }
-
-        // Adds a JSON value expression compiled by the LINQ layer to ORDER BY / GROUP BY, bypassing the
-        // scalar guard the same way the resultset path does.
-        internal void AddJsonExpressionToOrderBy(string expression, SortDir direction)
-            => SelectBuilder.AddRawJsonExpressionToOrderBy(expression, direction);
-
-        internal void AddJsonExpressionToGroupBy(string expression)
-            => SelectBuilder.AddRawJsonExpressionToGroupBy(expression);
-
-        // Whether the resultset column at the given index is a dynamic property (and if so, the type
-        // its stored value must be decoded to). Consulted by the LINQ projection read path.
-        internal bool TryGetDynamicPropertyColumn(int index, out DynamicPropertyValueType type)
-        {
-            if (mDynamicPropertyColumns != null)
-                return mDynamicPropertyColumns.TryGetValue(index, out type);
-            type = default;
-            return false;
-        }
-
-        private static Type ClrTypeOf(DynamicPropertyValueType type)
+        internal static Type ClrTypeOf(DynamicPropertyValueType type)
         {
             switch (type)
             {
@@ -410,24 +367,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
         }
 
-        // Returns the join a dynamic property was projected under, or throws: ORDER BY / GROUP BY /
-        // HAVING can only reference a property that was already added to the resultset.
-        private DynamicPropertyJoin RequireDynamicPropertyJoin(Type entityType, string name, int occurrence, DynamicPropertyValueType type)
-        {
-            if (!TryGetDynamicPropertyJoin(entityType, name, occurrence, type, out DynamicPropertyJoin join))
-                throw new InvalidOperationException($"The dynamic property '{name}' (type '{type}') must be added to the resultset with AddDynamicPropertyToResultset before it can be used in ORDER BY / GROUP BY");
-            return join;
-        }
-
         /// <summary>
         /// Adds a dynamic property to the order by.
         ///
-        /// The property must already have been added to the resultset (with the same type and
-        /// occurrence) via <see cref="AddDynamicPropertyToResultset{T}(string, DynamicPropertyValueType, string, int)"/>.
+        /// The property's side table is joined once per property, occurrence and type, whether or not the property is
+        /// in the resultset; an owner without the property sorts as a null.
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="direction">The sort direction.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToOrderBy<T>(string name, DynamicPropertyValueType type, SortDir direction = SortDir.Asc, int occurrence = 0)
@@ -438,21 +386,21 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="entityType">The entity type that owns the dynamic property.</param>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="direction">The sort direction.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToOrderBy(Type entityType, string name, DynamicPropertyValueType type, SortDir direction = SortDir.Asc, int occurrence = 0)
-            => AddOrderByExpr(RequireDynamicPropertyJoin(entityType, name, occurrence, type).ColumnAlias, direction);
+            => SelectBuilder.AddOrderBy(DynamicPropertyOf(entityType, name, occurrence, type), direction);
 
         /// <summary>
         /// Adds a dynamic property to the group by.
         ///
-        /// The property must already have been added to the resultset (with the same type and
-        /// occurrence) via <see cref="AddDynamicPropertyToResultset{T}(string, DynamicPropertyValueType, string, int)"/>.
+        /// The property's side table is joined once per property, occurrence and type, whether or not the property is
+        /// in the resultset; the owners without the property make one group.
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToGroupBy<T>(string name, DynamicPropertyValueType type, int occurrence = 0)
             => AddDynamicPropertyToGroupBy(typeof(T), name, type, occurrence);
@@ -462,17 +410,16 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="entityType">The entity type that owns the dynamic property.</param>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public void AddDynamicPropertyToGroupBy(Type entityType, string name, DynamicPropertyValueType type, int occurrence = 0)
-            => AddGroupByExpr(RequireDynamicPropertyJoin(entityType, name, occurrence, type).ColumnAlias);
+            => SelectBuilder.AddGroupBy(DynamicPropertyOf(entityType, name, occurrence, type));
 
         /// <summary>
         /// Starts a HAVING condition on a dynamic property.
         ///
-        /// The property must already have been added to the resultset (with the same type and
-        /// occurrence) via <see cref="AddDynamicPropertyToResultset{T}(string, DynamicPropertyValueType, string, int)"/>.
-        /// The returned builder is positioned on the joined value column; chain an aggregate wrapper
+        /// The property's side table is joined once per property, occurrence and type, whether or not the property is
+        /// in the resultset. The returned builder is positioned on the value of the property; chain an aggregate wrapper
         /// and a comparison, e.g. `HavingDynamicPropertyOf&lt;T&gt;("price", Real).Sum().Gt(100.0)`.
         ///
         /// The comparison value is compared against the stored (encoded) column, so for `DateTime`
@@ -481,7 +428,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <typeparam name="T">The entity type that owns the dynamic property.</typeparam>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public SingleEntityQueryConditionBuilder HavingDynamicPropertyOf<T>(string name, DynamicPropertyValueType type, int occurrence = 0)
             => HavingDynamicPropertyOf(typeof(T), name, type, occurrence);
@@ -491,13 +438,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// </summary>
         /// <param name="entityType">The entity type that owns the dynamic property.</param>
         /// <param name="name">The dynamic property name.</param>
-        /// <param name="type">The value type the property was projected under.</param>
+        /// <param name="type">The value type of the property.</param>
         /// <param name="occurrence">The occurrence of the entity in the query.</param>
         public SingleEntityQueryConditionBuilder HavingDynamicPropertyOf(Type entityType, string name, DynamicPropertyValueType type, int occurrence = 0)
         {
-            DynamicPropertyJoin join = RequireDynamicPropertyJoin(entityType, name, occurrence, type);
+            SqlDynamicPropertyRef reference = DynamicPropertyOf(entityType, name, occurrence, type);
             SingleEntityQueryConditionBuilder single = new SingleEntityQueryConditionBuilder(LogOp.And, Having);
-            single.Raw(join.ColumnAlias, join.ValueColumn.DbType);
+            single.Expression(reference);
             return single;
         }
 
@@ -559,9 +506,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddJsonValueToResultset(Type entityType, string property, string jsonPath, DbType type, string alias = null, int occurrence = 0)
         {
             ResolveJsonColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
-            RegisterJsonColumn(ResultsetSize, type);
             SelectBuilder.AddJsonValueToResultset(column, entity, jsonPath, type, alias);
-            mResultsetTypes.Add(ClrTypeOfJson(type));
+            ReadLastAs(ClrTypeOfJson(type), JsonResultDecoder.For(type));
         }
 
         /// <summary>
@@ -583,11 +529,12 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public void AddJsonValueToResultset(AggFn aggregation, Type entityType, string property, string jsonPath, DbType type, string alias = null, int occurrence = 0)
         {
             ResolveJsonColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
-            // Count yields an int row count (never decoded); Min/Max of a DateTime still yield that type.
-            if (aggregation != AggFn.Count)
-                RegisterJsonColumn(ResultsetSize, type);
             SelectBuilder.AddJsonValueToResultset(aggregation, column, entity, jsonPath, type, alias);
-            mResultsetTypes.Add(aggregation == AggFn.Count ? typeof(int) : ClrTypeOfJson(type));
+            // Count yields an int row count (never decoded); Min/Max of a DateTime still yield that type.
+            if (aggregation == AggFn.Count)
+                ReadLastAs(typeof(int));
+            else
+                ReadLastAs(ClrTypeOfJson(type), JsonResultDecoder.For(type));
         }
 
         /// <summary>
@@ -654,7 +601,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             ResolveGeoColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             SelectBuilder.AddGeometryValueToResultset(column, entity, alias, form);
             // Wkb is a portable byte[]; Native is a server-side operand read (if at all) as the driver's object.
-            mResultsetTypes.Add(form == GeometryValueForm.Wkb ? typeof(byte[]) : typeof(object));
+            ReadLastAs(form == GeometryValueForm.Wkb ? typeof(byte[]) : typeof(object));
         }
 
         /// <summary>
@@ -673,7 +620,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             ResolveGeoColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             SelectBuilder.AddGeometryScalarToResultset(op, column, entity, type, alias, parameterName, tolerance);
-            mResultsetTypes.Add(ClrTypeOfJson(type));
+            ReadLastAs(ClrTypeOfJson(type));
         }
 
         /// <summary>
@@ -689,7 +636,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             ResolveGeoColumn(entityType, occurrence, property, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity);
             SelectBuilder.AddGeometryScalarToResultset(aggregation, op, column, entity, type, alias, parameterName, tolerance);
-            mResultsetTypes.Add(aggregation == AggFn.Count ? typeof(int) : ClrTypeOfJson(type));
+            ReadLastAs(aggregation == AggFn.Count ? typeof(int) : ClrTypeOfJson(type));
         }
 
         /// <summary>
@@ -788,9 +735,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="alias"></param>
         public void AddToResultset(SelectEntitiesQueryBase query, Type type, string alias = null)
         {
-            query.PrepareQuery();
-            AddExpressionToResultset($"({query.SelectEntityBuilder.QueryBuilder.Query})", false, DbType.Object, type, alias);
-            CopyParametersFrom(query);
+            SqlQueryStatement statement = Embed(query);
+            mSelectBuilder.SelectQueryBuilder.AddSubqueryToResultset(statement, DbType.Object, alias);
+            ReadLastAs(type);
         }
 
         /// <summary>
@@ -799,6 +746,33 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="property"></param>
         /// <param name="direction"></param>
         public void AddOrderBy(string property, SortDir direction = SortDir.Asc) => mSelectBuilder.AddOrderBy(property, direction);
+
+        /// <summary>
+        /// Adds an expression to the order specification.
+        /// </summary>
+        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].</param>
+        /// <param name="direction">The direction.</param>
+        public void AddOrderBy(SqlExpr expression, SortDir direction = SortDir.Asc) => SelectBuilder.AddOrderBy(expression, direction);
+
+        /// <summary>
+        /// Adds an expression to the group specification.
+        /// </summary>
+        /// <param name="expression">The expression, built with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].</param>
+        public void AddGroupBy(SqlExpr expression) => SelectBuilder.AddGroupBy(expression);
+
+        /// <summary>
+        /// Adds an expression to the resultset.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        /// <param name="type">The type the value is read as.</param>
+        /// <param name="alias">The name of the column; null to make one up.</param>
+        public void AddToResultset(SqlExpr expression, Type type, string alias = null)
+        {
+            SelectBuilder.AddToResultset(expression, alias);
+            ReadLastAs(type);
+        }
 
         /// <summary>
         /// Adds the property of the first occurrence of the specified type to the order by.
@@ -873,7 +847,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                     for (int i = 0; i < mQuery.FieldCount; i++)
                     {
                         FieldInfo fieldInfo = mQuery.Field(i);
-                        string name = mQuery.ResolveNames(mSelectBuilder.ResultColumn(i).Alias)?.Trim();
+                        // the name the caller gave the column, as before; the column is the one at the ordinal
+                        string name = ColumnAt(i)?.Name?.Trim();
                         if (string.IsNullOrEmpty(name))
                             name = fieldInfo.Name?.Trim();
                         if (string.IsNullOrEmpty(name))
@@ -911,20 +886,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             }
         }
 
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public void AddOrderByExpr(string expression, SortDir direction = SortDir.Asc)
-        {
-            mSelectBuilder.AddOrderByExpr(expression, direction);
-        }
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        internal void AddGroupByExpr(string expression)
-        {
-            mSelectBuilder.AddGroupByExpr(expression);
-        }
-
         protected virtual bool BindOneDynamic(ExpandoObject dynObj)
         {
             List<Tuple<string, bool>> dynamicNames = DynamicNames;
@@ -933,13 +894,13 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             {
                 if (dynamicNames[i].Item2)
                 {
+                    // read as the column says: its decoder, else its type
                     object value;
-                    if (mJsonColumns != null && mJsonColumns.TryGetValue(i, out DbType jsonType))
-                        value = mQuery.IsNull(i) ? null : SelectBuilder.Specifics.JsonDecodeValue(jsonType, mQuery.GetValue(i));
-                    else if (mDynamicPropertyColumns != null && mDynamicPropertyColumns.TryGetValue(i, out DynamicPropertyValueType dynamicType))
-                        value = mQuery.IsNull(i) ? null : DynamicPropertiesValueMapper.Decode(dynamicType, mQuery.GetValue(i));
-                    else if (mResultsetTypes.Count > i)
-                        value = mQuery.GetValue(i, mResultsetTypes[i]);
+                    SqlResultColumn column = ColumnAt(i);
+                    if (column?.Decoder != null)
+                        value = mQuery.IsNull(i) ? null : column.Decoder.Decode(mQuery.GetValue(i), SelectBuilder.Specifics);
+                    else if (column?.ValueType != null)
+                        value = mQuery.GetValue(i, column.ValueType);
                     else
                         value = mQuery.GetValue(i);
                     dict.Add(dynamicNames[i].Item1, value);
@@ -1045,12 +1006,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="type"></param>
         /// <param name="joinType"></param>
         /// <returns></returns>
-        public QueryBuilderEntity AddEntity(Type type, TableJoinType joinType)
-        {
-            QueryBuilderEntity r = mSelectBuilder.AddEntity(type, joinType);
-            r.SelectEntitiesQuery = this;
-            return r;
-        }
+        public QueryBuilderEntity AddEntity(Type type, TableJoinType joinType) => mSelectBuilder.AddEntity(type, joinType);
 
         /// <summary>
         /// Adds entity to the query and set a connection using a one operator comparison.
@@ -1085,7 +1041,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public QueryBuilderEntity AddEntity(Type type, TableJoinType joinType, Type typeLeft, int occurrenceLeft, string propertyLeft, CmpOp op, Type typeRight, int occurrenceRight, string propertyRight)
         {
             var r = mSelectBuilder.AddEntity(type, joinType);
-            r.SelectEntitiesQuery = this;
 
             InQueryName referenceLeft = GetReference(typeLeft, occurrenceLeft, propertyLeft);
             if (referenceLeft == null)
@@ -1094,7 +1049,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             if (referenceRight == null)
                 throw new ArgumentException("Property is not found", nameof(propertyRight));
 
-            r.On.And().Reference(referenceLeft).Is(op).Reference(referenceRight);
+            r.On.And().Property(referenceLeft.Item.Column, referenceLeft.Item.QueryEntity).Is(op).Property(referenceRight.Item.Column, referenceRight.Item.QueryEntity);
             return r;
         }
 
@@ -1105,7 +1060,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             base.PrepareQuery();
         }
 
-        [DocgenIgnore]
-        public void AddExpressionToResultset(string expression, DbType type, string alias) => mSelectBuilder.AddExpressionToResultset(expression, false, type, alias);
+        // Ends the conditions being written, so that a query which compiles this one into itself gets them.
+        internal void PushPendingConditions()
+        {
+            Where.SetCurrentSingleEntityQueryConditionBuilder(null);
+            Having.SetCurrentSingleEntityQueryConditionBuilder(null);
+        }
     }
 }

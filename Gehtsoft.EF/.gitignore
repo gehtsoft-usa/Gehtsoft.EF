@@ -3,3 +3,4 @@ sonarqube.bat
 coverage*.xml
 .sonar.config
 diff_coverage.xml
+BenchmarkDotNet.Artifacts/

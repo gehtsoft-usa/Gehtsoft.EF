@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -15,22 +15,55 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public class QueryBuilderEntity
     {
         internal Type EntityType { get; set; }
-        internal SelectEntitiesQueryBase SelectEntitiesQuery { get; set; }
 
         /// <summary>
         /// The table.
         /// </summary>
         public TableDescriptor Table { get; internal set; }
 
+        // The source of the statement this table is. A table, or a query added by
+        // SelectQueryBuilder.AddTable(AQueryBuilder, …).
+        internal SqlSource Source { get; set; }
+
+        // The source as a table; null for a query.
+        internal SqlTableSource TableSource => Source as SqlTableSource;
+
         /// <summary>
-        /// The table alias in the query.
+        /// A column of this entity: of its table, or a result column of its query (a column of <see cref="Table"/>, or one
+        /// of the same name).
         /// </summary>
-        public string Alias { get; internal set; }
+        internal SqlExpr Reference(TableDescriptor.ColumnInfo column)
+        {
+            if (Source is SqlTableSource table)
+                return new SqlColumnRef(table, column);
+            IReadOnlyList<SqlResultColumn> outputs = Source.OutputColumns;
+            int index = -1;
+            for (int i = 0; i < Table.Count && index < 0; i++)
+                if (ReferenceEquals(Table[i], column))
+                    index = i;
+            for (int i = 0; i < Table.Count && index < 0; i++)
+                if (string.Equals(Table[i].Name, column.Name, StringComparison.Ordinal))
+                    index = i;
+            if (index < 0 || index >= outputs.Count)
+                throw new ArgumentException($"The column {column.Name} is not a result column of the query", nameof(column));
+            return new SqlOutputRef(Source, outputs[index]);
+        }
 
         /// <summary>
         /// How to table is connected.
         /// </summary>
-        public TableJoinType JoinType { get; set; }
+        public TableJoinType JoinType
+        {
+            get => mJoinType;
+            set
+            {
+                // the entity is a part of its builder: a change of a frozen builder throws
+                On.BeforeChange();
+                mJoinType = value;
+            }
+        }
+
+        private TableJoinType mJoinType;
 
         /// <summary>
         /// The table to which this table is connected.
@@ -46,26 +79,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// The condition of connecting.
         /// </summary>
         public ConditionBuilder On { get; }
-
-        [Obsolete("Use ConnectedTo properties instead")]
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public string Expression
-        {
-            set
-            {
-                On.Add(LogOp.And, value);
-            }
-        }
-
-        [Obsolete("Use On property instead")]
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public void SetJoin(TableJoinType type, string expression)
-        {
-            JoinType = type;
-            On.Add(LogOp.And, expression);
-        }
 
         internal QueryBuilderEntity(IConditionBuilderInfoProvider infoProvider)
         {
@@ -131,17 +144,19 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public ConditionBuilder Where => mWhere ?? (mWhere = new ConditionBuilder(this));
 
         /// <summary>
-        /// Returns a new table alias.
-        /// <para>
-        /// The alias is a placeholder that is replaced with a short name when the query runs, see
-        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryNames]QueryNames[/clink].
-        /// </para>
+        /// Returns the alias of the next table added: entity0, entity1 … in the order the tables are added. The
+        /// generator gives a table this alias unless another table of the command has it (a subquery's).
         /// </summary>
-        protected static string NextAlias => QueryNames.Placeholder("entity");
+        protected string NextAlias => "entity" + mEntities.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         protected QueryWithWhereBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor mainTable) : base(specifics)
         {
             AddTable(mainTable, false);
+        }
+
+        // A builder whose first source is not a table (a query as the main source): the derived class adds it.
+        private protected QueryWithWhereBuilder(SqlDbLanguageSpecifics specifics) : base(specifics)
+        {
         }
 
         protected QueryBuilderEntityCollection mEntities = new QueryBuilderEntityCollection();
@@ -153,15 +168,33 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         protected QueryBuilderEntity AddTable(TableDescriptor table, TableJoinType joinType, QueryBuilderEntity connectedToTable, TableDescriptor.ColumnInfo connectedToColumn)
         {
+            if (table != null && table.IsQueryResult)
+                throw new ArgumentException("The result of a query is a source through AddTable(AQueryBuilder, ...) or SqlDbConnection.GetSelectQueryBuilder(AQueryBuilder), not through its QueryTableDescriptor", nameof(table));
             string alias = NextAlias;
             QueryBuilderEntity rentity = new QueryBuilderEntity(this)
             {
                 Table = table,
-                Alias = alias,
+                Source = new SqlTableSource(table, alias),
                 JoinType = joinType,
                 ConnectedToTable = connectedToTable,
                 ConnectedToField = connectedToColumn,
             };
+            BeforeChange();
+            mEntities.Add(rentity);
+            return rentity;
+        }
+
+        // A source that is not a table (a query): the table describes its result columns.
+        internal QueryBuilderEntity AddSource(TableDescriptor table, Func<string, SqlSource> source, TableJoinType joinType)
+        {
+            string alias = NextAlias;
+            QueryBuilderEntity rentity = new QueryBuilderEntity(this)
+            {
+                Table = table,
+                Source = source(alias),
+                JoinType = joinType,
+            };
+            BeforeChange();
             mEntities.Add(rentity);
             return rentity;
         }
@@ -170,7 +203,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             QueryBuilderEntity entity = AddTable(table, joinType, connectToTable, connectToColumn);
             if (joinType != TableJoinType.None && connectingColumn != null && connectToTable != null && connectToColumn != null)
-                entity.On.And().Raw($"{entity.Alias}.{connectingColumn.Name}").Eq().Raw($"{connectToTable.Alias}.{connectToColumn.Name}");
+                entity.On.And().Property(connectingColumn, entity).Eq().Property(connectToColumn, connectToTable);
             return entity;
         }
 
@@ -230,13 +263,22 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return AddTable(table, connectingColumn, joinType, connectToTable, connectToColumn);
         }
 
+        // Throws when the table of the column is not in the query, as the alias of the column did.
+        internal virtual void CheckInQuery(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+        }
+
         /// <summary>
-        /// Gets the alias of the column in the query.
+        /// The name the generator writes for the n-th source of the query, for the tests that look for it in a text with
+        /// no statement to read it from: the name the command of this builder gave the source, else its preferred name,
+        /// which the generator gives the sources of the statement it compiles. For a query embedded in another the name
+        /// is in the command of the outer one: <see cref="CompiledCommand.NameOf"/>.
         /// </summary>
-        /// <param name="columnInfo"></param>
-        /// <param name="queryEntity"></param>
-        /// <returns></returns>
-        public abstract string GetAlias(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity queryEntity);
+        internal string SourceName(int index)
+        {
+            SqlSource source = mEntities[index].Source;
+            return Compiled?.NameOf(source) ?? source.PreferredName;
+        }
 
         /// <summary>
         /// Gets reference to a column of the specified query table.
@@ -245,7 +287,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         /// <param name="column"></param>
         /// <returns></returns>
-        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column) => new InQueryFieldReference(GetAlias(column, null));
+        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column) => GetReference(column, null);
 
         /// <summary>
         /// Gets reference to a column of the specified query table.
@@ -255,84 +297,31 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="column"></param>
         /// <param name="entity">The table involved into the query to which the column belongs to</param>
         /// <returns></returns>
-        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) => new InQueryFieldReference(GetAlias(column, entity));
-    }
+        public IInQueryFieldReference GetReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity) =>
+            new InQueryFieldReference(Column(column, entity));
 
-    [ExcludeFromCodeCoverage]
-    [Obsolete("Upgrade your code to using query Where property")]
-    [DocgenIgnore]
-    public static class QueryWithWhereBuilderBackwardCompatibilityExtension
-    {
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, CmpOp cmpOp, string parameterName = null)
-            => builder.Where.Add(logOp, builder.Where.PropertyName(null, columnInfo), cmpOp, (parameterName?.Contains(".") ?? false) ? parameterName : builder.Where.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, CmpOp cmpOp, string[] parameterNames)
-            => builder.Where.Add(logOp, builder.Where.PropertyName(null, columnInfo), cmpOp, builder.Where.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Where.Add(logOp, builder.Where.PropertyName(null, columnInfo), cmpOp, builder.Where.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string parameterName = null)
-            => builder.Where.Add(logOp, builder.Where.PropertyName(entity, columnInfo), cmpOp, (parameterName?.Contains(".") ?? false) ? parameterName : builder.Where.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string[] parameterNames)
-            => builder.Where.Add(logOp, builder.Where.PropertyName(entity, columnInfo), cmpOp, builder.Where.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Where.Add(logOp, builder.Where.PropertyName(entity, columnInfo), cmpOp, builder.Where.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, LogOp logOp, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Where.Add(logOp, null, cmpOp, builder.Where.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static OpBracket AddWhereGroup(this QueryWithWhereBuilder builder, LogOp logOp) => builder.Where.AddGroup(logOp);
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo columnInfo, CmpOp cmpOp, string parameterName = null)
-            => builder.Where.Add(LogOp.And, builder.Where.PropertyName(null, columnInfo), cmpOp, (parameterName?.Contains(".") ?? false) ? parameterName : builder.Where.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo columnInfo, CmpOp cmpOp, string[] parameterNames)
-            => builder.Where.Add(LogOp.And, builder.Where.PropertyName(null, columnInfo), cmpOp, builder.Where.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo columnInfo, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Where.Add(LogOp.And, builder.Where.PropertyName(null, columnInfo), cmpOp, builder.Where.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string parameterName = null)
-            => builder.Where.Add(LogOp.And, builder.Where.PropertyName(entity, columnInfo), cmpOp, (parameterName?.Contains(".") ?? false) ? parameterName : builder.Where.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string[] parameterNames)
-            => builder.Where.Add(LogOp.And, builder.Where.PropertyName(entity, columnInfo), cmpOp, builder.Where.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Where.Add(LogOp.And, builder.Where.PropertyName(entity, columnInfo), cmpOp, builder.Where.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereFilter(this QueryWithWhereBuilder builder, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Where.Add(LogOp.And, null, cmpOp, builder.Where.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static OpBracket AddWhereGroup(this QueryWithWhereBuilder builder) => builder.Where.AddGroup(LogOp.And);
-
-        [Obsolete("Upgrade your code to using query Where property")]
-        public static void AddWhereExpression(this QueryWithWhereBuilder builder, LogOp logOp, string rawExpression) => builder.Where.Add(logOp, rawExpression);
+        /// <summary>
+        /// Gets the expression of a column of a table of the query.
+        ///
+        /// Use it in an expression of this query, or of a subquery of it to refer to the row of this query. The
+        /// expression names the table occurrence, not its alias.
+        /// </summary>
+        /// <param name="column">The column.</param>
+        /// <param name="entity">The table occurrence the column belongs to; null for the first one of its table.</param>
+        public SqlExpr Column(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity = null)
+        {
+            if (column == null)
+                throw new ArgumentNullException(nameof(column));
+            CheckInQuery(column, entity);      // a table that is not in the query throws
+            return (this as ISqlColumnSource)?.ColumnReference(column, entity)
+                ?? throw new ArgumentException("The column is not a column of a table of this query", nameof(column));
+        }
     }
 
     /// <summary>
     /// The base class for queries with the filter where only one table is involved.
     /// </summary>
-    public abstract class SingleTableQueryWithWhereBuilder : QueryWithWhereBuilder
+    public abstract class SingleTableQueryWithWhereBuilder : QueryWithWhereBuilder, ISqlColumnSource
     {
         protected TableDescriptor mDescriptor;
         protected string mQuery;
@@ -351,6 +340,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             mQuery = null;
             mDescriptor = tableDescriptor;
+            // The target of the statement is named by the table: the generator qualifies a reference to it by the
+            // table name (SQLite does not allow an alias there), and the text of a condition read alone (ToString)
+            // stays "table.column".
+            mEntities[0].Source = new SqlTableSource(tableDescriptor, tableDescriptor.Name);
+        }
+
+        /// <summary>The source of the target table: a statement that reads the same rows can share it.</summary>
+        internal SqlTableSource Target => mEntities[0].TableSource;
+
+        SqlExpr ISqlColumnSource.ColumnReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            if (entity != null && entity != mEntities[0])
+                return null;
+            return column.Table == mDescriptor ? new SqlColumnRef(mEntities[0].TableSource, column) : null;
         }
 
         /// <summary>
@@ -366,21 +369,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             Where.Property(mDescriptor.PrimaryKey).Is(CmpOp.Eq).Parameter(mDescriptor.PrimaryKey.Name);
         }
 
-        /// <summary>
-        /// Gets the alias of the column in the query.
-        /// </summary>
-        /// <param name="columnInfo"></param>
-        /// <param name="queryEntity"></param>
-        /// <returns></returns>
-        public override string GetAlias(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity queryEntity)
+        internal override void CheckInQuery(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
-            if (queryEntity == null)
-                queryEntity = mEntities[0];
-
-            if (queryEntity != mEntities[0])
+            if (entity != null && entity != mEntities[0])
                 throw new EfSqlException(EfExceptionCode.NoTableInQuery);
-
-            return $"{columnInfo.Table.Name}.{columnInfo.Name}";
         }
     }
 }

@@ -78,21 +78,6 @@ namespace Gehtsoft.EF.Db.PostgresDb
             return gSpecifics;
         }
 
-        public override InsertQueryBuilder GetInsertQueryBuilder(TableDescriptor descriptor, bool ignoreAutoIncrement = false)
-        {
-            return new PostgresInsertQueryBuilder(gSpecifics, descriptor, ignoreAutoIncrement);
-        }
-
-        public override InsertSelectQueryBuilder GetInsertSelectQueryBuilder(TableDescriptor descriptor, SelectQueryBuilder selectQuery, bool ignoreAutoIncrement = false)
-        {
-            return new PostgresInsertSelectQueryBuilder(gSpecifics, descriptor, selectQuery, ignoreAutoIncrement);
-        }
-
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null)
-        {
-            return new PostgresHierarchicalSelectQueryBuilder(gSpecifics, descriptor, parentReferenceColumn, rootParameter);
-        }
-
         protected override async Task<TableDescriptor[]> SchemaCore(bool sync, CancellationToken? token)
         {
             List<TableDescriptor> tables = new List<TableDescriptor>();
@@ -194,21 +179,6 @@ namespace Gehtsoft.EF.Db.PostgresDb
                 IsPrimary = query.GetValue<bool>(2),
                 Column = query.IsNull(3) ? null : query.GetValue<string>(3),
             });
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-            return new PostgresAlterTableQueryBuilder(GetLanguageSpecifics());
-        }
-
-        public override DropIndexBuilder GetDropIndexBuilder(TableDescriptor descriptor, string name)
-        {
-            return new PostgresDropIndexBuilder(GetLanguageSpecifics(), descriptor.Name, name);
-        }
-
-        public override CreateTableBuilder GetCreateTableBuilder(TableDescriptor descriptor)
-        {
-            return new PostgresCreateTableBuilder(GetLanguageSpecifics(), descriptor);
         }
 
         protected async override ValueTask<bool> DoesObjectExistCore(string tableName, string objectName, string objectType, bool executeAsync)

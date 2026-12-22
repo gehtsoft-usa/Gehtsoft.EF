@@ -12,8 +12,6 @@ namespace Gehtsoft.EF.Test.Utils.DummyDb
     {
         public override string ConnectionType => "dummy";
 
-        public override HierarchicalSelectQueryBuilder GetHierarchicalSelectQueryBuilder(TableDescriptor descriptor, TableDescriptor.ColumnInfo parentReferenceColumn, string rootParameter = null) => throw new NotFiniteNumberException();
-
         public DummyDbSpecifics DummyDbSpecifics { get; } = new DummyDbSpecifics();
 
         public override SqlDbLanguageSpecifics GetLanguageSpecifics() => DummyDbSpecifics;
@@ -51,13 +49,6 @@ namespace Gehtsoft.EF.Test.Utils.DummyDb
             if (mObjectExist.TryGetValue(new Tuple<string, string>(tableName, objectType), out var v))
                 return ValueTask.FromResult(v);
             return ValueTask.FromResult(v);
-        }
-
-        public override AlterTableQueryBuilder GetAlterTableQueryBuilder()
-        {
-#pragma warning disable RCS1079 // Throwing of new NotImplementedException.
-            throw new NotImplementedException();
-#pragma warning restore RCS1079 // Throwing of new NotImplementedException.
         }
     }
 }

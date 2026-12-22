@@ -1,7 +1,11 @@
 ﻿using System;
+using System.Data;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
+using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
@@ -17,15 +21,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     /// </summary>
     public class ConditionEntityQueryBase : EntityQuery
     {
-        private int mAutoParam = 1;
-
-        /// <summary>
-        /// The prefix for the parameters.
-        /// </summary>
-        public string WhereParamPrefix { get; set; } = QueryNames.Placeholder("auto") + "_";
-
-        protected internal string NextParam => $"{WhereParamPrefix}{mAutoParam++}";
-
         internal readonly EntityQueryWithWhereBuilder mConditionQueryBuilder;
 
         internal EntityQueryWithWhereBuilder ConditionQueryBuilder => mConditionQueryBuilder;
@@ -89,7 +84,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// The reference to an entity property in the query
         /// </summary>
-        public class InQueryName : IInQueryFieldReference
+        public class InQueryName : IInQueryExpressionReference
         {
             internal EntityQueryWithWhereBuilder.EntityQueryItem Item { get; }
 
@@ -99,16 +94,15 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             public string Path => Item.Path;
 
             /// <summary>
-            /// Alias of the field in the query.
+            /// The expression of the property, for an expression of this query or of a subquery of it.
+            ///
+            /// Use it with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink]. It names the
+            /// entity occurrence of this query, not its alias.
             /// </summary>
-            public string Alias { get; }
+            public SqlExpr Expression => Item.QueryEntity.Reference(Item.Column);
 
-            internal InQueryName(EntityQueryWithWhereBuilder.EntityQueryItem item, string alias)
+            internal InQueryName(EntityQueryWithWhereBuilder.EntityQueryItem item)
             {
-                if (alias == null)
-                    Alias = $"{Item.QueryEntity.Alias}.{Item.Column.Name}";
-
-                Alias = alias;
                 Item = item;
             }
         }
@@ -141,10 +135,57 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 
         internal InQueryName GetReference(EntityQueryWithWhereBuilder.EntityQueryItem queryItem)
         {
-            string alias = mConditionQueryBuilder.GetAlias(queryItem);
-            return new InQueryName(queryItem, alias);
+            if (queryItem == null)
+                throw new ArgumentException("The property is not in the query", nameof(queryItem));
+            return new InQueryName(queryItem);
         }
 
-        internal void CopyParametersFrom(SelectEntitiesQueryBase query) => mQuery.CopyParametersFrom(query.mQuery);
+        /// <summary>
+        /// Embeds an entity select into this query: its statement as it is now, with the conditions
+        /// being written pushed; its values travel in the statement. The parameters bound on it by name (the caller's
+        /// own, or the root of a tree select) are bound here too, those its statement uses.
+        /// </summary>
+        internal SqlQueryStatement Embed(SelectEntitiesQueryBase query)
+        {
+            query.PushPendingConditions();
+            AQueryBuilder inner = query.EntityQueryBuilder.QueryBuilder;
+            SqlQueryStatement statement = inner.StatementToEmbed();
+            inner.PrepareEmbedded(statement, true);
+            mQuery.BindParametersFrom(query.mQuery, SqlWalk.AllExpressions(statement).OfType<SqlParam>().Select(parameter => parameter.Name));
+            return statement;
+        }
+
+        // ---- the adapters of the LINQ compiler: what it needs of the query, as nodes ----
+
+        /// <summary>A column of an entity of this query or of an enclosing one, as a reference to its source.</summary>
+        internal static SqlExpr ColumnOf(EntityQueryWithWhereBuilder.EntityQueryItem item)
+            => item.QueryEntity.Reference(item.Column);
+
+        /// <summary>
+        /// The type a value of the CLR type is bound with: the dialect's map, an enumeration as its number, an entity
+        /// as its primary key. False when the type has no mapping.
+        /// </summary>
+        internal bool TryValueDbType(Type type, out DbType dbType)
+        {
+            SqlDbLanguageSpecifics specifics = mQuery.Connection.GetLanguageSpecifics();
+            if (specifics.TypeToDb(type, out dbType))
+                return true;
+            EntityDescriptor entity = type.IsClass ? AllEntities.Inst[type, false] : null;
+            if (entity?.TableDescriptor.PrimaryKey != null)
+                return specifics.TypeToDb(entity.TableDescriptor.PrimaryKey.PropertyAccessor.PropertyType, out dbType);
+            dbType = DbType.Object;
+            return false;
+        }
+
+        // What a LINQ expression uses and the dialect does not support throws where the expression is given, as in the
+        // fluent API. The query asks the dialect, as it does for the types: the LINQ compiler does not deal with it.
+
+        internal void RequireJson() => LanguageSpecifics.RequireJson();
+
+        internal void RequireGeometryPredicate(SqlGeoPredicateId predicate) => LanguageSpecifics.RequireGeometryPredicate(predicate);
+
+        internal void RequireGeometryFunction(SqlGeoFunctionId function) => LanguageSpecifics.RequireGeometryFunction(function);
+
+
     }
 }

@@ -130,7 +130,7 @@ namespace Gehtsoft.EF.Test.SqlDb
             var specifics = Activator.CreateInstance(languageSpecificType) as SqlDbLanguageSpecifics;
             specifics.Should().NotBeNull();
 
-            specifics.FormatValue(value).Should().Be(formattedValue);
+            specifics.Generator.FormatValue(value).Should().Be(formattedValue);
         }
     }
 }

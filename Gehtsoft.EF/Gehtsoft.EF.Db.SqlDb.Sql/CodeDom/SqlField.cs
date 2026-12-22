@@ -11,6 +11,12 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
     internal class SqlField : SqlBaseExpression
     {
         internal EntityDescriptor EntityDescriptor { get; private set; } = null;
+
+        /// <summary>
+        /// The item of FROM the field was resolved against (by its correlation name, or the first item that has the
+        /// field): the source the field is a column of. Null when the field is not a column of an item.
+        /// </summary>
+        internal EntityEntry Entry { get; private set; }
         internal string Name { get; }
         internal string Prefix { get; }
         private ResultTypes mResultType = ResultTypes.Unknown;
@@ -80,6 +86,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
                 EntityEntry entityEntry = parentStatement.EntityEntrys.Find(prefix);
                 fieldType = parentStatement.CodeDomBuilder.TypeByName(entityEntry.EntityType, name);
                 EntityDescriptor = entityEntry.EntityDescriptor;
+                Entry = entityEntry;
             }
             else
             {
@@ -89,6 +96,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
                     if (fieldType != null)
                     {
                         EntityDescriptor = entityEntry.EntityDescriptor;
+                        Entry = entityEntry;
                         break;
                     }
                 }
@@ -101,6 +109,7 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
                         if (aliasEntry.Expression is SqlField aliasField)
                         {
                             EntityDescriptor = aliasField.EntityDescriptor;
+                            Entry = aliasField.Entry;
                             mFieldName = aliasField.FieldName;
                         }
                     }

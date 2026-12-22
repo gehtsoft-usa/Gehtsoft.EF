@@ -85,28 +85,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             return item;
         }
 
-        internal string GetAlias(EntityQueryItem queryItem) => mQueryWithWhereBuilder.GetAlias(queryItem.Column, queryItem.QueryEntity);
-
-        public string Alias(string path, out DbType columnType)
-        {
-            columnType = DbType.Object;
-            if (!mItemIndex.TryGetValue(path, out EntityQueryItem item))
-                throw new EfSqlException(EfExceptionCode.ColumnNotFound, path);
-            columnType = item.Column.DbType;
-            return GetAlias(item);
-        }
-
-        public string Alias(Type type, int occurrence, string propertyName, out DbType columnType)
-        {
-            columnType = DbType.Object;
-            if (type == null)
-                type = mEntityDescriptor.EntityType;
-            if (!mTypesIndex.TryGetValue(new Tuple<Type, int, string>(type, occurrence, propertyName), out EntityQueryItem item))
-                throw new EfSqlException(EfExceptionCode.ColumnNotFound, propertyName);
-            columnType = item.Column.DbType;
-            return GetAlias(item);
-        }
-
         public bool TryResolveColumn(string path, out TableDescriptor.ColumnInfo column, out QueryBuilderEntity entity)
         {
             column = null;

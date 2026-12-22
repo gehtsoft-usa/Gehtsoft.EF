@@ -265,7 +265,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityGenericAccessor
 
             using (SelectEntitiesQuery subquery = Connection.GetSelectEntitiesQuery<T>(IDOnly))
             {
-                subquery.WhereParamPrefix = "autoparamsq";
+                // the values of the filter are nodes, which the generator names in the statement that embeds the
+                // subquery, so the names cannot collide with those of the delete
                 filter.BindToQuery(subquery);
 
                 foreach (Type type in mAggregates)

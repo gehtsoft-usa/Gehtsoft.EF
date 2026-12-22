@@ -52,11 +52,14 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
         /// </summary>
         /// <param name="name"></param>
         /// <param name="alias"></param>
-        internal void AddEntityEntry(string name, string alias)
+        /// <returns>The entry added.</returns>
+        internal EntityEntry AddEntityEntry(string name, string alias)
         {
             Type entityType = CodeDomBuilder.EntityByName(name);
             if (entityType == null) throw new ArgumentException($"Entity with name {name} is not found", nameof(name));
-            EntityEntrys.Add(new EntityEntry(name, entityType, alias, AllEntities.Inst[entityType]));
+            var entry = new EntityEntry(name, entityType, alias, AllEntities.Inst[entityType]);
+            EntityEntrys.Add(entry);
+            return entry;
         }
 
         /// <summary>

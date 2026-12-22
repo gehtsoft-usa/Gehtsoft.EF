@@ -66,6 +66,8 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mQuery = query;
             mBuilder = builder;
+            if (builder.QueryBuilder != null)
+                builder.QueryBuilder.CompileOptions = QueryModel.SqlCompileOptions.Entity;
         }
 
         /// <summary>
@@ -81,6 +83,11 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 if (mBuilder.QueryBuilder.Query == null)
                     mBuilder.QueryBuilder.PrepareQuery();
                 mQuery.CommandText = mBuilder.QueryBuilder.Query;
+                mQuery.TextOfBuilder = true;
+                if (mBuilder.QueryBuilder.Compiled != null)
+                    mQuery.UseCompiled(mBuilder.QueryBuilder.Compiled);
+                // the command is set once: a change of the builder from now on would be lost
+                mBuilder.QueryBuilder.Freeze("the entity query is compiled");
             }
         }
 

@@ -12,14 +12,8 @@ namespace Gehtsoft.EF.Db.MysqlDb
     public sealed class MariaDbLanguageSpecifics : MysqlDbLanguageSpecifics
     {
         /// <summary>MariaDB has no geometry column <c>SRID</c> attribute; nothing is appended.</summary>
-        protected override void AppendColumnSrid(StringBuilder builder, GeometryColumnMetadata geo)
+        protected internal override void AppendColumnSrid(StringBuilder builder, GeometryColumnMetadata geo)
         {
         }
-
-        internal override DropIndexBuilder CreateDropIndexBuilder(string table, string name)
-            => new MariaDbDropIndexBuilder(this, table, name);
-
-        internal override UpdateQueryBuilder CreateUpdateQueryBuilder(TableDescriptor descriptor)
-            => new MariaDbUpdateQueryBuilder(this, descriptor);
     }
 }

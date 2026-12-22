@@ -1,0 +1,980 @@
+### where-comparisons / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 AND entity0.price <= @p2 OR entity0.name <> @p3
+### where-comparisons-all / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 OR entity0.amount <> @p2 OR entity0.amount < @p3 OR entity0.amount >= @p4 OR entity0.price > @p5
+### where-arithmetic / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE TOREAL(entity0.amount + @p1) > entity0.price * @p2 - TOREAL(entity0.amount / @p3) AND -entity0.amount < @p4
+### where-nested-logic / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE (entity0.amount > @p1 OR entity0.price > @p2) AND NOT (entity0.name = @p3 OR entity0.name = @p4)
+### where-not / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE NOT (entity0.amount > @p1) AND NOT (entity0.active = @p2)
+### where-bool-column / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1
+### where-bool-compared / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1 OR entity0.active <> @p2
+### where-null-checks / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.score > @p2
+### where-enum / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.kind = @p1
+### where-captured / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 AND entity0.created < @p2 AND entity0.price > @p3
+### where-static-member / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.created < @p1
+### where-captured-condition / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1) AND entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0) OR entity0.amount > @p1
+### where-navigation / standard
+SELECT entity0.id FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity1.name = @p1 AND entity1.id > @p2
+### where-whole-entity / standard
+SELECT entity0.id FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name = @p1 AND entity0.amount > @p2 OR entity0.price < @p3
+### where-logop / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 OR entity0.amount < @p2
+### functions-string / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE UPPER(entity0.name) = @p1 AND TRIM(LOWER(entity0.name)) = @p2 AND LENGTH(entity0.name) > @p3 AND entity0.name LIKE (@p4 || '%') AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (entity0.name || @p5) = @p6
+### functions-sql-string / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name LIKE @p1 AND LEFT(entity0.name, @p2) = @p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND TRIM(entity0.name) = LTRIM(RTRIM(entity0.name)) AND LENGTH(entity0.name) > @p4 AND (entity0.name || @p5 || entity0.name) = @p6
+### functions-math / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE ABS(entity0.price) > @p1 AND ROUND(entity0.price, 0) = @p2 AND ROUND(entity0.price, @p3) = @p4 AND ABS(entity0.amount) > @p5 AND ROUND(entity0.price, @p6) > @p7 AND ABS(entity0.price) > @p8
+### functions-date / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE YEAR(entity0.created) = @p1 AND MONTH(entity0.created) = @p2 AND DAY(entity0.created) = @p3 AND HOUR(entity0.created) = @p4 AND MINUTE(entity0.created) = @p5 AND SECOND(entity0.created) = @p6 AND YEAR(entity0.created) = @p7 AND SECOND(entity0.created) = @p8
+### conversions / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE TOREAL(entity0.amount) > @p1 AND TOINT(entity0.price) = @p2 AND TOINT(entity0.amount) > @p3 AND TOSTRING(entity0.amount) = @p4 AND TOSTRING(entity0.price) = @p5 AND TOINT(entity0.name) = @p6 AND TOREAL(entity0.name) > @p7 AND entity0.kind = @p8 AND TOSTRING(entity0.created) <> @p9
+### conversions-dates / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE TODATE(entity0.name) > entity0.created AND TODATETIME(entity0.name) > entity0.created
+### ternary-value / standard
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS t, CASE WHEN entity0.name IS NULL THEN @p4 ELSE entity0.name END AS n FROM qml_item AS entity0
+### ternary-condition / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.active = @p2 OR NOT (entity0.score > @p3) AND NOT (entity0.active = @p4)
+### ternary-captured / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+### ternary-nested-test / standard
+SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 AND entity0.active = @p2 OR NOT (entity0.amount > @p3) AND (1 = 0) THEN @p4 ELSE @p5 END = @p6
+### resultset-expressions / standard
+SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, entity0.name || @p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / standard
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
+### resultset-aggregates / standard
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
+### order-group-having / standard
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * @p1
+### join-expression / standard
+SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
+### join-occurrences / standard
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
+### update-column / standard
+UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
+### multi-delete / standard
+DELETE FROM qml_item WHERE qml_item.amount < @p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / standard
+DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner AS qml_owner WHERE qml_owner.name = @p1); DELETE FROM qml_owner WHERE qml_owner.name = @p1;
+### multi-update-owner-of-properties / standard
+UPDATE qml_owner SET name=@p1 WHERE qml_owner.name = @p2
+### subquery-in / standard
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+### subquery-exists-correlated / standard
+SELECT entity0.id FROM qml_owner AS entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag AS entity1 INNER JOIN qml_owner AS entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / standard
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner AS entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) > @p1
+### json / standard
+!throws EfSqlException: Requested feature isn't supported
+### json-bool-condition-group / standard
+!throws EfSqlException: Requested feature isn't supported
+### geometry / standard
+!throws EfSqlException: Requested feature isn't supported
+### geometry-predicates / standard
+!throws EfSqlException: Requested feature isn't supported
+### dynamic-where / standard
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### dynamic-where-types / standard
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_int > @p10)
+### dynamic-where-not / standard
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE NOT (entity1.v_str = @p2)
+### dynamic-where-null / standard
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / standard
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int = @p2)
+### dynamic-where-in-expression / standard
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_int + @p3 > @p4 OR UPPER(entity2.v_str) = @p5
+### dynamic-projection / standard
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
+### dynamic-aggregate-order-group / standard
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / standard
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
+### dynamic-multi-delete / standard
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2)
+### provider-where-order-page / standard
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
+### provider-take-0 / standard
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
+### provider-first / standard
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
+### provider-count / standard
+SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
+### provider-select-new / standard
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-select-value / standard
+SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
+### provider-select-condition / standard
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-group / standard
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / standard
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / standard
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+### provider-dynamic-where / standard
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
+### where-comparisons / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 AND entity0.price <= @p2 OR entity0.name <> @p3
+### where-comparisons-all / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 OR entity0.amount <> @p2 OR entity0.amount < @p3 OR entity0.amount >= @p4 OR entity0.price > @p5
+### where-arithmetic / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CONVERT(float, entity0.amount + @p1) > entity0.price * @p2 - CONVERT(float, entity0.amount / @p3) AND -entity0.amount < @p4
+### where-nested-logic / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE (entity0.amount > @p1 OR entity0.price > @p2) AND NOT (entity0.name = @p3 OR entity0.name = @p4)
+### where-not / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE NOT (entity0.amount > @p1) AND NOT (entity0.active = @p2)
+### where-bool-column / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1
+### where-bool-compared / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1 OR entity0.active <> @p2
+### where-null-checks / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.score > @p2
+### where-enum / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.kind = @p1
+### where-captured / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 AND entity0.created < @p2 AND entity0.price > @p3
+### where-static-member / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.created < @p1
+### where-captured-condition / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1) AND entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0) OR entity0.amount > @p1
+### where-navigation / mssql
+SELECT entity0.id FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity1.name = @p1 AND entity1.id > @p2
+### where-whole-entity / mssql
+SELECT entity0.id FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name = @p1 AND entity0.amount > @p2 OR entity0.price < @p3
+### where-logop / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 OR entity0.amount < @p2
+### functions-string / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE UPPER(entity0.name) = @p1 AND LTRIM(RTRIM(LOWER(entity0.name))) = @p2 AND LEN(entity0.name) > @p3 AND entity0.name LIKE (CONCAT(@p4, '%')) AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (CONCAT(entity0.name, @p5)) = @p6
+### functions-sql-string / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name LIKE @p1 AND LEFT(entity0.name, @p2) = @p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND LTRIM(RTRIM(entity0.name)) = LTRIM(RTRIM(entity0.name)) AND LEN(entity0.name) > @p4 AND (CONCAT(entity0.name, @p5, entity0.name)) = @p6
+### functions-math / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE ABS(entity0.price) > @p1 AND ROUND(entity0.price, 0) = @p2 AND ROUND(entity0.price, @p3) = @p4 AND ABS(entity0.amount) > @p5 AND ROUND(entity0.price, @p6) > @p7 AND ABS(entity0.price) > @p8
+### functions-date / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE YEAR(entity0.created) = @p1 AND MONTH(entity0.created) = @p2 AND DAY(entity0.created) = @p3 AND DATEPART(HOUR, entity0.created) = @p4 AND DATEPART(MINUTE, entity0.created) = @p5 AND DATEPART(SECOND, entity0.created) = @p6 AND YEAR(entity0.created) = @p7 AND DATEPART(SECOND, entity0.created) = @p8
+### conversions / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CONVERT(float, entity0.amount) > @p1 AND CONVERT(int, entity0.price) = @p2 AND CONVERT(int, entity0.amount) > @p3 AND CONVERT(varchar, entity0.amount) = @p4 AND CONVERT(varchar, entity0.price) = @p5 AND CONVERT(int, entity0.name) = @p6 AND CONVERT(float, entity0.name) > @p7 AND entity0.kind = @p8 AND CONVERT(varchar, entity0.created) <> @p9
+### conversions-dates / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CONVERT(date, entity0.name) > entity0.created AND CONVERT(datetime, entity0.name) > entity0.created
+### ternary-value / mssql
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS t, CASE WHEN entity0.name IS NULL THEN @p4 ELSE entity0.name END AS n FROM qml_item AS entity0
+### ternary-condition / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.active = @p2 OR NOT (entity0.score > @p3) AND NOT (entity0.active = @p4)
+### ternary-captured / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+### ternary-nested-test / mssql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 AND entity0.active = @p2 OR NOT (entity0.amount > @p3) AND (1 = 0) THEN @p4 ELSE @p5 END = @p6
+### resultset-expressions / mssql
+SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, CONCAT(entity0.name, @p3) AS n, CONCAT(entity0.name, entity1.name) AS nn, LEN(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / mssql
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
+### resultset-aggregates / mssql
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
+### order-group-having / mssql
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * @p1
+### join-expression / mssql
+SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
+### join-occurrences / mssql
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
+### update-column / mssql
+UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
+### multi-delete / mssql
+DELETE FROM qml_item WHERE qml_item.amount < @p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / mssql
+DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner AS qml_owner WHERE qml_owner.name = @p1); DELETE FROM qml_owner WHERE qml_owner.name = @p1;
+### multi-update-owner-of-properties / mssql
+UPDATE qml_owner SET name=@p1 WHERE qml_owner.name = @p2
+### subquery-in / mssql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+### subquery-exists-correlated / mssql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag AS entity1 INNER JOIN qml_owner AS entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / mssql
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner AS entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) > @p1
+### json / mssql
+!throws EfSqlException: Requested feature isn't supported
+### json-bool-condition-group / mssql
+!throws EfSqlException: Requested feature isn't supported
+### geometry / mssql
+SELECT entity0.id, entity0.shape.STArea() AS area, entity0.shape.STDistance(geometry::STGeomFromWKB(@p1, 4326)) AS dist FROM qml_geo AS entity0 WHERE (entity0.shape.STIntersects(geometry::STGeomFromWKB(@p2, 4326)) = 1) AND NOT ((entity0.shape.STDisjoint(geometry::STGeomFromWKB(@p3, 4326)) = 1)) AND (entity0.shape.STDistance(geometry::STGeomFromWKB(@p4, 4326)) <= 100) ORDER BY entity0.shape.STDistance(geometry::STGeomFromWKB(@p5, 4326))
+### geometry-predicates / mssql
+SELECT entity0.id, entity0.shape.STX + entity0.shape.STY + entity0.shape.STLength() AS xy FROM qml_geo AS entity0 WHERE (entity0.shape.STContains(geometry::STGeomFromWKB(@p1, 4326)) = 1) OR (entity0.shape.STWithin(geometry::STGeomFromWKB(@p2, 4326)) = 1) OR (entity0.shape.STTouches(geometry::STGeomFromWKB(@p3, 4326)) = 1) OR (entity0.shape.STOverlaps(geometry::STGeomFromWKB(@p4, 4326)) = 1) OR (entity0.shape.STCrosses(geometry::STGeomFromWKB(@p5, 4326)) = 1) OR (entity0.shape.STEquals(geometry::STGeomFromWKB(@p6, 4326)) = 1)
+### dynamic-where / mssql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### dynamic-where-types / mssql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_int > @p10)
+### dynamic-where-not / mssql
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE NOT (entity1.v_str = @p2)
+### dynamic-where-null / mssql
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / mssql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int = @p2)
+### dynamic-where-in-expression / mssql
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_int + @p3 > @p4 OR UPPER(entity2.v_str) = @p5
+### dynamic-projection / mssql
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
+### dynamic-aggregate-order-group / mssql
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / mssql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
+### dynamic-multi-delete / mssql
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2)
+### provider-where-order-page / mssql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC OFFSET 2 ROW FETCH NEXT 3 ROWS ONLY
+### provider-take-0 / mssql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
+### provider-first / mssql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 ORDER BY entity0.id OFFSET 0 ROW FETCH NEXT 1 ROWS ONLY
+### provider-count / mssql
+SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
+### provider-select-new / mssql
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-select-value / mssql
+SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
+### provider-select-condition / mssql
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-group / mssql
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / mssql
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / mssql
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+### provider-dynamic-where / mssql
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
+### where-comparisons / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.amount > :p1 AND entity0.price <= :p2 OR entity0.name <> :p3
+### where-comparisons-all / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.amount = :p1 OR entity0.amount <> :p2 OR entity0.amount < :p3 OR entity0.amount >= :p4 OR entity0.price > :p5
+### where-arithmetic / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE CAST(entity0.amount + :p1 AS BINARY_DOUBLE) > entity0.price * :p2 - CAST(entity0.amount / :p3 AS BINARY_DOUBLE) AND -entity0.amount < :p4
+### where-nested-logic / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE (entity0.amount > :p1 OR entity0.price > :p2) AND NOT (entity0.name = :p3 OR entity0.name = :p4)
+### where-not / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE NOT (entity0.amount > :p1) AND NOT (entity0.active = :p2)
+### where-bool-column / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.active = :p1
+### where-bool-compared / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.active = :p1 OR entity0.active <> :p2
+### where-null-checks / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.score > :p1 AND entity0.score > :p2
+### where-enum / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.kind = :p1
+### where-captured / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.amount = :p1 AND entity0.created < :p2 AND entity0.price > :p3
+### where-static-member / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.created < :p1
+### where-captured-condition / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item entity0 WHERE (1 = 1) AND entity0.amount > :p1
+SELECT entity0.id FROM qml_item entity0 WHERE (1 = 0) OR entity0.amount > :p1
+### where-navigation / oracle
+SELECT entity0.id FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity1.name = :p1 AND entity1.id > :p2
+### where-whole-entity / oracle
+SELECT entity0.id FROM qml_category entity0 INNER JOIN qml_item entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.name = :p1 AND entity0.amount > :p2 OR entity0.price < :p3
+### where-logop / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.amount > :p1 OR entity0.amount < :p2
+### functions-string / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE UPPER(entity0.name) = :p1 AND TRIM(LOWER(entity0.name)) = :p2 AND LENGTH(entity0.name) > :p3 AND entity0.name LIKE (:p4 || '%') AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (entity0.name || :p5) = :p6
+### functions-sql-string / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.name LIKE :p1 AND SUBSTR(entity0.name, 1, :p2) = :p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND TRIM(entity0.name) = LTRIM(RTRIM(entity0.name)) AND LENGTH(entity0.name) > :p4 AND (entity0.name || :p5 || entity0.name) = :p6
+### functions-math / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE ABS(entity0.price) > :p1 AND ROUND(entity0.price, 0) = :p2 AND ROUND(entity0.price, :p3) = :p4 AND ABS(entity0.amount) > :p5 AND ROUND(entity0.price, :p6) > :p7 AND ABS(entity0.price) > :p8
+### functions-date / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE EXTRACT(YEAR FROM entity0.created) = :p1 AND EXTRACT(MONTH FROM entity0.created) = :p2 AND EXTRACT(DAY FROM entity0.created) = :p3 AND EXTRACT(HOUR FROM entity0.created) = :p4 AND EXTRACT(MINUTE FROM entity0.created) = :p5 AND EXTRACT(SECOND FROM entity0.created) = :p6 AND EXTRACT(YEAR FROM entity0.created) = :p7 AND EXTRACT(SECOND FROM entity0.created) = :p8
+### conversions / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE CAST(entity0.amount AS BINARY_DOUBLE) > :p1 AND CAST(entity0.price AS NUMBER) = :p2 AND CAST(entity0.amount AS NUMBER) > :p3 AND CAST(entity0.amount AS VARCHAR2(1024)) = :p4 AND CAST(entity0.price AS VARCHAR2(1024)) = :p5 AND CAST(entity0.name AS NUMBER) = :p6 AND CAST(entity0.name AS BINARY_DOUBLE) > :p7 AND entity0.kind = :p8 AND CAST(entity0.created AS VARCHAR2(1024)) <> :p9
+### conversions-dates / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE CAST(entity0.name AS DATE) > entity0.created AND CAST(entity0.name AS TIMESTAMP) > entity0.created
+### ternary-value / oracle
+SELECT entity0.id, CASE WHEN entity0.amount > :p1 THEN :p2 ELSE :p3 END AS t, CASE WHEN entity0.name IS NULL THEN :p4 ELSE entity0.name END AS n FROM qml_item entity0
+### ternary-condition / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.score > :p1 AND entity0.active = :p2 OR NOT (entity0.score > :p3) AND NOT (entity0.active = :p4)
+### ternary-captured / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.amount > :p1
+SELECT entity0.id FROM qml_item entity0 WHERE entity0.amount > :p1
+### ternary-nested-test / oracle
+SELECT entity0.id FROM qml_item entity0 WHERE CASE WHEN entity0.amount > :p1 AND entity0.active = :p2 OR NOT (entity0.amount > :p3) AND (1 = 0) THEN :p4 ELSE :p5 END = :p6
+### resultset-expressions / oracle
+SELECT entity0.amount AS a, entity0.amount * :p1 + :p2 AS column1, entity0.name || :p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / oracle
+SELECT entity0.id, CASE WHEN entity0.amount > :p1 THEN :p2 ELSE :p3 END AS big, entity0.active AS act FROM qml_item entity0
+### resultset-aggregates / oracle
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + :p1) AS mn, MAX(entity0.name) AS mx FROM qml_item entity0
+### order-group-having / oracle
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * :p1
+### join-expression / oracle
+SELECT entity0.name FROM qml_category entity0 LEFT JOIN qml_item entity1 ON entity1.category = entity0.id AND entity1.amount > :p1
+### join-occurrences / oracle
+SELECT entity2.amount AS a1 FROM qml_category entity0 INNER JOIN qml_item entity1 ON entity1.category = entity0.id AND entity1.amount = :p1 INNER JOIN qml_item entity2 ON entity2.category = entity0.id AND entity2.amount = :p2
+### update-column / oracle
+UPDATE qml_item SET amount=qml_item.amount + :p1, name=UPPER(qml_item.name) WHERE qml_item.id > :p2 AND qml_item.active = :p3
+### multi-delete / oracle
+DELETE FROM qml_item WHERE qml_item.amount < :p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / oracle
+BEGIN DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner qml_owner WHERE qml_owner.name = :p1); DELETE FROM qml_owner WHERE qml_owner.name = :p1; END;
+### multi-update-owner-of-properties / oracle
+UPDATE qml_owner SET name=:p1 WHERE qml_owner.name = :p2
+### subquery-in / oracle
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag entity1 WHERE entity1.title = :p1)
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag entity1 WHERE entity1.title = :p1)
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag entity1 WHERE entity1.title = :p1)
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag entity1 WHERE entity1.title = :p1)
+### subquery-exists-correlated / oracle
+SELECT entity0.id FROM qml_owner entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag entity1 INNER JOIN qml_owner entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> :p1)
+SELECT entity0.id FROM qml_owner entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / oracle
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag entity1 WHERE entity1.owner = entity0.id) > :p1
+### json / oracle
+SELECT entity0.id, JSON_VALUE(entity0.profile, '$.Active' RETURNING VARCHAR2(5)) AS act, JSON_VALUE(entity0.profile, '$.Since' RETURNING VARCHAR2(64)) AS since, JSON_VALUE(entity0.profile, '$.Scores[1]' RETURNING NUMBER) AS s1 FROM qml_json entity0 WHERE JSON_VALUE(entity0.profile, '$.Age' RETURNING NUMBER) > :p1 AND JSON_VALUE(entity0.profile, '$.Active' RETURNING VARCHAR2(5)) = :p2 AND JSON_VALUE(entity0.profile, '$.Since' RETURNING VARCHAR2(64)) >= :p3 AND JSON_VALUE(entity0.profile, '$.Scores[0]' RETURNING NUMBER) > :p4 ORDER BY JSON_VALUE(entity0.profile, '$.Age' RETURNING NUMBER)
+### json-bool-condition-group / oracle
+SELECT JSON_VALUE(entity0.profile, '$.Age' RETURNING NUMBER) AS age, MAX(JSON_VALUE(entity0.profile, '$.Age' RETURNING NUMBER)) AS mx FROM qml_json entity0 WHERE JSON_VALUE(entity0.profile, '$.Active' RETURNING VARCHAR2(5)) = :p1 GROUP BY JSON_VALUE(entity0.profile, '$.Age' RETURNING NUMBER)
+### geometry / oracle
+SELECT entity0.id, SDO_GEOM.SDO_AREA(entity0.shape, 0.005) AS area, SDO_GEOM.SDO_DISTANCE(entity0.shape, CASE WHEN :p1 IS NULL THEN NULL ELSE SDO_UTIL.FROM_WKBGEOMETRY(:p1) END, 0.005) AS dist FROM qml_geo entity0 WHERE (SDO_GEOM.RELATE(entity0.shape, 'ANYINTERACT', CASE WHEN :p2 IS NULL THEN NULL ELSE SDO_UTIL.FROM_WKBGEOMETRY(:p2) END, 0.005) <> 'FALSE') AND NOT ((SDO_GEOM.RELATE(entity0.shape, 'ANYINTERACT', CASE WHEN :p3 IS NULL THEN NULL ELSE SDO_UTIL.FROM_WKBGEOMETRY(:p3) END, 0.005) = 'FALSE')) AND (SDO_GEOM.SDO_DISTANCE(entity0.shape, CASE WHEN :p4 IS NULL THEN NULL ELSE SDO_UTIL.FROM_WKBGEOMETRY(:p4) END, 0.005) <= 100) ORDER BY SDO_GEOM.SDO_DISTANCE(entity0.shape, CASE WHEN :p5 IS NULL THEN NULL ELSE SDO_UTIL.FROM_WKBGEOMETRY(:p5) END, 0.005)
+### geometry-predicates / oracle
+!throws EfSqlException: Requested feature isn't supported
+### dynamic-where / oracle
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2)
+### dynamic-where-types / oracle
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_int >= :p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props entity2 WHERE entity2.name = :p3 AND entity2.v_real < :p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props entity3 WHERE entity3.name = :p5 AND entity3.v_int = :p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props entity4 WHERE entity4.name = :p7 AND entity4.v_int <= :p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props entity5 WHERE entity5.name = :p9 AND entity5.v_int > :p10)
+### dynamic-where-not / oracle
+SELECT entity0.id FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE NOT (entity1.v_str = :p2)
+### dynamic-where-null / oracle
+SELECT entity0.id FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / oracle
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_int = :p2)
+### dynamic-where-in-expression / oracle
+SELECT entity0.id FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 WHERE entity1.v_int + :p3 > :p4 OR UPPER(entity2.v_str) = :p5
+### dynamic-projection / oracle
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 LEFT JOIN qml_owner_props entity3 ON entity3.owner = entity0.id AND entity3.name = :p3 WHERE entity1.v_str = :p4
+### dynamic-aggregate-order-group / oracle
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 LEFT JOIN qml_owner_props entity2 ON entity2.owner = entity0.id AND entity2.name = :p2 LEFT JOIN qml_owner_props entity3 ON entity3.owner = entity0.id AND entity3.name = :p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / oracle
+SELECT entity0.id FROM qml_owner entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props entity1 WHERE entity1.name = :p1 AND entity1.v_str = :p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props entity2 WHERE entity2.name = :p3 AND entity2.v_str <> :p4)
+### dynamic-multi-delete / oracle
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props entity0 WHERE entity0.name = :p1 AND entity0.v_str = :p2)
+### provider-where-order-page / oracle
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.name <> :p1 AND entity0.amount > :p2 ORDER BY entity0.name, entity0.id DESC OFFSET 2 ROWS FETCH NEXT 3 ROWS ONLY
+### provider-take-0 / oracle
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > :p1
+### provider-first / oracle
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.amount > :p1 FETCH NEXT 1 ROWS ONLY
+### provider-count / oracle
+SELECT COUNT(*) AS value FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.amount > :p1
+### provider-select-new / oracle
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * :p1 AS column3, entity1.name AS column4 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
+### provider-select-value / oracle
+SELECT entity0.name AS value FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category WHERE entity0.active = :p1
+### provider-select-condition / oracle
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > :p1 THEN :p2 ELSE :p3 END AS column2 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category
+### provider-group / oracle
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = :p1 THEN :p2 ELSE :p3 END) AS column7 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / oracle
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item entity0 LEFT JOIN qml_category entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / oracle
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity1.v_int > :p2
+### provider-dynamic-where / oracle
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner entity0 LEFT JOIN qml_owner_props entity1 ON entity1.owner = entity0.id AND entity1.name = :p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props entity2 WHERE entity2.name = :p2 AND entity2.v_str = :p3) AND NOT (entity1.v_int > :p4)
+### where-comparisons / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 AND entity0.price <= @p2 OR entity0.name <> @p3
+### where-comparisons-all / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 OR entity0.amount <> @p2 OR entity0.amount < @p3 OR entity0.amount >= @p4 OR entity0.price > @p5
+### where-arithmetic / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount + @p1 AS NUMERIC) > entity0.price * @p2 - CAST(entity0.amount / @p3 AS NUMERIC) AND -entity0.amount < @p4
+### where-nested-logic / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE (entity0.amount > @p1 OR entity0.price > @p2) AND NOT (entity0.name = @p3 OR entity0.name = @p4)
+### where-not / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE NOT (entity0.amount > @p1) AND NOT (entity0.active = @p2)
+### where-bool-column / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1
+### where-bool-compared / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1 OR entity0.active <> @p2
+### where-null-checks / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.score > @p2
+### where-enum / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.kind = @p1
+### where-captured / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 AND entity0.created < @p2 AND entity0.price > @p3
+### where-static-member / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.created < @p1
+### where-captured-condition / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1) AND entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0) OR entity0.amount > @p1
+### where-navigation / pgsql
+SELECT entity0.id FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity1.name = @p1 AND entity1.id > @p2
+### where-whole-entity / pgsql
+SELECT entity0.id FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name = @p1 AND entity0.amount > @p2 OR entity0.price < @p3
+### where-logop / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 OR entity0.amount < @p2
+### functions-string / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE UPPER(entity0.name) = @p1 AND TRIM(LOWER(entity0.name)) = @p2 AND LENGTH(entity0.name) > @p3 AND entity0.name LIKE (@p4 || '%') AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (entity0.name || @p5) = @p6
+### functions-sql-string / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name LIKE @p1 AND LEFT(entity0.name, @p2) = @p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND TRIM(entity0.name) = LTRIM(RTRIM(entity0.name)) AND LENGTH(entity0.name) > @p4 AND (entity0.name || @p5 || entity0.name) = @p6
+### functions-math / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE ABS(entity0.price) > @p1 AND ROUND(entity0.price, 0) = @p2 AND ROUND(entity0.price, @p3) = @p4 AND ABS(entity0.amount) > @p5 AND ROUND(entity0.price, @p6) > @p7 AND ABS(entity0.price) > @p8
+### functions-date / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE EXTRACT(YEAR FROM entity0.created) = @p1 AND EXTRACT(MONTH FROM entity0.created) = @p2 AND EXTRACT(DAY FROM entity0.created) = @p3 AND EXTRACT(HOUR FROM entity0.created) = @p4 AND EXTRACT(MINUTE FROM entity0.created) = @p5 AND EXTRACT(SECOND FROM entity0.created) = @p6 AND EXTRACT(YEAR FROM entity0.created) = @p7 AND EXTRACT(SECOND FROM entity0.created) = @p8
+### conversions / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount AS NUMERIC) > @p1 AND CAST(entity0.price AS INT) = @p2 AND CAST(entity0.amount AS INT) > @p3 AND CAST(entity0.amount AS VARCHAR) = @p4 AND CAST(entity0.price AS VARCHAR) = @p5 AND CAST(entity0.name AS INT) = @p6 AND CAST(entity0.name AS NUMERIC) > @p7 AND entity0.kind = @p8 AND CAST(entity0.created AS VARCHAR) <> @p9
+### conversions-dates / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.name AS DATE) > entity0.created AND CAST(entity0.name AS TIMESTAMP) > entity0.created
+### ternary-value / pgsql
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS t, CASE WHEN entity0.name IS NULL THEN @p4 ELSE entity0.name END AS n FROM qml_item AS entity0
+### ternary-condition / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.active = @p2 OR NOT (entity0.score > @p3) AND NOT (entity0.active = @p4)
+### ternary-captured / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+### ternary-nested-test / pgsql
+SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 AND entity0.active = @p2 OR NOT (entity0.amount > @p3) AND (1 = 0) THEN @p4 ELSE @p5 END = @p6
+### resultset-expressions / pgsql
+SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, entity0.name || @p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / pgsql
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
+### resultset-aggregates / pgsql
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
+### order-group-having / pgsql
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * @p1
+### join-expression / pgsql
+SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
+### join-occurrences / pgsql
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
+### update-column / pgsql
+UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
+### multi-delete / pgsql
+DELETE FROM qml_item WHERE qml_item.amount < @p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / pgsql
+DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner AS qml_owner WHERE qml_owner.name = @p1); DELETE FROM qml_owner WHERE qml_owner.name = @p1;
+### multi-update-owner-of-properties / pgsql
+UPDATE qml_owner SET name=@p1 WHERE qml_owner.name = @p2
+### subquery-in / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+### subquery-exists-correlated / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag AS entity1 INNER JOIN qml_owner AS entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / pgsql
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner AS entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) > @p1
+### json / pgsql
+SELECT entity0.id, (((entity0.profile)::jsonb #>> '{Active}')::boolean) AS act, ((entity0.profile)::jsonb #>> '{Since}') AS since, (((entity0.profile)::jsonb #>> '{Scores,1}')::integer) AS s1 FROM qml_json AS entity0 WHERE (((entity0.profile)::jsonb #>> '{Age}')::integer) > @p1 AND (((entity0.profile)::jsonb #>> '{Active}')::boolean) = @p2 AND ((entity0.profile)::jsonb #>> '{Since}') >= @p3 AND (((entity0.profile)::jsonb #>> '{Scores,0}')::integer) > @p4 ORDER BY (((entity0.profile)::jsonb #>> '{Age}')::integer)
+### json-bool-condition-group / pgsql
+SELECT (((entity0.profile)::jsonb #>> '{Age}')::integer) AS age, MAX((((entity0.profile)::jsonb #>> '{Age}')::integer)) AS mx FROM qml_json AS entity0 WHERE (((entity0.profile)::jsonb #>> '{Active}')::boolean) = @p1 GROUP BY (((entity0.profile)::jsonb #>> '{Age}')::integer)
+### geometry / pgsql
+SELECT entity0.id, ST_Area(entity0.shape) AS area, ST_Distance(entity0.shape, ST_GeomFromWKB(@p1, 4326)) AS dist FROM qml_geo AS entity0 WHERE ST_Intersects(entity0.shape, ST_GeomFromWKB(@p2, 4326)) AND NOT (ST_Disjoint(entity0.shape, ST_GeomFromWKB(@p3, 4326))) AND ST_DWithin(entity0.shape, ST_GeomFromWKB(@p4, 4326), 100) ORDER BY ST_Distance(entity0.shape, ST_GeomFromWKB(@p5, 4326))
+### geometry-predicates / pgsql
+SELECT entity0.id, ST_X(entity0.shape) + ST_Y(entity0.shape) + ST_Length(entity0.shape) AS xy FROM qml_geo AS entity0 WHERE ST_Contains(entity0.shape, ST_GeomFromWKB(@p1, 4326)) OR ST_Within(entity0.shape, ST_GeomFromWKB(@p2, 4326)) OR ST_Touches(entity0.shape, ST_GeomFromWKB(@p3, 4326)) OR ST_Overlaps(entity0.shape, ST_GeomFromWKB(@p4, 4326)) OR ST_Crosses(entity0.shape, ST_GeomFromWKB(@p5, 4326)) OR ST_Equals(entity0.shape, ST_GeomFromWKB(@p6, 4326))
+### dynamic-where / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### dynamic-where-types / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_int > @p10)
+### dynamic-where-not / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE NOT (entity1.v_str = @p2)
+### dynamic-where-null / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int = @p2)
+### dynamic-where-in-expression / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_int + @p3 > @p4 OR UPPER(entity2.v_str) = @p5
+### dynamic-projection / pgsql
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
+### dynamic-aggregate-order-group / pgsql
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / pgsql
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
+### dynamic-multi-delete / pgsql
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2)
+### provider-where-order-page / pgsql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
+### provider-take-0 / pgsql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
+### provider-first / pgsql
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
+### provider-count / pgsql
+SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
+### provider-select-new / pgsql
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-select-value / pgsql
+SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
+### provider-select-condition / pgsql
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-group / pgsql
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / pgsql
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / pgsql
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+### provider-dynamic-where / pgsql
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
+### where-comparisons / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 AND entity0.price <= @p2 OR entity0.name <> @p3
+### where-comparisons-all / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 OR entity0.amount <> @p2 OR entity0.amount < @p3 OR entity0.amount >= @p4 OR entity0.price > @p5
+### where-arithmetic / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount + @p1 AS REAL) > entity0.price * @p2 - CAST(entity0.amount / @p3 AS REAL) AND -entity0.amount < @p4
+### where-nested-logic / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE (entity0.amount > @p1 OR entity0.price > @p2) AND NOT (entity0.name = @p3 OR entity0.name = @p4)
+### where-not / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE NOT (entity0.amount > @p1) AND NOT (entity0.active = @p2)
+### where-bool-column / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1
+### where-bool-compared / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1 OR entity0.active <> @p2
+### where-null-checks / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.score > @p2
+### where-enum / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.kind = @p1
+### where-captured / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 AND entity0.created < @p2 AND entity0.price > @p3
+### where-static-member / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.created < @p1
+### where-captured-condition / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1) AND entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0) OR entity0.amount > @p1
+### where-navigation / sqlite
+SELECT entity0.id FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity1.name = @p1 AND entity1.id > @p2
+### where-whole-entity / sqlite
+SELECT entity0.id FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name = @p1 AND entity0.amount > @p2 OR entity0.price < @p3
+### where-logop / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 OR entity0.amount < @p2
+### functions-string / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE UPPER(entity0.name) = @p1 AND TRIM(LOWER(entity0.name)) = @p2 AND LENGTH(entity0.name) > @p3 AND entity0.name LIKE (@p4 || '%') AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (entity0.name || @p5) = @p6
+### functions-sql-string / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name LIKE @p1 AND SLEFT(entity0.name, @p2) = @p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND TRIM(entity0.name) = LTRIM(RTRIM(entity0.name)) AND LENGTH(entity0.name) > @p4 AND (entity0.name || @p5 || entity0.name) = @p6
+### functions-math / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE ABS(entity0.price) > @p1 AND ROUND(entity0.price, 0) = @p2 AND ROUND(entity0.price, @p3) = @p4 AND ABS(entity0.amount) > @p5 AND ROUND(entity0.price, @p6) > @p7 AND ABS(entity0.price) > @p8
+### functions-date / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE YEAR(entity0.created) = @p1 AND MONTH(entity0.created) = @p2 AND DAY(entity0.created) = @p3 AND HOUR(entity0.created) = @p4 AND MINUTE(entity0.created) = @p5 AND SECOND(entity0.created) = @p6 AND YEAR(entity0.created) = @p7 AND SECOND(entity0.created) = @p8
+### conversions / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount AS REAL) > @p1 AND CAST(entity0.price AS INTEGER) = @p2 AND CAST(entity0.amount AS INTEGER) > @p3 AND TOSTRING(entity0.amount) = @p4 AND TOSTRING(entity0.price) = @p5 AND CAST(entity0.name AS INTEGER) = @p6 AND CAST(entity0.name AS REAL) > @p7 AND entity0.kind = @p8 AND TOSTRING(entity0.created) <> @p9
+### conversions-dates / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE (JULIANDAY(entity0.name) - 2415018.5) > entity0.created AND CAST((JULIANDAY(entity0.name) - 2440587.5) * 86400 AS INTEGER) > entity0.created
+### ternary-value / sqlite
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS t, CASE WHEN entity0.name IS NULL THEN @p4 ELSE entity0.name END AS n FROM qml_item AS entity0
+### ternary-condition / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.active = @p2 OR NOT (entity0.score > @p3) AND NOT (entity0.active = @p4)
+### ternary-captured / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+### ternary-nested-test / sqlite
+SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 AND entity0.active = @p2 OR NOT (entity0.amount > @p3) AND (1 = 0) THEN @p4 ELSE @p5 END = @p6
+### resultset-expressions / sqlite
+SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, entity0.name || @p3 AS n, entity0.name || entity1.name AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / sqlite
+SELECT entity0.id, entity0.amount > @p1 AS big, entity0.active AS act FROM qml_item AS entity0
+### resultset-aggregates / sqlite
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
+### order-group-having / sqlite
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * @p1
+### join-expression / sqlite
+SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
+### join-occurrences / sqlite
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
+### update-column / sqlite
+UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
+### multi-delete / sqlite
+DELETE FROM qml_item WHERE qml_item.amount < @p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / sqlite
+DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner AS qml_owner WHERE qml_owner.name = @p1); DELETE FROM qml_owner WHERE qml_owner.name = @p1;
+### multi-update-owner-of-properties / sqlite
+UPDATE qml_owner SET name=@p1 WHERE qml_owner.name = @p2
+### subquery-in / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+### subquery-exists-correlated / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag AS entity1 INNER JOIN qml_owner AS entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / sqlite
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner AS entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) > @p1
+### json / sqlite
+SELECT entity0.id, json_extract(entity0.profile, '$.Active') AS act, json_extract(entity0.profile, '$.Since') AS since, json_extract(entity0.profile, '$.Scores[1]') AS s1 FROM qml_json AS entity0 WHERE json_extract(entity0.profile, '$.Age') > @p1 AND json_extract(entity0.profile, '$.Active') = @p2 AND json_extract(entity0.profile, '$.Since') >= @p3 AND json_extract(entity0.profile, '$.Scores[0]') > @p4 ORDER BY json_extract(entity0.profile, '$.Age')
+### json-bool-condition-group / sqlite
+SELECT json_extract(entity0.profile, '$.Age') AS age, MAX(json_extract(entity0.profile, '$.Age')) AS mx FROM qml_json AS entity0 WHERE json_extract(entity0.profile, '$.Active') = @p1 GROUP BY json_extract(entity0.profile, '$.Age')
+### geometry / sqlite
+SELECT entity0.id, ST_Area(entity0.shape) AS area, ST_Distance(entity0.shape, ST_GeomFromWKB(@p1, 4326)) AS dist FROM qml_geo AS entity0 WHERE ST_Intersects(entity0.shape, ST_GeomFromWKB(@p2, 4326)) AND NOT (ST_Disjoint(entity0.shape, ST_GeomFromWKB(@p3, 4326))) AND (ST_Distance(entity0.shape, ST_GeomFromWKB(@p4, 4326)) <= 100) ORDER BY ST_Distance(entity0.shape, ST_GeomFromWKB(@p5, 4326))
+### geometry-predicates / sqlite
+SELECT entity0.id, ST_X(entity0.shape) + ST_Y(entity0.shape) + ST_Length(entity0.shape) AS xy FROM qml_geo AS entity0 WHERE ST_Contains(entity0.shape, ST_GeomFromWKB(@p1, 4326)) OR ST_Within(entity0.shape, ST_GeomFromWKB(@p2, 4326)) OR ST_Touches(entity0.shape, ST_GeomFromWKB(@p3, 4326)) OR ST_Overlaps(entity0.shape, ST_GeomFromWKB(@p4, 4326)) OR ST_Crosses(entity0.shape, ST_GeomFromWKB(@p5, 4326)) OR ST_Equals(entity0.shape, ST_GeomFromWKB(@p6, 4326))
+### dynamic-where / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### dynamic-where-types / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_int > @p10)
+### dynamic-where-not / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE NOT (entity1.v_str = @p2)
+### dynamic-where-null / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int = @p2)
+### dynamic-where-in-expression / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_int + @p3 > @p4 OR UPPER(entity2.v_str) = @p5
+### dynamic-projection / sqlite
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
+### dynamic-aggregate-order-group / sqlite
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / sqlite
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
+### dynamic-multi-delete / sqlite
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2)
+### provider-where-order-page / sqlite
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
+### provider-take-0 / sqlite
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
+### provider-first / sqlite
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
+### provider-count / sqlite
+SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
+### provider-select-new / sqlite
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-select-value / sqlite
+SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
+### provider-select-condition / sqlite
+SELECT entity0.id AS column1, entity0.amount > @p1 AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-group / sqlite
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / sqlite
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / sqlite
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+### provider-dynamic-where / sqlite
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
+### where-comparisons / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 AND entity0.price <= @p2 OR entity0.name <> @p3
+### where-comparisons-all / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 OR entity0.amount <> @p2 OR entity0.amount < @p3 OR entity0.amount >= @p4 OR entity0.price > @p5
+### where-arithmetic / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount + @p1 AS DOUBLE) > entity0.price * @p2 - CAST(entity0.amount / @p3 AS DOUBLE) AND -entity0.amount < @p4
+### where-nested-logic / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE (entity0.amount > @p1 OR entity0.price > @p2) AND NOT (entity0.name = @p3 OR entity0.name = @p4)
+### where-not / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE NOT (entity0.amount > @p1) AND NOT (entity0.active = @p2)
+### where-bool-column / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1
+### where-bool-compared / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1 OR entity0.active <> @p2
+### where-null-checks / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.score > @p2
+### where-enum / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.kind = @p1
+### where-captured / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 AND entity0.created < @p2 AND entity0.price > @p3
+### where-static-member / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.created < @p1
+### where-captured-condition / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1) AND entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0) OR entity0.amount > @p1
+### where-navigation / mysql8
+SELECT entity0.id FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity1.name = @p1 AND entity1.id > @p2
+### where-whole-entity / mysql8
+SELECT entity0.id FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name = @p1 AND entity0.amount > @p2 OR entity0.price < @p3
+### where-logop / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 OR entity0.amount < @p2
+### functions-string / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE UPPER(entity0.name) = @p1 AND TRIM(LOWER(entity0.name)) = @p2 AND LENGTH(entity0.name) > @p3 AND entity0.name LIKE (CONCAT(@p4, '%')) AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (CONCAT(entity0.name, @p5)) = @p6
+### functions-sql-string / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name LIKE @p1 AND LEFT(entity0.name, @p2) = @p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND TRIM(entity0.name) = LTRIM(RTRIM(entity0.name)) AND LENGTH(entity0.name) > @p4 AND (CONCAT(entity0.name, @p5, entity0.name)) = @p6
+### functions-math / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE ABS(entity0.price) > @p1 AND ROUND(entity0.price, 0) = @p2 AND ROUND(entity0.price, @p3) = @p4 AND ABS(entity0.amount) > @p5 AND ROUND(entity0.price, @p6) > @p7 AND ABS(entity0.price) > @p8
+### functions-date / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE YEAR(entity0.created) = @p1 AND MONTH(entity0.created) = @p2 AND DAY(entity0.created) = @p3 AND HOUR(entity0.created) = @p4 AND MINUTE(entity0.created) = @p5 AND SECOND(entity0.created) = @p6 AND YEAR(entity0.created) = @p7 AND SECOND(entity0.created) = @p8
+### conversions / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount AS DOUBLE) > @p1 AND CAST(entity0.price AS SIGNED) = @p2 AND CAST(entity0.amount AS SIGNED) > @p3 AND CAST(entity0.amount AS CHAR) = @p4 AND CAST(entity0.price AS CHAR) = @p5 AND CAST(entity0.name AS SIGNED) = @p6 AND CAST(entity0.name AS DOUBLE) > @p7 AND entity0.kind = @p8 AND CAST(entity0.created AS CHAR) <> @p9
+### conversions-dates / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.name AS DATE) > entity0.created AND CAST(entity0.name AS DATETIME) > entity0.created
+### ternary-value / mysql8
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS t, CASE WHEN entity0.name IS NULL THEN @p4 ELSE entity0.name END AS n FROM qml_item AS entity0
+### ternary-condition / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.active = @p2 OR NOT (entity0.score > @p3) AND NOT (entity0.active = @p4)
+### ternary-captured / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+### ternary-nested-test / mysql8
+SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 AND entity0.active = @p2 OR NOT (entity0.amount > @p3) AND (1 = 0) THEN @p4 ELSE @p5 END = @p6
+### resultset-expressions / mysql8
+SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, CONCAT(entity0.name, @p3) AS n, CONCAT(entity0.name, entity1.name) AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / mysql8
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
+### resultset-aggregates / mysql8
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
+### order-group-having / mysql8
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * @p1
+### join-expression / mysql8
+SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
+### join-occurrences / mysql8
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
+### update-column / mysql8
+UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
+### multi-delete / mysql8
+DELETE FROM qml_item WHERE qml_item.amount < @p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / mysql8
+DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner AS qml_owner WHERE qml_owner.name = @p1); DELETE FROM qml_owner WHERE qml_owner.name = @p1;
+### multi-update-owner-of-properties / mysql8
+UPDATE qml_owner SET name=@p1 WHERE qml_owner.name = @p2
+### subquery-in / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+### subquery-exists-correlated / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag AS entity1 INNER JOIN qml_owner AS entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / mysql8
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner AS entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) > @p1
+### json / mysql8
+!throws EfSqlException: Requested feature isn't supported
+### json-bool-condition-group / mysql8
+!throws EfSqlException: Requested feature isn't supported
+### geometry / mysql8
+SELECT entity0.id, ST_Area(entity0.shape) AS area, ST_Distance(entity0.shape, ST_GeomFromWKB(@p1, 4326)) AS dist FROM qml_geo AS entity0 WHERE ST_Intersects(entity0.shape, ST_GeomFromWKB(@p2, 4326)) AND NOT (ST_Disjoint(entity0.shape, ST_GeomFromWKB(@p3, 4326))) AND (ST_Distance(entity0.shape, ST_GeomFromWKB(@p4, 4326)) <= 100) ORDER BY ST_Distance(entity0.shape, ST_GeomFromWKB(@p5, 4326))
+### geometry-predicates / mysql8
+SELECT entity0.id, ST_X(entity0.shape) + ST_Y(entity0.shape) + ST_Length(entity0.shape) AS xy FROM qml_geo AS entity0 WHERE ST_Contains(entity0.shape, ST_GeomFromWKB(@p1, 4326)) OR ST_Within(entity0.shape, ST_GeomFromWKB(@p2, 4326)) OR ST_Touches(entity0.shape, ST_GeomFromWKB(@p3, 4326)) OR ST_Overlaps(entity0.shape, ST_GeomFromWKB(@p4, 4326)) OR ST_Crosses(entity0.shape, ST_GeomFromWKB(@p5, 4326)) OR ST_Equals(entity0.shape, ST_GeomFromWKB(@p6, 4326))
+### dynamic-where / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### dynamic-where-types / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_int > @p10)
+### dynamic-where-not / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE NOT (entity1.v_str = @p2)
+### dynamic-where-null / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int = @p2)
+### dynamic-where-in-expression / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_int + @p3 > @p4 OR UPPER(entity2.v_str) = @p5
+### dynamic-projection / mysql8
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
+### dynamic-aggregate-order-group / mysql8
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / mysql8
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
+### dynamic-multi-delete / mysql8
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2)
+### provider-where-order-page / mysql8
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
+### provider-take-0 / mysql8
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
+### provider-first / mysql8
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
+### provider-count / mysql8
+SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
+### provider-select-new / mysql8
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-select-value / mysql8
+SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
+### provider-select-condition / mysql8
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-group / mysql8
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / mysql8
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / mysql8
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+### provider-dynamic-where / mysql8
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)
+### where-comparisons / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 AND entity0.price <= @p2 OR entity0.name <> @p3
+### where-comparisons-all / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 OR entity0.amount <> @p2 OR entity0.amount < @p3 OR entity0.amount >= @p4 OR entity0.price > @p5
+### where-arithmetic / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount + @p1 AS DOUBLE) > entity0.price * @p2 - CAST(entity0.amount / @p3 AS DOUBLE) AND -entity0.amount < @p4
+### where-nested-logic / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE (entity0.amount > @p1 OR entity0.price > @p2) AND NOT (entity0.name = @p3 OR entity0.name = @p4)
+### where-not / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE NOT (entity0.amount > @p1) AND NOT (entity0.active = @p2)
+### where-bool-column / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1
+### where-bool-compared / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.active = @p1 OR entity0.active <> @p2
+### where-null-checks / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score IS NULL OR entity0.name IS NOT NULL OR entity0.name IS NULL
+### where-captured-null / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name IS NULL AND entity0.score IS NOT NULL
+### where-nullable-value / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.score > @p2
+### where-enum / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.kind = @p1
+### where-captured / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount = @p1 AND entity0.created < @p2 AND entity0.price > @p3
+### where-static-member / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.created < @p1
+### where-captured-condition / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0)
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 1) AND entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE (1 = 0) OR entity0.amount > @p1
+### where-navigation / mariadb
+SELECT entity0.id FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity1.name = @p1 AND entity1.id > @p2
+### where-whole-entity / mariadb
+SELECT entity0.id FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id WHERE entity1.name = entity0.name
+### where-single-condition / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name = @p1 AND entity0.amount > @p2 OR entity0.price < @p3
+### where-logop / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1 OR entity0.amount < @p2
+### functions-string / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE UPPER(entity0.name) = @p1 AND TRIM(LOWER(entity0.name)) = @p2 AND LENGTH(entity0.name) > @p3 AND entity0.name LIKE (CONCAT(@p4, '%')) AND LTRIM(entity0.name) = RTRIM(entity0.name) AND (CONCAT(entity0.name, @p5)) = @p6
+### functions-sql-string / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.name LIKE @p1 AND LEFT(entity0.name, @p2) = @p3 AND UPPER(entity0.name) = LOWER(entity0.name) AND TRIM(entity0.name) = LTRIM(RTRIM(entity0.name)) AND LENGTH(entity0.name) > @p4 AND (CONCAT(entity0.name, @p5, entity0.name)) = @p6
+### functions-math / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE ABS(entity0.price) > @p1 AND ROUND(entity0.price, 0) = @p2 AND ROUND(entity0.price, @p3) = @p4 AND ABS(entity0.amount) > @p5 AND ROUND(entity0.price, @p6) > @p7 AND ABS(entity0.price) > @p8
+### functions-date / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE YEAR(entity0.created) = @p1 AND MONTH(entity0.created) = @p2 AND DAY(entity0.created) = @p3 AND HOUR(entity0.created) = @p4 AND MINUTE(entity0.created) = @p5 AND SECOND(entity0.created) = @p6 AND YEAR(entity0.created) = @p7 AND SECOND(entity0.created) = @p8
+### conversions / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.amount AS DOUBLE) > @p1 AND CAST(entity0.price AS SIGNED) = @p2 AND CAST(entity0.amount AS SIGNED) > @p3 AND CAST(entity0.amount AS CHAR) = @p4 AND CAST(entity0.price AS CHAR) = @p5 AND CAST(entity0.name AS SIGNED) = @p6 AND CAST(entity0.name AS DOUBLE) > @p7 AND entity0.kind = @p8 AND CAST(entity0.created AS CHAR) <> @p9
+### conversions-dates / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE CAST(entity0.name AS DATE) > entity0.created AND CAST(entity0.name AS DATETIME) > entity0.created
+### ternary-value / mariadb
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS t, CASE WHEN entity0.name IS NULL THEN @p4 ELSE entity0.name END AS n FROM qml_item AS entity0
+### ternary-condition / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.score > @p1 AND entity0.active = @p2 OR NOT (entity0.score > @p3) AND NOT (entity0.active = @p4)
+### ternary-captured / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+SELECT entity0.id FROM qml_item AS entity0 WHERE entity0.amount > @p1
+### ternary-nested-test / mariadb
+SELECT entity0.id FROM qml_item AS entity0 WHERE CASE WHEN entity0.amount > @p1 AND entity0.active = @p2 OR NOT (entity0.amount > @p3) AND (1 = 0) THEN @p4 ELSE @p5 END = @p6
+### resultset-expressions / mariadb
+SELECT entity0.amount AS a, entity0.amount * @p1 + @p2 AS column1, CONCAT(entity0.name, @p3) AS n, CONCAT(entity0.name, entity1.name) AS nn, LENGTH(entity0.name) AS len FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### resultset-condition-as-value / mariadb
+SELECT entity0.id, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS big, entity0.active AS act FROM qml_item AS entity0
+### resultset-aggregates / mariadb
+SELECT COUNT(*) AS cnt, SUM(entity0.amount) AS sm, AVG(entity0.price) AS av, MIN(entity0.amount + @p1) AS mn, MAX(entity0.name) AS mx FROM qml_item AS entity0
+### order-group-having / mariadb
+SELECT entity0.kind AS k, SUM(entity0.amount) AS s FROM qml_item AS entity0 GROUP BY entity0.kind, UPPER(entity0.name) ORDER BY entity0.name DESC, entity0.amount * @p1
+### join-expression / mariadb
+SELECT entity0.name FROM qml_category AS entity0 LEFT JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount > @p1
+### join-occurrences / mariadb
+SELECT entity2.amount AS a1 FROM qml_category AS entity0 INNER JOIN qml_item AS entity1 ON entity1.category = entity0.id AND entity1.amount = @p1 INNER JOIN qml_item AS entity2 ON entity2.category = entity0.id AND entity2.amount = @p2
+### update-column / mariadb
+UPDATE qml_item SET amount=qml_item.amount + @p1, name=UPPER(qml_item.name) WHERE qml_item.id > @p2 AND qml_item.active = @p3
+### multi-delete / mariadb
+DELETE FROM qml_item WHERE qml_item.amount < @p1 OR qml_item.name IS NULL
+### multi-delete-owner-of-properties / mariadb
+DELETE FROM qml_owner_props WHERE qml_owner_props.owner IN (SELECT qml_owner.id FROM qml_owner AS qml_owner WHERE qml_owner.name = @p1); DELETE FROM qml_owner WHERE qml_owner.name = @p1;
+### multi-update-owner-of-properties / mariadb
+UPDATE qml_owner SET name=@p1 WHERE qml_owner.name = @p2
+### subquery-in / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id NOT IN (SELECT entity1.owner FROM qml_tag AS entity1 WHERE entity1.title = @p1)
+### subquery-exists-correlated / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 WHERE EXISTS (SELECT entity1.id FROM qml_tag AS entity1 INNER JOIN qml_owner AS entity2 ON entity2.id = entity1.owner WHERE entity2.id = entity0.id AND entity1.title <> @p1)
+SELECT entity0.id FROM qml_owner AS entity0 WHERE NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) OR NOT EXISTS (SELECT entity1.id FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id)
+### subquery-value / mariadb
+SELECT entity0.id, (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) AS tc FROM qml_owner AS entity0 WHERE (SELECT COUNT(*) AS cnt FROM qml_tag AS entity1 WHERE entity1.owner = entity0.id) > @p1
+### json / mariadb
+!throws EfSqlException: Requested feature isn't supported
+### json-bool-condition-group / mariadb
+!throws EfSqlException: Requested feature isn't supported
+### geometry / mariadb
+SELECT entity0.id, ST_Area(entity0.shape) AS area, ST_Distance(entity0.shape, ST_GeomFromWKB(@p1, 4326)) AS dist FROM qml_geo AS entity0 WHERE ST_Intersects(entity0.shape, ST_GeomFromWKB(@p2, 4326)) AND NOT (ST_Disjoint(entity0.shape, ST_GeomFromWKB(@p3, 4326))) AND (ST_Distance(entity0.shape, ST_GeomFromWKB(@p4, 4326)) <= 100) ORDER BY ST_Distance(entity0.shape, ST_GeomFromWKB(@p5, 4326))
+### geometry-predicates / mariadb
+SELECT entity0.id, ST_X(entity0.shape) + ST_Y(entity0.shape) + ST_Length(entity0.shape) AS xy FROM qml_geo AS entity0 WHERE ST_Contains(entity0.shape, ST_GeomFromWKB(@p1, 4326)) OR ST_Within(entity0.shape, ST_GeomFromWKB(@p2, 4326)) OR ST_Touches(entity0.shape, ST_GeomFromWKB(@p3, 4326)) OR ST_Overlaps(entity0.shape, ST_GeomFromWKB(@p4, 4326)) OR ST_Crosses(entity0.shape, ST_GeomFromWKB(@p5, 4326)) OR ST_Equals(entity0.shape, ST_GeomFromWKB(@p6, 4326))
+### dynamic-where / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2)
+### dynamic-where-types / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int >= @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_real < @p4) AND entity0.id IN (SELECT entity3.owner FROM qml_owner_props AS entity3 WHERE entity3.name = @p5 AND entity3.v_int = @p6) AND entity0.id IN (SELECT entity4.owner FROM qml_owner_props AS entity4 WHERE entity4.name = @p7 AND entity4.v_int <= @p8) AND entity0.id IN (SELECT entity5.owner FROM qml_owner_props AS entity5 WHERE entity5.name = @p9 AND entity5.v_int > @p10)
+### dynamic-where-not / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE NOT (entity1.v_str = @p2)
+### dynamic-where-null / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_str IS NULL OR entity2.v_int IS NOT NULL
+### dynamic-where-bool-bare / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_int = @p2)
+### dynamic-where-in-expression / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 WHERE entity1.v_int + @p3 > @p4 OR UPPER(entity2.v_str) = @p5
+### dynamic-projection / mariadb
+SELECT entity0.id, entity1.v_str AS color, entity2.v_int AS active, entity3.v_int AS born FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 WHERE entity1.v_str = @p4
+### dynamic-aggregate-order-group / mariadb
+SELECT entity1.v_str AS color, MAX(entity2.v_int) AS last, SUM(entity3.v_int) AS total FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 LEFT JOIN qml_owner_props AS entity2 ON entity2.owner = entity0.id AND entity2.name = @p2 LEFT JOIN qml_owner_props AS entity3 ON entity3.owner = entity0.id AND entity3.name = @p3 GROUP BY entity1.v_str ORDER BY entity1.v_str
+### dynamic-with-fluent / mariadb
+SELECT entity0.id FROM qml_owner AS entity0 WHERE entity0.id IN (SELECT entity1.owner FROM qml_owner_props AS entity1 WHERE entity1.name = @p1 AND entity1.v_str = @p2) AND entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p3 AND entity2.v_str <> @p4)
+### dynamic-multi-delete / mariadb
+DELETE FROM qml_owner WHERE qml_owner.id IN (SELECT entity0.owner FROM qml_owner_props AS entity0 WHERE entity0.name = @p1 AND entity0.v_str = @p2)
+### provider-where-order-page / mariadb
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.name <> @p1 AND entity0.amount > @p2 ORDER BY entity0.name, entity0.id DESC LIMIT 3 OFFSET 2
+### provider-take-0 / mariadb
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE (1 = 0) AND entity0.amount > @p1
+### provider-first / mariadb
+SELECT entity0.id AS entity0_id, entity1.id AS entity1_id, entity1.name AS entity1_name, entity0.name AS entity0_name, entity0.amount AS entity0_amount, entity0.price AS entity0_price, entity0.active AS entity0_active, entity0.created AS entity0_created, entity0.score AS entity0_score, entity0.kind AS entity0_kind FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1 LIMIT 1
+### provider-count / mariadb
+SELECT COUNT(*) AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.amount > @p1
+### provider-select-new / mariadb
+SELECT entity0.id AS column1, entity0.name AS column2, entity0.amount * @p1 AS column3, entity1.name AS column4 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-select-value / mariadb
+SELECT entity0.name AS value FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category WHERE entity0.active = @p1
+### provider-select-condition / mariadb
+SELECT entity0.id AS column1, CASE WHEN entity0.amount > @p1 THEN @p2 ELSE @p3 END AS column2 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category
+### provider-group / mariadb
+SELECT entity0.kind AS column1, COUNT(*) AS column2, SUM(entity0.amount) AS column3, MIN(entity0.price) AS column4, MAX(entity0.name) AS column5, AVG(entity0.price) AS column6, SUM(CASE WHEN entity0.active = @p1 THEN @p2 ELSE @p3 END) AS column7 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity0.kind
+### provider-group-composite / mariadb
+SELECT entity1.id AS column1, entity0.kind AS column2, COUNT(*) AS column3 FROM qml_item AS entity0 LEFT JOIN qml_category AS entity1 ON entity1.id = entity0.category GROUP BY entity1.id, entity0.kind
+### provider-dynamic / mariadb
+SELECT entity0.id AS column1, entity1.v_int AS column2 FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity1.v_int > @p2
+### provider-dynamic-where / mariadb
+SELECT entity0.id AS entity0_id, entity0.name AS entity0_name FROM qml_owner AS entity0 LEFT JOIN qml_owner_props AS entity1 ON entity1.owner = entity0.id AND entity1.name = @p1 WHERE entity0.id IN (SELECT entity2.owner FROM qml_owner_props AS entity2 WHERE entity2.name = @p2 AND entity2.v_str = @p3) AND NOT (entity1.v_int > @p4)

@@ -2,378 +2,251 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
+using System.Globalization;
 using System.Linq.Expressions;
-using System.Net.Http.Headers;
 using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
+using System.Linq;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
 {
-    internal class ExpressionCompiler
+    /// <summary>
+    /// Translates a LINQ expression into a node of the query model (CLAUDE/QUERY_MODEL):
+    /// it decides what the expression means in SQL and never writes text; the generator renders the node.
+    /// </summary>
+    /// <remarks>
+    /// A part of the expression that does not depend on the rows (a constant, a captured or static value, an operation
+    /// or a call on such values) is evaluated when it is compiled and becomes one <see cref="SqlValue"/>; a value
+    /// compared with a bool / date dynamic property or with a JSON value is encoded to the form of the other side then.
+    /// </remarks>
+    internal sealed class ExpressionCompiler
     {
-        internal class ExpressionParameter
+        /// <summary>
+        /// The translation of a part of the expression: a node, or an expression that does not depend on the rows and
+        /// is not evaluated yet (its node is a value, made when the part is used, so the use can choose its encoding).
+        /// </summary>
+        internal sealed class Result
         {
-            internal string Name { get; set; }
-            internal object Value { get; set; }
-            internal Delegate CompiledExpression { get; set; }
+            private Result(SqlExpr node, Expression local)
+            {
+                Node = node;
+                Local = local;
+            }
 
-            // When set, the resolved value is encoded into its dynamic-property storage form
-            // (bool -> 0/1, DateTime -> UTC ticks) before being bound - so a comparison against a
-            // bool/DateTime dynamic property (whose column stores the encoded value) is correct.
-            internal DynamicPropertyValueType? EncodeAs { get; set; }
+            public static Result Of(SqlExpr node) => new Result(node, null);
 
-            // When set, the resolved value is encoded into the JSON extraction's form for this DbType
-            // (SqlDbLanguageSpecifics.JsonEncodeValue) before being bound - so a comparison against a
-            // JSON bool/DateTime value is correct on every driver.
-            internal DbType? JsonEncodeAs { get; set; }
-        }
+            public static Result LocalValue(Expression expression) => new Result(null, expression);
 
-        internal class Result
-        {
-            public StringBuilder Expression { get; } = new StringBuilder();
-            public List<ExpressionParameter> Params { get; set; } = new List<ExpressionParameter>();
-            public bool IsParameterExpression { get; private set; }
-            public bool HasAggregates { get; set; }
+            /// <summary>The node; null for a local value not made into a node yet.</summary>
+            public SqlExpr Node { get; }
 
-            // Set when this expression is a dynamic property read (its value column). Carries the
-            // declared value type so ProcessBinary can encode a compared constant and the read path
-            // can decode a projected value. Null for every ordinary expression.
+            /// <summary>The expression of a local value; null for a node.</summary>
+            public Expression Local { get; }
+
+            public bool IsLocal => Local != null;
+
+            /// <summary>The value type of a dynamic property read, which a compared value is encoded for and a projection decoded from.</summary>
             public DynamicPropertyValueType? DynamicPropertyType { get; set; }
 
-            // Set when this expression is a JSON value extraction. Carries the extraction DbType so
-            // ProcessBinary can encode a compared constant (bool/DateTime) and the read path can decode
-            // a projected value. Null for every ordinary expression.
+            /// <summary>The type of a JSON value extraction, which a compared value is encoded for and a projection decoded from.</summary>
             public DbType? JsonValueType { get; set; }
-
-            public Result()
-            {
-                IsParameterExpression = false;
-            }
-
-            public Result(SqlDbLanguageSpecifics specifics, string name, object value)
-            {
-                IsParameterExpression = true;
-                Expression.Append(specifics.ParameterInQueryPrefix).Append(name);
-                Params.Add(new ExpressionParameter() { Name = specifics.ParameterPrefix + name, Value = value });
-            }
-
-            public void Add(Result otherResult)
-            {
-                Params.AddRange(otherResult.Params);
-                Expression.Append(otherResult.Expression);
-                IsParameterExpression = false;
-            }
-
-            public void AddWithoutExpression(Result otherResult)
-            {
-                Params.AddRange(otherResult.Params);
-                IsParameterExpression = false;
-            }
         }
 
-        private static string NextLeqParam => QueryNames.Placeholder("leq");
-
         private readonly ConditionEntityQueryBase mQuery;
-        private readonly SqlDbLanguageSpecifics mSpecifics;
 
         public ExpressionCompiler(ConditionEntityQueryBase query)
         {
             mQuery = query;
-            mSpecifics = mQuery.Query.Connection.GetLanguageSpecifics();
+            // the statements of the query hold LINQ expressions: the generator normalises their booleans
+            query.EntityQueryBuilder.QueryBuilder.NormalizesBooleans = true;
         }
 
         [ExcludeFromCodeCoverage]
-        public void ThrowExpressionType(Type type, string parameterName) => throw new ArgumentException($"Unsupported LINQ expression class {type.Name}", parameterName);
+        private static Exception ExpressionTypeNotSupported(Type type, string parameterName) => new ArgumentException($"Unsupported LINQ expression class {type.Name}", parameterName);
 
-        [ExcludeFromCodeCoverage]
-        public void ThrowExpressionOperation(ExpressionType type, string parameterName) => throw new ArgumentException($"Unsupported LINQ expression type {type}", parameterName);
+        private static Exception OperationNotSupported(ExpressionType type, string parameterName) => new ArgumentException($"Unsupported LINQ expression type {type}", parameterName);
 
-        public void ThrowUnknowPropertyOfType(Type type, string property, string parameterName) => throw new ArgumentException($"Unknown property {property} of {type.Name}", parameterName);
+#pragma warning disable S3928 // Parameter names used into ArgumentException constructors should match an existing one
+        private static Exception QueryArgumentExpected() => new ArgumentException("The operation requires a sub query as an argument", "subquery");
 
-#pragma warning disable S3928 // Parameter names used into ArgumentException constructors should match an existing one 
-        [ExcludeFromCodeCoverage]
-        public void ThrowQueryArgument() => throw new ArgumentException("The operation requires a sub query as an argument", "subquery");
+        private static Exception ReferenceArgumentExpected() => new ArgumentException("The operation requires a reference as an argument", "reference");
+#pragma warning restore S3928
 
-        [ExcludeFromCodeCoverage]
-        public void ThrowReferenceArgument() => throw new ArgumentException("The operation requires a reference as an argument", "reference");
-#pragma warning restore S3928 // Parameter names used into ArgumentException constructors should match an existing one 
+        // ---- the entry points -------------------------------------------------------------------------------
 
-        public Result Visit<T, TR>(Expression<Func<T, TR>> expression) => Visit(expression.Body);
+        /// <summary>The node of an expression used as a value.</summary>
+        public SqlExpr Value(Expression expression) => NodeOf(Visit(expression));
 
-        public Result Visit<T, T1, TR>(Expression<Func<T, T1, TR>> expression) => Visit(expression.Body);
+        /// <summary>The node of an expression used as a value, with the type a projection of it decodes from.</summary>
+        public Result Projection(Expression expression)
+        {
+            Result result = Visit(expression);
+            return Result.Of(NodeOf(result)).With(result);
+        }
+
+        /// <summary>The node of an expression used as a condition.</summary>
+        public SqlExpr Condition(Expression expression) => VisitCondition(expression);
+
+        /// <summary>The node of a lambda's body used as a value.</summary>
+        public SqlExpr Value<T, TR>(Expression<Func<T, TR>> expression) => Value(expression.Body);
+
+        /// <summary>The node of a lambda's body used as a value.</summary>
+        public SqlExpr Value<T, T1, TR>(Expression<Func<T, T1, TR>> expression) => Value(expression.Body);
+
+        // ---- values -----------------------------------------------------------------------------------------
+
+        /// <summary>The value of an expression that does not depend on the rows, now.</summary>
+        internal static object Evaluate(Expression expression)
+        {
+            switch (expression)
+            {
+                case ConstantExpression constant:
+                    return constant.Value;
+                case MemberExpression member when member.Expression == null || member.Expression is ConstantExpression:
+                {
+                    object target = member.Expression == null ? null : ((ConstantExpression)member.Expression).Value;
+                    if (member.Member is System.Reflection.FieldInfo field)
+                        return field.GetValue(target);
+                    if (member.Member is PropertyInfo property && property.GetIndexParameters().Length == 0)
+                        return property.GetValue(target);
+                    break;
+                }
+            }
+            return Expression.Lambda(expression).Compile().DynamicInvoke();
+        }
+
+        // The value of a condition that does not depend on the rows, decided before the query is sent.
+        private static bool Decide(Expression condition) => Evaluate(condition) is bool b && b;
+
+        private DbType ValueType(Type type)
+        {
+            if (!mQuery.TryValueDbType(type, out DbType dbType))
+                return DbType.Object;
+            return dbType;
+        }
+
+        // The node of a result: a local value is evaluated now, encoded for the other side of a comparison.
+        private SqlExpr NodeOf(Result result, DynamicPropertyValueType? encodeAs = null, DbType? jsonEncoding = null)
+        {
+            if (!result.IsLocal)
+                return result.Node;
+            object value = Evaluate(result.Local);
+            if (value is SqlExpr)
+                throw new ArgumentException("A query expression cannot be a value of a LINQ expression", nameof(result));
+            if (value != null && (encodeAs == DynamicPropertyValueType.Boolean || encodeAs == DynamicPropertyValueType.DateTime))
+            {
+                object encoded = DynamicPropertiesValueMapper.Encode(value).Value;
+                return new SqlValue(encoded, ValueType(encoded.GetType()));
+            }
+            if (value != null && jsonEncoding != null && !IsJsonEncoded(jsonEncoding.Value))
+                jsonEncoding = null;
+            return new SqlValue(value, ValueType(result.Local.Type), jsonEncoding);
+        }
+
+        // only a bool and a date have a JSON form of their own (SqlDbLanguageSpecifics.JsonEncodeValue)
+        private static bool IsJsonEncoded(DbType type) =>
+            type == DbType.Boolean || type == DbType.DateTime || type == DbType.DateTime2 || type == DbType.Date;
+
+        // Whether the result is a value that is null now: a null constant, or a captured or static value that is null.
+        private static bool IsNullValue(Result result)
+        {
+            if (!result.IsLocal)
+                return false;
+            Type type = result.Local.Type;
+            if (type.IsValueType && Nullable.GetUnderlyingType(type) == null)
+                return false;
+            return Evaluate(result.Local) == null;
+        }
+
+        // ---- the expression ---------------------------------------------------------------------------------
 
         public Result Visit(Expression node)
         {
-            if (node is ConstantExpression constantExpression)
+            switch (node)
             {
-                return new Result(mSpecifics, NextLeqParam, (constantExpression).Value);
-            }
-            else if (node is UnaryExpression unaryExpression)
-            {
-                if (unaryExpression.NodeType == ExpressionType.Quote)
+                case ConstantExpression _:
+                    return Result.LocalValue(node);
+                case UnaryExpression unary:
+                    return VisitUnary(unary);
+                case MemberExpression member:
+                    return VisitMember(member);
+                case BinaryExpression binary:
+                    return VisitBinary(binary);
+                case MethodCallExpression call:
+                    return ProcessCall(call);
+                case ConditionalExpression conditional:
+                    return ProcessConditional(conditional);
+                case ParameterExpression parameter:
                 {
-                    LambdaExpression expression = (LambdaExpression)unaryExpression.Operand;
-                    return Visit(expression.Body);
+                    // the entity itself: its primary key
+                    Type parameterType = parameter.Type;
+                    EntityQueryWithWhereBuilder.EntityQueryItem item = mQuery.GetItem(parameterType, AllEntities.Inst[parameterType].PrimaryKey.ID, 0);
+                    if (item == null)
+                        throw ExpressionTypeNotSupported(node.Type, nameof(node));
+                    return Result.Of(ConditionEntityQueryBase.ColumnOf(item));
                 }
-                else
-                {
-                    Result arg = unaryExpression.NodeType == ExpressionType.Not ? VisitCondition(unaryExpression.Operand) : Visit(unaryExpression.Operand);
-                    if (arg.IsParameterExpression)
-                    {
-                        arg.Params[0].Value = node;
-                        return arg;
-                    }
-                    else
-                    {
-                        return ProcessUnary(unaryExpression, arg);
-                    }
-                }
+                default:
+                    throw ExpressionTypeNotSupported(node.Type, nameof(node));
             }
-            else if (node is MemberExpression memberExpression)
-            {
-                // a static member (e.g. DateTime.Now) is a value evaluated locally, like a captured variable
-                if (memberExpression.Expression == null)
-                    return new Result(mSpecifics, NextLeqParam, node);
+        }
 
-                Result res = new Result();
-                if (memberExpression.Expression.Type == typeof(DateTime))
-                {
-                    if (memberExpression.Member.Name == nameof(DateTime.Year))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Year, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    if (memberExpression.Member.Name == nameof(DateTime.Month))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Month, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    if (memberExpression.Member.Name == nameof(DateTime.Day))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Day, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    if (memberExpression.Member.Name == nameof(DateTime.Hour))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Hour, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    if (memberExpression.Member.Name == nameof(DateTime.Minute))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Minute, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    if (memberExpression.Member.Name == nameof(DateTime.Second))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Second, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    throw new ArgumentException($"The property {memberExpression.Member.Name} of DateTime type is not supported", nameof(node));
-                }
-                else if (memberExpression.Expression.Type == typeof(string))
-                {
-                    if (memberExpression.Member.Name == nameof(string.Length))
-                    {
-                        var e = Visit(memberExpression.Expression);
-                        res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Length, new string[] { e.Expression.ToString() }));
-                        res.AddWithoutExpression(e);
-                        return res;
-                    }
-                    throw new ArgumentException($"The property {memberExpression.Member.Name} of string type is not supported", nameof(node));
-                }
-                else
-                {
-                    // A member chain that descends into a JSON property (e.g. e.Profile.Address.State)
-                    // is a JSON value extraction, not a mapped column - resolve it before the normal
-                    // column lookup, which would otherwise reject it.
-                    if (TryResolveJson(memberExpression, out string jsonAlias, out string jsonPath, out Type jsonLeaf))
-                    {
-                        DbType jsonDbType = JsonDbType(jsonLeaf, nameof(node));
-                        res.Expression.Append(mSpecifics.JsonExtract(jsonAlias, jsonPath, jsonDbType, false));
-                        res.JsonValueType = jsonDbType;
-                        return res;
-                    }
+        private Result VisitUnary(UnaryExpression unary)
+        {
+            if (unary.NodeType == ExpressionType.Quote)
+                return Visit(((LambdaExpression)unary.Operand).Body);
 
-                    EntityQueryWithWhereBuilder.EntityQueryItem queryPath = IsQueryPath(memberExpression);
-                    if (queryPath != null)
-                    {
-                        ConditionEntityQueryBase.InQueryName n = mQuery.GetReference(queryPath);
-                        res.Expression.Append(n.Alias);
-                        return res;
-                    }
-                    else
-                    {
-                        return new Result(mSpecifics, NextLeqParam, node);
-                    }
-                }
-            }
-            else if (node is BinaryExpression binaryExpression)
+            if (unary.NodeType == ExpressionType.Not)
             {
-                // A terminal array-element access into a JSON property (e.g. e.Profile.Scores[0]) is a
-                // JSON value extraction with an [index] path step.
-                if (binaryExpression.NodeType == ExpressionType.ArrayIndex)
-                {
-                    Result jsonArray = TryResolveJsonArray(binaryExpression);
-                    if (jsonArray != null)
-                        return jsonArray;
-                }
-                bool logical = binaryExpression.NodeType == ExpressionType.AndAlso || binaryExpression.NodeType == ExpressionType.OrElse ||
-                               binaryExpression.NodeType == ExpressionType.And || binaryExpression.NodeType == ExpressionType.Or;
-                Result left = logical ? VisitCondition(binaryExpression.Left) : Visit(binaryExpression.Left);
-                Result right = logical ? VisitCondition(binaryExpression.Right) : Visit(binaryExpression.Right);
-                if (left.IsParameterExpression && right.IsParameterExpression)
-                {
-                    left.Params[0].Value = node;
-                    return left;
-                }
-                else
-                {
-                    return ProcessBinary(binaryExpression, left, right);
-                }
+                RejectBitwise(unary.NodeType, unary.Operand.Type);
+                return Result.Of(new SqlNot(VisitCondition(unary.Operand)));
             }
-            else if (node is MethodCallExpression methodCallExpression)
+
+            Result operand = Visit(unary.Operand);
+            if (operand.IsLocal)
+                return Result.LocalValue(unary);
+
+            switch (unary.NodeType)
             {
-                return ProcessCall(methodCallExpression);
+                case ExpressionType.Convert:
+                case ExpressionType.ConvertChecked:
+                    return Convert(unary, operand);
+                case ExpressionType.Negate:
+                case ExpressionType.NegateChecked:
+                    return Result.Of(new SqlUnary(SqlUnaryOp.Negate, operand.Node));
+                case ExpressionType.UnaryPlus:
+                    return Result.Of(new SqlUnary(SqlUnaryOp.Plus, operand.Node));
+                default:
+                    throw OperationNotSupported(unary.NodeType, nameof(unary));
             }
-            else if (node is ConditionalExpression conditionalExpression)
-            {
-                return ProcessConditional(conditionalExpression);
-            }
-            else if (node.NodeType == ExpressionType.Parameter)
-            {
-                ParameterExpression param = (ParameterExpression)node;
-                Type parameterType = param.Type;
-                EntityQueryWithWhereBuilder.EntityQueryItem r = mQuery.GetItem(parameterType, AllEntities.Inst[parameterType].PrimaryKey.ID, 0);
-                if (r == null)
-                    ThrowExpressionType(node.Type, nameof(node));
-                Result res = new Result();
-                if (r != null)
-                    res.Expression.Append(r.QueryEntity.Alias ?? "").Append('.').Append(r.Column.Name);
-                return res;
-            }
+        }
+
+        // A conversion between the same types (an enumeration is its number) is no conversion; one to a number, a date
+        // or a string is the function of the dialect; any other is the value as it is.
+        private static Result Convert(UnaryExpression unary, Result operand)
+        {
+            Type source = Nullable.GetUnderlyingType(unary.Operand.Type) ?? unary.Operand.Type;
+            Type target = Nullable.GetUnderlyingType(unary.Type) ?? unary.Type;
+            if (source.IsEnum)
+                source = Enum.GetUnderlyingType(source);
+            if (target.IsEnum)
+                target = Enum.GetUnderlyingType(target);
+            if (source == target)
+                return operand;
+
+            SqlFunctionId function;
+            if (unary.Type == typeof(int) || unary.Type == typeof(short) || unary.Type == typeof(long))
+                function = SqlFunctionId.ToInteger;
+            else if (unary.Type == typeof(double) || unary.Type == typeof(float))
+                function = SqlFunctionId.ToDouble;
+            else if (unary.Type == typeof(DateTime))
+                function = SqlFunctionId.ToDate;
+            else if (unary.Type == typeof(string))
+                function = SqlFunctionId.ToString;
             else
-            {
-                ThrowExpressionType(node.Type, nameof(node));
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// Translates an expression used as a condition: a where or join condition, an operand of a logical operation, the
-        /// condition of a conditional expression.
-        /// </summary>
-        internal Result VisitCondition(Expression node)
-        {
-            // a where condition comes as a quoted lambda
-            if (node.NodeType == ExpressionType.Quote)
-                node = ((UnaryExpression)node).Operand;
-            if (node is LambdaExpression lambda)
-                node = lambda.Body;
-
-            // A bool condition ? a : b as a condition: (condition AND a) OR (NOT condition AND b). A CASE would
-            // return a and b as values, and a condition is not a value in SQL Server and Oracle.
-            if (node is ConditionalExpression conditional && (Nullable.GetUnderlyingType(node.Type) ?? node.Type) == typeof(bool))
-            {
-                Result test = Visit(conditional.Test);
-                if (test.IsParameterExpression)
-                    return VisitCondition(Decide(conditional.Test) ? conditional.IfTrue : conditional.IfFalse);
-                test = AsCondition(conditional.Test, test);
-                Result notTest = VisitCondition(conditional.Test);
-                Result whenTrue = VisitCondition(conditional.IfTrue);
-                Result whenFalse = VisitCondition(conditional.IfFalse);
-
-                Result logic = new Result();
-                logic.Expression.Append("((");
-                logic.Add(test);
-                logic.Expression.Append(" AND ");
-                logic.Add(whenTrue);
-                logic.Expression.Append(") OR (NOT (");
-                logic.Add(notTest);
-                logic.Expression.Append(") AND ");
-                logic.Add(whenFalse);
-                logic.Expression.Append("))");
-                logic.HasAggregates = test.HasAggregates || whenTrue.HasAggregates || whenFalse.HasAggregates;
-                return logic;
-            }
-
-            return AsCondition(node, Visit(node));
-        }
-
-        // The value of a condition that does not depend on the rows (a captured value), decided before the query is sent.
-        private static bool Decide(Expression condition) => Expression.Lambda(condition).Compile().DynamicInvoke() is bool b && b;
-
-        // A bool value is not a condition in SQL Server and Oracle: a bool column becomes column = true, and a captured
-        // value is decided now. Comparisons, logical operations and calls are conditions already.
-        private Result AsCondition(Expression node, Result value)
-        {
-            if ((Nullable.GetUnderlyingType(node.Type) ?? node.Type) != typeof(bool))
-                return value;
-
-            Result result = new Result();
-            if (value.IsParameterExpression)
-            {
-                result.Expression.Append(Decide(node) ? "(1 = 1)" : "(1 = 0)");
-                return result;
-            }
-
-            if (!(node is MemberExpression))
-                return value;
-
-            Result truth = new Result(mSpecifics, NextLeqParam, true);
-            MarkDynamicPropertyEncoding(value, truth);
-            MarkJsonEncoding(value, truth);
-            result.Expression.Append("(");
-            result.Add(value);
-            result.Expression.Append(" = ");
-            result.Add(truth);
-            result.Expression.Append(")");
-            result.HasAggregates = value.HasAggregates;
-            return result;
-        }
-
-        // condition ? a : b is CASE WHEN condition THEN a ELSE b END. A condition that does not depend on the
-        // rows (a captured value) is decided now, and only the chosen branch is translated.
-        private Result ProcessConditional(ConditionalExpression node)
-        {
-            Result test;
-            if (node.Test is ConditionalExpression)
-                test = VisitCondition(node.Test);
-            else
-            {
-                test = Visit(node.Test);
-                if (test.IsParameterExpression)
-                    return Visit(Decide(node.Test) ? node.IfTrue : node.IfFalse);
-                test = AsCondition(node.Test, test);
-            }
-            Result whenTrue = Visit(node.IfTrue);
-            Result whenFalse = Visit(node.IfFalse);
-
-            Result result = new Result();
-            result.Expression.Append("(CASE WHEN ");
-            result.Add(test);
-            result.Expression.Append(" THEN ");
-            result.Add(whenTrue);
-            result.Expression.Append(" ELSE ");
-            result.Add(whenFalse);
-            result.Expression.Append(" END)");
-            result.HasAggregates = test.HasAggregates || whenTrue.HasAggregates || whenFalse.HasAggregates;
-            return result;
+                return operand;
+            return Result.Of(new SqlCall(function, operand.Node));
         }
 
         // &, | and ~ on integers are bitwise; SQL AND, OR and NOT are logical, so only bool operands are translated.
@@ -384,247 +257,343 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
                 throw new NotSupportedException($"The bitwise operation {operation} on {operandType.Name} is not supported");
         }
 
-        private Result ProcessUnary(UnaryExpression node, Result arg)
+        private Result VisitMember(MemberExpression member)
         {
-            RejectBitwise(node.NodeType, node.Operand.Type);
-            Result result = new Result();
-            result.Expression.Append("(");
-            switch (node.NodeType)
+            // a static member (e.g. DateTime.Now) is a value evaluated now, like a captured variable
+            if (member.Expression == null)
+                return Result.LocalValue(member);
+
+            if (member.Expression.Type == typeof(DateTime))
             {
-                case ExpressionType.Convert:
-                    Type sourceConvertType = Nullable.GetUnderlyingType(node.Operand.Type) ?? node.Operand.Type;
-                    Type targetConvertType = Nullable.GetUnderlyingType(node.Type) ?? node.Type;
-                    if (sourceConvertType.IsEnum)
-                        sourceConvertType = Enum.GetUnderlyingType(sourceConvertType);
-                    if (targetConvertType.IsEnum)
-                        targetConvertType = Enum.GetUnderlyingType(targetConvertType);
-                    if (sourceConvertType == targetConvertType)
-                        return arg;
-                    if (node.Type == typeof(int) || node.Type == typeof(short) || node.Type == typeof(long))
-                    {
-                        result.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToInteger, new string[] { arg.Expression.ToString() }));
-                        result.Params.AddRange(arg.Params);
-                    }
-                    else if (node.Type == typeof(double) || node.Type == typeof(float))
-                    {
-                        result.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToDouble, new string[] { arg.Expression.ToString() }));
-                        result.Params.AddRange(arg.Params);
-                    }
-                    else if (node.Type == typeof(DateTime))
-                    {
-                        result.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToDate, new string[] { arg.Expression.ToString() }));
-                        result.Params.AddRange(arg.Params);
-                    }
-                    else if (node.Type == typeof(string))
-                    {
-                        result.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToString, new string[] { arg.Expression.ToString() }));
-                    }
-                    else
-                    {
-                        return arg;
-                    }
-                    break;
-
-                case ExpressionType.UnaryPlus:
-                    result.Expression.Append("+(");
-                    result.Add(arg);
-                    result.Expression.Append(")");
-                    break;
-
-                case ExpressionType.Negate:
-                    result.Expression.Append("-(");
-                    result.Add(arg);
-                    result.Expression.Append(")");
-                    break;
-
-                case ExpressionType.Not:
-                    result.Expression.Append("NOT (");
-                    result.Add(arg);
-                    result.Expression.Append(")");
-                    break;
+                SqlFunctionId function;
+                switch (member.Member.Name)
+                {
+                    case nameof(DateTime.Year): function = SqlFunctionId.Year; break;
+                    case nameof(DateTime.Month): function = SqlFunctionId.Month; break;
+                    case nameof(DateTime.Day): function = SqlFunctionId.Day; break;
+                    case nameof(DateTime.Hour): function = SqlFunctionId.Hour; break;
+                    case nameof(DateTime.Minute): function = SqlFunctionId.Minute; break;
+                    case nameof(DateTime.Second): function = SqlFunctionId.Second; break;
+                    default:
+                        throw new ArgumentException($"The property {member.Member.Name} of DateTime type is not supported", nameof(member));
+                }
+                return Result.Of(new SqlCall(function, Value(member.Expression)));
             }
-            result.Expression.Append(")");
-            result.HasAggregates = arg.HasAggregates;
-            return result;
+
+            if (member.Expression.Type == typeof(string))
+            {
+                if (member.Member.Name == nameof(string.Length))
+                    return Result.Of(new SqlCall(SqlFunctionId.Length, Value(member.Expression)));
+                throw new ArgumentException($"The property {member.Member.Name} of string type is not supported", nameof(member));
+            }
+
+            // a member chain into a JSON property (e.Profile.Address.State) is a JSON value, not a mapped column
+            if (TryResolveJson(member, out SqlExpr jsonColumn, out string jsonPath, out Type jsonLeaf))
+            {
+                DbType jsonType = JsonDbType(jsonLeaf, nameof(member));
+                return JsonValue(jsonColumn, jsonPath, jsonType);
+            }
+
+            EntityQueryWithWhereBuilder.EntityQueryItem item = QueryPath(member);
+            if (item != null)
+                return Result.Of(ConditionEntityQueryBase.ColumnOf(item));
+            return Result.LocalValue(member);
         }
 
-        // Whether the result is a single bound value that is null: a null constant, or a captured or static
-        // value that evaluates to null now. The parameters are bound right after the compilation, so the
-        // value checked here is the value that would be bound.
-        private static bool IsNullValue(Result r)
+        private Result VisitBinary(BinaryExpression binary)
         {
-            if (!r.IsParameterExpression || r.Params.Count != 1)
-                return false;
+            // an element of an array in a JSON property (e.Profile.Scores[0]) is a JSON value with an [index] step
+            if (binary.NodeType == ExpressionType.ArrayIndex)
+            {
+                Result element = TryResolveJsonArray(binary);
+                if (element != null)
+                    return element;
+            }
 
-            ExpressionParameter p = r.Params[0];
-            if (p.Value == null)
-                return true;
-            if (!(p.Value is Expression e))
-                return false;
-            if (e.Type.IsValueType && Nullable.GetUnderlyingType(e.Type) == null)
-                return false;
-            if (p.CompiledExpression == null)
-                p.CompiledExpression = Expression.Lambda(e).Compile();
-            return p.CompiledExpression.DynamicInvoke() == null;
+            bool logical = binary.NodeType == ExpressionType.AndAlso || binary.NodeType == ExpressionType.OrElse ||
+                           binary.NodeType == ExpressionType.And || binary.NodeType == ExpressionType.Or;
+            if (logical)
+            {
+                RejectBitwise(binary.NodeType, binary.Left.Type);
+                // each side is a condition: a local side is decided now
+                SqlExpr left = VisitCondition(binary.Left), right = VisitCondition(binary.Right);
+                SqlLogicalOp op = binary.NodeType == ExpressionType.AndAlso || binary.NodeType == ExpressionType.And ? SqlLogicalOp.And : SqlLogicalOp.Or;
+                return Result.Of(new SqlLogical(op, left, right));
+            }
+
+            Result l = Visit(binary.Left), r = Visit(binary.Right);
+            if (l.IsLocal && r.IsLocal)
+                return Result.LocalValue(binary);
+            return ProcessBinary(binary, l, r);
         }
 
         private Result ProcessBinary(BinaryExpression node, Result left, Result right)
         {
             RejectBitwise(node.NodeType, node.Left.Type);
-            Result result = new Result();
 
-            // a comparison with null (a constant or a captured value that is null) is IS [NOT] NULL;
-            // keep the null on the right so the switch below handles both "x == null" and "null == x"
-            bool nullCheck = false;
+            // a comparison with null (a constant or a captured value that is null now) is IS [NOT] NULL
             if (node.NodeType == ExpressionType.Equal || node.NodeType == ExpressionType.NotEqual)
             {
+                Result other = null;
                 if (IsNullValue(right))
-                    nullCheck = true;
+                    other = left;
                 else if (IsNullValue(left))
-                {
-                    (left, right) = (right, left);
-                    nullCheck = true;
-                }
+                    other = right;
+                if (other != null)
+                    return Result.Of(new SqlIsNull(NodeOf(other), node.NodeType == ExpressionType.NotEqual));
             }
 
-            MarkDynamicPropertyEncoding(left, right);
-            MarkJsonEncoding(left, right);
+            // a value compared with a bool / date dynamic property or a JSON value is encoded to the form of that side
+            DynamicPropertyValueType? dynamicType = left.DynamicPropertyType ?? right.DynamicPropertyType;
+            DbType? jsonType = left.JsonValueType ?? right.JsonValueType;
+            SqlExpr l = NodeOf(left, dynamicType, jsonType), r = NodeOf(right, dynamicType, jsonType);
 
-            if (node.NodeType == ExpressionType.Add &&
-                node.Left.Type == typeof(string) &&
-                node.Right.Type == typeof(string))
-            {
-                result.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Concat, new string[] { left.Expression.ToString(), right.Expression.ToString() }));
-                result.AddWithoutExpression(left);
-                result.AddWithoutExpression(right);
-                return result;
-            }
+            // the dialect's concatenation, as SqlFunction.Concat
+            if (node.NodeType == ExpressionType.Add && node.Left.Type == typeof(string) && node.Right.Type == typeof(string))
+                return Result.Of(new SqlCall(SqlFunctionId.Concat, l, r));
 
-            result.Expression.Append("(");
-            result.HasAggregates = left.HasAggregates || right.HasAggregates;
-            result.Add(left);
-
-            string op;
-            bool suppressRight = false;
-
+            SqlBinaryOp op;
             switch (node.NodeType)
             {
-                case ExpressionType.Add:
-                    op = "+";
-                    break;
-
-                case ExpressionType.Subtract:
-                    op = "-";
-                    break;
-
-                case ExpressionType.Multiply:
-                    op = "*";
-                    break;
-
-                case ExpressionType.Divide:
-                    op = "/";
-                    break;
-
-                case ExpressionType.And:
-                    op = " AND ";
-                    break;
-
-                case ExpressionType.AndAlso:
-                    op = " AND ";
-                    break;
-
-                case ExpressionType.Or:
-                    op = " OR ";
-                    break;
-
-                case ExpressionType.OrElse:
-                    op = " OR ";
-                    break;
-
-                case ExpressionType.Equal:
-                    op = nullCheck ? " IS NULL" : "=";
-                    suppressRight = nullCheck;
-                    break;
-
-                case ExpressionType.NotEqual:
-                    op = nullCheck ? " IS NOT NULL" : "<>";
-                    suppressRight = nullCheck;
-                    break;
-
-                case ExpressionType.GreaterThan:
-                    op = ">";
-                    break;
-
-                case ExpressionType.GreaterThanOrEqual:
-                    op = ">=";
-                    break;
-
-                case ExpressionType.LessThan:
-                    op = "<";
-                    break;
-
-                case ExpressionType.LessThanOrEqual:
-                    op = "<=";
-                    break;
-
+                case ExpressionType.Add: op = SqlBinaryOp.Add; break;
+                case ExpressionType.Subtract: op = SqlBinaryOp.Subtract; break;
+                case ExpressionType.Multiply: op = SqlBinaryOp.Multiply; break;
+                case ExpressionType.Divide: op = SqlBinaryOp.Divide; break;
+                case ExpressionType.Equal: op = SqlBinaryOp.Eq; break;
+                case ExpressionType.NotEqual: op = SqlBinaryOp.Neq; break;
+                case ExpressionType.GreaterThan: op = SqlBinaryOp.Gt; break;
+                case ExpressionType.GreaterThanOrEqual: op = SqlBinaryOp.Ge; break;
+                case ExpressionType.LessThan: op = SqlBinaryOp.Ls; break;
+                case ExpressionType.LessThanOrEqual: op = SqlBinaryOp.Le; break;
                 default:
-                    ThrowExpressionOperation(node.NodeType, nameof(node));
-                    return null;
+                    throw OperationNotSupported(node.NodeType, nameof(node));
             }
-
-            result.Expression.Append(op);
-            if (!suppressRight)
-                result.Add(right);
-
-            result.Expression.Append(")");
-            return result;
+            return Result.Of(new SqlBinary(op, l, r));
         }
 
-        // Translates a SqlSpatial.* marker call into a geometry predicate (complete boolean condition) or a
-        // geometry scalar operand. The first argument is the geometry column (resolved to its ColumnInfo so
-        // column.Geometry.Srid is available, like TryResolveJson reads column.Json); the operand is a bound
-        // WKB byte[] wrapped in the dialect FromWkb constructor; rendering delegates to the driver's
-        // GeometryPredicate / GeometryFunction. Mirrors the entity-level GeoPredicateOf / GeoScalarOf.
-        private Result ProcessGeoCall(MethodCallExpression callNode)
+        // ---- conditions -------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Translates an expression used as a condition: a where or join condition, an operand of a logical operation,
+        /// the condition of a conditional expression.
+        /// </summary>
+        internal SqlExpr VisitCondition(Expression node)
         {
-            if ((callNode.Arguments?.Count ?? 0) < 1 || !(callNode.Arguments[0] is MemberExpression columnMember))
-                throw new ArgumentException("A spatial function requires a geometry property as its first argument", nameof(callNode));
+            // a where condition comes as a quoted lambda
+            if (node.NodeType == ExpressionType.Quote)
+                node = ((UnaryExpression)node).Operand;
+            if (node is LambdaExpression lambda)
+                node = lambda.Body;
 
-            EntityQueryWithWhereBuilder.EntityQueryItem item = IsQueryPath(columnMember);
-            if (item == null || item.Column == null || item.Column.Geometry == null)
-                throw new ArgumentException("A spatial function requires a geometry property as its first argument", nameof(callNode));
+            // A bool condition ? a : b as a condition: (condition AND a) OR (NOT condition AND b). A CASE would return
+            // a and b as values, and a condition is not a value in SQL Server and Oracle. The condition is translated
+            // for each place it takes.
+            if (node is ConditionalExpression conditional && IsBool(node.Type))
+            {
+                Result testValue = Visit(conditional.Test);
+                if (testValue.IsLocal)
+                    return VisitCondition(Decide(conditional.Test) ? conditional.IfTrue : conditional.IfFalse);
+                SqlExpr test = AsCondition(conditional.Test, testValue);
+                SqlExpr notTest = new SqlNot(VisitCondition(conditional.Test));
+                SqlExpr whenTrue = VisitCondition(conditional.IfTrue), whenFalse = VisitCondition(conditional.IfFalse);
+                return new SqlLogical(SqlLogicalOp.Or, new SqlLogical(SqlLogicalOp.And, test, whenTrue), new SqlLogical(SqlLogicalOp.And, notTest, whenFalse));
+            }
 
-            string a = mQuery.GetReference(item).Alias;
+            return AsCondition(node, Visit(node));
+        }
+
+        private static bool IsBool(Type type) => (Nullable.GetUnderlyingType(type) ?? type) == typeof(bool);
+
+        // A bool value is not a condition in SQL Server and Oracle: a bool value of the rows becomes value = true, and a
+        // local value is decided now. Comparisons, logical operations and predicates are conditions already.
+        private SqlExpr AsCondition(Expression node, Result value)
+        {
+            if (!IsBool(node.Type))
+                return NodeOf(value);
+            if (value.IsLocal)
+                return Decide(node) ? SqlLiteral.True : SqlLiteral.False;
+            if (value.Node.IsCondition)
+                return value.Node;
+            SqlExpr truth = NodeOf(Result.LocalValue(Expression.Constant(true)), value.DynamicPropertyType, value.JsonValueType);
+            return new SqlBinary(SqlBinaryOp.Eq, value.Node, truth);
+        }
+
+        // condition ? a : b is CASE WHEN condition THEN a ELSE b END. A condition that does not depend on the rows is
+        // decided now, and only the chosen branch is translated.
+        private Result ProcessConditional(ConditionalExpression node)
+        {
+            SqlExpr test;
+            if (node.Test is ConditionalExpression)
+                test = VisitCondition(node.Test);
+            else
+            {
+                Result testResult = Visit(node.Test);
+                if (testResult.IsLocal)
+                    return Visit(Decide(node.Test) ? node.IfTrue : node.IfFalse);
+                test = AsCondition(node.Test, testResult);
+            }
+            SqlExpr whenTrue = Value(node.IfTrue), whenFalse = Value(node.IfFalse);
+            return Result.Of(new SqlCase(new[] { (test, whenTrue) }, whenFalse));
+        }
+
+        // ---- columns ----------------------------------------------------------------------------------------
+
+        private EntityQueryWithWhereBuilder.EntityQueryItem QueryPath(MemberExpression node)
+        {
+            if (node.Expression == null || node.NodeType != ExpressionType.MemberAccess || node.Member.MemberType != MemberTypes.Property)
+                return null;
+
+            switch (node.Expression.NodeType)
+            {
+                case ExpressionType.Parameter:
+                    return mQuery.GetItem(node.Expression.Type, node.Member.Name);
+
+                case ExpressionType.MemberAccess:
+                {
+                    EntityQueryWithWhereBuilder.EntityQueryItem left = QueryPath((MemberExpression)node.Expression);
+                    if (node.Member.Name == "Value" &&
+                        node.Expression.Type.IsGenericType && node.Expression.Type.GetGenericTypeDefinition() == typeof(Nullable<>))
+                        return left;
+                    if (left == null)
+                        return null;
+                    EntityQueryWithWhereBuilder.EntityQueryItem item = mQuery.GetItem($"{left.Path}.{node.Member.Name}");
+                    if (item == null)
+                        throw new ArgumentException("The property does not exists. Check whether the related type is added to the query", nameof(node));
+                    return item;
+                }
+
+                case ExpressionType.ArrayIndex:
+                {
+                    var array = (BinaryExpression)node.Expression;
+                    if (array.Left.NodeType != ExpressionType.Parameter)
+                        return null;
+                    int occurrence = (int)Evaluate(array.Right);
+                    return mQuery.GetItem(array.Left.Type.GetElementType(), node.Member.Name, occurrence);
+                }
+
+                case ExpressionType.Call:
+                {
+                    var call = (MethodCallExpression)node.Expression;
+                    if (call.Object is ParameterExpression array && array.Type.IsArray &&
+                        call.Method.Name == "Get" && call.Arguments.Count == 1 && call.Arguments[0].Type == typeof(int))
+                        return mQuery.GetItem(array.Type.GetElementType(), node.Member.Name, (int)Evaluate(call.Arguments[0]));
+                    return null;
+                }
+
+                default:
+                    if (node.Expression.Type == typeof(ConditionEntityQueryBase.InQueryName))
+                        return ((ConditionEntityQueryBase.InQueryName)Evaluate(node)).Item;
+                    return null;
+            }
+        }
+
+        // ---- JSON -------------------------------------------------------------------------------------------
+
+        // Resolves a member chain that descends into a JSON property (e.Profile.Address.State): the innermost member is
+        // a column with JSON metadata (occurrence 0), and at least one member above it makes the path.
+        private bool TryResolveJson(MemberExpression node, out SqlExpr column, out string jsonPath, out Type leafType)
+        {
+            column = null;
+            jsonPath = null;
+            leafType = null;
+
+            var members = new List<MemberExpression>();
+            Expression current = node;
+            while (current is MemberExpression m)
+            {
+                members.Add(m);
+                current = m.Expression;
+            }
+            if (current == null || current.NodeType != ExpressionType.Parameter || members.Count < 2)
+                return false;
+
+            MemberExpression inner = members[members.Count - 1];
+            EntityQueryWithWhereBuilder.EntityQueryItem item = mQuery.GetItem(current.Type, inner.Member.Name, 0);
+            if (item?.Column?.Json == null)
+                return false;
+
+            column = ConditionEntityQueryBase.ColumnOf(item);
+            // the path from the outermost member below the column to the leaf: $.a.b
+            jsonPath = "$." + string.Join(".", members.Take(members.Count - 1).Reverse().Select(m => m.Member.Name));
+            leafType = members[0].Type;
+            return true;
+        }
+
+        // e.JsonProperty.Array[index]: a JSON value with an [index] step
+        private Result TryResolveJsonArray(BinaryExpression node)
+        {
+            if (!(node.Left is MemberExpression arrayMember) || !(node.Right is ConstantExpression indexConstant) || !(indexConstant.Value is int index))
+                return null;
+            if (!TryResolveJson(arrayMember, out SqlExpr column, out string jsonPath, out Type _))
+                return null;
+
+            DbType type = JsonDbType(node.Type, nameof(node));
+            return JsonValue(column, jsonPath + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", type);
+        }
+
+        // a dialect without JSON throws here, as the fluent API does
+        private Result JsonValue(SqlExpr column, string jsonPath, DbType type)
+        {
+            mQuery.RequireJson();
+            return Result.Of(new SqlJsonValue(column, jsonPath, type)).WithJson(type);
+        }
+
+        // The type a JSON value is extracted and compared as: bool and DateTime have their own (the dialect handles
+        // their form), the rest the type map.
+        private DbType JsonDbType(Type leafType, string parameterName)
+        {
+            Type underlying = Nullable.GetUnderlyingType(leafType) ?? leafType;
+            if (underlying == typeof(bool))
+                return DbType.Boolean;
+            if (underlying == typeof(DateTime))
+                return DbType.DateTime;
+            if (!mQuery.TryValueDbType(underlying, out DbType dbType))
+                throw new ArgumentException($"The JSON value type {underlying.Name} is not supported", parameterName);
+            return dbType;
+        }
+
+        // ---- geometry ---------------------------------------------------------------------------------------
+
+        // SqlSpatial.* is a geometry predicate (a condition) or a geometry scalar of a geometry column; the other
+        // geometry is a WKB value made a geometry of the column's SRID.
+        private Result ProcessGeoCall(MethodCallExpression call)
+        {
+            if ((call.Arguments?.Count ?? 0) < 1 || !(call.Arguments[0] is MemberExpression columnMember))
+                throw new ArgumentException("A spatial function requires a geometry property as its first argument", nameof(call));
+
+            EntityQueryWithWhereBuilder.EntityQueryItem item = QueryPath(columnMember);
+            if (item?.Column?.Geometry == null)
+                throw new ArgumentException("A spatial function requires a geometry property as its first argument", nameof(call));
+
+            SqlExpr column = ConditionEntityQueryBase.ColumnOf(item);
             int srid = item.Column.Geometry.Srid;
-            string name = callNode.Method.Name;
-            Result res = new Result();
+            string name = call.Method.Name;
 
             if (TryGeoPredicate(name, out SqlGeoPredicateId predicate))
             {
-                Result operand = Visit(callNode.Arguments[1]);
-                string b = mSpecifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: operand.Expression.ToString(), srid: srid));
+                mQuery.RequireGeometryPredicate(predicate);
+                SqlExpr wkb = GeometryOperand(call, srid);
                 double distance = predicate == SqlGeoPredicateId.DWithin
-                    ? Convert.ToDouble(Expression.Lambda(callNode.Arguments[2]).Compile().DynamicInvoke(), System.Globalization.CultureInfo.InvariantCulture)
+                    ? System.Convert.ToDouble(Evaluate(call.Arguments[2]), CultureInfo.InvariantCulture)
                     : 0;
-                res.Expression.Append(mSpecifics.GeometryPredicate(new GeoPredicateRequest(predicate, a, b, distance)));
-                res.AddWithoutExpression(operand);
-                return res;
+                return Result.Of(new SqlGeoPredicate(predicate, column, wkb, distance));
             }
 
             if (TryGeoScalar(name, out SqlGeoFunctionId scalar))
             {
-                string b = null;
-                if (scalar == SqlGeoFunctionId.Distance)
-                {
-                    Result operand = Visit(callNode.Arguments[1]);
-                    b = mSpecifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.FromWkb, parameter: operand.Expression.ToString(), srid: srid));
-                    res.AddWithoutExpression(operand);
-                }
-                res.Expression.Append(mSpecifics.GeometryFunction(new GeoFunctionRequest(scalar, a: a, b: b)));
-                return res;
+                mQuery.RequireGeometryFunction(scalar);
+                SqlExpr wkb = scalar == SqlGeoFunctionId.Distance ? GeometryOperand(call, srid) : null;
+                return Result.Of(new SqlGeoFunction(scalar, a: column, b: wkb, resultType: DbType.Double));
             }
 
-            throw new ArgumentException($"Spatial function {name} is not supported", nameof(callNode));
+            throw new ArgumentException($"Spatial function {name} is not supported", nameof(call));
+        }
+
+        // the other geometry of the call
+        private SqlGeoFunction GeometryOperand(MethodCallExpression call, int srid)
+        {
+            mQuery.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            return new SqlGeoFunction(SqlGeoFunctionId.FromWkb, parameter: Value(call.Arguments[1]), srid: srid);
         }
 
         private static bool TryGeoPredicate(string name, out SqlGeoPredicateId op)
@@ -657,107 +626,30 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             }
         }
 
-        private EntityQueryWithWhereBuilder.EntityQueryItem IsQueryPath(MemberExpression node)
+        // ---- dynamic properties -----------------------------------------------------------------------------
+
+        // A dynamic property read is <entity>.DynamicProperties.Get<T>("name"): the generic Get<T> on the bag.
+        private static bool IsDynamicPropertyGet(MethodCallExpression call)
+            => call.Method.DeclaringType == typeof(DynamicPropertyBag) &&
+               call.Method.Name == nameof(DynamicPropertyBag.Get) &&
+               call.Method.IsGenericMethod;
+
+        // e.DynamicProperties.Get<T>("name") is a reference to the property, of T's value type; the lowering makes it a
+        // join or a subquery when the statement is compiled, as for the fluent API.
+        private Result ProcessDynamicPropertyGet(MethodCallExpression call)
         {
-            if (node.Expression != null && node.NodeType == ExpressionType.MemberAccess && node.Member.MemberType == MemberTypes.Property)
-            {
-                if (node.Expression.NodeType == ExpressionType.Parameter)
-                {
-                    ParameterExpression leftSide = (ParameterExpression)node.Expression;
-                    Type parameterType = leftSide.Type;
-                    EntityQueryWithWhereBuilder.EntityQueryItem r = mQuery.GetItem(parameterType, node.Member.Name);
-                    return r;
-                }
-                else if (node.Expression.NodeType == ExpressionType.MemberAccess)
-                {
-                    EntityQueryWithWhereBuilder.EntityQueryItem rleft = IsQueryPath((MemberExpression)node.Expression);
-                    if (node.Member.Name == "Value" &&
-                        (node.Expression.Type.IsGenericType && node.Expression.Type.GetGenericTypeDefinition() == typeof(Nullable<>)) &&
-                        node.Expression.NodeType == ExpressionType.MemberAccess)
-                        return rleft;
-                    if (rleft == null)
-                        return null;
-                    EntityQueryWithWhereBuilder.EntityQueryItem res = mQuery.GetItem($"{rleft.Path}.{node.Member.Name}");
-                    if (res == null)
-                        throw new ArgumentException("The property does not exists. Check whether the related type is added to the query", nameof(node));
-                    return res;
-                }
-                else if (node.Expression.NodeType == ExpressionType.ArrayIndex)
-                {
-                    BinaryExpression arrayExpression = (BinaryExpression)node.Expression;
-                    if (arrayExpression.Left.NodeType == ExpressionType.Parameter)
-                    {
-                        Type parameterType = arrayExpression.Left.Type.GetElementType();
-                        int occurrence = (int)Expression.Lambda(arrayExpression.Right).Compile().DynamicInvoke();
-                        EntityQueryWithWhereBuilder.EntityQueryItem r = mQuery.GetItem(parameterType, node.Member.Name, occurrence);
-                        return r;
-                    }
-                }
-                else if (node.Expression.NodeType == ExpressionType.Call)
-                {
-                    MethodCallExpression call = (MethodCallExpression)node.Expression;
-                    if (call.Object.NodeType == ExpressionType.Parameter &&
-                        call.Method.Name == "Get" &&
-                        call.Arguments.Count == 1 &&
-                        call.Arguments[0].Type == typeof(int))
-                    {
-                        var pe = (ParameterExpression)call.Object;
-                        if (pe.Type.IsArray)
-                        {
-                            var elementType = pe.Type.GetElementType();
-                            int occurrence = (int)Expression.Lambda(call.Arguments[0]).Compile().DynamicInvoke();
-                            EntityQueryWithWhereBuilder.EntityQueryItem r = mQuery.GetItem(elementType, node.Member.Name, occurrence);
-                            return r;
-                        }
-                    }
-                }
-                else if (node.Expression.Type == typeof(ConditionEntityQueryBase.InQueryName))
-                {
-                    object value = Expression.Lambda(node).Compile().DynamicInvoke();
-                    return ((ConditionEntityQueryBase.InQueryName)value).Item;
-                }
-                else
-                    return null;
-            }
-            return null;
-        }
+            if (!(call.Object is MemberExpression bag) ||
+                bag.Member.Name != nameof(IDynamicPropertiesOwner.DynamicProperties) ||
+                !(bag.Expression is ParameterExpression owner))
+                throw new ArgumentException("A dynamic property must be read as '<entity>.DynamicProperties.Get<T>(name)'", nameof(call));
 
-        // A dynamic property read is  <entity>.DynamicProperties.Get<T>("name")  - the generic
-        // Get<T> on the property bag (the non-generic Get(string) returning object is not it).
-        private static bool IsDynamicPropertyGet(MethodCallExpression callNode)
-            => callNode.Method.DeclaringType == typeof(DynamicPropertyBag) &&
-               callNode.Method.Name == nameof(DynamicPropertyBag.Get) &&
-               callNode.Method.IsGenericMethod;
+            Type declared = call.Method.GetGenericArguments()[0];
+            DynamicPropertyValueType valueType = MapDynamicPropertyType(Nullable.GetUnderlyingType(declared) ?? declared);
+            if (!(Evaluate(call.Arguments[0]) is string name))
+                throw new ArgumentException("The dynamic property name must not be null", nameof(call));
 
-        // Compiles e.DynamicProperties.Get<T>("name") into the value column of a (reused) join to the
-        // owner's dynamic-property side table, tagging the result with T's storage type.
-        private Result ProcessDynamicPropertyGet(MethodCallExpression callNode)
-        {
-            if (!(callNode.Object is MemberExpression bagExpression) ||
-                bagExpression.Member.Name != nameof(IDynamicPropertiesOwner.DynamicProperties) ||
-                !(bagExpression.Expression is ParameterExpression ownerParameter))
-                throw new ArgumentException("A dynamic property must be read as '<entity>.DynamicProperties.Get<T>(name)'", nameof(callNode));
-
-            Type declared = callNode.Method.GetGenericArguments()[0];
-            Type underlying = Nullable.GetUnderlyingType(declared) ?? declared;
-            DynamicPropertyValueType valueType = MapDynamicPropertyType(underlying);
-
-            object nameValue = callNode.Arguments[0] is ConstantExpression nameConstant
-                ? nameConstant.Value
-                : Expression.Lambda(callNode.Arguments[0]).Compile().DynamicInvoke();
-            string name = (string)nameValue;
-            if (name == null)
-                throw new ArgumentException("The dynamic property name must not be null", nameof(callNode));
-
-            if (!(mQuery is SelectEntitiesQueryBase select))
-                throw new InvalidOperationException("Dynamic properties are only supported in LINQ SELECT queries");
-
-            DynamicPropertyJoin join = DynamicPropertyProjection.EnsureJoin(select, ownerParameter.Type, name, 0, valueType);
-
-            Result res = new Result();
-            res.Expression.Append(join.ColumnAlias);
-            res.DynamicPropertyType = valueType;
-            return res;
+            SqlDynamicPropertyRef reference = DynamicPropertyReferences.Of(mQuery.Where, owner.Type, name, 0, valueType);
+            return Result.Of(reference).WithDynamicProperty(valueType);
         }
 
         private static DynamicPropertyValueType MapDynamicPropertyType(Type underlying)
@@ -777,519 +669,173 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries.Linq
             throw new ArgumentException($"The type '{underlying.FullName}' is not a supported dynamic property value type");
         }
 
-        // When a bool/DateTime dynamic property is one operand of a comparison, the other operand
-        // (a constant / captured value) must be bound in the encoded storage form to match the
-        // column. Marks that parameter; the actual encoding happens at bind time in
-        // BindExpressionParameters. Numeric / string properties need no encoding.
-        private static void MarkDynamicPropertyEncoding(Result left, Result right)
-        {
-            DynamicPropertyValueType? type = left.DynamicPropertyType ?? right.DynamicPropertyType;
-            if (type != DynamicPropertyValueType.Boolean && type != DynamicPropertyValueType.DateTime)
-                return;
+        // ---- calls ------------------------------------------------------------------------------------------
 
-            Result other = left.DynamicPropertyType != null ? right : left;
-            if (other.IsParameterExpression && other.Params.Count > 0 && other.Params[0].Value != null)
-                other.Params[0].EncodeAs = type;
+        private Result ProcessCall(MethodCallExpression call)
+        {
+            // recognised before the arguments are visited: a dynamic property (the bag is null when evaluated) and a
+            // spatial marker (its first argument is the geometry column, with its SRID)
+            if (IsDynamicPropertyGet(call))
+                return ProcessDynamicPropertyGet(call);
+            if (call.Method.DeclaringType == typeof(SqlSpatial))
+                return ProcessGeoCall(call);
+            if (call.Method.DeclaringType == typeof(SqlFunction))
+                return ProcessSqlFunction(call);
+
+            var arguments = new List<Result>();
+            if (call.Object != null)
+                arguments.Add(Visit(call.Object));
+            foreach (Expression argument in call.Arguments)
+                arguments.Add(Visit(argument));
+            if (arguments.TrueForAll(a => a.IsLocal))
+                return Result.LocalValue(call);
+
+            Type declaring = call.Method.DeclaringType;
+            string method = call.Method.Name;
+            if (declaring == typeof(Math) && method == nameof(Math.Abs))
+                return Call(SqlFunctionId.Abs, arguments);
+            if (declaring == typeof(Math) && method == nameof(Math.Round))
+                return Call(SqlFunctionId.Round, arguments);
+            if (declaring == typeof(string))
+            {
+                switch (method)
+                {
+                    case nameof(string.StartsWith):
+                        // text LIKE prefix || '%'
+                        return Result.Of(new SqlBinary(SqlBinaryOp.Like, NodeOf(arguments[0]),
+                            new SqlCall(SqlFunctionId.Concat, NodeOf(arguments[1]), SqlLiteral.LibraryString("%"))));
+                    case nameof(string.ToUpper): return Call(SqlFunctionId.Upper, arguments);
+                    case nameof(string.ToLower): return Call(SqlFunctionId.Lower, arguments);
+                    case nameof(string.Trim): return Call(SqlFunctionId.Trim, arguments);
+                    case nameof(string.TrimStart): return Call(SqlFunctionId.TrimLeft, arguments);
+                    case nameof(string.TrimEnd): return Call(SqlFunctionId.TrimRight, arguments);
+                }
+            }
+            if ((declaring == typeof(int) || declaring == typeof(object) || declaring == typeof(short) || declaring == typeof(double) ||
+                 declaring == typeof(decimal) || declaring == typeof(bool) || declaring == typeof(DateTime)) &&
+                method == nameof(int.ToString) && call.Arguments.Count == 0)
+                return Call(SqlFunctionId.ToString, arguments);
+            throw new ArgumentException($"Function {declaring.Name}.{method} is not supported", nameof(call));
         }
 
-        // When one side is a JSON bool/DateTime value and the other is a bound constant, the constant
-        // must be encoded to the JSON extraction's form (per driver) before binding.
-        private static void MarkJsonEncoding(Result left, Result right)
+        private Result Call(SqlFunctionId function, List<Result> arguments)
         {
-            DbType? type = left.JsonValueType ?? right.JsonValueType;
-            if (type != DbType.Boolean && type != DbType.DateTime && type != DbType.DateTime2 && type != DbType.Date)
-                return;
-
-            Result other = left.JsonValueType != null ? right : left;
-            if (other.IsParameterExpression && other.Params.Count > 0 && other.Params[0].Value != null)
-                other.Params[0].JsonEncodeAs = type;
+            var nodes = new SqlExpr[arguments.Count];
+            for (int i = 0; i < nodes.Length; i++)
+                nodes[i] = NodeOf(arguments[i]);
+            return Result.Of(SqlCall.Of(function, nodes));
         }
 
-        // Resolves a member chain that descends into a JSON property (e.g. e.Profile.Address.State):
-        // the innermost member must resolve (occurrence 0) to a column carrying JSON metadata, and
-        // there must be at least one member above it forming the JSON path. Returns the column alias,
-        // the JSON path ("$.a.b") and the leaf CLR type.
-        private bool TryResolveJson(MemberExpression node, out string alias, out string jsonPath, out Type leafType)
+        private Result ProcessSqlFunction(MethodCallExpression call)
         {
-            alias = null;
-            jsonPath = null;
-            leafType = null;
-
-            List<MemberExpression> members = new List<MemberExpression>();
-            Expression current = node;
-            while (current is MemberExpression m)
+            switch (call.Method.Name)
             {
-                members.Add(m);
-                current = m.Expression;
+                case nameof(SqlFunction.Count):
+                    return Result.Of(new SqlAggregate(AggFn.Count, null));
+                case nameof(SqlFunction.Value):
+                    return Result.Of(QueryValue(call.Arguments[0]));
+                case nameof(SqlFunction.In):
+                case nameof(SqlFunction.NotIn):
+                    return Result.Of(In(Value(call.Arguments[0]), call.Arguments[1], call.Method.Name == nameof(SqlFunction.NotIn)));
+                case nameof(SqlFunction.Exists):
+                case nameof(SqlFunction.NotExists):
+                    return Result.Of(Exists(call.Arguments[0], call.Method.Name == nameof(SqlFunction.NotExists)));
             }
-            if (current == null || current.NodeType != ExpressionType.Parameter || members.Count < 2)
-                return false;
 
-            MemberExpression inner = members[members.Count - 1];
-            Type parameterType = ((ParameterExpression)current).Type;
-            EntityQueryWithWhereBuilder.EntityQueryItem item = mQuery.GetItem(parameterType, inner.Member.Name, 0);
-            if (item == null || item.Column == null || item.Column.Json == null)
-                return false;
+            var arguments = new List<Result>();
+            foreach (Expression argument in call.Arguments)
+                arguments.Add(Visit(argument));
 
-            alias = mQuery.GetReference(item).Alias;
-            StringBuilder pathBuilder = new StringBuilder("$");
-            for (int i = members.Count - 2; i >= 0; i--)
-                pathBuilder.Append('.').Append(members[i].Member.Name);
-            jsonPath = pathBuilder.ToString();
-            leafType = members[0].Type;
-            return true;
+            switch (call.Method.Name)
+            {
+                // an aggregate reads as its argument: a dynamic property or a JSON value is decoded as it
+                case nameof(SqlFunction.Sum): return Call(SqlFunctionId.Sum, arguments).With(arguments[0]);
+                case nameof(SqlFunction.Min): return Call(SqlFunctionId.Min, arguments).With(arguments[0]);
+                case nameof(SqlFunction.Max): return Call(SqlFunctionId.Max, arguments).With(arguments[0]);
+                case nameof(SqlFunction.Avg): return Call(SqlFunctionId.Avg, arguments).With(arguments[0]);
+                case nameof(SqlFunction.Like): return Call(SqlFunctionId.Like, arguments);
+                case nameof(SqlFunction.Lower): return Call(SqlFunctionId.Lower, arguments);
+                case nameof(SqlFunction.Upper): return Call(SqlFunctionId.Upper, arguments);
+                case nameof(SqlFunction.Trim): return Call(SqlFunctionId.Trim, arguments);
+                case nameof(SqlFunction.Concat): return Call(SqlFunctionId.Concat, arguments);
+                case nameof(SqlFunction.TrimLeft): return Call(SqlFunctionId.TrimLeft, arguments);
+                case nameof(SqlFunction.TrimRight): return Call(SqlFunctionId.TrimRight, arguments);
+                case nameof(SqlFunction.ToString): return Call(SqlFunctionId.ToString, arguments);
+                case nameof(SqlFunction.ToDate): return Call(SqlFunctionId.ToDate, arguments);
+                case nameof(SqlFunction.ToDouble): return Call(SqlFunctionId.ToDouble, arguments);
+                case nameof(SqlFunction.ToInteger): return Call(SqlFunctionId.ToInteger, arguments);
+                case nameof(SqlFunction.ToTimestamp): return Call(SqlFunctionId.ToTimestamp, arguments);
+                case nameof(SqlFunction.Abs): return Call(SqlFunctionId.Abs, arguments);
+                case nameof(SqlFunction.Round): return Call(SqlFunctionId.Round, arguments);
+                case nameof(SqlFunction.Left): return Call(SqlFunctionId.Left, arguments);
+                case nameof(SqlFunction.Year): return Call(SqlFunctionId.Year, arguments);
+                case nameof(SqlFunction.Month): return Call(SqlFunctionId.Month, arguments);
+                case nameof(SqlFunction.Day): return Call(SqlFunctionId.Day, arguments);
+                case nameof(SqlFunction.Hour): return Call(SqlFunctionId.Hour, arguments);
+                case nameof(SqlFunction.Minute): return Call(SqlFunctionId.Minute, arguments);
+                case nameof(SqlFunction.Second): return Call(SqlFunctionId.Second, arguments);
+                case nameof(SqlFunction.Length): return Call(SqlFunctionId.Length, arguments);
+                default:
+                    throw new ArgumentException($"Function {nameof(SqlFunction)}.{call.Method.Name} is not supported", nameof(call));
+            }
         }
 
-        // Resolves e.JsonProperty.Array[index] into a JSON value extraction with an [index] path step.
-        private Result TryResolveJsonArray(BinaryExpression node)
-        {
-            if (!(node.Left is MemberExpression arrayMember))
-                return null;
-            if (!(node.Right is ConstantExpression indexConstant) || !(indexConstant.Value is int index))
-                return null;
-            if (!TryResolveJson(arrayMember, out string alias, out string jsonPath, out Type _))
-                return null;
+        // The query (or the reference) an argument of SqlFunction holds: an object of the caller, taken now.
+        private object QueryArgument(Expression argument) => Visit(argument).IsLocal ? Evaluate(argument) : null;
 
-            DbType dbType = JsonDbType(node.Type, nameof(node));
-            Result res = new Result();
-            res.Expression.Append(mSpecifics.JsonExtract(alias, $"{jsonPath}[{index}]", dbType, false));
-            res.JsonValueType = dbType;
-            return res;
+        // SqlFunction.Value(x): a column of this or an enclosing query by its reference, or the value of a subquery
+        private SqlExpr QueryValue(Expression argument)
+        {
+            switch (QueryArgument(argument))
+            {
+                case ConditionEntityQueryBase.InQueryName reference:
+                    return ConditionEntityQueryBase.ColumnOf(reference.Item);
+                case SelectEntitiesQueryBase query:
+                    return new SqlSubquery(mQuery.Embed(query));
+                default:
+                    throw ReferenceArgumentExpected();
+            }
         }
 
-        // Maps a JSON leaf CLR type to the DbType the value is extracted/compared as. bool and DateTime
-        // get dedicated DbTypes (the codec handles their per-driver representation); the rest go through
-        // the normal type map.
-        private DbType JsonDbType(Type leafType, string parameterName)
+        // a subquery of an argument: an entity query or a query builder, embedded
+        private SqlSubquery Subquery(Expression argument)
         {
-            Type underlying = Nullable.GetUnderlyingType(leafType) ?? leafType;
-            if (underlying == typeof(bool))
-                return DbType.Boolean;
-            if (underlying == typeof(DateTime))
-                return DbType.DateTime;
-            if (!mSpecifics.TypeToDb(underlying, out DbType dbType))
-                throw new ArgumentException($"The JSON value type {underlying.Name} is not supported", parameterName);
-            return dbType;
+            switch (QueryArgument(argument))
+            {
+                case SelectEntitiesQueryBase query:
+                    return new SqlSubquery(mQuery.Embed(query));
+                case AQueryBuilder builder:
+                    return new SqlSubquery(ConditionBuilder.Embeddable(builder, nameof(argument)));
+                default:
+                    throw QueryArgumentExpected();
+            }
         }
 
-        private Result ProcessCall(MethodCallExpression callNode)
+        private SqlExpr In(SqlExpr operand, Expression argument, bool negated) => new SqlIn(operand, Subquery(argument), negated);
+
+        private SqlExpr Exists(Expression argument, bool negated) => new SqlExists(Subquery(argument), negated);
+    }
+
+    internal static class ExpressionCompilerResultExtension
+    {
+        // carries the type a projection of the argument decodes from (an aggregate of a dynamic property or a JSON value)
+        public static ExpressionCompiler.Result With(this ExpressionCompiler.Result result, ExpressionCompiler.Result argument)
         {
-            // A dynamic property read - e.DynamicProperties.Get<T>("name") - is recognized here,
-            // before the argument-visit loop and the "all arguments are constants => evaluate
-            // locally" short-circuit below (which would try to run Get against a null bag).
-            if (IsDynamicPropertyGet(callNode))
-                return ProcessDynamicPropertyGet(callNode);
+            result.DynamicPropertyType = argument.DynamicPropertyType;
+            result.JsonValueType = argument.JsonValueType;
+            return result;
+        }
 
-            // A spatial marker - SqlSpatial.Intersects(e.Shape, wkb), SqlSpatial.Area(e.Shape), ... - is
-            // recognized here (before the generic argument-visit loop) because its first argument is a
-            // geometry column whose full metadata (column.Geometry.Srid) is needed, not just the alias.
-            if (callNode.Method.DeclaringType == typeof(SqlSpatial))
-                return ProcessGeoCall(callNode);
+        public static ExpressionCompiler.Result WithJson(this ExpressionCompiler.Result result, DbType type)
+        {
+            result.JsonValueType = type;
+            return result;
+        }
 
-            Result res = new Result();
-
-            IReadOnlyCollection<Expression> argumentExpressions = callNode.Arguments;
-
-            Result[] argumentResults = new Result[(argumentExpressions?.Count ?? 0) + (callNode.Object == null ? 0 : 1)];
-            bool allParams = true;
-            res.HasAggregates = false;
-            if (argumentExpressions != null)
-            {
-                int i = 0;
-                if (callNode.Object != null)
-                {
-                    argumentResults[i] = Visit(callNode.Object);
-                    allParams &= argumentResults[i].IsParameterExpression;
-                    res.HasAggregates |= argumentResults[i].HasAggregates;
-                    i++;
-                }
-
-                foreach (Expression arg in argumentExpressions)
-                {
-                    argumentResults[i] = Visit(arg);
-                    allParams &= argumentResults[i].IsParameterExpression;
-                    res.HasAggregates |= argumentResults[i].HasAggregates;
-                    i++;
-                }
-            }
-
-            if (callNode.Method.DeclaringType == typeof(SqlFunction))
-            {
-                if (callNode.Method.Name == nameof(SqlFunction.Count))
-                {
-                    res.HasAggregates = true;
-                    res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Count, null));
-                    return res;
-                }
-                else if (callNode.Method.Name == nameof(SqlFunction.Value))
-                {
-                    if (!(argumentResults[0].Params[0].Value is Expression))
-                    {
-                        ThrowReferenceArgument();
-                        return null;
-                    }
-
-                    if (typeof(ConditionEntityQueryBase.InQueryName).IsAssignableFrom((argumentResults[0].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[0].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        ConditionEntityQueryBase.InQueryName queryPath = value as ConditionEntityQueryBase.InQueryName;
-                        res.Expression.Append(queryPath.Alias);
-                        return res;
-                    }
-                    else if (typeof(SelectEntitiesQueryBase).IsAssignableFrom((argumentResults[0].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[0].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        SelectEntitiesQueryBase query = value as SelectEntitiesQueryBase;
-                        query.PrepareQuery();
-                        res.Expression.Append('(').Append(query.SelectEntityBuilder.Query).Append(')');
-                        res.Params.Add(new ExpressionParameter() { Value = query });
-                        return res;
-                    }
-                    else
-                    {
-                        ThrowReferenceArgument();
-                        return null;
-                    }
-                }
-                else if (callNode.Method.Name == nameof(SqlFunction.In))
-                {
-                    if (!(argumentResults[1].Params[0].Value is Expression))
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-
-                    if (typeof(SelectEntitiesQueryBase).IsAssignableFrom((argumentResults[1].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[1].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        SelectEntitiesQueryBase query = value as SelectEntitiesQueryBase;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(' ')
-                            .Append(argumentResults[0].Expression)
-                            .Append(" IN (")
-                            .Append(query.SelectEntityBuilder.Query)
-                            .Append(')');
-                        res.Params.Add(new ExpressionParameter() { Value = query });
-                        return res;
-                    }
-                    else if (typeof(AQueryBuilder).IsAssignableFrom((argumentResults[1].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[1].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        AQueryBuilder query = value as AQueryBuilder;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(' ')
-                            .Append(argumentResults[0].Expression)
-                            .Append(" IN (")
-                            .Append(query.Query)
-                            .Append(')');
-                        return res;
-                    }
-                    else
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-                }
-                else if (callNode.Method.Name == nameof(SqlFunction.NotIn))
-                {
-                    if (!(argumentResults[1].Params[0].Value is Expression))
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-
-                    if (typeof(SelectEntitiesQueryBase).IsAssignableFrom((argumentResults[1].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[1].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        SelectEntitiesQueryBase query = value as SelectEntitiesQueryBase;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(' ')
-                            .Append(argumentResults[0].Expression)
-                            .Append(" NOT IN (")
-                            .Append(query.SelectEntityBuilder.Query)
-                            .Append(')');
-                        res.Params.Add(new ExpressionParameter() { Value = query });
-                        return res;
-                    }
-                    else if (typeof(AQueryBuilder).IsAssignableFrom((argumentResults[1].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[1].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        AQueryBuilder query = value as AQueryBuilder;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(' ')
-                            .Append(argumentResults[0].Expression)
-                            .Append(" NOT IN (")
-                            .Append(query.Query)
-                            .Append(')');
-                        return res;
-                    }
-                    else
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-                }
-                else if (callNode.Method.Name == nameof(SqlFunction.Exists))
-                {
-                    if (!(argumentResults[0].Params[0].Value is Expression))
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-
-                    if (typeof(SelectEntitiesQueryBase).IsAssignableFrom((argumentResults[0].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[0].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        SelectEntitiesQueryBase query = value as SelectEntitiesQueryBase;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(" EXISTS (")
-                            .Append(query.SelectEntityBuilder.Query)
-                            .Append(')');
-                        res.Params.Add(new ExpressionParameter() { Value = query });
-                        return res;
-                    }
-                    else if (typeof(AQueryBuilder).IsAssignableFrom((argumentResults[0].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[0].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        AQueryBuilder query = value as AQueryBuilder;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(" EXISTS (")
-                            .Append(query.Query)
-                            .Append(')');
-                        return res;
-                    }
-                    else
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-                }
-                else if (callNode.Method.Name == nameof(SqlFunction.NotExists))
-                {
-                    if (!(argumentResults[0].Params[0].Value is Expression))
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-
-                    if (typeof(SelectEntitiesQueryBase).IsAssignableFrom((argumentResults[0].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[0].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        SelectEntitiesQueryBase query = value as SelectEntitiesQueryBase;
-                        query.PrepareQuery();
-                        res
-                            .Expression
-                            .Append(" NOT EXISTS (")
-                            .Append(query.SelectEntityBuilder.Query)
-                            .Append(')');
-                        res.Params.Add(new ExpressionParameter() { Value = query });
-                        return res;
-                    }
-                    else if (typeof(AQueryBuilder).IsAssignableFrom((argumentResults[0].Params[0].Value as Expression).Type))
-                    {
-                        object value = Expression.Lambda(argumentResults[0].Params[0].Value as Expression).Compile().DynamicInvoke();
-                        AQueryBuilder query = value as AQueryBuilder;
-                        query.PrepareQuery();
-                        res.Expression.Append(" NOT EXISTS (").Append(query.Query).Append(')');
-                        return res;
-                    }
-                    else
-                    {
-                        ThrowQueryArgument();
-                        return null;
-                    }
-                }
-            }
-
-            bool isFunction = (callNode.Method.DeclaringType == typeof(SqlFunction));
-
-            if (allParams && !isFunction)
-                return new Result(mSpecifics, NextLeqParam, callNode);
-
-            string[] stringResults = new string[argumentResults.Length + (callNode.Object == null ? 0 : 1)];
-
-            for (int i = 0; i < argumentResults.Length; i++)
-            {
-                stringResults[i] = argumentResults[i].Expression.ToString();
-                res.Params.AddRange(argumentResults[i].Params);
-            }
-
-            if (isFunction && callNode.Method.Name == nameof(SqlFunction.Sum))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Sum, stringResults));
-                res.HasAggregates = true;
-                res.DynamicPropertyType = argumentResults[0].DynamicPropertyType;
-                res.JsonValueType = argumentResults[0].JsonValueType;
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Min))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Min, stringResults));
-                res.HasAggregates = true;
-                res.DynamicPropertyType = argumentResults[0].DynamicPropertyType;
-                res.JsonValueType = argumentResults[0].JsonValueType;
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Max))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Max, stringResults));
-                res.HasAggregates = true;
-                res.DynamicPropertyType = argumentResults[0].DynamicPropertyType;
-                res.JsonValueType = argumentResults[0].JsonValueType;
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Avg))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Avg, stringResults));
-                res.HasAggregates = true;
-                res.DynamicPropertyType = argumentResults[0].DynamicPropertyType;
-                res.JsonValueType = argumentResults[0].JsonValueType;
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Like))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Like, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Lower))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Lower, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Upper))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Upper, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Trim))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Trim, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Concat))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Concat, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.TrimLeft))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.TrimLeft, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.TrimRight))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.TrimRight, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.ToString))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToString, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.ToDate))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToDate, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.ToDouble))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToDouble, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.ToInteger))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToInteger, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.ToTimestamp))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToTimestamp, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Abs))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Abs, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Round))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Round, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Left))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Left, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Year))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Year, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Month))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Month, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Day))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Day, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Hour))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Hour, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Minute))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Minute, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Second))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Second, stringResults));
-            }
-            else if (isFunction && callNode.Method.Name == nameof(SqlFunction.Length))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Length, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(Math) && callNode.Method.Name == nameof(Math.Abs))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Abs, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(Math) && callNode.Method.Name == nameof(Math.Round))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Round, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(string) && callNode.Method.Name == nameof(string.StartsWith))
-            {
-                stringResults[1] = mSpecifics.GetSqlFunction(SqlFunctionId.Concat, new string[] { stringResults[1], "'%'" });
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Like, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(string) && callNode.Method.Name == nameof(string.ToUpper))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Upper, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(string) && callNode.Method.Name == nameof(string.ToLower))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Lower, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(string) && callNode.Method.Name == nameof(string.Trim))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.Trim, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(string) && callNode.Method.Name == nameof(string.TrimStart))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.TrimLeft, stringResults));
-            }
-            else if (callNode.Method.DeclaringType == typeof(string) && callNode.Method.Name == nameof(string.TrimEnd))
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.TrimRight, stringResults));
-            }
-            else if ((callNode.Method.DeclaringType == typeof(int) ||
-                      callNode.Method.DeclaringType == typeof(object) ||
-                      callNode.Method.DeclaringType == typeof(short) ||
-                      callNode.Method.DeclaringType == typeof(double) ||
-                      callNode.Method.DeclaringType == typeof(decimal) ||
-                      callNode.Method.DeclaringType == typeof(bool) ||
-                      callNode.Method.DeclaringType == typeof(DateTime)) &&
-                      callNode.Method.Name == nameof(int.ToString) && (callNode.Arguments?.Count ?? 0) == 0)
-            {
-                res.Expression.Append(mSpecifics.GetSqlFunction(SqlFunctionId.ToString, stringResults));
-            }
-            else
-                throw new ArgumentException($"Function {callNode.Method.DeclaringType.Name}.{callNode.Method.Name} is not supported", nameof(callNode));
-
-            return res;
+        public static ExpressionCompiler.Result WithDynamicProperty(this ExpressionCompiler.Result result, DynamicPropertyValueType type)
+        {
+            result.DynamicPropertyType = type;
+            return result;
         }
     }
 }

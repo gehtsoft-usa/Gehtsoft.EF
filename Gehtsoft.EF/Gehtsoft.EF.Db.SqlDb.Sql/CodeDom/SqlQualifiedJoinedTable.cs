@@ -1,5 +1,3 @@
-using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
-
 namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
 {
     internal class SqlQualifiedJoinedTable : SqlTableSpecification
@@ -8,8 +6,6 @@ namespace Gehtsoft.EF.Db.SqlDb.Sql.CodeDom
         private SqlParser.ExprContext mExpressionNode;
         private readonly SqlStatement mParentStatement;
         private readonly string mSource;
-
-        internal QueryBuilderEntity BuilderEntity { get; set; }
 
         internal void TryExpression()
         {

@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Northwind;
 using Gehtsoft.EF.Test.Entity.Utils;
@@ -76,7 +77,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             using var connection = new DummySqlConnection();
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
-            query.AddExpressionToResultset($"{query.Entities[0].Alias}.{category[1].Name}", category[0].DbType, false, "ma");
+            query.AddToResultset(query.Column(category[1]), "ma");
 
             query.PrepareQuery();
             var select = query.Query.ParseSql().SelectStatement();
@@ -157,7 +158,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                                 .BeCallExpression(expectedFunction)
                                 .And.ItsParameter(0, p =>
                                     p.Should().BeFieldExpression()
-                                        .And.HaveFieldAlias(query.Entities[0].Alias)
+                                        .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                                         .And.HaveFieldName(category[0].Name)))
                .And.HaveResultsetItemAlias(0, "agg");
         }
@@ -180,7 +181,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             {
                 select.Should().HaveResultsetItemExpression(i, e =>
                         e.Should().BeFieldExpression()
-                         .And.HaveFieldAlias(query.Entities[0].Alias)
+                         .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                          .And.HaveFieldName(category[i].Name));
             }
         }
@@ -192,7 +193,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
 
-            query.AddExpressionToResultset("a+b", DbType.String, false, "custom");
+            query.AddToResultset(SqlExpr.Add(SqlExpr.Value("a", DbType.String), SqlExpr.Value("b", DbType.String)), "custom");
             query.AddToResultset(AggFn.Max, category[nameof(Category.CategoryName)], "max");
             query.AddToResultset(AggFn.Sum, category[nameof(Category.CategoryID)], "sum");
             query.AddToResultset(category);
@@ -240,7 +241,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             {
                 select.Should().HaveResultsetItemExpression(i, e =>
                         e.Should().BeFieldExpression()
-                                  .And.HaveFieldAlias(query.Entities[0].Alias)
+                                  .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                                   .And.HaveFieldName(category[i].Name));
             }
 
@@ -248,7 +249,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             {
                 select.Should().HaveResultsetItemExpression(s + i, e =>
                         e.Should().BeFieldExpression()
-                                  .And.HaveFieldAlias(query.Entities[1].Alias)
+                                  .And.HaveFieldAlias(select.Table(1).TableAlias().Value)
                                   .And.HaveFieldName(product[i].Name));
             }
         }
@@ -274,7 +275,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             {
                 select.Should().HaveResultsetItemExpression(i, e =>
                         e.Should().BeFieldExpression()
-                                  .And.HaveFieldAlias(query.Entities[0].Alias)
+                                  .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                                   .And.HaveFieldName(category[i].Name));
             }
 
@@ -282,7 +283,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             {
                 select.Should().HaveResultsetItemExpression(s + i, e =>
                         e.Should().BeFieldExpression()
-                                  .And.HaveFieldAlias(query.Entities[1].Alias)
+                                  .And.HaveFieldAlias(select.Table(1).TableAlias().Value)
                                   .And.HaveFieldName(category[i].Name));
             }
         }
@@ -307,12 +308,12 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
                 .And.HaveResultsetItemExpression(0, e =>
                         e.Should().BeFieldExpression()
-                            .And.HaveFieldAlias(query.Entities[0].Alias)
+                            .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                             .And.HaveFieldName(category[0].Name))
 
                 .And.HaveResultsetItemExpression(1, e =>
                         e.Should().BeFieldExpression()
-                            .And.HaveFieldAlias(query.Entities[1].Alias)
+                            .And.HaveFieldAlias(select.Table(1).TableAlias().Value)
                             .And.HaveFieldName(product[0].Name));
         }
 
@@ -338,17 +339,17 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
                .And.HaveResultsetItemExpression(0, e =>
                        e.Should().BeFieldExpression()
-                           .And.HaveFieldAlias(query.Entities[0].Alias)
+                           .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                            .And.HaveFieldName(category[0].Name))
 
                .And.HaveResultsetItemExpression(1, e =>
                        e.Should().BeFieldExpression()
-                           .And.HaveFieldAlias(query.Entities[1].Alias)
+                           .And.HaveFieldAlias(select.Table(1).TableAlias().Value)
                            .And.HaveFieldName(product[0].Name))
 
                .And.HaveResultsetItemExpression(2, e =>
                        e.Should().BeFieldExpression()
-                           .And.HaveFieldAlias(query.Entities[2].Alias)
+                           .And.HaveFieldAlias(select.Table(2).TableAlias().Value)
                            .And.HaveFieldName(product[1].Name));
         }
 
@@ -408,8 +409,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             categoryAlias.Should().NotBe(productAlias);
 
-            categoryAlias.Should().Be(query.Entities[0].Alias);
-            productAlias.Should().Be(query.Entities[1].Alias);
+            categoryAlias.Should().Be(query.SourceName(0));
+            productAlias.Should().Be(query.SourceName(1));
         }
 
         [Fact]
@@ -483,11 +484,11 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             expr.Should().BeOpExpression("EQ_OP")
                 .And.ItsParameter(0, p =>
                     p.Should().BeFieldExpression()
-                        .And.HaveFieldAlias(query.Entities[1].Alias)
+                        .And.HaveFieldAlias(select.Table(1).TableAlias().Value)
                         .And.HaveFieldName(category.PrimaryKey.Name))
                 .And.ItsParameter(1, p =>
                     p.Should().BeFieldExpression()
-                        .And.HaveFieldAlias(query.Entities[0].Alias)
+                        .And.HaveFieldAlias(select.Table(0).TableAlias().Value)
                         .And.HaveFieldName(product[nameof(Product.Category)].Name));
         }
 
@@ -522,9 +523,9 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             expr.Should().BeOpExpression("EQ_OP")
                 .And.ItsParameter(0, p =>
-                    p.Should().BeFieldExpression(query.Entities[1].Alias, product[nameof(Product.Category)].Name))
+                    p.Should().BeFieldExpression(select.Table(1).TableAlias().Value, product[nameof(Product.Category)].Name))
                 .And.ItsParameter(1, p =>
-                    p.Should().BeFieldExpression(query.Entities[0].Alias, category.PrimaryKey.Name));
+                    p.Should().BeFieldExpression(select.Table(0).TableAlias().Value, category.PrimaryKey.Name));
         }
 
         [Theory]
@@ -560,7 +561,6 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
 
             var query = connection.GetSelectQueryBuilder(product);
 
-            var obe = query.Entities[0];
 
             var qbe = query.AddTable(category, false);
 
@@ -592,13 +592,13 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
                 .And.ItsParameter(0, p =>
                 {
                     p.Should().BeOpExpression("EQ_OP")
-                        .And.ItsParameter(0, p => p.Should().BeFieldExpression(obe.Alias, product[nameof(Product.ProductName)].Name))
-                        .And.ItsParameter(1, p => p.Should().BeFieldExpression(qbe.Alias, category[nameof(Category.CategoryName)].Name));
+                        .And.ItsParameter(0, p => p.Should().BeFieldExpression(select.Table(0).TableAlias().Value, product[nameof(Product.ProductName)].Name))
+                        .And.ItsParameter(1, p => p.Should().BeFieldExpression(select.Table(1).TableAlias().Value, category[nameof(Category.CategoryName)].Name));
                 })
                 .And.ItsParameter(1, p =>
                 {
                     p.Should().BeOpExpression("GT_OP")
-                        .And.ItsParameter(0, p => p.Should().BeFieldExpression(qbe.Alias, category[nameof(Category.CategoryID)].Name))
+                        .And.ItsParameter(0, p => p.Should().BeFieldExpression(select.Table(1).TableAlias().Value, category[nameof(Category.CategoryID)].Name))
                         .And.ItsParameter(1, p => p.Should().BeConstant(10));
                 });
         }
@@ -690,11 +690,11 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
             query.AddToResultset(category[0]);
-            query.Where.Raw("TRUE");
+            query.Where.Expression(SqlExpr.Eq(SqlExpr.Number(1), SqlExpr.Number(1)));
             query.PrepareQuery();
             var select = query.Query.ParseSql().SelectStatement();
             select.Should().HaveWhereClause();
-            select.SelectWhere().ClauseCondition().Should().BeConstant(true);
+            select.SelectWhere().ClauseCondition().Should().BeOpExpression("EQ_OP");
         }
 
         [Fact]
@@ -726,7 +726,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             select.AllTables().Should().HaveCount(1);
             select.Table(0)
                 .Should().HaveTableName(category.Name)
-                .And.HaveTableAlias(query.Entities[0].Alias);
+                .And.HaveTableAlias(query.SourceName(0));
 
             var where = select.SelectWhere().ClauseCondition();
 
@@ -740,7 +740,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             subselect.AllTables().Should().HaveCount(1);
             subselect.Table(0)
                 .Should().HaveTableName(product.Name)
-                .And.HaveTableAlias(subquery.Entities[0].Alias);
+                .And.HaveTableAlias(query.Compiled.NameOf(subquery.Entities[0].Source));
 
             subselect.Should()
                 .HaveResultsetSize(1)
@@ -751,8 +751,8 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             where = subselect.SelectWhere().ClauseCondition();
 
             where.Should().BeOpExpression("EQ_OP")
-                .And.ItsParameter(0, p => p.Should().BeFieldExpression(subquery.Entities[0].Alias, product[nameof(Product.Category)].Name))
-                .And.ItsParameter(1, p => p.Should().BeFieldExpression(query.Entities[0].Alias, category.PrimaryKey.Name));
+                .And.ItsParameter(0, p => p.Should().BeFieldExpression(subselect.Table(0).TableAlias().Value, product[nameof(Product.Category)].Name))
+                .And.ItsParameter(1, p => p.Should().BeFieldExpression(select.Table(0).TableAlias().Value, category.PrimaryKey.Name));
         }
 
         [Fact]
@@ -774,11 +774,11 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var category = AllEntities.Get<Category>().TableDescriptor;
             var query = connection.GetSelectQueryBuilder(category);
             query.AddToResultset(category[0]);
-            query.Having.Raw("TRUE");
+            query.Having.Expression(SqlExpr.Eq(SqlExpr.Number(1), SqlExpr.Number(1)));
             query.PrepareQuery();
             var select = query.Query.ParseSql().SelectStatement();
             select.Should().HaveHavingClause();
-            select.SelectHaving().ClauseCondition().Should().BeConstant(true);
+            select.SelectHaving().ClauseCondition().Should().BeOpExpression("EQ_OP");
         }
 
         [Fact]
@@ -850,9 +850,9 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var select = query.Query.ParseSql().SelectStatement();
 
             select.Should().HaveSortOrder(3);
-            select.Should().HaveSortOrder(0, query.Entities[1].Alias, product[nameof(Product.ProductID)].Name, "ASC");
-            select.Should().HaveSortOrder(1, query.Entities[1].Alias, product[nameof(Product.ProductName)].Name, "ASC");
-            select.Should().HaveSortOrder(2, query.Entities[0].Alias, category[nameof(Category.CategoryName)].Name, "DESC");
+            select.Should().HaveSortOrder(0, select.Table(1).TableAlias().Value, product[nameof(Product.ProductID)].Name, "ASC");
+            select.Should().HaveSortOrder(1, select.Table(1).TableAlias().Value, product[nameof(Product.ProductName)].Name, "ASC");
+            select.Should().HaveSortOrder(2, select.Table(0).TableAlias().Value, category[nameof(Category.CategoryName)].Name, "DESC");
         }
 
         [Fact]
@@ -898,7 +898,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var select = query.Query.ParseSql().SelectStatement();
 
             select.Should().HaveGroupBy(1);
-            select.Should().HaveGroupBy(0, query.Entities[0].Alias, product[nameof(Product.ProductID)].Name);
+            select.Should().HaveGroupBy(0, select.Table(0).TableAlias().Value, product[nameof(Product.ProductID)].Name);
         }
 
         [Fact]
@@ -926,10 +926,10 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             var select = query.Query.ParseSql().SelectStatement();
 
             select.Should().HaveGroupBy(4);
-            select.Should().HaveGroupBy(0, query.Entities[0].Alias, product[nameof(Product.ProductName)].Name);
-            select.Should().HaveGroupBy(1, query.Entities[0].Alias, product[nameof(Product.ProductID)].Name);
-            select.Should().HaveGroupBy(2, query.Entities[0].Alias, product[nameof(Product.Supplier)].Name);
-            select.Should().HaveGroupBy(3, query.Entities[1].Alias, category[nameof(Category.CategoryName)].Name);
+            select.Should().HaveGroupBy(0, select.Table(0).TableAlias().Value, product[nameof(Product.ProductName)].Name);
+            select.Should().HaveGroupBy(1, select.Table(0).TableAlias().Value, product[nameof(Product.ProductID)].Name);
+            select.Should().HaveGroupBy(2, select.Table(0).TableAlias().Value, product[nameof(Product.Supplier)].Name);
+            select.Should().HaveGroupBy(3, select.Table(1).TableAlias().Value, category[nameof(Category.CategoryName)].Name);
         }
 
         public class TestHierarchicalSelectBuilder : HierarchicalSelectQueryBuilder

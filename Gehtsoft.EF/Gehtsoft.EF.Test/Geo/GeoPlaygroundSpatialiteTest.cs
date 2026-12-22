@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using Gehtsoft.EF.Db.SqlDb;
 using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Db.SqliteDb;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Entities.Geometry;
@@ -336,7 +337,7 @@ namespace Gehtsoft.EF.Test.Geo
             {
                 var b = connection.GetInsertQueryBuilder(states);
                 b.ReturnAutoincrement = false;
-                WrapGeo(connection, b, "shape");
+                WrapGeo(b, "shape");
                 using var q = connection.GetQuery(b);
                 q.BindParam("abbrev", s.Abbrev);
                 q.BindParam("name", s.Name);
@@ -351,7 +352,7 @@ namespace Gehtsoft.EF.Test.Geo
             {
                 var b = connection.GetInsertQueryBuilder(cities);
                 b.ReturnAutoincrement = false;
-                WrapGeo(connection, b, "extent", "center");
+                WrapGeo(b, "extent", "center");
                 using var q = connection.GetQuery(b);
                 q.BindParam("name", c.Name);
                 q.BindGeometryParam("extent", c.Extent);
@@ -363,7 +364,7 @@ namespace Gehtsoft.EF.Test.Geo
             {
                 var b = connection.GetInsertQueryBuilder(tracks);
                 b.ReturnAutoincrement = false;
-                WrapGeo(connection, b, "path");
+                WrapGeo(b, "path");
                 using var q = connection.GetQuery(b);
                 q.BindParam("name", t.Name);
                 q.BindGeometryParam("path", t.Path);
@@ -372,14 +373,11 @@ namespace Gehtsoft.EF.Test.Geo
         }
 
         // Wraps each named geometry column's bound WKB parameter in the dialect's constructor function.
-        private static void WrapGeo(SqlDbConnection connection, InsertQueryBuilder builder, params string[] columns)
+        private static void WrapGeo(InsertQueryBuilder builder, params string[] columns)
         {
-            var specifics = connection.GetLanguageSpecifics();
-            var exprs = new (string, string)[columns.Length];
-            for (int i = 0; i < columns.Length; i++)
-                exprs[i] = (columns[i], specifics.GeometryFunction(new GeoFunctionRequest(
-                    SqlGeoFunctionId.FromWkb, parameter: InsertQueryBuilder.ParameterToken, srid: GeoPlaygroundResources.Srid)));
-            builder.SetColumnValueExpressions(exprs);
+            foreach (var column in columns)
+                builder.SetColumnValue(column, SqlExpr.Geometry(
+                    SqlGeoFunctionId.FromWkb, SqlExpr.Parameter(column), srid: GeoPlaygroundResources.Srid));
         }
     }
 }

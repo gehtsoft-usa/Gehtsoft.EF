@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
 
@@ -17,32 +18,40 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public class SelectQueryBuilderResultsetItem
     {
         /// <summary>
-        /// The raw SQL expression
-        /// </summary>
-        public string Expression { get; internal set; }
-
-        /// <summary>
         /// Alias
         /// </summary>
-        public string Alias { get; internal set; }
+        public string Alias => Column.Name;
 
         /// <summary>
         /// The flag indicating whether the expression is an aggregate expression
         /// </summary>
-        public bool IsAggregate { get; internal set; }
+        public bool IsAggregate { get; }
 
         /// <summary>
         /// Column type.
         /// </summary>
-        public DbType DbType { get; internal set; }
+        public DbType DbType { get; }
 
-        internal SelectQueryBuilderResultsetItem(string expression, string alias, bool aggregate, DbType type)
+        internal SelectQueryBuilderResultsetItem(SqlExpr node, string alias, bool aggregate, DbType type)
+            : this(node, new SqlResultColumn(node, alias, type), aggregate, type)
         {
-            Expression = expression;
-            Alias = alias;
+        }
+
+        // the column given: one named after its source (an entity read)
+        internal SelectQueryBuilderResultsetItem(SqlExpr node, SqlResultColumn column, bool aggregate, DbType type)
+        {
+            Node = node;
             IsAggregate = aggregate;
             DbType = type;
+            Column = column;
         }
+
+        // The expression as a node of the model.
+        internal SqlExpr Node { get; }
+
+        // The column of the result this item is: one object for the life of the builder, in every
+        // statement built from it, so that a reader holds it and the compiled command gives its ordinal.
+        internal SqlResultColumn Column { get; }
     }
 
     /// <summary>
@@ -79,8 +88,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             return GetEnumerator();
         }
 
+        // the builder whose resultset this is: a change of a frozen builder throws
+        internal AQueryBuilder Owner { get; set; }
+
         internal void Add(SelectQueryBuilderResultsetItem item)
         {
+            Owner?.BeforeChange();
             if (item.IsAggregate)
                 AggregateCount++;
             mList.Add(item);
@@ -93,23 +106,20 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public class SelectQueryBuilderByItem
     {
         /// <summary>
-        /// The raw SQL expression.
-        /// </summary>
-        public string Expression { get; internal set; }
-
-        /// <summary>
         /// The sorting direction.
         ///
         /// The sorting direction is ignored for `GROUP BY` clause.
         /// </summary>
         public SortDir Direction { get; internal set; }
 
-        [DocgenIgnore]
-        public SelectQueryBuilderByItem(string expression, SortDir direction = SortDir.Asc)
+        internal SelectQueryBuilderByItem(SqlExpr node, SortDir direction = SortDir.Asc)
         {
-            Expression = expression;
+            Node = node;
             Direction = direction;
         }
+
+        // The expression as a node of the model.
+        internal SqlExpr Node { get; }
     }
 
     /// <summary>
@@ -131,8 +141,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <returns></returns>
         public SelectQueryBuilderByItem this[int index] => mList[index];
 
+        // the builder whose clause this is: a change of a frozen builder throws
+        internal AQueryBuilder Owner { get; set; }
+
         internal void Add(SelectQueryBuilderByItem item)
         {
+            Owner?.BeforeChange();
             mList.Add(item);
         }
 
@@ -156,12 +170,25 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     ///
     /// You can also use <see cref="SelectQueryTypeBinder"/> to bind the resultset of a select query to a runtime object.
     /// </summary>
-    public class SelectQueryBuilder : QueryWithWhereBuilder
+    public class SelectQueryBuilder : QueryWithWhereBuilder, ISqlColumnSource
     {
-        private const string ScalarInjectionMessage = "Query should not consists of string scalars";
         [DocgenIgnore]
         internal protected SelectQueryBuilder(SqlDbLanguageSpecifics specifics, TableDescriptor mainTable) : base(specifics, mainTable)
         {
+            mResultset.Owner = this;
+            mOrderBy.Owner = this;
+            mGroupBy.Owner = this;
+        }
+
+        // A select from the rows of another query: the query is the first source, as AddTable(query, None) adds it.
+        internal SelectQueryBuilder(SqlDbLanguageSpecifics specifics, AQueryBuilder source) : base(specifics)
+        {
+            if (source == null)
+                throw new ArgumentNullException(nameof(source));
+            mResultset.Owner = this;
+            mOrderBy.Owner = this;
+            mGroupBy.Owner = this;
+            AddTable(source, TableJoinType.None);
         }
 
         [DocgenIgnore]
@@ -175,7 +202,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// or by being reference via foreign key from this entity.
         ///
         /// If the automatic connection does not product the desired result, please use disable auto-connection
-        /// <see cref="QueryBuilderEntity.On"/> property of the returned object to configure the join condition.
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On.p81]On[/clink] property of the returned object to configure the join condition.
         /// </summary>
         /// <param name="table">The table descriptor</param>
         /// <param name="autoConnect">The flag indicating whether the table needs to be auto-connected to the existing tables</param>
@@ -186,23 +213,83 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         internal QueryBuilderEntity AddTable(TableDescriptor table, TableJoinType joinType) => base.AddTable(table, null, joinType, null, null);
 
         /// <summary>
+        /// Adds a query to FROM: a select, a union or a hierarchical select, as a derived table.
+        ///
+        /// The [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.Table.GdG]Table[/clink] of the entity returned
+        /// lists the result columns of the query, by the names the query gives them and their types; use them as the
+        /// columns of the entity, for example [c]select.AddToResultset(entity.Table["total"], entity)[/c] or
+        /// [c]entity.On.Property(entity.Table["id"], entity).Eq().Property(otherColumn)[/c]. Set the join condition with
+        /// [clink=Gehtsoft.EF.Db.SqlDb.QueryBuilder.QueryBuilderEntity.On.p81]On[/clink].
+        ///
+        /// The query is taken as it is now: a change of it afterwards throws, as for a subquery.
+        /// </summary>
+        /// <param name="query">The query; a builder that has no statement (a text-only builder) is not accepted.</param>
+        /// <param name="joinType">How the query is joined; `None` for a source of its own (no `ON`).</param>
+        /// <returns>The entity of the derived table.</returns>
+        public QueryBuilderEntity AddTable(AQueryBuilder query, TableJoinType joinType)
+        {
+            if (query == null)
+                throw new ArgumentNullException(nameof(query));
+            if (ReferenceEquals(query, this))
+                throw new ArgumentException("A query cannot be a source of its own", nameof(query));
+            if (query.EmbeddedStatement() == null)
+                throw new ArgumentException("The query has no statement to use as a source", nameof(query));
+            SqlQueryStatement statement = query.StatementToEmbed();
+            var columns = new TableDescriptor($"(query {Entities.Count})");
+            IReadOnlyList<SqlResultColumn> results = statement.ResultColumns;
+            for (int i = 0; i < results.Count; i++)
+                columns.Add(new TableDescriptor.ColumnInfo { Name = mSpecifics.Generator.ResultName(statement, i), DbType = results[i].DbType });
+            return AddSource(columns, alias => new SqlQuerySource(statement, alias), joinType);
+        }
+
+        /// <summary>
         /// The flag indicating that the query must return only distinct resultset rows.
         /// </summary>
-        public bool Distinct { get; set; } = false;
+        public bool Distinct
+        {
+            get => mDistinct;
+            set
+            {
+                BeforeChange();
+                mDistinct = value;
+            }
+        }
+
+        private bool mDistinct;
 
         /// <summary>
         /// The number of rows to skip from the beginning of matching recordset.
         ///
         /// If value is `0` no rows will be skipped.
         /// </summary>
-        public int Skip { get; set; } = 0;
+        public int Skip
+        {
+            get => mSkip;
+            set
+            {
+                BeforeChange();
+                mSkip = value;
+            }
+        }
+
+        private int mSkip;
 
         /// <summary>
         /// The maximum number of the first rows to return.
         ///
         /// If value is `0` all rows will be returned.
         /// </summary>
-        public int Limit { get; set; } = 0;
+        public int Limit
+        {
+            get => mLimit;
+            set
+            {
+                BeforeChange();
+                mLimit = value;
+            }
+        }
+
+        private int mLimit;
 
         protected SelectQueryBuilderResultset mResultset = new SelectQueryBuilderResultset();
 
@@ -221,31 +308,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <summary>
         /// Removes all elements from the query resultset.
         /// </summary>
-        public void ResetResultset() => mResultset = new SelectQueryBuilderResultset();
+        public void ResetResultset()
+        {
+            BeforeChange();
+            mResultset = new SelectQueryBuilderResultset { Owner = this };
+        }
 
         private int mColumnAlias = 0;
-
-        /// <summary>
-        /// Adds a raw SQL expression to the resultset.
-        /// </summary>
-        /// <param name="expression"></param>
-        /// <param name="type"></param>
-        /// <param name="isAggregate"></param>
-        /// <param name="alias"></param>
-        public virtual void AddExpressionToResultset(string expression, DbType type, bool isAggregate = false, string alias = null)
-        {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (expression.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(expression));
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
-            if (alias == null)
-                alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(expression, alias, isAggregate, type));
-        }
 
         /// <summary>
         /// Adds a column of the specified table to the resultset.
@@ -257,12 +326,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-            mResultset.Add(new SelectQueryBuilderResultsetItem(GetAlias(column, entity), alias, false, column.DbType));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity), alias, false, column.DbType));
         }
 
         /// <summary>
@@ -272,13 +336,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(TableDescriptor.ColumnInfo column, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
-            mResultset.Add(new SelectQueryBuilderResultsetItem(GetAlias(column, null), alias, false, column.DbType));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null), alias, false, column.DbType));
         }
 
         /// <summary>
@@ -292,15 +350,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(mSpecifics.GetAggFn(aggregate, GetAlias(column, entity)), alias, true, column.DbType));
+            SqlExpr node = ColumnNode(column, entity);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(Aggregate(aggregate, node), alias, true, column.DbType));
         }
 
         /// <summary>
@@ -311,15 +364,10 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(mSpecifics.GetAggFn(aggregate, GetAlias(column, null)), alias, true, column.DbType));
+            SqlExpr node = ColumnNode(column, null);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(Aggregate(aggregate, node), alias, true, column.DbType));
         }
 
         /// <summary>
@@ -331,16 +379,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(AggFn aggregate, string alias = null)
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
-
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
 
-            mResultset.Add(new SelectQueryBuilderResultsetItem(mSpecifics.GetAggFn(aggregate, null), alias, true, DbType.Int32));
+            if (aggregate != AggFn.Count)
+                throw new ArgumentException("Only COUNT is an aggregate without an argument", nameof(aggregate));
+            mResultset.Add(new SelectQueryBuilderResultsetItem(new SqlAggregate(AggFn.Count, null, false), alias, true, DbType.Int32));
         }
 
         /// <summary>
@@ -353,15 +397,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="aliasPrefix"></param>
         public virtual void AddToResultset(TableDescriptor table, QueryBuilderEntity entity, string aliasPrefix = "")
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (aliasPrefix.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(aliasPrefix));
-            }
-
             foreach (TableDescriptor.ColumnInfo column in table)
             {
-                mResultset.Add(new SelectQueryBuilderResultsetItem(GetAlias(column, entity), aliasPrefix + column.Name, false, column.DbType));
+                mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, entity), aliasPrefix + column.Name, false, column.DbType));
             }
         }
 
@@ -372,15 +410,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="aliasPrefix"></param>
         public virtual void AddToResultset(TableDescriptor table, string aliasPrefix = "")
         {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (aliasPrefix.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(aliasPrefix));
-            }
-
             foreach (TableDescriptor.ColumnInfo column in table)
             {
-                mResultset.Add(new SelectQueryBuilderResultsetItem(GetAlias(column, null), aliasPrefix + column.Name, false, column.DbType));
+                mResultset.Add(new SelectQueryBuilderResultsetItem(ColumnNode(column, null), aliasPrefix + column.Name, false, column.DbType));
             }
         }
 
@@ -392,19 +424,52 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="alias"></param>
         public virtual void AddToResultset(SelectQueryBuilder query, DbType type, string alias = null)
         {
-            if (string.IsNullOrEmpty(query.Query))
-                query.PrepareQuery();
+            // the query's statement is embedded, not its text; the query is prepared, as before
+            SqlQueryStatement statement = query.StatementToEmbed();
+            query.PrepareEmbedded(statement, string.IsNullOrEmpty(query.Query));
+            AddSubqueryToResultset(statement, type, alias);
+        }
 
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (query.Query.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(query));
+        /// <summary>
+        /// Adds an expression to the resultset.
+        ///
+        /// Build the expression with [clink=Gehtsoft.EF.Db.SqlDb.QueryModel.SqlExpr]SqlExpr[/clink].
+        /// The column has the type of the expression when it is known.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        /// <param name="alias">The name of the column; null to make one up.</param>
+        public void AddToResultset(SqlExpr expression, string alias = null)
+        {
+            if (expression == null)
+                throw new ArgumentNullException(nameof(expression));
+            AddNodeToResultset(expression, expression.DbType ?? DbType.Object, expression.HasAggregate, alias);
+        }
 
-                if (!string.IsNullOrEmpty(alias) && alias.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(alias));
-            }
+        /// <summary>
+        /// Adds an expression to the order specification.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        /// <param name="direction">The direction.</param>
+        public void AddOrderBy(SqlExpr expression, SortDir direction = SortDir.Asc)
+            => mOrderBy.Add(new SelectQueryBuilderByItem(expression ?? throw new ArgumentNullException(nameof(expression)), direction));
 
-            AddExpressionToResultset($"({query.Query})", type, false, alias);
+        /// <summary>
+        /// Adds an expression to the group specification.
+        /// </summary>
+        /// <param name="expression">The expression.</param>
+        public void AddGroupBy(SqlExpr expression)
+            => mGroupBy.Add(new SelectQueryBuilderByItem(expression ?? throw new ArgumentNullException(nameof(expression)), SortDir.Asc));
+
+        /// <summary>A subquery added to the resultset.</summary>
+        internal void AddSubqueryToResultset(SqlQueryStatement statement, DbType type, string alias)
+            => AddNodeToResultset(new SqlSubquery(statement), type, false, alias);
+
+        /// <summary>An expression of the model added to the resultset; an alias is made up when none is given.</summary>
+        internal void AddNodeToResultset(SqlExpr node, DbType type, bool isAggregate, string alias)
+        {
+            if (alias == null)
+                alias = $"column{++mColumnAlias}";
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, alias, isAggregate, type));
         }
 
         protected SelectQueryBuilderByItemCollection mOrderBy = new SelectQueryBuilderByItemCollection();
@@ -417,7 +482,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="direction"></param>
         public virtual void AddOrderBy(TableDescriptor.ColumnInfo column, SortDir direction = SortDir.Asc)
         {
-            mOrderBy.Add(new SelectQueryBuilderByItem(GetAlias(column, null), direction));
+            mOrderBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null), direction));
         }
 
         /// <summary>
@@ -430,7 +495,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="direction"></param>
         public virtual void AddOrderBy(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SortDir direction = SortDir.Asc)
         {
-            mOrderBy.Add(new SelectQueryBuilderByItem(GetAlias(column, entity), direction));
+            mOrderBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, entity), direction));
         }
 
         public bool HasOrderBy => mOrderBy.Count > 0;
@@ -444,33 +509,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="entity"></param>
         public virtual void AddGroupBy(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
-            mGroupBy.Add(new SelectQueryBuilderByItem(GetAlias(column, entity), SortDir.Asc));
-        }
-
-        /// <summary>
-        /// Adds raw SQL expression to the order.
-        /// </summary>
-        /// <param name="expression"></param>
-        /// <param name="direction"></param>
-        protected internal void AddOrderByExpr(string expression, SortDir direction = SortDir.Asc)
-        {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (expression.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(expression));
-            }
-            mOrderBy.Add(new SelectQueryBuilderByItem(expression, direction));
-        }
-
-        protected internal void AddGroupByExpr(string expression)
-        {
-            if (!SuppressScalarProtection && SqlInjectionProtectionPolicy.Instance.ProtectFromScalarsInQueries)
-            {
-                if (expression.ContainsScalar())
-                    throw new ArgumentException(ScalarInjectionMessage, nameof(expression));
-            }
-
-            mGroupBy.Add(new SelectQueryBuilderByItem(expression, SortDir.Asc));
+            mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, entity), SortDir.Asc));
         }
 
         /// <summary>
@@ -479,15 +518,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="column"></param>
         public virtual void AddGroupBy(TableDescriptor.ColumnInfo column)
         {
-            mGroupBy.Add(new SelectQueryBuilderByItem(GetAlias(column, null), SortDir.Asc));
+            mGroupBy.Add(new SelectQueryBuilderByItem(ColumnNode(column, null), SortDir.Asc));
         }
 
-        // The JSON extraction is a framework-generated expression containing a quoted path literal,
-        // so these bypass the raw-scalar guard. All of them render the value through the same
-        // SqlDbLanguageSpecifics.JsonExtract, so the resultset / order-by / group-by expressions are
-        // byte-identical for the same (column, path, type) — which is what GROUP BY matching needs.
-        private string JsonExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
-            => mSpecifics.JsonExtract(GetAlias(column, entity), jsonPath, type, false);
+        // The JSON extraction is a node (the path is validated). The resultset, order-by and group-by
+        // build it here, so the expressions are equal for the same (column, path, type) — which is what
+        // GROUP BY matching needs. A dialect without JSON throws here.
+        private SqlExpr JsonExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type)
+        {
+            SqlExpr node = ColumnNode(column, entity);
+            mSpecifics.RequireJson();
+            return new SqlJsonValue(node, jsonPath, type);
+        }
 
         /// <summary>
         /// Adds the value at a JSON path inside a JSON column of the specified table to the resultset.
@@ -499,14 +541,32 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             mResultset.Add(new SelectQueryBuilderResultsetItem(JsonExpr(column, entity, jsonPath, type), alias, false, type));
         }
 
-        // A geometry value/scalar expression is framework-generated (some dialects carry a quoted
-        // literal), so it bypasses the raw-scalar guard, mirroring the JSON entry points above.
+        // A geometry value expression is a node, like the JSON entry points above.
         // GeometryValueForm.Native selects the raw column (a server-side operand); Wkb wraps it in the
         // dialect's WKB output function so a portable byte[] comes back.
-        private string GeometryValueExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, GeometryValueForm form)
-            => form == GeometryValueForm.Native
-                ? GetAlias(column, entity)
-                : mSpecifics.GeometryFunction(new GeoFunctionRequest(SqlGeoFunctionId.AsBinary, GetAlias(column, entity)));
+        private SqlExpr GeometryValueExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, GeometryValueForm form)
+        {
+            SqlExpr node = ColumnNode(column, entity);
+            if (form == GeometryValueForm.Native)
+                return node;
+            mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.AsBinary);
+            return new SqlGeoFunction(SqlGeoFunctionId.AsBinary, a: node);
+        }
+
+        // The column of an entity read, named after its source (<source>_<column>): the name is
+        // the source's, not a text made of its alias.
+        internal void AddToResultsetNamedAfterSource(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            SqlExpr node = ColumnNode(column, entity);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, SqlResultColumn.NamedAfter(node, entity.Source, column.Name, column.DbType), false, column.DbType));
+        }
+
+        // The geometry column of an entity read, as AddGeometryValueToResultset with its WKB form, named after its source.
+        internal void AddGeometryValueNamedAfterSource(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
+        {
+            SqlExpr node = GeometryValueExpr(column, entity, GeometryValueForm.Wkb);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(node, SqlResultColumn.NamedAfter(node, entity.Source, column.Name, DbType.Binary), false, DbType.Binary));
+        }
 
         /// <summary>
         /// Adds a geometry column of the specified table to the resultset. With
@@ -526,21 +586,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         /// <summary>
-        /// Adds a geometry column of the first table in the query to the resultset (see the table-qualified
-        /// overload for the <paramref name="form"/> semantics).
+        /// Adds a geometry column of the first table in the query to the resultset.
+        ///
+        /// See the table-qualified overload for the meaning of the form.
         /// </summary>
         public virtual void AddGeometryValueToResultset(TableDescriptor.ColumnInfo column, string alias = null, GeometryValueForm form = GeometryValueForm.Wkb)
             => AddGeometryValueToResultset(column, null, alias, form);
-
-        // Adds a pre-built expression (already produced by the JSON translation) to the resultset,
-        // bypassing the scalar-literal guard - a JSON extraction carries a quoted path literal that the
-        // guard would otherwise reject. Used by the LINQ JSON projection path.
-        internal void AddRawJsonExpressionToResultset(string expression, bool aggregate, DbType type, string alias)
-        {
-            if (alias == null)
-                alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(expression, alias, aggregate, type));
-        }
 
         /// <summary>
         /// Adds the value at a JSON path inside a JSON column of the first table in the query to the resultset.
@@ -549,19 +600,18 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddJsonValueToResultset(column, null, jsonPath, type, alias);
 
         /// <summary>
-        /// Adds the value at a JSON path inside a JSON column of the specified table, aggregated with
-        /// the specified function, to the resultset.
+        /// Adds the value at a JSON path inside a JSON column of the specified table, aggregated with the specified function, to the resultset.
         /// </summary>
         public virtual void AddJsonValueToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string jsonPath, DbType type, string alias = null)
         {
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(mSpecifics.GetAggFn(aggregate, JsonExpr(column, entity, jsonPath, type)), alias, true, type));
+            SqlExpr node = JsonExpr(column, entity, jsonPath, type);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(Aggregate(aggregate, node), alias, true, type));
         }
 
         /// <summary>
-        /// Adds the value at a JSON path inside a JSON column of the first table in the query,
-        /// aggregated with the specified function, to the resultset.
+        /// Adds the value at a JSON path inside a JSON column of the first table in the query, aggregated with the specified function, to the resultset.
         /// </summary>
         public virtual void AddJsonValueToResultset(AggFn aggregate, TableDescriptor.ColumnInfo column, string jsonPath, DbType type, string alias = null)
             => AddJsonValueToResultset(aggregate, column, null, jsonPath, type, alias);
@@ -590,23 +640,27 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void AddJsonValueToGroupBy(TableDescriptor.ColumnInfo column, string jsonPath, DbType type)
             => AddJsonValueToGroupBy(column, null, jsonPath, type);
 
-        // A geometry scalar (measurement or accessor) is a framework-generated expression, so it bypasses
-        // the raw-scalar guard. All of resultset / order-by / group-by render through this one method, so
-        // the same (column, op, parameter, tolerance) produces a byte-identical expression - which GROUP BY
+        // A geometry scalar (measurement or accessor) is a node. All of resultset / order-by / group-by
+        // build it through this one method, so the same (column, op, parameter, tolerance) gives an equal expression - which GROUP BY
         // matching needs. When parameterName is given (a binary op like Distance), the other geometry is a
         // WKB parameter wrapped in the dialect constructor; bind it as a byte[].
-        private string GeometryScalarExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SqlGeoFunctionId op, string parameterName, double tolerance)
+        private SqlExpr GeometryScalarExpr(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SqlGeoFunctionId op, string parameterName, double tolerance)
         {
-            string b = parameterName == null ? null : mSpecifics.GeometryFunction(new GeoFunctionRequest(
-                SqlGeoFunctionId.FromWkb, parameter: mSpecifics.ParameterInQueryPrefix + parameterName, srid: column.Geometry.Srid));
-            return mSpecifics.GeometryFunction(new GeoFunctionRequest(op, a: GetAlias(column, entity), b: b, tolerance: tolerance));
+            SqlExpr node = ColumnNode(column, entity);
+            if (parameterName != null)
+                mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);
+            mSpecifics.RequireGeometryFunction(op);
+            SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb,
+                parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
+            return new SqlGeoFunction(op, a: node, b: wkb, tolerance: tolerance);
         }
 
         /// <summary>
-        /// Adds a geometry scalar (measurement or accessor - area, length, distance, X, Y, ...) over a
-        /// geometry column of the specified table to the resultset, projected as an ordinary value. For a
-        /// binary measurement (<see cref="SqlGeoFunctionId.Distance"/>) pass <paramref name="parameterName"/>
-        /// for the second geometry (a WKB <c>byte[]</c> parameter); leave it null for a unary scalar.
+        /// Adds a geometry scalar (a measurement or an accessor) over a geometry column of the specified table to the resultset.
+        ///
+        /// The scalar (area, length, distance, X, Y and so on) is projected as an ordinary value. For a binary
+        /// measurement ([c]SqlGeoFunctionId.Distance[/c]) pass the name of the parameter of the second geometry
+        /// (a WKB [c]byte[][/c] parameter); leave it null for a unary scalar.
         /// </summary>
         public virtual void AddGeometryScalarToResultset(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, DbType type, string alias = null, string parameterName = null, double tolerance = 0)
         {
@@ -622,14 +676,16 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddGeometryScalarToResultset(op, column, null, type, alias, parameterName, tolerance);
 
         /// <summary>
-        /// Adds a geometry scalar over a geometry column of the specified table, aggregated with the
-        /// specified function, to the resultset (for example <c>AVG(Area(col))</c>).
+        /// Adds a geometry scalar over a geometry column of the specified table, aggregated with the specified function, to the resultset.
+        ///
+        /// For example [c]AVG(Area(col))[/c].
         /// </summary>
         public virtual void AddGeometryScalarToResultset(AggFn aggregate, SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, DbType type, string alias = null, string parameterName = null, double tolerance = 0)
         {
             if (alias == null)
                 alias = $"column{++mColumnAlias}";
-            mResultset.Add(new SelectQueryBuilderResultsetItem(mSpecifics.GetAggFn(aggregate, GeometryScalarExpr(column, entity, op, parameterName, tolerance)), alias, true, type));
+            SqlExpr node = GeometryScalarExpr(column, entity, op, parameterName, tolerance);
+            mResultset.Add(new SelectQueryBuilderResultsetItem(Aggregate(aggregate, node), alias, true, type));
         }
 
         /// <summary>
@@ -639,8 +695,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddGeometryScalarToResultset(aggregate, op, column, null, type, alias, parameterName, tolerance);
 
         /// <summary>
-        /// Orders the query by a geometry scalar over a geometry column of the specified table (for example
-        /// order-by-distance for a nearest-neighbour query).
+        /// Orders the query by a geometry scalar over a geometry column of the specified table.
+        ///
+        /// For example, the order by distance of a nearest-neighbour query.
         /// </summary>
         public virtual void AddGeometryScalarToOrderBy(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, SortDir direction = SortDir.Asc, string parameterName = null, double tolerance = 0)
             => mOrderBy.Add(new SelectQueryBuilderByItem(GeometryScalarExpr(column, entity, op, parameterName, tolerance), direction));
@@ -652,8 +709,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             => AddGeometryScalarToOrderBy(op, column, null, direction, parameterName, tolerance);
 
         /// <summary>
-        /// Groups the query by a geometry scalar over a geometry column of the specified table. The
-        /// grouping expression is byte-identical to the same scalar added to the resultset.
+        /// Groups the query by a geometry scalar over a geometry column of the specified table.
+        ///
+        /// The grouping expression is the same as the same scalar added to the resultset.
         /// </summary>
         public virtual void AddGeometryScalarToGroupBy(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, QueryBuilderEntity entity, string parameterName = null, double tolerance = 0)
             => mGroupBy.Add(new SelectQueryBuilderByItem(GeometryScalarExpr(column, entity, op, parameterName, tolerance), SortDir.Asc));
@@ -664,216 +722,95 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public virtual void AddGeometryScalarToGroupBy(SqlGeoFunctionId op, TableDescriptor.ColumnInfo column, string parameterName = null, double tolerance = 0)
             => AddGeometryScalarToGroupBy(op, column, null, parameterName, tolerance);
 
-        // Adds a pre-built JSON extraction (from the LINQ translation) to ORDER BY / GROUP BY, bypassing
-        // the scalar-literal guard (a JSON extraction carries a quoted path).
-        internal void AddRawJsonExpressionToOrderBy(string expression, SortDir direction)
-            => mOrderBy.Add(new SelectQueryBuilderByItem(expression, direction));
-
-        internal void AddRawJsonExpressionToGroupBy(string expression)
-            => mGroupBy.Add(new SelectQueryBuilderByItem(expression, SortDir.Asc));
+        internal override SqlQueryStatement EmbeddedStatement() => BuildStatement(true);
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            StringBuilder query = PrepareSelectQueryCore();
-
-            if (Limit > 0 && Skip > 0)
-                query.Append(" LIMIT ").Append(Limit).Append(" OFFSET ").Append(Skip).Append(' ');
-            else if (Limit > 0)
-                query.Append(" LIMIT ").Append(Limit).Append(' ');
-            else if (Skip > 0)
-            {
-                if (mSpecifics.SelectRequiresLimitWhenOffsetIsSet)
-                    query.Append(" LIMIT ").Append(1000000).Append(" OFFSET ").Append(Skip).Append(' ');
-                else
-                    query.Append(" OFFSET ").Append(Skip).Append(' ');
-            }
-
-            mQuery = query.ToString();
+            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), options);
+            mQuery = command.Text;
+            Compiled = command;
         }
 
+        /// <summary>The query without paging (the dialect builders that page by themselves start from it).</summary>
         [DocgenIgnore]
-        public virtual StringBuilder PrepareSelectQueryCore()
+        public virtual StringBuilder PrepareSelectQueryCore() =>
+            new StringBuilder(mSpecifics.Generator.Compile(BuildStatement(false), SqlCompileOptions.Facade).Text);
+
+        /// <summary>
+        /// The statement of the model the builder describes. Built anew on each call from the
+        /// builder's state; it shares the sources of the builder, so each statement built names them the same.
+        /// </summary>
+        internal SqlSelect BuildStatement(bool paging)
         {
-            StringBuilder query = new StringBuilder();
-
-            query.Append("SELECT ");
-            query.Append(BuildResultset());
-
-            query.Append(" FROM ");
-            query.Append(BuildFrom());
-
-            Where.SetCurrentSignleConditionBuilder(null);
-            if (!Where.IsEmpty)
+            var select = new SqlSelect { Marks = Marks };
+            for (int i = 0; i < mEntities.Count; i++)
             {
-                query.Append(" WHERE ");
-                query.Append(Where);
+                QueryBuilderEntity entity = mEntities[i];
+                bool join = i > 0 && entity.JoinType != TableJoinType.None;
+                select.From.Add(new SqlFromItem(entity.Source, join ? entity.JoinType : TableJoinType.None, join ? entity.On.Expression : null));
             }
-
-            if (mGroupBy.Count > 0)
-                query.Append(BuildGroupBy());
-
-            Having.SetCurrentSignleConditionBuilder(null);
-            if (!Having.IsEmpty)
+            foreach (SelectQueryBuilderResultsetItem item in mResultset)
+                select.Columns.Add(item.Column);
+            // as before: DISTINCT only with a resultset
+            select.Distinct = Distinct && mResultset.Count > 0;
+            select.Where = Where.Expression;
+            foreach (SelectQueryBuilderByItem item in mGroupBy)
+                select.GroupBy.Add(item.Node);
+            select.Having = Having.Expression;
+            foreach (SelectQueryBuilderByItem item in mOrderBy)
+                select.OrderBy.Add(new SqlOrderItem(item.Node, item.Direction));
+            if (paging)
             {
-                query.Append(" HAVING ");
-                query.Append(Having);
+                select.Skip = Skip;
+                select.Limit = Limit;
             }
-
-            if (mOrderBy.Count > 0)
-                query.Append(BuildOrderBy());
-
-            return query;
+            return select;
         }
 
         internal SelectQueryBuilderResultsetItem ResultColumn(int index) => mResultset[index];
 
-        protected virtual StringBuilder BuildResultset()
+        // A column of a table of the query: a reference to its source. A column of a table of another query (a
+        // correlated column) is a reference to that table's source too, so that it keeps its own name as a result
+        // column (no generated AS), as before. A table that is in neither throws.
+        private SqlExpr ColumnNode(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
-            StringBuilder rs = new StringBuilder();
-
-            if (mResultset.Count == 0)
-            {
-                rs.Append(" * ");
-                return rs;
-            }
-
-            if (Distinct)
-                rs.Append(" DISTINCT ");
-            bool first = true;
-
-            foreach (SelectQueryBuilderResultsetItem item in mResultset)
-            {
-                if (first)
-                    first = false;
-                else
-                    rs.Append(", ");
-                rs.Append(item.Expression);
-                if (item.Alias != null)
-                {
-                    rs.Append(" AS ");
-                    rs.Append(item.Alias);
-                }
-            }
-            return rs;
+            SqlExpr reference = ((ISqlColumnSource)this).ColumnReference(column, entity);
+            if (reference != null)
+                return reference;
+            if (entity?.Source != null)
+                return entity.Reference(column);
+            throw new EfSqlException(EfExceptionCode.NoTableInQuery);
         }
 
-        protected virtual StringBuilder BuildFrom()
+        internal override void CheckInQuery(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
-            StringBuilder from = new StringBuilder();
-            bool first = true;
-            foreach (QueryBuilderEntity entity in mEntities)
-            {
-                if (first)
-                    first = false;
-                else
-                {
-                    switch (entity.JoinType)
-                    {
-                        case TableJoinType.None:
-                            from.Append(", ");
-                            break;
-
-                        case TableJoinType.Inner:
-                            from.Append(" INNER JOIN ");
-                            break;
-
-                        case TableJoinType.Left:
-                            from.Append(" LEFT JOIN ");
-                            break;
-
-                        // for RIGHT and FULL OUTER joins, a plain INNER JOIN instead would silently lose the unmatched rows
-
-                        case TableJoinType.Right:
-                            if (!mSpecifics.RightJoinSupported)
-                                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-                            from.Append(" RIGHT JOIN ");
-                            break;
-
-                        case TableJoinType.Outer:
-                            if (!mSpecifics.OuterJoinSupported)
-                                throw new EfSqlException(EfExceptionCode.FeatureNotSupported);
-                            from.Append(" FULL OUTER JOIN ");
-                            break;
-                    }
-                }
-                from.Append(entity.Table.Name);
-                from.Append(' ').Append(mSpecifics.TableAliasInSelect).Append(' ');
-                from.Append(entity.Alias);
-                if (entity.JoinType != TableJoinType.None)
-                {
-                    from.Append(" ON ");
-                    from.Append(entity.On.ToString());
-                }
-            }
-            return from;
+            if (entity != null)
+                return;
+            foreach (QueryBuilderEntity candidate in mEntities)
+                if (candidate.Table == column.Table)
+                    return;
+            throw new EfSqlException(EfExceptionCode.NoTableInQuery);
         }
 
-        protected virtual StringBuilder BuildOrderBy()
+        private static SqlExpr Aggregate(AggFn aggregate, SqlExpr node) =>
+            aggregate == AggFn.None ? node : new SqlAggregate(aggregate, node, aggregate == AggFn.Count);
+
+        SqlExpr ISqlColumnSource.ColumnReference(TableDescriptor.ColumnInfo column, QueryBuilderEntity entity)
         {
-            StringBuilder by = new StringBuilder();
-            if (mOrderBy.Count > 0)
+            if (entity == null)
             {
-                by.Append(" ORDER BY ");
-                bool first = true;
-                foreach (SelectQueryBuilderByItem item in mOrderBy)
-                {
-                    if (first)
-                        first = false;
-                    else
-                        by.Append(", ");
-                    by.Append(item.Expression);
-                    if (item.Direction == SortDir.Desc)
-                        by.Append(" DESC");
-                }
+                foreach (QueryBuilderEntity candidate in mEntities)
+                    if (candidate.Table == column.Table)
+                        return candidate.Reference(column);
+                return null;
             }
-            return by;
-        }
-
-        protected virtual StringBuilder BuildGroupBy()
-        {
-            if (mSpecifics.AllNonAggregatesInGroupBy && mResultset.AggregateCount > 0)
-            {
-                if (mResultset.Count - mResultset.AggregateCount != mGroupBy.Count)
-                {
-                    foreach (SelectQueryBuilderResultsetItem item in mResultset)
-                    {
-                        if (!item.IsAggregate)
-                        {
-                            bool found = false;
-                            foreach (SelectQueryBuilderByItem item1 in mGroupBy)
-                            {
-                                if (item1.Expression == item.Expression)
-                                {
-                                    found = true;
-                                    break;
-                                }
-                            }
-                            if (!found)
-                            {
-                                mGroupBy.Add(new SelectQueryBuilderByItem(item.Expression));
-                            }
-                        }
-                    }
-                }
-            }
-
-            StringBuilder by = new StringBuilder();
-
-            if (mGroupBy.Count > 0)
-            {
-                by.Append(" GROUP BY ");
-                bool first = true;
-                foreach (SelectQueryBuilderByItem item in mGroupBy)
-                {
-                    if (first)
-                        first = false;
-                    else
-                        by.Append(", ");
-                    by.Append(item.Expression);
-                }
-            }
-            return by;
+            foreach (QueryBuilderEntity candidate in mEntities)
+                if (candidate == entity)
+                    return candidate.Reference(column);
+            return null;
         }
 
         protected string mQuery;
@@ -884,30 +821,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             get { return mQuery; }
         }
 
-        /// <summary>
-        /// Returns the alias of the specified column of the specified table in the query.
-        /// </summary>
-        /// <param name="columnInfo"></param>
-        /// <param name="queryEntity"></param>
-        /// <returns></returns>
-        public override string GetAlias(TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity queryEntity)
-        {
-            if (queryEntity == null)
-            {
-                foreach (QueryBuilderEntity entity1 in mEntities)
-                    if (entity1.Table == columnInfo.Table)
-                    {
-                        queryEntity = entity1;
-                        break;
-                    }
-            }
-
-            if (queryEntity == null)
-                throw new EfSqlException(EfExceptionCode.NoTableInQuery);
-
-            return $"{queryEntity.Alias}.{columnInfo.Name}";
-        }
-
         protected TableDescriptor mQueryTableDescriptor;
 
         protected TableDescriptor GetTableDescriptor()
@@ -916,7 +829,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             {
                 if (Query == null)
                     PrepareQuery();
-                mQueryTableDescriptor = new TableDescriptor($"({Query})");
+                mQueryTableDescriptor = TableDescriptor.QueryResult();
                 foreach (SelectQueryBuilderResultsetItem item in mResultset)
                     mQueryTableDescriptor.Add(new TableDescriptor.ColumnInfo() { Name = item.Alias, DbType = item.DbType });
             }
@@ -929,126 +842,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public TableDescriptor QueryTableDescriptor => GetTableDescriptor();
     }
 
-    [ExcludeFromCodeCoverage]
-    [Obsolete("Use Having, Where and On properties of the query builder")]
-    [DocgenIgnore]
-    public static class SelectQueryWithWhereBuilderBackwardCompatibilityExtension
-    {
-        [Obsolete("Upgrade your code to using query Having property")]
-        internal static void AddHavingP(this SelectQueryBuilder builder, string leftSide, CmpOp cmpOp, string rightSide) => builder.Having.Add(LogOp.And, leftSide, cmpOp, rightSide);
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        internal static void AddHavingP(this SelectQueryBuilder builder, LogOp logOp, string leftSide, CmpOp cmpOp, string rightSide) => builder.Having.Add(logOp, leftSide, cmpOp, rightSide);
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(logOp, builder.Having.PropertyName(entity, columnInfo), cmpOp, builder.Having.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string[] parameterNames)
-            => builder.Having.Add(logOp, builder.Having.PropertyName(entity, columnInfo), cmpOp, builder.Having.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Having.Add(logOp, builder.Having.PropertyName(entity, columnInfo), cmpOp, builder.Having.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(logOp, builder.Having.PropertyName(aggFn, entity, columnInfo), cmpOp, builder.Having.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string[] parameterNames)
-            => builder.Having.Add(logOp, builder.Having.PropertyName(aggFn, entity, columnInfo), cmpOp, builder.Having.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Having.Add(logOp, builder.Having.PropertyName(aggFn, entity, columnInfo), cmpOp, builder.Having.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Having.Add(logOp, null, cmpOp, builder.Having.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, LogOp logOp, SelectQueryBuilderResultsetItem rsItem, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(logOp, rsItem.Expression, cmpOp, builder.Having.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static OpBracket AddHavingGroup(this SelectQueryBuilder builder, LogOp logOp) => builder.Having.AddGroup(logOp);
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(LogOp.And, builder.Having.PropertyName(entity, columnInfo), cmpOp, builder.Having.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string[] parameterNames)
-            => builder.Having.Add(LogOp.And, builder.Having.PropertyName(entity, columnInfo), cmpOp, builder.Having.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Having.Add(LogOp.And, builder.Having.PropertyName(entity, columnInfo), cmpOp, builder.Having.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(LogOp.And, builder.Having.PropertyName(aggFn, entity, columnInfo), cmpOp, builder.Having.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, string[] parameterNames)
-            => builder.Having.Add(LogOp.And, builder.Having.PropertyName(aggFn, entity, columnInfo), cmpOp, builder.Having.ParameterList(parameterNames));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, AggFn aggFn, TableDescriptor.ColumnInfo columnInfo, QueryBuilderEntity entity, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Having.Add(LogOp.And, builder.Having.PropertyName(aggFn, entity, columnInfo), cmpOp, builder.Having.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, CmpOp cmpOp, AQueryBuilder subquery)
-            => builder.Having.Add(LogOp.And, null, cmpOp, builder.Having.Query(subquery));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static void AddHaving(this SelectQueryBuilder builder, SelectQueryBuilderResultsetItem rsItem, CmpOp cmpOp, string parameterName = null)
-            => builder.Having.Add(LogOp.And, rsItem.Expression, cmpOp, builder.Having.ParameterName(parameterName));
-
-        [Obsolete("Upgrade your code to using query Having property")]
-        public static OpBracket AddHavingGroup(this SelectQueryBuilder builder) => builder.Having.AddGroup(LogOp.And);
-    }
-
-    /// <summary>
-    /// A builder for the group of the parameters.
-    ///
-    /// Use <see cref="SqlDbLanguageSpecifics.GetParameterGroupBuilder"/> to get an instance of this class.
-    /// </summary>
-    public class ParameterGroupQueryBuilder : AQueryBuilder
-    {
-        private readonly StringBuilder mList = new StringBuilder();
-        private readonly string mPrefix;
-
-        protected internal ParameterGroupQueryBuilder(SqlDbLanguageSpecifics specifics) : base(specifics)
-        {
-            mPrefix = mSpecifics.ParameterInQueryPrefix;
-        }
-
-        /// <summary>
-        /// Adds a parameter.
-        /// </summary>
-        /// <param name="parameter"></param>
-        public void AddParameter(string parameter)
-        {
-            if (mList.Length > 0)
-                mList.Append(", ");
-            if (!string.IsNullOrEmpty(mPrefix) &&
-                !parameter.StartsWith(mPrefix))
-                mList.Append(mPrefix);
-            mList.Append(parameter);
-        }
-
-        [DocgenIgnore]
-        public override void PrepareQuery()
-        {
-        }
-
-        [DocgenIgnore]
-        public override string Query => mList.ToString();
-    }
-
     /// <summary>
     /// The query builder for `UNION` query.
     ///
@@ -1058,7 +851,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     {
         private readonly List<Tuple<bool, SelectQueryBuilder>> mBuilders = new List<Tuple<bool, SelectQueryBuilder>>();
         private TableDescriptor mTableDescriptor;
-        private readonly List<SelectQueryBuilderByItem> mSortOrder = new List<SelectQueryBuilderByItem>();
+        // the result columns to order by, by name, and the direction
+        private readonly List<(string Name, SortDir Direction)> mSortOrder = new List<(string Name, SortDir Direction)>();
 
         protected virtual TableDescriptor GetTableDescriptor() => mTableDescriptor;
 
@@ -1094,6 +888,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             if (builder.HasOrderBy)
                 throw new ArgumentException("The query should not have ORDER BY clause, use UNION to order", nameof(builder));
 
+            BeforeChange();
             mBuilders.Add(new Tuple<bool, SelectQueryBuilder>(distinct, builder));
         }
 
@@ -1113,7 +908,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         {
             if (columnInfo.Table != mTableDescriptor)
                 throw new ArgumentException("Use resultset columns to define the sort order for UNION.", nameof(columnInfo));
-            mSortOrder.Add(new SelectQueryBuilderByItem(columnInfo.Name, direction));
+            BeforeChange();
+            mSortOrder.Add((columnInfo.Name, direction));
         }
 
         private string mQuery = null;
@@ -1123,39 +919,50 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
+        {
+            Compiled = mSpecifics.Generator.Compile(BuildStatement(), options);
+            mQuery = Compiled.Text;
+        }
+
+        internal override SqlQueryStatement EmbeddedStatement() => BuildStatement();
+
+        // the statement of the union holds the statements of its parts: a change of a part would be lost too
+        internal override void Freeze(string reason)
+        {
+            base.Freeze(reason);
+            foreach (Tuple<bool, SelectQueryBuilder> part in mBuilders)
+                part.Item2.Freeze(reason);
+        }
+
+        private SqlUnion BuildStatement()
         {
             if (mBuilders.Count < 2)
                 throw new InvalidOperationException("At least two select builders must be added to the query");
 
-            StringBuilder builder = new StringBuilder();
-
-            for (int i = 0; i < mBuilders.Count; i++)
+            // a union of the parts' statements, ordered by the columns of the first part
+            var union = new SqlUnion();
+            foreach (Tuple<bool, SelectQueryBuilder> part in mBuilders)
             {
-                if (i > 0)
-                {
-                    builder.Append(" UNION ");
-                    if (!mBuilders[i].Item1)
-                        builder.Append(" ALL ");
-                }
-                mBuilders[i].Item2.PrepareQuery();
-                builder.Append(mBuilders[i].Item2.Query);
+                // a part of an entity query ends its conditions first, as when it is embedded; a union used alone does not
+                // freeze its parts, so this is not StatementToEmbed
+                part.Item2.BeforeEmbed?.Invoke();
+                union.Parts.Add(new SqlUnionPart(part.Item2.BuildStatement(true), !part.Item1));
             }
-
-            if (mSortOrder.Count > 0)
+            SqlSelect first = union.Parts[0].Query;
+            foreach ((string Name, SortDir Direction) item in mSortOrder)
             {
-                builder.Append(" ORDER BY ");
-                for (int i = 0; i < mSortOrder.Count; i++)
-                {
-                    if (i > 0)
-                        builder.Append(", ");
-                    builder.Append(mSortOrder[i].Expression);
-                    if (mSortOrder[i].Direction == SortDir.Desc)
-                        builder.Append(" DESC");
-                }
+                SqlResultColumn column = null;
+                for (int i = 0; i < first.Columns.Count && column == null; i++)
+                    if (mSpecifics.Generator.ResultName(first, i) == item.Name)
+                        column = first.Columns[i];
+                if (column == null)
+                    throw new InvalidOperationException($"The union has no column {item.Name} to order by");
+                union.OrderBy.Add(new SqlUnionOrder(column, item.Direction));
             }
-
-            mQuery = builder.ToString();
+            return union;
         }
 
         [DocgenIgnore]

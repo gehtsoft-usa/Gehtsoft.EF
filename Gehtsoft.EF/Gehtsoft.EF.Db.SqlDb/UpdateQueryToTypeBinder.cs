@@ -388,10 +388,10 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <summary>
         /// Binds parameters and executes the query.
         /// </summary>
-        /// <param name="query"></param>
-        /// <param name="value"></param>
-        /// <param name="insert"></param>
-        public virtual void BindAndExecute(SqlDbQuery query, object value, bool? insert = null) =>
+        /// <param name="query">The query to execute.</param>
+        /// <param name="value">The object whose properties are bound.</param>
+        /// <param name="insert">Whether the query is an insert that hands back the key the database generates: the key is not bound, and is read back into the object after the execution.</param>
+        public virtual void BindAndExecute(SqlDbQuery query, object value, bool insert) =>
             BindAndExecuteCore(true, query, value, insert, null)
                 .ConfigureAwait(false)
                 .GetAwaiter()
@@ -400,22 +400,16 @@ namespace Gehtsoft.EF.Db.SqlDb
         /// <summary>
         /// Binds parameters and executes the query asynchronously.
         /// </summary>
-        /// <param name="query"></param>
-        /// <param name="value"></param>
-        /// <param name="insert"></param>
-        /// <param name="token"></param>
-        /// <returns></returns>
-        public virtual Task BindAndExecuteAsync(SqlDbQuery query, object value, bool? insert = null, CancellationToken? token = null) => BindAndExecuteCore(false, query, value, insert, token);
+        /// <param name="query">The query to execute.</param>
+        /// <param name="value">The object whose properties are bound.</param>
+        /// <param name="insert">Whether the query is an insert that hands back the key the database generates: the key is not bound, and is read back into the object after the execution.</param>
+        /// <param name="token">The cancellation token.</param>
+        /// <returns>The task of the execution.</returns>
+        public virtual Task BindAndExecuteAsync(SqlDbQuery query, object value, bool insert, CancellationToken? token = null) => BindAndExecuteCore(false, query, value, insert, token);
 
-        protected virtual async Task BindAndExecuteCore(bool sync, SqlDbQuery query, object value, bool? insert, CancellationToken? token)
+        protected virtual async Task BindAndExecuteCore(bool sync, SqlDbQuery query, object value, bool isInsert, CancellationToken? token)
         {
-            bool isInsert;
             var truncateController = UpdateQueryTruncationRules.Instance[query.Connection.Connection.ConnectionString];
-
-            if (insert == null)
-                isInsert = query.IsInsert;
-            else
-                isInsert = (bool)insert;
 
             foreach (UpdateQueryToTypeBinderRule rule in mRules)
             {
@@ -449,10 +443,14 @@ namespace Gehtsoft.EF.Db.SqlDb
             }
 
             bool executeNoData = true;
+            // how the key comes back: as the command says, for one a builder made; as the dialect does, for a text
+            bool keyAsParameter = query.Compiled != null && query.Compiled.GeneratedKey != QueryModel.SqlGeneratedKeyStyle.None
+                ? query.Compiled.GeneratedKey == QueryModel.SqlGeneratedKeyStyle.OutputParameter
+                : query.LanguageSpecifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter;
 
             if (isInsert && mAutoPkRule != null)
             {
-                if (query.LanguageSpecifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter)
+                if (keyAsParameter)
                     query.BindOutputParam(mAutoPkRule.ParameterName, mAutoPkRule.DbType);
                 else
                     executeNoData = false;
@@ -486,7 +484,7 @@ namespace Gehtsoft.EF.Db.SqlDb
             if (isInsert && mAutoPkRule != null)
             {
                 object v;
-                if (query.LanguageSpecifics.AutoincrementReturnedAs == SqlDbLanguageSpecifics.AutoincrementReturnStyle.Parameter)
+                if (keyAsParameter)
                 {
                     v = query.GetParamValue(mAutoPkRule.ParameterName, mAutoPkRule.PropertyInfo.PropertyType);
                 }

@@ -221,11 +221,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             mSelectQueryBuilder.AddToResultset(aggregate, item.Column, item.QueryEntity, alias);
         }
 
-        public void AddExpressionToResultset(string expression, bool isaggregate, DbType dbType, string alias)
-        {
-            mSelectQueryBuilder.AddExpressionToResultset(expression, dbType, isaggregate, alias);
-        }
-
         public void AddOrderBy(string propertyName, SortDir direction = SortDir.Asc)
         {
             if (!mItemIndex.TryGetValue(propertyName, out EntityQueryItem item))
@@ -272,20 +267,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
                 throw new EfSqlException(EfExceptionCode.ColumnNotFound, propertyName);
 
             mSelectQueryBuilder.AddGroupBy(item.Column, item.QueryEntity);
-        }
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        public void AddOrderByExpr(string expression, SortDir direction = SortDir.Asc)
-        {
-            mSelectQueryBuilder.AddOrderByExpr(expression, direction);
-        }
-
-        [DocgenIgnore]
-        [ExcludeFromCodeCoverage]
-        internal void AddGroupByExpr(string expression)
-        {
-            mSelectQueryBuilder.AddGroupByExpr(expression);
         }
 
         protected internal int ResultsetSize => mSelectQueryBuilder.Resultset.Count;
