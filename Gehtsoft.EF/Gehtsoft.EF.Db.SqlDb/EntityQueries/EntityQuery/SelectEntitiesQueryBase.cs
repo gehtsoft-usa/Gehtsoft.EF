@@ -1006,12 +1006,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <param name="type"></param>
         /// <param name="joinType"></param>
         /// <returns></returns>
-        public QueryBuilderEntity AddEntity(Type type, TableJoinType joinType)
-        {
-            QueryBuilderEntity r = mSelectBuilder.AddEntity(type, joinType);
-            r.SelectEntitiesQuery = this;
-            return r;
-        }
+        public QueryBuilderEntity AddEntity(Type type, TableJoinType joinType) => mSelectBuilder.AddEntity(type, joinType);
 
         /// <summary>
         /// Adds entity to the query and set a connection using a one operator comparison.
@@ -1046,7 +1041,6 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         public QueryBuilderEntity AddEntity(Type type, TableJoinType joinType, Type typeLeft, int occurrenceLeft, string propertyLeft, CmpOp op, Type typeRight, int occurrenceRight, string propertyRight)
         {
             var r = mSelectBuilder.AddEntity(type, joinType);
-            r.SelectEntitiesQuery = this;
 
             InQueryName referenceLeft = GetReference(typeLeft, occurrenceLeft, propertyLeft);
             if (referenceLeft == null)

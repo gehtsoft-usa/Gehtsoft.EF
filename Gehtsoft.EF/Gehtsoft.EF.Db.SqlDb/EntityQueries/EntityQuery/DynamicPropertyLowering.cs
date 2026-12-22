@@ -9,7 +9,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 {
     /// <summary>
     /// Lowers the dynamic-property references of a statement (DESIGN.md §7.1, Phase 5): it returns a statement without
-    /// them and never changes its input. The generator calls it first for a statement its builder marked
+    /// them and never changes its input. The references name it to the generator, which calls it first for a statement its builder marked
     /// (<see cref="SqlStatement.NeedsLowering"/>); a nested statement is lowered when it is rendered, by its own mark.
     /// </summary>
     /// <remarks>
@@ -25,8 +25,19 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
     /// The lowered statement shares every node of its input that does not change: the sources, the value nodes and the
     /// result columns that do not read a property; a column that does is a copy linked to the input's column.
     /// </remarks>
-    internal static class DynamicPropertyLowering
+    internal sealed class DynamicPropertyLowering : ISqlLowering
     {
+        /// <summary>The pass the references name (<see cref="SqlDynamicPropertyRef.Lowering"/>); it has no state.</summary>
+        public static readonly DynamicPropertyLowering Instance = new DynamicPropertyLowering();
+
+        private DynamicPropertyLowering()
+        {
+        }
+
+        SqlStatement ISqlLowering.Lower(SqlStatement statement) => Lower(statement);
+
+        SqlExpr ISqlLowering.LowerCondition(SqlExpr condition) => LowerCondition(condition);
+
         public static SqlStatement Lower(SqlStatement statement)
         {
             switch (statement)

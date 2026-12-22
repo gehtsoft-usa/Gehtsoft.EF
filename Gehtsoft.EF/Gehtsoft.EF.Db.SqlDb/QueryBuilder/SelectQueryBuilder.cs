@@ -726,9 +726,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         internal override SqlQueryStatement EmbeddedStatement() => BuildStatement(true);
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), CompileOptions);
+            CompiledCommand command = mSpecifics.Generator.Compile(BuildStatement(true), options);
             mQuery = command.Text;
             CompiledPrefix = command.Prefix;
             Compiled = command;
@@ -752,7 +754,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal SqlSelect BuildStatement(bool paging)
         {
-            var select = new SqlSelect { NeedsLowering = NeedsLowering, NormalizesBooleans = NormalizesBooleans };
+            var select = new SqlSelect { Marks = Marks };
             for (int i = 0; i < mEntities.Count; i++)
             {
                 QueryBuilderEntity entity = mEntities[i];
@@ -929,9 +931,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            Compiled = mSpecifics.Generator.Compile(BuildStatement(), CompileOptions);
+            Compiled = mSpecifics.Generator.Compile(BuildStatement(), options);
             mQuery = Compiled.Text;
         }
 

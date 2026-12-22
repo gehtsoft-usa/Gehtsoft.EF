@@ -20,6 +20,15 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         public abstract void PrepareQuery();
 
         /// <summary>
+        /// Prepares the query with the compile options given instead of the builder's own (<see cref="CompileOptions"/>),
+        /// which stay as they are: the parts of one command share the names of their values.
+        ///
+        /// A builder that compiles a statement of the model must override it; this default is for a builder that has
+        /// no values to name (the DDL builders).
+        /// </summary>
+        internal virtual void PrepareQuery(QueryModel.SqlCompileOptions options) => PrepareQuery();
+
+        /// <summary>
         /// Returns the query in SQL.
         ///
         /// You must call <see cref="PrepareQuery"/> before getting the query.
@@ -45,17 +54,34 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// </summary>
         internal QueryModel.SqlCompileOptions CompileOptions { get; set; } = QueryModel.SqlCompileOptions.Facade;
 
+        private QueryModel.SqlStatementMarks mMarks;
+
+        /// <summary>The marks of the builder: every statement it builds takes them as a whole.</summary>
+        internal QueryModel.SqlStatementMarks Marks
+        {
+            get => mMarks;
+            set => mMarks = value;
+        }
+
         /// <summary>
-        /// The builder holds a logical node of the entity layer (a dynamic property, Phase 5); the statements it
-        /// builds are marked, so the generator lowers them first. Set by the entity layer when it adds one.
+        /// The builder holds a logical node of a layer above the model (a dynamic property); the statements it
+        /// builds are marked, so the generator lowers them first. Set by that layer when it adds one.
         /// </summary>
-        internal bool NeedsLowering { get; set; }
+        internal bool NeedsLowering
+        {
+            get => mMarks.NeedsLowering;
+            set => mMarks.NeedsLowering = value;
+        }
 
         /// <summary>
         /// The builder holds an expression of the LINQ compiler (Phase 6, decision 3); the statements it builds are marked,
         /// so the generator normalises their booleans. Set by the LINQ compiler.
         /// </summary>
-        internal bool NormalizesBooleans { get; set; }
+        internal bool NormalizesBooleans
+        {
+            get => mMarks.NormalizesBooleans;
+            set => mMarks.NormalizesBooleans = value;
+        }
 
         /// <summary>
         /// The statement of the query as it is now, for a query that embeds this one (a subquery, Phase 4 step 4):

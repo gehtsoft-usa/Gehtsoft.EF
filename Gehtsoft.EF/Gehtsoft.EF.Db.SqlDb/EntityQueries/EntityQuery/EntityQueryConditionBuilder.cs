@@ -906,7 +906,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
             else
                 arguments = new SqlExpr[] { arg };
             // a dynamic property is asked as the text of its value read alone (Phase 5)
-            string[] texts = arguments.Select(a => conditions.TextOf(DynamicPropertyLowering.LowerCondition(a))).ToArray();
+            string[] texts = arguments.Select(a => conditions.TextOf(SqlRewrites.LowerCondition(a))).ToArray();
             return conditions.InfoProvider.Specifics.Generator.GetSqlFunction(function, texts) == null ? null : new SqlCall(function, arguments);
         }
 

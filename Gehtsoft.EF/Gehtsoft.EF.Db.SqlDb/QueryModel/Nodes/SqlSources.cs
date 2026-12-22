@@ -24,12 +24,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         public string PreferredName { get; }
 
         /// <summary>
-        /// The name the last command compiled gave the source, or null if none has: not part of the model (a clone or
-        /// a comparison ignores it), only what the tests read through QueryWithWhereBuilder.SourceName.
-        /// </summary>
-        internal string WrittenName { get; set; }
-
-        /// <summary>
         /// The columns a <see cref="SqlOutputRef"/> can name: the result columns of a derived table or a CTE,
         /// the id / parent / level of a hierarchy. Empty for a table, whose columns are named by
         /// <see cref="SqlColumnRef"/>.

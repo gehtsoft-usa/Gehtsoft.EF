@@ -78,8 +78,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 Distinct = select.Distinct,
                 Skip = select.Skip,
                 Limit = select.Limit,
-                NeedsLowering = select.NeedsLowering,
-                NormalizesBooleans = select.NormalizesBooleans,
+                Marks = select.Marks,
             };
             result.With.AddRange(select.With);
             return result;
@@ -118,7 +117,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             SqlExpr where = Apply(update.Where, true, map, ref changed);
             if (!changed)
                 return update;
-            var result = new SqlUpdate(update.Target) { Where = where, NeedsLowering = update.NeedsLowering, NormalizesBooleans = update.NormalizesBooleans };
+            var result = new SqlUpdate(update.Target) { Where = where, Marks = update.Marks };
             for (int i = 0; i < update.Set.Count; i++)
                 result.Set.Add(ReferenceEquals(values[i], update.Set[i].Value) ? update.Set[i] : new SqlAssignment(update.Set[i].Column, values[i]));
             return result;
@@ -128,7 +127,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             bool changed = false;
             SqlExpr where = Apply(delete.Where, true, map, ref changed);
-            return changed ? new SqlDelete(delete.Target) { Where = where, NeedsLowering = delete.NeedsLowering, NormalizesBooleans = delete.NormalizesBooleans } : delete;
+            return changed ? new SqlDelete(delete.Target) { Where = where, Marks = delete.Marks } : delete;
         }
 
         private static SqlInsert MapInsert(SqlInsert insert, Func<SqlExpr, bool, SqlExpr> map)
@@ -142,6 +141,41 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             for (int i = 0; i < insert.Values.Count; i++)
                 result.Values.Add(ReferenceEquals(values[i], insert.Values[i].Value) ? insert.Values[i] : new SqlAssignment(insert.Values[i].Column, values[i]));
             return result;
+        }
+
+        // ---- logical nodes ---------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Lowers the logical nodes of the statement by the pass they name, or returns the statement when it holds none
+        /// itself (a nested statement is lowered when it is rendered, by its own mark).
+        /// </summary>
+        public static SqlStatement LowerLogicalNodes(SqlStatement statement)
+        {
+            foreach (SqlExpr root in statement.OwnExpressions())
+            {
+                ISqlLowering lowering = LoweringOf(root);
+                if (lowering != null)
+                    return lowering.Lower(statement);
+            }
+            return statement;
+        }
+
+        /// <summary>
+        /// The condition with its logical nodes lowered as a condition read on its own, outside any statement; null for null.
+        /// </summary>
+        public static SqlExpr LowerCondition(SqlExpr condition)
+        {
+            ISqlLowering lowering = LoweringOf(condition);
+            return lowering == null ? condition : lowering.LowerCondition(condition);
+        }
+
+        // The pass of the first logical node of the expression, or null when it has none.
+        private static ISqlLowering LoweringOf(SqlExpr expression)
+        {
+            foreach (SqlExpr node in SqlWalk.Expressions(expression))
+                if (node is SqlLoweredExpr logical)
+                    return logical.Lowering;
+            return null;
         }
 
         // ---- GROUP BY completion -------------------------------------------------------------------------
@@ -263,7 +297,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
                 return result;
             }
             var u = (SqlUpdate)statement;
-            var updated = new SqlUpdate(u.Target) { Where = u.Where, NeedsLowering = u.NeedsLowering, NormalizesBooleans = u.NormalizesBooleans };
+            var updated = new SqlUpdate(u.Target) { Where = u.Where, Marks = u.Marks };
             foreach (SqlAssignment a in u.Set)
                 updated.Set.Add(byValue.TryGetValue(a, out SqlExpr wrapped) ? new SqlAssignment(a.Column, wrapped) : a);
             return updated;

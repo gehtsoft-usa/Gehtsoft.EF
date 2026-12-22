@@ -191,15 +191,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
-        /// Remembers the names this command gave its sources, for <see cref="SqlSource.WrittenName"/>: a source of a query embedded
-        /// in another is named by the command of the outer one, which its own builder does not see.
+        /// The names this command gave, by the node: its sources, those of the queries embedded in it included.
         /// </summary>
-        public void RememberNames()
-        {
-            foreach (KeyValuePair<object, string> given in mGiven)
-                if (given.Key is SqlSource source)
-                    source.WrittenName = given.Value;
-        }
+        public IReadOnlyDictionary<object, string> GivenNames => mGiven;
 
         // The name of a source in no scope in a text on its own: its preferred name, shared with any other source in no
         // scope of that name, unless a source of the text has it; else a name of its kind.

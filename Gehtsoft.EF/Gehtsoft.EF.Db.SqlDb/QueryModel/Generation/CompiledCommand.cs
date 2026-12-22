@@ -125,9 +125,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// <summary>The result of compiling one statement (DESIGN.md §6).</summary>
     internal sealed class CompiledCommand
     {
+        // the names the compile gave, by the node
+        private readonly IReadOnlyDictionary<object, string> mNames;
+
         public CompiledCommand(string text, SqlCommandKind kind, IReadOnlyList<CompiledParameter> parameters,
                                IReadOnlyList<CompiledResultColumn> resultColumns, SqlGeneratedKeyStyle generatedKey,
-                               string generatedKeyParameter, IReadOnlyList<string> diagnostics, string prefix = null)
+                               string generatedKeyParameter, IReadOnlyList<string> diagnostics, string prefix = null,
+                               IReadOnlyDictionary<object, string> names = null)
         {
             Body = text ?? throw new ArgumentNullException(nameof(text));
             Prefix = prefix;
@@ -138,6 +142,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             GeneratedKey = generatedKey;
             GeneratedKeyParameter = generatedKeyParameter;
             Diagnostics = diagnostics;
+            mNames = names;
         }
 
         /// <summary>The whole command: <see cref="Prefix"/> followed by <see cref="Body"/>.</summary>
@@ -162,6 +167,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// out of scope throws). To go with the transitional text in Phase 9.
         /// </summary>
         public IReadOnlyList<string> Diagnostics { get; }
+
+        /// <summary>
+        /// The name the command writes for a source, one of a query embedded in it included; null for a source that is
+        /// not in the command.
+        /// </summary>
+        public string NameOf(SqlSource source) => mNames != null && mNames.TryGetValue(source, out string name) ? name : null;
 
         /// <summary>The ordinal of a column of the result, by the object a reader holds (its root); -1 if absent.</summary>
         public int OrdinalOf(SqlResultColumn column)

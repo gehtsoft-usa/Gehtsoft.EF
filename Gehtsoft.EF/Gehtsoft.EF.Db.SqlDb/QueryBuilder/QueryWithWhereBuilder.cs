@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
@@ -16,7 +15,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     public class QueryBuilderEntity
     {
         internal Type EntityType { get; set; }
-        internal SelectEntitiesQueryBase SelectEntitiesQuery { get; set; }
 
         /// <summary>
         /// The table.
@@ -272,14 +270,14 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
 
         /// <summary>
         /// The name the generator writes for the n-th source of the query, for the tests that look for it in a text with
-        /// no statement to read it from (Phase 8, decision 2): the name the last command compiled gave the source (the
-        /// command of an outer query, for a query embedded in it), else its preferred name, which the generator gives
-        /// the sources of the statement it compiles (Phase 9 step 3).
+        /// no statement to read it from: the name the command of this builder gave the source, else its preferred name,
+        /// which the generator gives the sources of the statement it compiles. For a query embedded in another the name
+        /// is in the command of the outer one: <see cref="CompiledCommand.NameOf"/>.
         /// </summary>
         internal string SourceName(int index)
         {
             SqlSource source = mEntities[index].Source;
-            return source.WrittenName ?? source.PreferredName;
+            return Compiled?.NameOf(source) ?? source.PreferredName;
         }
 
         /// <summary>

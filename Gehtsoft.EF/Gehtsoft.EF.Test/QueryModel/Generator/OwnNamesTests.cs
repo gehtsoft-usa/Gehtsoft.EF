@@ -54,7 +54,7 @@ namespace Gehtsoft.EF.Test.QueryModel.Generator
 
             outer.Query.Should().Contain("FROM nw_cat AS entity0").And.Contain("FROM nw_prod AS entity1");
             outer.SourceName(0).Should().Be("entity0");
-            inner.SourceName(0).Should().Be("entity1", "the name the command of the outer query gave the table");
+            outer.Compiled.NameOf(inner.Entities[0].Source).Should().Be("entity1", "the name the command of the outer query gave the table");
         }
 
         [Fact]

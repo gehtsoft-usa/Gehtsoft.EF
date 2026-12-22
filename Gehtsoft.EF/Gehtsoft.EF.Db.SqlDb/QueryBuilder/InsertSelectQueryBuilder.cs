@@ -45,7 +45,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// now; it is not changed (on Oracle the sequence column is added to a copy).
         /// </summary>
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
             SqlGenerator generator = mSpecifics.Generator;
             var insert = new SqlInsert(new SqlTableSource(mTable));
@@ -60,7 +62,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             insert.Source = mSelect.StatementToEmbed();
             insert.ReturnGeneratedKey = autoIncrement != null && generator.ReturnsGeneratedKeys;
             insert.IdentityMode = mIgnoreAutoIncrement && InsertQueryBuilder.HasAutoIncrementKey(mTable) ? SqlIdentityMode.Explicit : SqlIdentityMode.Generated;
-            Compiled = generator.Compile(insert, CompileOptions);
+            Compiled = generator.Compile(insert, options);
             mQuery = Compiled.Text;
         }
 

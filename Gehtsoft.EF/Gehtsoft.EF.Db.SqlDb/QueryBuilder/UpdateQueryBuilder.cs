@@ -111,11 +111,13 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            var update = new SqlUpdate(mEntities[0].TableSource) { Where = Where.Expression, NeedsLowering = NeedsLowering, NormalizesBooleans = NormalizesBooleans };
+            var update = new SqlUpdate(mEntities[0].TableSource) { Where = Where.Expression, Marks = Marks };
             update.Set.AddRange(mFieldSet);
-            Compiled = mSpecifics.Generator.Compile(update, CompileOptions);
+            Compiled = mSpecifics.Generator.Compile(update, options);
             mQuery = Compiled.Text;
         }
     }

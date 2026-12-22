@@ -42,9 +42,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// as a recursive CTE or CONNECT BY.
         /// </summary>
         [DocgenIgnore]
-        public override void PrepareQuery()
+        public override void PrepareQuery() => PrepareQuery(CompileOptions);
+
+        internal override void PrepareQuery(SqlCompileOptions options)
         {
-            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(Hierarchy(), CompileOptions);
+            CompiledCommand command = mSpecifics.Generator.CompileHierarchy(Hierarchy(), options);
             mQuery = command.Text;
             CompiledPrefix = command.Prefix;
             Compiled = command;

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
+using Gehtsoft.EF.Db.SqlDb.QueryModel;
 
-namespace Gehtsoft.EF.Db.SqlDb.QueryModel
+namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
 {
     /// <summary>
     /// The value of a dynamic property of an owner (DESIGN.md §7.1): a logical node. The entity layer lowers it into a
@@ -16,7 +16,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// the same owner key, name and value type: the value type picks the value column and is part of the key, as a
     /// property may be read under two types in one query.
     /// </remarks>
-    internal sealed class SqlDynamicPropertyRef : SqlExpr
+    internal sealed class SqlDynamicPropertyRef : SqlLoweredExpr
     {
         public SqlDynamicPropertyRef(SqlExpr ownerKey, TableDescriptor sideTable, string name, DynamicPropertyValueType valueType, TableDescriptor.ColumnInfo valueColumn)
             : this(ownerKey, sideTable, new SqlValue(name ?? throw new ArgumentNullException(nameof(name)), System.Data.DbType.String), valueType, valueColumn)
@@ -65,7 +65,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             return changed ? new SqlDynamicPropertyRef(ownerKey, SideTable, NameValue, ValueType, ValueColumn) : this;
         }
 
-        internal override void Accept(ISqlExprVisitor visitor) => visitor.Visit(this);
+        internal override ISqlLowering Lowering => DynamicPropertyLowering.Instance;
+
+        internal override string Description => $"dynamic property '{Name}'";
 
         private protected override bool EqualsNode(SqlExpr other) =>
             other is SqlDynamicPropertyRef r && ReferenceEquals(r.SideTable, SideTable) && r.ValueType == ValueType &&

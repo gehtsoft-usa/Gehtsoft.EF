@@ -29,6 +29,9 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         {
             mQueryBuilder.PrepareQuery();
         }
+
+        internal override void PrepareQuery(QueryModel.SqlCompileOptions options) => mQueryBuilder.PrepareQuery(options);
+
         public override string Query => mQueryBuilder.Query;
     }
 }

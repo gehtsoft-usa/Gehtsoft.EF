@@ -740,7 +740,7 @@ namespace Gehtsoft.EF.Test.SqlDb.SqlQueryBuilder
             subselect.AllTables().Should().HaveCount(1);
             subselect.Table(0)
                 .Should().HaveTableName(product.Name)
-                .And.HaveTableAlias(subquery.SourceName(0));
+                .And.HaveTableAlias(query.Compiled.NameOf(subquery.Entities[0].Source));
 
             subselect.Should()
                 .HaveResultsetSize(1)

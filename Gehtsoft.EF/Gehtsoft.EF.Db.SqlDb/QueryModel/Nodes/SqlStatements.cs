@@ -197,25 +197,56 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     }
 
     /// <summary>
+    /// What the generator does to a statement before it is rendered, as its builder marked it. A copy of a select, an
+    /// update or a delete, and the one a builder makes, take the marks as a whole, so that a mark added here goes with
+    /// them. An insert is never marked, and a lowered statement has no marks: the generator reads them before.
+    /// </summary>
+    internal struct SqlStatementMarks
+    {
+        /// <summary>See <see cref="SqlStatement.NeedsLowering"/>.</summary>
+        public bool NeedsLowering { get; set; }
+
+        /// <summary>See <see cref="SqlStatement.NormalizesBooleans"/>.</summary>
+        public bool NormalizesBooleans { get; set; }
+    }
+
+    /// <summary>
     /// A statement of the model: a mutable container. Freezing it (and every statement nested in it) makes every
     /// change throw; whether compile freezes is the caller's policy (Phase 1 plan, §2).
     /// </summary>
     internal abstract class SqlStatement
     {
+        private SqlStatementMarks mMarks;
+
         public bool IsFrozen { get; private set; }
 
+        /// <summary>All the marks of the statement: what a copy of the statement takes.</summary>
+        public SqlStatementMarks Marks
+        {
+            get => mMarks;
+            set => mMarks = value;
+        }
+
         /// <summary>
-        /// The statement holds a logical node of the entity layer (a dynamic property, Phase 5), which the generator
-        /// lowers before anything else; set by the builder that made it. A statement nested in it carries its own mark.
+        /// The statement holds a logical node (<see cref="SqlLoweredExpr"/>), which the generator lowers before anything
+        /// else; set by the builder that made it. A statement nested in it carries its own mark.
         /// </summary>
-        public bool NeedsLowering { get; set; }
+        public bool NeedsLowering
+        {
+            get => mMarks.NeedsLowering;
+            set => mMarks.NeedsLowering = value;
+        }
 
         /// <summary>
         /// The statement holds an expression of the LINQ compiler (Phase 6, decision 3): the generator normalises its
         /// booleans (a condition where a value is expected is a CASE on the dialects without a boolean value) whatever
         /// the compile options say. Set by the builder that made it; a statement nested in it carries its own mark.
         /// </summary>
-        public bool NormalizesBooleans { get; set; }
+        public bool NormalizesBooleans
+        {
+            get => mMarks.NormalizesBooleans;
+            set => mMarks.NormalizesBooleans = value;
+        }
 
         public void Freeze()
         {

@@ -68,10 +68,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         {
             SqlStatement clone = CloneStatementCore(statement);
             if (clone != null)
-            {
-                clone.NeedsLowering = statement.NeedsLowering;
-                clone.NormalizesBooleans = statement.NormalizesBooleans;
-            }
+                clone.Marks = statement.Marks;
             return clone;
         }
 
@@ -106,7 +103,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         private SqlSelect CloneSelect(SqlSelect select)
         {
             // a union clones its parts here, not through CloneStatement: the mark goes with each part
-            var result = new SqlSelect { NeedsLowering = select.NeedsLowering, NormalizesBooleans = select.NormalizesBooleans };
+            var result = new SqlSelect { Marks = select.Marks };
             foreach (SqlCte cte in select.With)
             {
                 var clone = new SqlCte((SqlQueryStatement)CloneStatement(cte.Query), cte.Recursive);

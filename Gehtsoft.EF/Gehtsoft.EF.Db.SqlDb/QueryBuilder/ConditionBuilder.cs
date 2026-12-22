@@ -6,7 +6,6 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using Gehtsoft.EF.Db.SqlDb.EntityQueries;
 using Gehtsoft.EF.Db.SqlDb.QueryModel;
 using Gehtsoft.EF.Entities;
 using Gehtsoft.EF.Utils;
@@ -324,7 +323,17 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
     {
     }
 
-    internal class InQueryFieldReference : IInQueryFieldReference
+    /// <summary>
+    /// What every reference the library gives does: it says the expression it stands for. Internal, so that
+    /// <see cref="IInQueryFieldReference"/> promises nothing to its users.
+    /// </summary>
+    internal interface IInQueryExpressionReference : IInQueryFieldReference
+    {
+        /// <summary>The column the reference names, as a node.</summary>
+        SqlExpr Expression { get; }
+    }
+
+    internal class InQueryFieldReference : IInQueryExpressionReference
     {
         /// <summary>The column the reference names, as a node.</summary>
         public SqlExpr Expression { get; }
@@ -338,10 +347,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         // generator names. A reference is only one the library gives.
         internal static SingleConditionBuilder Side(SingleConditionBuilder builder, IInQueryFieldReference reference)
         {
-            if (reference is InQueryFieldReference own)
+            if (reference is IInQueryExpressionReference own)
                 return builder.SetSide(own.Expression);
-            if (reference is ConditionEntityQueryBase.InQueryName name)
-                return builder.SetSide(name.Expression);
             if (reference == null)
                 throw new ArgumentNullException(nameof(reference));
             throw new ArgumentException("The reference is not one a query gave (GetReference)", nameof(reference));
@@ -1021,8 +1028,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         [DocgenIgnore]
         public override string ToString()
         {
-            // a dynamic property is lowered as a condition read alone: there is no statement to join it into (Phase 5)
-            SqlExpr expression = EntityQueries.DynamicPropertyLowering.LowerCondition(Expression);
+            // a logical node is lowered as a condition read alone: there is no statement to join it into
+            SqlExpr expression = SqlRewrites.LowerCondition(Expression);
             return expression == null ? string.Empty : TextOf(expression);
         }
 

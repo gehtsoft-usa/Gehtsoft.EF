@@ -49,7 +49,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             var writer = new SqlWriter(Specifics, options, CallerParameterNames(rewritten));
             writer.Reserve(rewritten);
             RenderRewritten(rewritten, writer);
-            writer.RememberNames();
 
             IReadOnlyList<CompiledResultColumn> columns = Array.Empty<CompiledResultColumn>();
             if (!options.TextOnly && rewritten is SqlQueryStatement query)
@@ -64,7 +63,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             }
 
             return new CompiledCommand(writer.ToString(), KindOf(rewritten), writer.Parameters, columns,
-                                       GeneratedKeyOf(rewritten), null, writer.Diagnostics, writer.Prefix);
+                                       GeneratedKeyOf(rewritten), null, writer.Diagnostics, writer.Prefix, writer.GivenNames);
         }
 
         // How the command hands back the key the database generates: only an insert that asks for it, the way the
@@ -112,7 +111,7 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             foreach (SqlResultColumn column in hierarchy.OutputColumns)
                 columns.Add(new CompiledResultColumn(columns.Count, column.Name, column.DbType, null, column));
             return new CompiledCommand(writer.ToString(), SqlCommandKind.Select, writer.Parameters, columns,
-                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics, writer.Prefix);
+                                       SqlGeneratedKeyStyle.None, null, writer.Diagnostics, writer.Prefix, writer.GivenNames);
         }
 
         /// <summary>
@@ -140,9 +139,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             options = options ?? SqlCompileOptions.Default;
             // the mark of the statement as it is given: the lowering makes a new statement
             bool normalizeBooleans = options.NormalizeBooleans || statement.NormalizesBooleans;
-            // first the logical nodes of the entity layer (Phase 5): a statement that holds one is marked when it is built
+            // first the logical nodes of the layers above: a statement that holds one is marked when it is built
             if (statement.NeedsLowering)
-                statement = EntityQueries.DynamicPropertyLowering.Lower(statement);
+                statement = SqlRewrites.LowerLogicalNodes(statement);
             statement = SqlRewrites.CompleteGroupBy(statement, Specifics);
             if (normalizeBooleans)
                 statement = SqlRewrites.NormalizeBooleans(statement, Specifics.BooleanIsValue);
@@ -1006,9 +1005,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
             public void Visit(SqlGeoPredicate node) => mGenerator.RenderGeoPredicate(node, mWriter);
             public void Visit(SqlSequenceValue node) => mGenerator.RenderSequenceValue(node, mWriter);
 
-            // a logical node: the entity layer lowers it before the statement is rendered (DESIGN.md §7)
-            public void Visit(SqlDynamicPropertyRef node) =>
-                throw new InvalidOperationException($"The dynamic property '{node.Name}' reached the generator: the statement that holds it was not lowered");
+            // a logical node: the pass of its layer lowers it before the statement is rendered (DESIGN.md §7)
+            public void Visit(SqlLoweredExpr node) =>
+                throw new InvalidOperationException($"The {node.Description} reached the generator: the statement that holds it was not lowered");
         }
     }
 }

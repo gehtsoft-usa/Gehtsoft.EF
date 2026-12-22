@@ -98,6 +98,7 @@
     <Compile Include="EntityQueries\EntityQuery\DeleteEntityQuery.cs" />
     <Compile Include="EntityQueries\EntityQuery\DynamicPropertyConditionBuilder.cs" />
     <Compile Include="EntityQueries\EntityQuery\DynamicPropertyLowering.cs" />
+    <Compile Include="EntityQueries\EntityQuery\SqlDynamicPropertyRef.cs" />
     <Compile Include="EntityQueries\EntityQuery\EntityOperationPlan.cs" />
     <Compile Include="EntityQueries\EntityQuery\JsonPropertyConditionBuilder.cs" />
     <Compile Include="EntityQueries\EntityQuery\GeoPropertyConditionBuilder.cs" />

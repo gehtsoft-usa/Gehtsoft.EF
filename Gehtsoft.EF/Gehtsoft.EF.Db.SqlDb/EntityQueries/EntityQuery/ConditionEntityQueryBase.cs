@@ -84,7 +84,7 @@ namespace Gehtsoft.EF.Db.SqlDb.EntityQueries
         /// <summary>
         /// The reference to an entity property in the query
         /// </summary>
-        public class InQueryName : IInQueryFieldReference
+        public class InQueryName : IInQueryExpressionReference
         {
             internal EntityQueryWithWhereBuilder.EntityQueryItem Item { get; }
 
