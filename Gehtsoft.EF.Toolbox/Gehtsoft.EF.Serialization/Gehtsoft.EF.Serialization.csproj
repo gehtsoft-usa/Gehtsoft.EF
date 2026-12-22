@@ -6,9 +6,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Gehtsoft.EF.Db.SqlDb" Version="1.10.0" />
-    <PackageReference Include="Gehtsoft.EF.Entities" Version="1.10.0" />
-    <PackageReference Include="System.Text.Json" Version="11.0.0" />
+    <PackageReference Include="Gehtsoft.EF.Db.SqlDb" Version="1.11.0" />
+    <PackageReference Include="Gehtsoft.EF.Entities" Version="1.11.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
