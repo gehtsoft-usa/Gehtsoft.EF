@@ -41,9 +41,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         /// <param name="parameterName">The parameter name. If the value is not set, the parameter name will be the same as the name of the column</param>
         public void AddUpdateColumn(TableDescriptor.ColumnInfo column, string parameterName = null)
         {
-            // the prefix is always added, as before (a parameter node drops one prefix when it is rendered); the
-            // name must be an identifier (the node checks it, design §12)
-            var parameter = new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + (parameterName ?? column.Name));
+            // the name must be an identifier (the node checks it, design §12)
+            var parameter = new SqlParam(parameterName ?? column.Name);
             // the generator makes a geometry of the WKB parameter of a geometry column; a dialect that cannot throws here
             if (column.Geometry != null)
                 mSpecifics.RequireGeometryFunction(SqlGeoFunctionId.FromWkb);

@@ -97,11 +97,11 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     {
         public SqlParam(string name, DbType? dbType = null)
         {
-            SqlNames.CheckParameterName(name, nameof(name));
-            Name = name;
+            Name = SqlNames.ParameterName(name, nameof(name));
             ParamType = dbType;
         }
 
+        /// <summary>The name without the prefix of a dialect.</summary>
         public string Name { get; }
         public DbType? ParamType { get; }
 

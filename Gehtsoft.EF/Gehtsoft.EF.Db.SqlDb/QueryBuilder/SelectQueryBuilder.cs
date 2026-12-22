@@ -655,9 +655,8 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
             string b = parameterName == null ? null : mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(
                 SqlGeoFunctionId.FromWkb, parameter: mSpecifics.Generator.ParameterInQueryPrefix + parameterName, srid: column.Geometry.Srid));
             mSpecifics.Generator.GeometryFunction(new GeoFunctionRequest(op, a: TextOf(node), b: b, tolerance: tolerance));
-            // the parameter is named with the prefix always added, as the text above does
             SqlExpr wkb = parameterName == null ? null : new SqlGeoFunction(SqlGeoFunctionId.FromWkb,
-                parameter: new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + parameterName), srid: column.Geometry.Srid);
+                parameter: new SqlParam(parameterName), srid: column.Geometry.Srid);
             return new SqlGeoFunction(op, a: node, b: wkb, tolerance: tolerance);
         }
 

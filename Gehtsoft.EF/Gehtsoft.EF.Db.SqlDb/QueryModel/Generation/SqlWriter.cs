@@ -304,15 +304,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         }
 
         /// <summary>
-        /// A parameter the caller binds: its name as given. The name is recorded in every compile, a text-only one
+        /// A parameter the caller binds: its name as the node has it. The name is recorded in every compile, a text-only one
         /// too, so that a statement of a plan is given the caller's parameters it uses (Phase 9 step 5).
         /// </summary>
         public string NamedParameter(SqlParam param)
         {
             string name = param.Name;
-            string prefix = Specifics.Generator.ParameterInQueryPrefix;
-            if (!string.IsNullOrEmpty(prefix) && name.StartsWith(prefix, StringComparison.Ordinal))
-                name = name.Substring(prefix.Length);
             if (mParameterNames == null || !mParameterNames.Contains(name))
                 AddParameter(name, new CompiledParameter(name, param.ParamType, ParameterDirection.Input, false, null));
             return Reference(name);

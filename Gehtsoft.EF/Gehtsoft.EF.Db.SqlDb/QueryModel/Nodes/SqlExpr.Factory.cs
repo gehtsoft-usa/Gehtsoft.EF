@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Gehtsoft.EF.Db.SqlDb.QueryBuilder;
 using Gehtsoft.EF.Entities;
 
@@ -13,8 +12,6 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     public abstract partial class SqlExpr
 #pragma warning restore S4035
     {
-        private static readonly Regex gIdentifier = new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
         /// <summary>
         /// The NULL value.
         /// </summary>
@@ -32,14 +29,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
         /// <summary>
         /// A parameter the caller binds by name.
         /// </summary>
-        /// <param name="name">The name of the parameter, without the prefix of the dialect. It must be an identifier.</param>
+        /// <param name="name">The name of the parameter, with or without the prefix of the dialect. It must be an identifier.</param>
         /// <param name="type">The database type of the parameter, if known.</param>
         public static SqlExpr Parameter(string name, DbType? type = null)
         {
             if (name == null)
                 throw new ArgumentNullException(nameof(name));
-            if (!gIdentifier.IsMatch(name))
-                throw new ArgumentException("A parameter name must be an identifier", nameof(name));
             return new SqlParam(name, type);
         }
 

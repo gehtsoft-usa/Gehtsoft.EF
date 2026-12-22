@@ -140,12 +140,12 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryBuilder
         }
 
         // The value of a column: its expression or its parameter; the generator makes a geometry of the WKB parameter of a
-        // geometry column. The parameter is named with the prefix always added, as before.
+        // geometry column.
         private SqlExpr ValueOf(TableDescriptor.ColumnInfo info)
         {
             if (mColumnValues != null && mColumnValues.TryGetValue(info.Name, out SqlExpr value))
                 return value;
-            return new SqlParam(mSpecifics.Generator.ParameterInQueryPrefix + ParameterNameFor(info.Name));
+            return new SqlParam(ParameterNameFor(info.Name));
         }
 
         internal static bool HasAutoIncrementKey(TableDescriptor table)

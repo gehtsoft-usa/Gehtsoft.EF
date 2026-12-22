@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Text.RegularExpressions;
 using Gehtsoft.EF.Entities;
 
 namespace Gehtsoft.EF.Db.SqlDb.QueryModel
@@ -142,12 +141,9 @@ namespace Gehtsoft.EF.Db.SqlDb.QueryModel
     /// </summary>
     internal sealed class SqlNamedCall : SqlExpr
     {
-        private static readonly Regex gName = new Regex(@"\A[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
         public SqlNamedCall(string name, IEnumerable<SqlExpr> arguments, DbType? resultType = null, bool isAggregate = false)
         {
-            if (name == null || !gName.IsMatch(name))
-                throw new ArgumentException("A function name must be an identifier", nameof(name));
+            SqlNames.CheckFunctionName(name, nameof(name));
             Name = name;
             Arguments = Freeze(arguments ?? Array.Empty<SqlExpr>(), nameof(arguments));
             ResultType = resultType;
